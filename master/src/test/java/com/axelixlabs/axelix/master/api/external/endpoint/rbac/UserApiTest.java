@@ -52,6 +52,7 @@ import com.axelixlabs.axelix.master.autoconfiguration.auth.properties.JwtPropert
 import com.axelixlabs.axelix.master.domain.auth.PasswordlessUser;
 import com.axelixlabs.axelix.master.domain.iam.UserEntity;
 import com.axelixlabs.axelix.master.domain.iam.UserStatus;
+import com.axelixlabs.axelix.master.repository.RoleRepository;
 import com.axelixlabs.axelix.master.repository.UserRepository;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.auth.jwt.UserJwtEncoderService;
@@ -101,6 +102,9 @@ class UserApiTest extends AbstractProtectedEndpointTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private RoleRepository roleRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -178,7 +182,13 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         String username = "db-user";
         String password = "db-password";
 
-        userService.createLocal(username, null, null, "db-user@example.com", password, Set.of("VIEWER"));
+        userService.createLocal(
+                username,
+                null,
+                null,
+                "db-user@example.com",
+                password,
+                Set.of(roleRepository.findIdByName("VIEWER").orElseThrow()));
         UserEntity user = userRepository.findByUsername(username).orElseThrow();
 
         LoginRequest loginRequest = new LoginRequest(username, password);
@@ -204,7 +214,12 @@ class UserApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldNotAuthenticateUserFromDatabaseWithInvalidCredentials() {
         userService.createLocal(
-                "db-user", null, null, "db-user@example.com", "db-password", Set.of(TestRoles.VIEWER.name()));
+                "db-user",
+                null,
+                null,
+                "db-user@example.com",
+                "db-password",
+                Set.of(roleRepository.findIdByName(TestRoles.VIEWER.name()).orElseThrow()));
 
         LoginRequest loginRequest = new LoginRequest("db-user", "wrong-password");
 
@@ -226,7 +241,13 @@ class UserApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnForbiddenForSuspendedDatabaseUser() {
         // given.
-        userService.createLocal("db-user", null, null, "db-user@example.com", "db-password", Set.of("VIEWER"));
+        userService.createLocal(
+                "db-user",
+                null,
+                null,
+                "db-user@example.com",
+                "db-password",
+                Set.of(roleRepository.findIdByName("VIEWER").orElseThrow()));
         UserEntity user = userRepository.findByUsername("db-user").orElseThrow();
         userService.updateStatusByIds(List.of(user.id()), UserStatus.SUSPENDED);
         LoginRequest loginRequest = new LoginRequest("db-user", "db-password");
@@ -256,7 +277,13 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         String password = "db-password";
 
         // and.
-        userService.createLocal(username, null, null, "db-user@example.com", password, Set.of("VIEWER"));
+        userService.createLocal(
+                username,
+                null,
+                null,
+                "db-user@example.com",
+                password,
+                Set.of(roleRepository.findIdByName("VIEWER").orElseThrow()));
         UserEntity user = userRepository.findByUsername(username).orElseThrow();
         userService.updateStatusByIds(List.of(user.id()), UserStatus.SUSPENDED);
         userService.updateStatusByIds(List.of(user.id()), UserStatus.ACTIVE);
@@ -350,7 +377,13 @@ class UserApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnAllManagedUsers() {
         // given.
-        userService.createLocal("alice", "Alice", "Smith", "alice@example.com", "aliceSecret", Set.of("ADMIN"));
+        userService.createLocal(
+                "alice",
+                "Alice",
+                "Smith",
+                "alice@example.com",
+                "aliceSecret",
+                Set.of(roleRepository.findIdByName("ADMIN").orElseThrow()));
         UserEntity alice = userRepository.findByUsername("alice").orElseThrow();
 
         userService.createFromOidc("bob", "Bob", null, "bob@example.com", "hash-bob", "VIEWER");
@@ -400,7 +433,13 @@ class UserApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnCurrentLocalUser() {
         // given.
-        userService.createLocal("alice", "Alice", "Smith", null, "secret", Set.of("VIEWER"));
+        userService.createLocal(
+                "alice",
+                "Alice",
+                "Smith",
+                null,
+                "secret",
+                Set.of(roleRepository.findIdByName("VIEWER").orElseThrow()));
         loginAs("alice", "secret");
 
         // when.
@@ -435,7 +474,13 @@ class UserApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnUserProfile() {
         // given.
-        userService.createLocal("alice", "Alice", "Smith", "alice@example.com", "aliceSecret", Set.of("ADMIN"));
+        userService.createLocal(
+                "alice",
+                "Alice",
+                "Smith",
+                "alice@example.com",
+                "aliceSecret",
+                Set.of(roleRepository.findIdByName("ADMIN").orElseThrow()));
         UserEntity alice = userRepository.findByUsername("alice").orElseThrow();
         userService.updateStatusByIds(List.of(alice.id()), UserStatus.SUSPENDED);
 
@@ -511,7 +556,14 @@ class UserApiTest extends AbstractProtectedEndpointTest {
     void shouldReturnUserCountsByRole() {
         // given.
         userService.createLocal(
-                "alice", "Alice", "Smith", "alice@example.com", "aliceSecret", Set.of("ADMIN", "EDITOR"));
+                "alice",
+                "Alice",
+                "Smith",
+                "alice@example.com",
+                "aliceSecret",
+                Set.of(
+                        roleRepository.findIdByName("ADMIN").orElseThrow(),
+                        roleRepository.findIdByName("EDITOR").orElseThrow()));
         userService.createFromOidc("bob", "Bob", null, "bob@example.com", "hash-bob", "VIEWER");
 
         // language=json
@@ -539,7 +591,13 @@ class UserApiTest extends AbstractProtectedEndpointTest {
     void shouldReturnUserAuthorityPartition() {
         // given.
         String username = "authority-feed-" + UUID.randomUUID();
-        userService.createLocal(username, null, null, null, "password", Set.of("EDITOR"));
+        userService.createLocal(
+                username,
+                null,
+                null,
+                null,
+                "password",
+                Set.of(roleRepository.findIdByName("EDITOR").orElseThrow()));
         String userId = userRepository.findByUsername(username).orElseThrow().id();
         IdentityAwareRestTestClient viewer = restClientBuilder.asUsersFeedViewer();
 

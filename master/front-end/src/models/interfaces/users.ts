@@ -103,9 +103,9 @@ export interface ICreateUserFormFields {
     confirmPassword: string;
 
     /**
-     * The roles granted to this user
+     * IDs of the roles granted to this user, as returned by the roles feed.
      */
-    roles: ERoles[];
+    roleIds: string[];
 }
 
 export interface ICreateUserRequestData {
@@ -135,9 +135,9 @@ export interface ICreateUserRequestData {
     password: string;
 
     /**
-     * The roles granted to this user
+     * IDs of the roles granted to this user, as returned by the roles feed.
      */
-    roles: ERoles[];
+    roleIds: string[];
 }
 
 export interface IEditUserRequestData {

@@ -96,9 +96,9 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                   "lastName": "User",
                   "email": "newUser@example.com",
                   "password": "plainPassword",
-                  "roles": ["EDITOR", "VIEWER"]
+                  "roleIds": ["%s", "%s"]
                 }
-                """;
+                """.formatted(roleId("EDITOR"), roleId("VIEWER"));
 
         // when.
         IdentityAwareRestTestClient superAdmin = restClient.asUsersFeedEditor();
@@ -133,6 +133,35 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
     }
 
     @Test
+    void shouldGrantTheRoleOnce_WhenCreateRequest_RepeatsTheSameRoleId() {
+        // given.
+        String editorId = roleId("EDITOR");
+        // language=json
+        String request = """
+                {
+                  "username": "newUser",
+                  "password": "plainPassword",
+                  "roleIds": ["%s", "%s"]
+                }
+                """.formatted(editorId, editorId);
+
+        // when.
+        EntityExchangeResult<Void> response = restClient
+                .asUsersFeedEditor()
+                .method(HttpMethod.POST)
+                .uri(USERS_CREATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.CREATED);
+        UserEntity saved = userRepository.findByUsername("newUser").orElseThrow();
+        assertThat(roleRepository.findRoleIdsOfUser(saved.id())).containsExactly(editorId);
+    }
+
+    @Test
     void shouldReturnBadRequest_WhenCreateRequest_RoleIsNull() {
         // language=json
         String request = """
@@ -140,7 +169,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                   "username": "u",
                   "email": "u@example.com",
                   "password": "p",
-                  "roles": null
+                  "roleIds": null
                 }
                 """;
 
@@ -167,7 +196,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                   "username": "u",
                   "email": "u@example.com",
                   "password": "p",
-                  "roles": []
+                  "roleIds": []
                 }
                 """;
 
@@ -194,7 +223,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                   "username": "u",
                   "email": "u@example.com",
                   "password": "p",
-                  "roles": ["   "]
+                  "roleIds": ["   "]
                 }
                 """;
 
@@ -214,14 +243,14 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
     }
 
     @Test
-    void shouldReturnBadRequest_WhenCreateRequest_RoleIsSuperAdmin() {
+    void shouldReturnBadRequest_WhenCreateRequest_UsesRoleNameInsteadOfId() {
         // language=json
         String request = """
                 {
                   "username": "u",
                   "email": "u@example.com",
                   "password": "p",
-                  "roles": ["  super_admin  "]
+                  "roleIds": ["ADMIN"]
                 }
                 """;
 
@@ -248,9 +277,9 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                   "username": "u",
                   "email": "u@example.com",
                   "password": "p",
-                  "roles": ["NOT_A_REAL_ROLE"]
+                  "roleIds": ["%s", "unknown-id"]
                 }
-                """;
+                """.formatted(roleId("VIEWER"));
 
         // when.
         EntityExchangeResult<Void> response = restClient
@@ -277,9 +306,9 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                   "username": "existingUser",
                   "email": "other@example.com",
                   "password": "p",
-                  "roles": ["VIEWER"]
+                  "roleIds": ["%s"]
                 }
-                """;
+                """.formatted(roleId("VIEWER"));
 
         // when.
         EntityExchangeResult<String> response = restClient
@@ -307,9 +336,9 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                   "username": "existingUser",
                   "email": "user_test@example.com",
                   "password": "p",
-                  "roles": ["VIEWER"]
+                  "roleIds": ["%s"]
                 }
-                """;
+                """.formatted(roleId("VIEWER"));
 
         // when.
         EntityExchangeResult<String> response = restClient
@@ -1080,7 +1109,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
     }
 
     private UserEntity createUser(String username, String email, String password) {
-        userService.createLocal(username, null, null, email, password, Set.of("VIEWER"));
+        userService.createLocal(username, null, null, email, password, Set.of(roleId("VIEWER")));
         return userRepository.findByUsername(username).orElseThrow();
     }
 

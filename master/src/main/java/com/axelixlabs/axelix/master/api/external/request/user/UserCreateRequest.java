@@ -29,7 +29,7 @@ import org.jspecify.annotations.Nullable;
  * @param lastName   The user's last name, which may be {@code null}.
  * @param email      The user email address, which may be {@code null}.
  * @param password   Plain-text password.
- * @param roles      Names of the roles to grant to the user. Must not be empty.
+ * @param roleIds    Role IDs from the roles feed. Repeated IDs are assigned once.
  *
  * @author Sergey Cherkasov
  * @author Mikhail Polivakha
@@ -40,12 +40,12 @@ public record UserCreateRequest(
         @Nullable String lastName,
         @Nullable String email,
         String password,
-        Set<String> roles) {
+        Set<String> roleIds) {
 
     @Override
     public String toString() {
         return ("UserCreateRequest[username=[%s], firstName=[REDACTED], lastName=[REDACTED],"
-                        + " email=[REDACTED], password=[REDACTED], roles=%s]")
-                .formatted(username, roles);
+                        + " email=[REDACTED], password=[REDACTED], roleIds=%s]")
+                .formatted(username, roleIds);
     }
 }
