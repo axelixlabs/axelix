@@ -59,10 +59,10 @@ public interface UserService {
      * @param lastName  Last name of the new user, or {@code null} if not provided.
      * @param email    Email address of the new user, or {@code null} if not provided. If supplied, must be unique.
      * @param password Plain-text password (must be hashed server-side before persistence).
-     * @param roles    Role names to assign to the new user. Must not be empty, and no role name may be blank.
+     * @param roleIds  Non-empty set of role IDs to assign to the new user. IDs must not be blank or null.
      *
      * @throws UserRoleNotFoundException if any of the provided roles does not exist in the service.
-     * @throws UserInvalidValueException if any of the provided string fields is blank, or {@code roles} is empty.
+     * @throws UserInvalidValueException if any of the provided string fields is blank, or {@code roleIds} is empty.
      * @throws UsernameAlreadyExistsException if a user with the given username already exists.
      * @throws EmailAlreadyExistsException if a user with the given email already exists.
      */
@@ -72,7 +72,7 @@ public interface UserService {
             @Nullable String lastName,
             @Nullable String email,
             String password,
-            Set<String> roles);
+            Set<String> roleIds);
 
     /**
      * Creates a new {@link UserOrigin#OIDC} user.

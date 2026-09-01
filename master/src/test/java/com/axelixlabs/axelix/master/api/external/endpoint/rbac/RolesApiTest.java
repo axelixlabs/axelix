@@ -31,6 +31,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.master.domain.iam.UserEntity;
+import com.axelixlabs.axelix.master.repository.RoleRepository;
 import com.axelixlabs.axelix.master.repository.UserRepository;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.auth.UserService;
@@ -63,6 +64,9 @@ class RolesApiTest extends AbstractProtectedEndpointTest {
     private RestTestClientBuilder restClient;
 
     @Autowired
+    private RoleRepository roleRepository;
+
+    @Autowired
     private UserRepository userRepository;
 
     @Autowired
@@ -80,7 +84,12 @@ class RolesApiTest extends AbstractProtectedEndpointTest {
     void shouldReturnTheFeedOfTheBuiltInRoles() {
         // given.
         userService.createLocal(
-                "alice", null, null, "alice@example.com", "aliceSecret", Set.of(TestRoles.EDITOR.name()));
+                "alice",
+                null,
+                null,
+                "alice@example.com",
+                "aliceSecret",
+                Set.of(roleRepository.findIdByName(TestRoles.EDITOR.name()).orElseThrow()));
 
         // language=json
         String expectedFeed = """

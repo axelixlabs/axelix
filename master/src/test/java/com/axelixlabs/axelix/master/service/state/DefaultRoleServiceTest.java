@@ -158,7 +158,8 @@ class DefaultRoleServiceTest {
         @Test
         void shouldReturnTheSingleRoleGrantedToTheUser() {
             // given.
-            String userId = createUserWithRoles(TestRoles.VIEWER.name());
+            String userId = createUserWithRoles(
+                    roleService.findIdByName(TestRoles.VIEWER.name()).orElseThrow());
 
             // when.
             Set<Role> roles = roleService.findRolesOfUser(userId);
@@ -170,7 +171,9 @@ class DefaultRoleServiceTest {
         @Test
         void shouldReturnEveryRoleWithItsAuthorities() {
             // given.
-            String userId = createUserWithRoles(TestRoles.ADMIN.name(), TestRoles.EDITOR.name());
+            String userId = createUserWithRoles(
+                    roleService.findIdByName(TestRoles.ADMIN.name()).orElseThrow(),
+                    roleService.findIdByName(TestRoles.EDITOR.name()).orElseThrow());
 
             // when.
             Set<Role> roles = roleService.findRolesOfUser(userId);
@@ -192,8 +195,8 @@ class DefaultRoleServiceTest {
             assertThat(roles).isEmpty();
         }
 
-        private String createUserWithRoles(String... roles) {
-            userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roles));
+        private String createUserWithRoles(String... roleIds) {
+            userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleIds));
             return userRepository.findByUsername("alice").orElseThrow().id();
         }
 
@@ -283,7 +286,7 @@ class DefaultRoleServiceTest {
             String childId = createCustomRole("CHILD", TestAuthorities.GARBAGE_COLLECTOR);
             createBond(childId, parentId);
 
-            userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("CHILD"));
+            userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(childId));
             String userId = userRepository.findByUsername("alice").orElseThrow().id();
 
             // when.
@@ -330,9 +333,27 @@ class DefaultRoleServiceTest {
         @Test
         void shouldCountTheUsersEachRoleIsAssignedTo() {
             // given.
-            userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(TestRoles.EDITOR.name()));
-            userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of(TestRoles.EDITOR.name()));
-            userService.createLocal("carol", null, null, "carol@example.com", "p", Set.of(TestRoles.VIEWER.name()));
+            userService.createLocal(
+                    "alice",
+                    null,
+                    null,
+                    "alice@example.com",
+                    "p",
+                    Set.of(roleService.findIdByName(TestRoles.EDITOR.name()).orElseThrow()));
+            userService.createLocal(
+                    "bob",
+                    null,
+                    null,
+                    "bob@example.com",
+                    "p",
+                    Set.of(roleService.findIdByName(TestRoles.EDITOR.name()).orElseThrow()));
+            userService.createLocal(
+                    "carol",
+                    null,
+                    null,
+                    "carol@example.com",
+                    "p",
+                    Set.of(roleService.findIdByName(TestRoles.VIEWER.name()).orElseThrow()));
 
             // when.
             List<RoleProfile> feed = roleService.getRolesFeed();
@@ -427,7 +448,7 @@ class DefaultRoleServiceTest {
             createBond(roleA, roleB);
             createBond(roleB, roleA);
 
-            userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("ROLE A"));
+            userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleA));
             String userId = userRepository.findByUsername("alice").orElseThrow().id();
 
             // when & then.
