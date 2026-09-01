@@ -244,13 +244,11 @@ public class DatabaseUserService implements UserService {
             @Nullable String lastName,
             @Nullable String email,
             @Nullable String password,
-            Set<String> roles,
+            Set<String> roleIds,
             @Nullable Instant lastLoginAt)
             throws UserRoleNotFoundException, UserInvalidValueException {
 
-        if (roles.isEmpty()) {
-            throw new UserInvalidValueException(null);
-        }
+        List<String> requestedRoleIds = requireNonBlankIds(roleIds);
 
         String normalizedUsername = requireNonBlankTrimmed(username);
         String normalizedFirstName = normalizeOptional(firstName);
@@ -278,7 +276,10 @@ public class DatabaseUserService implements UserService {
                 lastLoginAt);
 
         userRepository.deleteUserRolesMappings(id);
-        grantRoles(id, roles);
+        int rowsAffected = userRepository.bulkAttachRolesByIds(id, requestedRoleIds);
+        if (rowsAffected != requestedRoleIds.size()) {
+            throw new UserRoleNotFoundException(requestedRoleIds);
+        }
     }
 
     private void grantRoles(String userId, Set<String> roleNames) {

@@ -84,6 +84,13 @@ public interface UserRepository extends ListCrudRepository<UserEntity, String> {
     int bulkAttachRoles(@Param("userId") String userId, @Param("roleNames") Set<String> roleNames);
 
     @Modifying
+    @Query("""
+        INSERT INTO users_roles (user_id, role_id)
+        SELECT :userId, r.id FROM roles r WHERE r.id IN (:roleIds)
+        """)
+    int bulkAttachRolesByIds(@Param("userId") String userId, @Param("roleIds") Collection<String> roleIds);
+
+    @Modifying
     @Query("DELETE FROM users_roles WHERE user_id = :userId")
     void deleteUserRolesMappings(@Param("userId") String userId);
 

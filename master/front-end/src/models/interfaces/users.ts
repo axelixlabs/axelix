@@ -172,9 +172,9 @@ export interface IEditUserRequestData {
     password: string | null;
 
     /**
-     * The roles granted to this user. Names, as returned by the roles feed.
+     * IDs of the roles granted to this user, as returned by the roles feed.
      */
-    roles: string[];
+    roleIds: string[];
 }
 
 export interface IRoleProfile {

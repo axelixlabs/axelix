@@ -18,6 +18,7 @@
 package com.axelixlabs.axelix.master.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
@@ -56,6 +57,14 @@ public class RoleRepository {
                 .sql("SELECT role_id AS role_id, parent_role_id AS parent_role_id FROM roles_parents")
                 .query((rs, rowNum) -> new RoleParentBond(rs.getString("role_id"), rs.getString("parent_role_id")))
                 .list();
+    }
+
+    public Optional<String> findIdByName(String roleName) {
+        return jdbcClient
+                .sql("SELECT id FROM roles WHERE name = :roleName")
+                .param("roleName", roleName)
+                .query(String.class)
+                .optional();
     }
 
     public List<String> findRoleIdsOfUser(String userId) {

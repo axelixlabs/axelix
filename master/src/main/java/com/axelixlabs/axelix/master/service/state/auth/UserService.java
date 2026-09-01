@@ -192,7 +192,7 @@ public interface UserService {
      *
      * <p>Field semantics:
      * <ul>
-     *   <li>{@code username} and {@code roles} are required and must not be {@code null}.</li>
+     *   <li>{@code username} and {@code roleIds} are required and must not be {@code null}.</li>
      *   <li>{@code firstName}, {@code lastName}, and {@code email} are nullable: passing {@code null} clears them.</li>
      *   <li>{@code password} is nullable: passing {@code null} <b>preserves</b> the previously stored password.</li>
      *   <li>{@code lastLoginAt} is nullable: passing {@code null} preserves the existing timestamp.</li>
@@ -205,9 +205,9 @@ public interface UserService {
      * @param email    New email address, or {@code null} to clear the stored email. Must be unique and not blank.
      * @param password New plain-text password (hashed server-side), or {@code null} to keep the existing password.
      *                 Must not be blank when.
-     * @param roles    New set of role names. Replaces any roles previously assigned. Each role must not be blank or {@code null}.
+     * @param roleIds  Non-empty set of role IDs replacing all previous assignments. IDs must not be blank or null.
      * @param lastLoginAt New last-login timestamp, or {@code null} to preserve the stored timestamp.
-     * @throws UserRoleNotFoundException if any of the provided role names does not exist in the service.
+     * @throws UserRoleNotFoundException if any role ID is unknown.
      * @throws UserInvalidValueException if any of the provided string fields is blank.
      * @throws UsernameAlreadyExistsException if another user with the given username already exists.
      * @throws EmailAlreadyExistsException if another user with the given email already exists.
@@ -219,7 +219,7 @@ public interface UserService {
             @Nullable String lastName,
             @Nullable String email,
             @Nullable String password,
-            Set<String> roles,
+            Set<String> roleIds,
             @Nullable Instant lastLoginAt)
             throws UserRoleNotFoundException, UserInvalidValueException;
 }
