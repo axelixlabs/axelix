@@ -158,8 +158,7 @@ class DefaultRoleServiceTest {
         @Test
         void shouldReturnTheSingleRoleGrantedToTheUser() {
             // given.
-            String userId = createUserWithRoles(
-                    roleService.findIdByName(TestRoles.VIEWER.name()).orElseThrow());
+            String userId = createUserWithRoles(roleId(TestRoles.VIEWER));
 
             // when.
             Set<Role> roles = roleService.findRolesOfUser(userId);
@@ -171,9 +170,7 @@ class DefaultRoleServiceTest {
         @Test
         void shouldReturnEveryRoleWithItsAuthorities() {
             // given.
-            String userId = createUserWithRoles(
-                    roleService.findIdByName(TestRoles.ADMIN.name()).orElseThrow(),
-                    roleService.findIdByName(TestRoles.EDITOR.name()).orElseThrow());
+            String userId = createUserWithRoles(roleId(TestRoles.ADMIN), roleId(TestRoles.EDITOR));
 
             // when.
             Set<Role> roles = roleService.findRolesOfUser(userId);
@@ -333,27 +330,9 @@ class DefaultRoleServiceTest {
         @Test
         void shouldCountTheUsersEachRoleIsAssignedTo() {
             // given.
-            userService.createLocal(
-                    "alice",
-                    null,
-                    null,
-                    "alice@example.com",
-                    "p",
-                    Set.of(roleService.findIdByName(TestRoles.EDITOR.name()).orElseThrow()));
-            userService.createLocal(
-                    "bob",
-                    null,
-                    null,
-                    "bob@example.com",
-                    "p",
-                    Set.of(roleService.findIdByName(TestRoles.EDITOR.name()).orElseThrow()));
-            userService.createLocal(
-                    "carol",
-                    null,
-                    null,
-                    "carol@example.com",
-                    "p",
-                    Set.of(roleService.findIdByName(TestRoles.VIEWER.name()).orElseThrow()));
+            userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleId(TestRoles.EDITOR)));
+            userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of(roleId(TestRoles.EDITOR)));
+            userService.createLocal("carol", null, null, "carol@example.com", "p", Set.of(roleId(TestRoles.VIEWER)));
 
             // when.
             List<RoleProfile> feed = roleService.getRolesFeed();
@@ -480,6 +459,10 @@ class DefaultRoleServiceTest {
                             TestAuthorities.CACHES_TOGGLE.getName(),
                             TestAuthorities.ENV_VALUES_READ.getName());
         }
+    }
+
+    private String roleId(Role role) {
+        return roleService.findIdByName(role.name()).orElseThrow();
     }
 
     private String createCustomRole(String name) {
