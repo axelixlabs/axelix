@@ -17,5 +17,4 @@
  */
 object Dependencies {
     const val jspecifyVersion = "1.0.0"
-    const val jsonwebtokenVersion = "0.12.6"
 }

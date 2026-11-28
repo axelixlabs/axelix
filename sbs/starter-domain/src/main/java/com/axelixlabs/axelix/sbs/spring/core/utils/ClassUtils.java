@@ -17,8 +17,6 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.utils;
 
-import io.jsonwebtoken.lang.Assert;
-
 /**
  * Utilities needed to work with {@link Class} objects.
  *
@@ -51,7 +49,9 @@ public class ClassUtils {
      * @throws IllegalArgumentException if the className is empty
      */
     public static String getShortName(String className) {
-        Assert.hasLength(className, "Class name must not be empty");
+        if (className == null || className.isEmpty()) {
+            throw new IllegalArgumentException("Class name must not be empty");
+        }
         int lastDotIndex = className.lastIndexOf(PACKAGE_SEPARATOR);
         int nameEndIndex = className.indexOf(CGLIB_CLASS_SEPARATOR);
         if (nameEndIndex == -1) {
@@ -86,7 +86,9 @@ public class ClassUtils {
      * @return the qualified name of the class
      */
     public static String getQualifiedName(Class<?> clazz) {
-        Assert.notNull(clazz, "Class must not be null");
+        if (clazz == null) {
+            throw new IllegalArgumentException("Class must not be null");
+        }
         return clazz.getTypeName();
     }
 }
