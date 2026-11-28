@@ -22,14 +22,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import io.jsonwebtoken.JwtBuilder;
-import io.jsonwebtoken.Jwts;
 import org.jspecify.annotations.NullMarked;
 
 import com.axelixlabs.axelix.common.auth.core.JwtAlgorithm;
 import com.axelixlabs.axelix.common.auth.exception.JwtTokenGenerationException;
+import com.axelixlabs.axelix.common.auth.service.JwtEncoder;
 import com.axelixlabs.axelix.common.auth.service.JwtJsonCodec;
-import com.axelixlabs.axelix.common.auth.service.JwtSigningStrategy;
 import com.axelixlabs.axelix.common.auth.service.JwtSigningStrategyFactory;
 import com.axelixlabs.axelix.common.contract.jwt.AxelixJwtToken;
 import com.axelixlabs.axelix.common.contract.jwt.JwtRole;
@@ -48,23 +46,18 @@ import com.axelixlabs.axelix.master.domain.auth.User;
 @NullMarked
 public class DefaultUserJwtEncoderService implements UserJwtEncoderService {
 
-    private final JwtSigningStrategy signingStrategy;
-
-    private final String signingKey;
+    private final JwtEncoder jwtEncoder;
 
     private final Duration lifespan;
-
-    private final JwtJsonCodec jsonCodec;
 
     public DefaultUserJwtEncoderService(
             final JwtAlgorithm algorithm,
             final String signingKey,
             final Duration lifespan,
             final JwtJsonCodec jsonCodec) {
-        this.signingStrategy = JwtSigningStrategyFactory.createSigningStrategy(algorithm);
-        this.signingKey = signingKey;
+        this.jwtEncoder =
+                new JwtEncoder(JwtSigningStrategyFactory.createSigningStrategy(algorithm, signingKey), jsonCodec);
         this.lifespan = lifespan;
-        this.jsonCodec = jsonCodec;
     }
 
     @Override
@@ -91,9 +84,7 @@ public class DefaultUserJwtEncoderService implements UserJwtEncoderService {
         try {
             Instant now = Instant.now();
             token.iat(now.getEpochSecond()).exp(now.plus(lifespan).getEpochSecond());
-            JwtBuilder builder = Jwts.builder().content(jsonCodec.write(token));
-
-            return signingStrategy.signToken(builder, signingKey).compact();
+            return jwtEncoder.encode(token);
         } catch (JwtTokenGenerationException e) {
             throw e;
         } catch (Exception e) {

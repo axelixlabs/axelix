@@ -35,7 +35,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.TestPropertySource;
 
 import com.axelixlabs.axelix.common.auth.core.JwtAlgorithm;
-import com.axelixlabs.axelix.common.auth.exception.JwtTokenGenerationException;
 import com.axelixlabs.axelix.common.contract.jwt.AxelixJwtToken;
 import com.axelixlabs.axelix.common.testfixtures.JwtTestTokens;
 import com.axelixlabs.axelix.master.domain.auth.Authority;
@@ -390,12 +389,10 @@ class DefaultUserJwtEncoderServiceTest {
     void shouldFailWithInsufficientlyShortSecretKey() {
         String shortSecretKey = "shortKey";
         JwtAlgorithm jwtAlgorithm = JwtAlgorithm.HMAC256;
-        DefaultUserJwtEncoderService invalidService =
-                new DefaultUserJwtEncoderService(jwtAlgorithm, shortSecretKey, lifespan, new Jackson3JwtJsonCodec());
 
-        User user = UserUtils.withPassword(USER_NAME, PASSWORD, Set.of(TestRoles.EDITOR));
-
-        assertThatThrownBy(() -> invalidService.generateToken(user)).isInstanceOf(JwtTokenGenerationException.class);
+        assertThatThrownBy(() -> new DefaultUserJwtEncoderService(
+                        jwtAlgorithm, shortSecretKey, lifespan, new Jackson3JwtJsonCodec()))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

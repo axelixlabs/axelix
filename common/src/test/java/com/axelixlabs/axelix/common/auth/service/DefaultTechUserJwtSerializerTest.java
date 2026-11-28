@@ -29,7 +29,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import com.axelixlabs.axelix.common.auth.core.JwtAlgorithm;
 import com.axelixlabs.axelix.common.auth.core.TechUser;
-import com.axelixlabs.axelix.common.auth.exception.JwtTokenGenerationException;
 import com.axelixlabs.axelix.common.auth.service.tech.DefaultTechUserJwtSerializer;
 import com.axelixlabs.axelix.common.auth.service.tech.TechUserJwtSerializer;
 import com.axelixlabs.axelix.common.contract.jwt.TechUserJwtToken;
@@ -72,13 +71,10 @@ class DefaultTechUserJwtSerializerTest {
     }
 
     @Test
-    void shouldFailWhenTokenCannotBeSigned() {
-        // given.
-        TechUserJwtSerializer invalidSerializer =
-                new DefaultTechUserJwtSerializer(JwtAlgorithm.HMAC256, "shortKey", new Jackson2JwtJsonCodec());
-
+    void shouldRejectWeakSigningKeyOnCreation() {
         // when / then.
-        assertThatThrownBy(() -> invalidSerializer.serialize(TechUser.MASTER))
-                .isInstanceOf(JwtTokenGenerationException.class);
+        assertThatThrownBy(() ->
+                        new DefaultTechUserJwtSerializer(JwtAlgorithm.HMAC256, "shortKey", new Jackson2JwtJsonCodec()))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }
