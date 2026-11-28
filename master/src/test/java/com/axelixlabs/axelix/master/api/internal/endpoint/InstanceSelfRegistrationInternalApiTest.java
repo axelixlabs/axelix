@@ -28,7 +28,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-import io.jsonwebtoken.Jwts;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,12 +48,12 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 import com.axelixlabs.axelix.common.auth.core.TechUser;
-import com.axelixlabs.axelix.common.auth.service.JwtSigningStrategyFactory;
 import com.axelixlabs.axelix.common.auth.service.tech.TechUserJwtSerializer;
 import com.axelixlabs.axelix.common.contract.metadata.InstanceFeature;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskLaunchType;
 import com.axelixlabs.axelix.common.contract.metadata.TransactionOrigin;
 import com.axelixlabs.axelix.common.domain.insights.GarbageCollector;
+import com.axelixlabs.axelix.common.testfixtures.JwtTestTokens;
 import com.axelixlabs.axelix.master.autoconfiguration.auth.properties.JwtProperties;
 import com.axelixlabs.axelix.master.domain.ApplicationDependencies;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
@@ -480,21 +479,18 @@ public class InstanceSelfRegistrationInternalApiTest {
             @Autowired JwtProperties properties, @Autowired TechUserJwtSerializer serializer) {
         Instant now = Instant.now();
         // Match the subject and role claims emitted by starters before 1.3.
-        String legacyToken = JwtSigningStrategyFactory.createSigningStrategy(properties.algorithm())
-                .signToken(
-                        Jwts.builder()
-                                .subject("AXELIX.STARTER")
-                                .issuedAt(Date.from(now))
-                                .expiration(Date.from(now.plusSeconds(300)))
-                                .claim("uid", "AXELIX.STARTER")
-                                .claim(
-                                        "roles",
-                                        List.of(Map.of(
-                                                "name", "MANAGED_SERVICE",
-                                                "authorities", List.of("INTERNAL.HEARTBEAT"),
-                                                "components", List.of()))),
-                        properties.signingKey())
-                .compact();
+        String legacyToken = JwtTestTokens.builder()
+                .subject("AXELIX.STARTER")
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusSeconds(300)))
+                .claim("uid", "AXELIX.STARTER")
+                .claim(
+                        "roles",
+                        List.of(Map.of(
+                                "name", "MANAGED_SERVICE",
+                                "authorities", List.of("INTERNAL.HEARTBEAT"),
+                                "components", List.of())))
+                .signWith(properties.signingKey(), properties.algorithm().getAlgorithmName());
         return Stream.of(
                 Arguments.of("1.1 legacy token", "1.1.0", legacyToken),
                 Arguments.of("1.2 legacy token", "1.2.0", legacyToken),

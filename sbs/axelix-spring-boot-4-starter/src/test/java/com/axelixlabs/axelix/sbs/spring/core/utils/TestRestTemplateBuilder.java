@@ -20,8 +20,6 @@ package com.axelixlabs.axelix.sbs.spring.core.utils;
 import java.time.Instant;
 import java.util.Date;
 
-import io.jsonwebtoken.Jwts;
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.boot.resttestclient.TestRestTemplate;
@@ -33,10 +31,9 @@ import org.springframework.stereotype.Component;
 import com.axelixlabs.axelix.common.auth.core.AuthenticationSchemes;
 import com.axelixlabs.axelix.common.auth.core.JwtAlgorithm;
 import com.axelixlabs.axelix.common.auth.core.TechUser;
-import com.axelixlabs.axelix.common.auth.service.JwtSigningStrategy;
-import com.axelixlabs.axelix.common.auth.service.JwtSigningStrategyFactory;
 import com.axelixlabs.axelix.common.auth.service.tech.DefaultTechUserJwtSerializer;
 import com.axelixlabs.axelix.common.auth.service.tech.TechUserJwtSerializer;
+import com.axelixlabs.axelix.common.testfixtures.JwtTestTokens;
 import com.axelixlabs.axelix.sbs.spring.core.auth.Jackson3JwtJsonCodec;
 
 /**
@@ -57,7 +54,7 @@ public class TestRestTemplateBuilder {
     private int testTomcatServerPort;
 
     private final TechUserJwtSerializer techUserJwtSerializer;
-    private final JwtSigningStrategy signingStrategy;
+    private final JwtAlgorithm algorithm;
     private final String signingKey;
 
     @EventListener
@@ -70,7 +67,7 @@ public class TestRestTemplateBuilder {
             final @Value("${axelix.sbs.auth.jwt.signing-key}") String signingKey) {
         this.techUserJwtSerializer =
                 new DefaultTechUserJwtSerializer(algorithm, signingKey, new Jackson3JwtJsonCodec());
-        this.signingStrategy = JwtSigningStrategyFactory.createSigningStrategy(algorithm);
+        this.algorithm = algorithm;
         this.signingKey = signingKey;
     }
 
@@ -115,13 +112,10 @@ public class TestRestTemplateBuilder {
     }
 
     private String generateExpiredToken() {
-        return signingStrategy
-                .signToken(
-                        Jwts.builder()
-                                .subject(TechUser.MASTER.getId())
-                                .issuedAt(Date.from(Instant.now().minusSeconds(120)))
-                                .expiration(Date.from(Instant.now().minusSeconds(60))),
-                        signingKey)
-                .compact();
+        return JwtTestTokens.builder()
+                .subject(TechUser.MASTER.getId())
+                .issuedAt(Date.from(Instant.now().minusSeconds(120)))
+                .expiration(Date.from(Instant.now().minusSeconds(60)))
+                .signWith(signingKey, algorithm.getAlgorithmName());
     }
 }

@@ -23,8 +23,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import org.assertj.core.api.ThrowableAssert;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -43,6 +41,7 @@ import com.axelixlabs.axelix.common.auth.core.JwtAlgorithm;
 import com.axelixlabs.axelix.common.auth.exception.ExpiredJwtTokenException;
 import com.axelixlabs.axelix.common.auth.exception.InvalidJwtTokenException;
 import com.axelixlabs.axelix.common.auth.exception.JwtParsingException;
+import com.axelixlabs.axelix.common.testfixtures.JwtTestTokens;
 import com.axelixlabs.axelix.master.Main;
 import com.axelixlabs.axelix.master.domain.auth.Authority;
 import com.axelixlabs.axelix.master.domain.auth.DefaultRole;
@@ -315,11 +314,10 @@ class DefaultUserJwtDecoderServiceTest {
     @Test
     void shouldThrowInCaseUserIdIsNotPresentInJWT() {
         // given a token issued with no uid claim.
-        String tokenWithNoUserId = Jwts.builder()
+        String tokenWithNoUserId = JwtTestTokens.builder()
                 .subject(USER_NAME)
                 .claim(TokenClaim.ROLES.getEncoding(), List.of())
-                .signWith(Keys.hmacShaKeyFor(signingKey.getBytes()))
-                .compact();
+                .signWith(signingKey);
 
         // when.
         ThrowableAssert.ThrowingCallable callable = () -> userJwtDecoderService.decodeTokenToUser(tokenWithNoUserId);

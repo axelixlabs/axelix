@@ -22,7 +22,6 @@ import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -32,9 +31,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.axelixlabs.axelix.common.auth.core.JwtAlgorithm;
 import com.axelixlabs.axelix.common.auth.core.TechUser;
 import com.axelixlabs.axelix.common.auth.exception.InvalidJwtTokenException;
-import com.axelixlabs.axelix.common.auth.service.HmacVerificationStrategy;
 import com.axelixlabs.axelix.common.auth.service.tech.DefaultTechUserJwtDeserializer;
 import com.axelixlabs.axelix.common.auth.service.tech.DefaultTechUserJwtSerializer;
+import com.axelixlabs.axelix.common.testfixtures.JwtTestTokens;
 import com.axelixlabs.axelix.master.domain.auth.Authority;
 import com.axelixlabs.axelix.master.domain.auth.DefaultRole;
 import com.axelixlabs.axelix.master.domain.auth.DefaultSecurityContext;
@@ -110,10 +109,7 @@ class StarterAuthenticationTokenProviderTest {
         // then.
         assertThat(new DefaultTechUserJwtDeserializer(JwtAlgorithm.HMAC512, SIGNING_KEY).deserialize(token))
                 .isEqualTo(TechUser.MASTER);
-        assertThat(new HmacVerificationStrategy()
-                        .verifyAndParse(token, SIGNING_KEY)
-                        .getPayload())
-                .containsOnlyKeys("sub", "iat", "exp");
+        assertThat(JwtTestTokens.verifiedClaims(token, SIGNING_KEY)).containsOnlyKeys("sub", "iat", "exp");
     }
 
     @ParameterizedTest
@@ -143,11 +139,8 @@ class StarterAuthenticationTokenProviderTest {
         assertThat(legacyUser.getId()).isEqualTo(TechUser.MASTER.getId());
         assertThat(legacyUser.getUsername()).isEqualTo(TechUser.MASTER.getId());
         assertThat(legacyUser.getRoles()).isEmpty();
-        Claims claims = new HmacVerificationStrategy()
-                .verifyAndParse(token, SIGNING_KEY)
-                .getPayload();
-        assertThat(Duration.between(
-                        claims.getIssuedAt().toInstant(), claims.getExpiration().toInstant()))
+        JwtTestTokens.Claims claims = JwtTestTokens.verifiedClaims(token, SIGNING_KEY);
+        assertThat(Duration.between(claims.getIssuedAt(), claims.getExpiration()))
                 .isEqualTo(Duration.ofMinutes(5));
         assertThat(new DefaultTechUserJwtDeserializer(JwtAlgorithm.HMAC512, SIGNING_KEY).deserialize(token))
                 .isEqualTo(TechUser.MASTER);

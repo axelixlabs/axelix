@@ -49,11 +49,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import com.axelixlabs.axelix.common.auth.core.JwtDefaults;
-import com.axelixlabs.axelix.common.auth.service.HmacVerificationStrategy;
 import com.axelixlabs.axelix.common.auth.service.tech.DefaultTechUserJwtSerializer;
 import com.axelixlabs.axelix.common.contract.masterping.MasterPing;
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.domain.version.AxelixVersionDiscoverer;
+import com.axelixlabs.axelix.common.testfixtures.JwtTestTokens;
 import com.axelixlabs.axelix.master.domain.ActuatorEndpoints;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.JavaVersion;
@@ -467,9 +467,7 @@ class KubernetesInstanceDiscovererTest {
         RecordedRequest pingRequest = mockWebServer.takeRequest();
         assertThat(pingRequest.getPath()).isEqualTo("/actuator/axelix-ping");
         String token = pingRequest.getHeader("Authorization").substring("Bearer ".length());
-        assertThat(new HmacVerificationStrategy()
-                        .verifyAndParse(token, JwtDefaults.DEFAULT_SIGNING_KEY)
-                        .getPayload())
+        assertThat(JwtTestTokens.verifiedClaims(token, JwtDefaults.DEFAULT_SIGNING_KEY))
                 .containsOnlyKeys("sub", "iat", "exp");
     }
 
@@ -492,9 +490,7 @@ class KubernetesInstanceDiscovererTest {
         RecordedRequest pingRequest = mockWebServer.takeRequest();
         assertThat(pingRequest.getPath()).isEqualTo("/actuator/axelix-ping");
         String token = pingRequest.getHeader("Authorization").substring("Bearer ".length());
-        assertThat(new HmacVerificationStrategy()
-                        .verifyAndParse(token, JwtDefaults.DEFAULT_SIGNING_KEY)
-                        .getPayload())
+        assertThat(JwtTestTokens.verifiedClaims(token, JwtDefaults.DEFAULT_SIGNING_KEY))
                 .containsOnlyKeys("sub", "iat", "exp");
     }
 
