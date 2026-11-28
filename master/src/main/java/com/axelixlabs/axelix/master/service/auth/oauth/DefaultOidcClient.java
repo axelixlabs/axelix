@@ -18,14 +18,15 @@
 package com.axelixlabs.axelix.master.service.auth.oauth;
 
 import java.security.PublicKey;
+import java.time.Instant;
 import java.util.Base64;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.JwtException;
-import io.jsonwebtoken.Jwts;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
@@ -45,9 +46,11 @@ import com.axelixlabs.axelix.common.auth.core.AuthenticationSchemes;
 import com.axelixlabs.axelix.common.auth.exception.ExpiredJwtTokenException;
 import com.axelixlabs.axelix.common.auth.exception.InvalidJwtTokenException;
 import com.axelixlabs.axelix.common.auth.exception.JwtParsingException;
+import com.axelixlabs.axelix.common.auth.service.JwtClaims;
 import com.axelixlabs.axelix.master.autoconfiguration.auth.properties.OAuth2Properties;
 import com.axelixlabs.axelix.master.exception.auth.OidcMetadataUnavailableException;
 import com.axelixlabs.axelix.master.exception.auth.OidcTokenExchangeException;
+import com.axelixlabs.axelix.master.service.auth.jwt.Jackson3JwtJsonCodec;
 
 /**
  * Default implementation of {@link OidcClient}
@@ -64,6 +67,8 @@ public class DefaultOidcClient implements OidcClient {
     private final OidcMetadataProvider oidcMetadataProvider;
 
     private final ObjectMapper objectMapper;
+
+    private final OidcIdTokenVerifier idTokenVerifier = new OidcIdTokenVerifier(new Jackson3JwtJsonCodec());
 
     public DefaultOidcClient(
             RestClient restClient,
@@ -131,20 +136,14 @@ public class DefaultOidcClient implements OidcClient {
             String kid = extractPublicKeyId(idToken);
             PublicKey publicKey = fetchPublicKey(kid);
 
-            Claims claims = Jwts.parser()
-                    .verifyWith(publicKey)
-                    .requireIssuer(oAuth2Properties.issuerUri())
-                    .requireAudience(oAuth2Properties.clientId())
-                    .build()
-                    .parseSignedClaims(idToken)
-                    .getPayload();
+            JwtClaims claims = idTokenVerifier.verify(
+                    idToken, publicKey, oAuth2Properties.issuerUri(), oAuth2Properties.clientId());
 
-            return new ValidatedOidcIdentity(extractUsername(claims), claims.getSubject(), claims);
+            return new ValidatedOidcIdentity(
+                    extractUsername(claims), extractSubject(claims), toValidatorClaims(claims));
 
-        } catch (ExpiredJwtException e) {
-            throw new ExpiredJwtTokenException("OAuth2Jwt token has expired", e);
-        } catch (JwtException e) {
-            throw new InvalidJwtTokenException("OAuth2Jwt token is invalid or tampered", e);
+        } catch (ExpiredJwtTokenException | InvalidJwtTokenException e) {
+            throw e;
         } catch (Exception e) {
             throw new JwtParsingException("Unexpected error while decoding OAuth2Jwt token", e);
         }
@@ -244,7 +243,7 @@ public class DefaultOidcClient implements OidcClient {
      * Extracts the username from JWT claims.
      * Falls back to {@code sub} (subject) as a last resort it is always present per OIDC spec.
      */
-    private String extractUsername(Claims claims) {
+    private String extractUsername(JwtClaims claims) {
         String preferredUsername = claims.get("preferred_username", String.class);
 
         if (preferredUsername != null) {
@@ -257,6 +256,55 @@ public class DefaultOidcClient implements OidcClient {
             return name;
         }
 
-        return claims.getSubject();
+        return extractSubject(claims);
+    }
+
+    private String extractSubject(JwtClaims claims) {
+        String subject = claims.getSubject();
+        if (subject == null || subject.isEmpty()) {
+            throw new JwtParsingException("'sub' claim is required in the OAuth2Jwt token");
+        }
+        return subject;
+    }
+
+    /**
+     * Represents the claims the way they were exposed to {@link OidcIdTokenClaimsValidator}s before:
+     * NumericDate claims as {@link Long} seconds, {@code aud} as a {@link Set} of strings,
+     * and registered claims with empty values omitted.
+     */
+    private static Map<String, Object> toValidatorClaims(JwtClaims claims) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        claims.asMap().forEach((name, value) -> {
+            switch (name) {
+                case JwtClaims.EXPIRATION, JwtClaims.NOT_BEFORE, JwtClaims.ISSUED_AT -> {
+                    Instant instant = claimInstant(claims, name);
+                    if (instant != null) {
+                        result.put(name, instant.getEpochSecond());
+                    }
+                }
+                case JwtClaims.AUDIENCE -> {
+                    Set<Object> audience =
+                            new LinkedHashSet<>(value instanceof Collection<?> values ? values : List.of(value));
+                    if (!"".equals(value) && !audience.isEmpty()) {
+                        result.put(name, audience);
+                    }
+                }
+                case JwtClaims.ISSUER, JwtClaims.SUBJECT, JwtClaims.ID -> {
+                    if (!"".equals(value)) {
+                        result.put(name, value);
+                    }
+                }
+                default -> result.put(name, value);
+            }
+        });
+        return result;
+    }
+
+    private static @Nullable Instant claimInstant(JwtClaims claims, String name) {
+        return switch (name) {
+            case JwtClaims.EXPIRATION -> claims.getExpiration();
+            case JwtClaims.NOT_BEFORE -> claims.getNotBefore();
+            default -> claims.getIssuedAt();
+        };
     }
 }

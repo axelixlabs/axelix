@@ -30,6 +30,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -198,6 +199,38 @@ class DefaultOidcClientTest {
 
             assertThat(result.username()).isEqualTo("preferred-user");
             assertThat(result.claims()).containsEntry("preferred_username", "preferred-user");
+        }
+
+        @Test
+        void shouldExposeNumericDatesAsLongAndAudienceAsSetToValidators() throws Exception {
+            // given.
+            setupJwksDispatcher();
+            long issuedAt = Instant.now().getEpochSecond();
+            String token = JwtTestTokens.builder()
+                    .keyId(RSA_KEY_ID)
+                    .subject("user")
+                    .issuer(mockWebServer.url("").toString())
+                    .audience(CLIENT_ID)
+                    .claim("iat", issuedAt)
+                    .claim("exp", issuedAt + 3600)
+                    .claim("groups", List.of("admins"))
+                    .claim("address", Map.of("country", "NL"))
+                    .claim("age", 42)
+                    .claim("email_verified", true)
+                    .signWith(rsaKey.getPrivate());
+
+            // when.
+            ValidatedOidcIdentity result = oidcClient.validateIdToken(token);
+
+            // then.
+            assertThat(result.claims())
+                    .containsEntry("iat", issuedAt)
+                    .containsEntry("exp", issuedAt + 3600)
+                    .containsEntry("aud", Set.of(CLIENT_ID))
+                    .containsEntry("groups", List.of("admins"))
+                    .containsEntry("address", Map.of("country", "NL"))
+                    .containsEntry("age", 42)
+                    .containsEntry("email_verified", true);
         }
 
         @Test
