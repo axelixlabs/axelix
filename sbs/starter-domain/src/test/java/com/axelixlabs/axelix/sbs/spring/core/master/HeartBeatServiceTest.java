@@ -136,7 +136,8 @@ class HeartBeatServiceTest {
         public TechUserJwtDeserializer techUserJwtDeserializer(AuthProperties authProperties) {
             return new DefaultTechUserJwtDeserializer(
                     authProperties.getJwt().getAlgorithm(),
-                    authProperties.getJwt().getSigningKey());
+                    authProperties.getJwt().getSigningKey(),
+                    new Jackson2JwtJsonCodec());
         }
 
         @Bean

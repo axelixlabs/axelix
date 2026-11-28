@@ -18,27 +18,57 @@
 package com.axelixlabs.axelix.common.auth.service;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jws;
-import io.jsonwebtoken.JwtException;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
+import org.jspecify.annotations.NullMarked;
+
+import com.axelixlabs.axelix.common.auth.core.JwtAlgorithm;
+import com.axelixlabs.axelix.common.auth.exception.InvalidJwtTokenException;
 
 /**
- * {@link JwtVerificationStrategy} implementation that verifies and parses JWT tokens
- * using HMAC-SHA signing algorithms.
+ * {@link JwtVerificationStrategy} implementation that verifies HMAC-SHA signatures.
+ *
+ * <p>Any of HS256, HS384 and HS512 is accepted as long as the key is at least as long as the
+ * algorithm's hash output (RFC 7518, Section 3.2).</p>
  *
  * @since 25.07.2025
  * @author Nikita Kirillov
+ * @author Artemiy Degtyarev
  */
+@NullMarked
 public class HmacVerificationStrategy implements JwtVerificationStrategy {
 
+    private final byte[] key;
+
+    /**
+     * @throws IllegalArgumentException if the key is too short for any HMAC-SHA algorithm
+     */
+    public HmacVerificationStrategy(String signingKey) throws IllegalArgumentException {
+        this.key = signingKey.getBytes(StandardCharsets.UTF_8);
+        int minKeyLength = JwtAlgorithm.HMAC256.getMinKeyLength();
+        if (key.length < minKeyLength) {
+            throw new IllegalArgumentException("The secret key is too weak for any HMAC-SHA algorithm. "
+                    + "It must be at least " + minKeyLength + " bytes.");
+        }
+    }
+
     @Override
-    public Jws<Claims> verifyAndParse(String token, String signingKey) throws JwtException {
-        return Jwts.parser()
-                .verifyWith(Keys.hmacShaKeyFor(signingKey.getBytes(StandardCharsets.UTF_8)))
-                .build()
-                .parseSignedClaims(token);
+    public void verify(String algorithm, byte[] signingInput, byte[] signature) throws InvalidJwtTokenException {
+        JwtAlgorithm hmacAlgorithm = resolve(algorithm);
+        if (key.length < hmacAlgorithm.getMinKeyLength()) {
+            throw new InvalidJwtTokenException("The signing key is too weak for the " + algorithm + " algorithm");
+        }
+        if (!MessageDigest.isEqual(Hmac.compute(hmacAlgorithm, key, signingInput), signature)) {
+            throw new InvalidJwtTokenException("JWT signature does not match locally computed signature");
+        }
+    }
+
+    private static JwtAlgorithm resolve(String algorithm) {
+        for (JwtAlgorithm candidate : JwtAlgorithm.values()) {
+            if (candidate.getAlgorithmName().equals(algorithm)) {
+                return candidate;
+            }
+        }
+        throw new InvalidJwtTokenException("Unsupported JWT signature algorithm '" + algorithm + "'");
     }
 }

@@ -53,7 +53,9 @@ public class JwtAuthTestConfiguration {
     @Bean
     public TechUserJwtDeserializer techUserJwtDeserializer(AuthProperties authProperties) {
         return new DefaultTechUserJwtDeserializer(
-                authProperties.getJwt().getAlgorithm(), authProperties.getJwt().getSigningKey());
+                authProperties.getJwt().getAlgorithm(),
+                authProperties.getJwt().getSigningKey(),
+                new Jackson2JwtJsonCodec());
     }
 
     @Bean

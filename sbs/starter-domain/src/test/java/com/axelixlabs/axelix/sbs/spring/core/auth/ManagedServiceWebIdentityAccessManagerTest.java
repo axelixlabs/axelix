@@ -44,7 +44,7 @@ class ManagedServiceWebIdentityAccessManagerTest {
     private static final String SIGNING_KEY =
             "22573444698685aa77750b88ad6e99ef1f94a7a909bc7df63f7a80666208c201ab7a584e6e05e6c9d0aa94b723f843ff";
     private final ManagedServiceWebIdentityAccessManager subject = new ManagedServiceWebIdentityAccessManager(
-            new DefaultTechUserJwtDeserializer(JwtAlgorithm.HMAC512, SIGNING_KEY));
+            new DefaultTechUserJwtDeserializer(JwtAlgorithm.HMAC512, SIGNING_KEY, new Jackson2JwtJsonCodec()));
     private final DefaultTechUserJwtSerializer serializer =
             new DefaultTechUserJwtSerializer(JwtAlgorithm.HMAC512, SIGNING_KEY, new Jackson2JwtJsonCodec());
 

@@ -170,8 +170,9 @@ public class SecurityAutoConfiguration {
     public static class JwtAutoConfiguration {
 
         @Bean
-        public TechUserJwtDeserializer techUserJwtDeserializer(JwtProperties jwtProperties) {
-            return new DefaultTechUserJwtDeserializer(jwtProperties.algorithm(), jwtProperties.signingKey());
+        public TechUserJwtDeserializer techUserJwtDeserializer(JwtProperties jwtProperties, JwtJsonCodec jwtJsonCodec) {
+            return new DefaultTechUserJwtDeserializer(
+                    jwtProperties.algorithm(), jwtProperties.signingKey(), jwtJsonCodec);
         }
 
         @Bean
@@ -208,9 +209,9 @@ public class SecurityAutoConfiguration {
 
         @Bean
         public UserJwtDecoderService jwtDecoderService(
-                JwtProperties jwtProperties, AuthoritiesService authoritiesService) {
+                JwtProperties jwtProperties, AuthoritiesService authoritiesService, JwtJsonCodec jwtJsonCodec) {
             return new DefaultUserJwtDecoderService(
-                    authoritiesService, jwtProperties.algorithm(), jwtProperties.signingKey());
+                    authoritiesService, jwtProperties.algorithm(), jwtProperties.signingKey(), jwtJsonCodec);
         }
     }
 

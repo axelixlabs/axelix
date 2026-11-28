@@ -64,7 +64,8 @@ class StarterAuthenticationTokenProviderTest {
             securityContextExecutor,
             encoder,
             new DefaultTechUserJwtSerializer(JwtAlgorithm.HMAC512, SIGNING_KEY, new Jackson3JwtJsonCodec()),
-            new DefaultUserJwtDecoderService(modernAuthoritiesService(), JwtAlgorithm.HMAC512, SIGNING_KEY));
+            new DefaultUserJwtDecoderService(
+                    modernAuthoritiesService(), JwtAlgorithm.HMAC512, SIGNING_KEY, new Jackson3JwtJsonCodec()));
 
     @ParameterizedTest
     @ValueSource(strings = {"1.1.0", "1.1.1", "1.2.0", "1.2.1", "1.2.2"})
@@ -86,7 +87,7 @@ class StarterAuthenticationTokenProviderTest {
 
         // then.
         PasswordlessUser decoded = new DefaultUserJwtDecoderService(
-                        legacyAuthoritiesService(), JwtAlgorithm.HMAC512, SIGNING_KEY)
+                        legacyAuthoritiesService(), JwtAlgorithm.HMAC512, SIGNING_KEY, new Jackson3JwtJsonCodec())
                 .decodeTokenToUser(token);
         assertThat(decoded.getId()).isEqualTo(caller.getId());
         assertThat(decoded.getUsername()).isEqualTo(caller.getUsername());
@@ -107,7 +108,8 @@ class StarterAuthenticationTokenProviderTest {
         String token = tokenProvider.tokenFor(version);
 
         // then.
-        assertThat(new DefaultTechUserJwtDeserializer(JwtAlgorithm.HMAC512, SIGNING_KEY).deserialize(token))
+        assertThat(new DefaultTechUserJwtDeserializer(JwtAlgorithm.HMAC512, SIGNING_KEY, new Jackson3JwtJsonCodec())
+                        .deserialize(token))
                 .isEqualTo(TechUser.MASTER);
         assertThat(JwtTestTokens.verifiedClaims(token, SIGNING_KEY)).containsOnlyKeys("sub", "iat", "exp");
     }
@@ -134,7 +136,7 @@ class StarterAuthenticationTokenProviderTest {
 
         // then.
         PasswordlessUser legacyUser = new DefaultUserJwtDecoderService(
-                        legacyAuthoritiesService(), JwtAlgorithm.HMAC512, SIGNING_KEY)
+                        legacyAuthoritiesService(), JwtAlgorithm.HMAC512, SIGNING_KEY, new Jackson3JwtJsonCodec())
                 .decodeTokenToUser(token);
         assertThat(legacyUser.getId()).isEqualTo(TechUser.MASTER.getId());
         assertThat(legacyUser.getUsername()).isEqualTo(TechUser.MASTER.getId());
@@ -142,7 +144,8 @@ class StarterAuthenticationTokenProviderTest {
         JwtTestTokens.Claims claims = JwtTestTokens.verifiedClaims(token, SIGNING_KEY);
         assertThat(Duration.between(claims.getIssuedAt(), claims.getExpiration()))
                 .isEqualTo(Duration.ofMinutes(5));
-        assertThat(new DefaultTechUserJwtDeserializer(JwtAlgorithm.HMAC512, SIGNING_KEY).deserialize(token))
+        assertThat(new DefaultTechUserJwtDeserializer(JwtAlgorithm.HMAC512, SIGNING_KEY, new Jackson3JwtJsonCodec())
+                        .deserialize(token))
                 .isEqualTo(TechUser.MASTER);
     }
 
@@ -160,7 +163,7 @@ class StarterAuthenticationTokenProviderTest {
 
         // then.
         PasswordlessUser decoded = new DefaultUserJwtDecoderService(
-                        legacyAuthoritiesService(), JwtAlgorithm.HMAC512, SIGNING_KEY)
+                        legacyAuthoritiesService(), JwtAlgorithm.HMAC512, SIGNING_KEY, new Jackson3JwtJsonCodec())
                 .decodeTokenToUser(token);
         assertThat(decoded.getRoles())
                 .singleElement()
@@ -179,7 +182,7 @@ class StarterAuthenticationTokenProviderTest {
 
         // then.
         PasswordlessUser decoded = new DefaultUserJwtDecoderService(
-                        legacyAuthoritiesService(), JwtAlgorithm.HMAC512, SIGNING_KEY)
+                        legacyAuthoritiesService(), JwtAlgorithm.HMAC512, SIGNING_KEY, new Jackson3JwtJsonCodec())
                 .decodeTokenToUser(token);
         assertThat(decoded.getId()).isEqualTo("id");
         assertThat(decoded.getRoles()).isEmpty();

@@ -52,7 +52,7 @@ class DefaultTechUserJwtDeserializerTest {
             new DefaultTechUserJwtSerializer(JwtAlgorithm.HMAC256, SIGNING_KEY, new Jackson2JwtJsonCodec());
 
     private final TechUserJwtDeserializer deserializer =
-            new DefaultTechUserJwtDeserializer(JwtAlgorithm.HMAC256, SIGNING_KEY);
+            new DefaultTechUserJwtDeserializer(JwtAlgorithm.HMAC256, SIGNING_KEY, new Jackson2JwtJsonCodec());
 
     @ParameterizedTest
     @EnumSource(TechUser.class)
