@@ -16,7 +16,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { Modal } from "antd";
-import { Suspense, useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
@@ -56,10 +56,10 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
     const { t } = useTranslation();
     const canDownloadHeapDump = useAuthority(EAuthorities.HEAP_DUMP_READ);
 
-    const { heapDumpExport } = useContext(ConsoleExtensionsContext);
+    const { getHeapDumpObfuscationParameters } = useContext(ConsoleExtensionsContext);
     const licensing = useAppSelector((state) => state.settings.licensing);
-    const extension = heapDumpExport?.available(licensing) ? heapDumpExport : undefined;
-    const [overrides, setOverrides] = useState<Record<string, string>>();
+    const obfuscationParameters = getHeapDumpObfuscationParameters?.(licensing);
+    const [obfuscate, setObfuscate] = useState(true);
 
     const [selected, setSelected] = useState<EExportableComponent[]>(DEFAULT_SELECTION);
     const [stage, setStage] = useState<TStateExportStage>("pick");
@@ -68,7 +68,7 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
 
     useEffect(() => {
         if (open) {
-            setOverrides(undefined);
+            setObfuscate(true);
             setSelected(DEFAULT_SELECTION);
             setStage("pick");
         }
@@ -76,7 +76,7 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
 
     const toggle = (components: EExportableComponent[], on: boolean): void => {
         if (!on && components.includes(EExportableComponent.HEAP_DUMP)) {
-            setOverrides(undefined);
+            setObfuscate(true);
         }
         // Keep the selection in the dialog order, so the progress list matches the checklist
         setSelected((prev) =>
@@ -103,8 +103,8 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
                 instanceId: instanceId!,
                 body: {
                     components: selected.map((component) =>
-                        component === EExportableComponent.HEAP_DUMP && extension
-                            ? { component, parameters: overrides ?? extension.defaults }
+                        component === EExportableComponent.HEAP_DUMP && obfuscationParameters
+                            ? { component, parameters: obfuscate ? obfuscationParameters : {} }
                             : { component },
                     ),
                 },
@@ -153,17 +153,8 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
                     <StateChecklist
                         selected={selected}
                         onToggle={toggle}
-                        heapWarningBodyKey={extension?.warningBodyKey}
-                        heapOptions={
-                            extension && (
-                                <Suspense fallback={null}>
-                                    <extension.Options
-                                        parameters={overrides ?? extension.defaults}
-                                        onChange={setOverrides}
-                                    />
-                                </Suspense>
-                            )
-                        }
+                        obfuscate={obfuscate}
+                        onObfuscationChange={obfuscationParameters ? setObfuscate : undefined}
                     />
                 )}
                 {stage === "run" && <StateCollecting components={selected} />}

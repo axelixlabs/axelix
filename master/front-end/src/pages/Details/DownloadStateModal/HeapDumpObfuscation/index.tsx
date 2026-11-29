@@ -24,40 +24,54 @@ import { GoldCrownIcon } from "@/assets";
 import styles from "./styles.module.css";
 
 interface IProps {
-    checked?: boolean;
-    hint?: string;
+    checked: boolean;
     onChange?: (checked: boolean) => void;
 }
 
-export const HeapDumpObfuscation = ({ checked = false, hint, onChange }: IProps) => {
+export const HeapDumpObfuscation = ({ checked, onChange }: IProps) => {
     const { t } = useTranslation();
     const id = useId();
     const locked = !onChange;
 
+    const enabled = !locked && checked;
+    const hint = locked ? "lockedHint" : enabled ? "onHint" : "offHint";
+
     return (
-        <div className={styles.Options} data-locked={locked}>
-            <div className={styles.Control}>
-                <label htmlFor={id}>{t("Details.DownloadState.obfuscation.label")}</label>
-                {locked && (
-                    <span className={styles.Edition}>
-                        <GoldCrownIcon aria-hidden="true" /> Enterprise
+        <>
+            <div className={styles.Options} data-locked={locked}>
+                <div className={styles.Control}>
+                    <label htmlFor={id}>{t("Details.DownloadState.obfuscation.label")}</label>
+                    {locked && (
+                        <span className={styles.Edition}>
+                            <GoldCrownIcon aria-hidden="true" /> Enterprise
+                        </span>
+                    )}
+                    <span className={styles.State} aria-hidden="true">
+                        {t(enabled ? "on" : "off")}
                     </span>
-                )}
-                <span className={styles.State} aria-hidden="true">
-                    {t(checked ? "on" : "off")}
+                    <Switch
+                        id={id}
+                        size="small"
+                        checked={enabled}
+                        disabled={locked}
+                        aria-describedby={id + "-hint"}
+                        onChange={onChange}
+                    />
+                </div>
+                <span id={id + "-hint"} className={locked || enabled ? styles.Hint : styles.Warning} aria-live="polite">
+                    {t(`Details.DownloadState.obfuscation.${hint}`)}
                 </span>
-                <Switch
-                    id={id}
-                    size="small"
-                    checked={checked}
-                    disabled={locked}
-                    aria-describedby={id + "-hint"}
-                    onChange={onChange}
-                />
             </div>
-            <span id={id + "-hint"} className={locked || checked ? styles.Hint : styles.Warning} aria-live="polite">
-                {hint ?? t("Details.DownloadState.obfuscation.lockedHint")}
-            </span>
-        </div>
+            <div className={styles.PauseWarning}>
+                <span className={styles.WarningTitle}>{t("Details.DownloadState.heapWarning.title")}</span>
+                <span>
+                    {t(
+                        locked
+                            ? "Details.DownloadState.heapWarning.body"
+                            : "Details.DownloadState.heapWarning.pauseHint",
+                    )}
+                </span>
+            </div>
+        </>
     );
 };

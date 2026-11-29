@@ -16,7 +16,6 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { Checkbox } from "antd";
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { NoRequiredAuthorityTooltip } from "@/components";
@@ -29,8 +28,8 @@ import { HeapDumpObfuscation } from "../HeapDumpObfuscation";
 import styles from "./styles.module.css";
 
 interface IProps {
-    heapOptions?: ReactNode;
-    heapWarningBodyKey?: string;
+    obfuscate: boolean;
+    onObfuscationChange?: (enabled: boolean) => void;
 
     /**
      * The currently selected components
@@ -43,7 +42,7 @@ interface IProps {
     onToggle: (components: EExportableComponent[], on: boolean) => void;
 }
 
-export const StateChecklist = ({ selected, onToggle, heapOptions, heapWarningBodyKey }: IProps) => {
+export const StateChecklist = ({ selected, onToggle, obfuscate, onObfuscationChange }: IProps) => {
     const { t } = useTranslation();
     const canDownloadHeapDump = useAuthority(EAuthorities.HEAP_DUMP_READ);
 
@@ -98,16 +97,8 @@ export const StateChecklist = ({ selected, onToggle, heapOptions, heapWarningBod
                                                 </span>
                                             </Checkbox>
                                         </NoRequiredAuthorityTooltip>
-                                        {isHeap && checked && (heapOptions ?? <HeapDumpObfuscation />)}
                                         {isHeap && checked && (
-                                            <div className={styles.Warning}>
-                                                <span className={styles.WarningTitle}>
-                                                    {t("Details.DownloadState.heapWarning.title")}
-                                                </span>
-                                                <span>
-                                                    {t(heapWarningBodyKey ?? "Details.DownloadState.heapWarning.body")}
-                                                </span>
-                                            </div>
+                                            <HeapDumpObfuscation checked={obfuscate} onChange={onObfuscationChange} />
                                         )}
                                     </div>
                                 );
