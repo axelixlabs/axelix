@@ -24,7 +24,7 @@ import org.springframework.scheduling.config.FixedDelayTask;
 import org.springframework.scheduling.config.FixedRateTask;
 import org.springframework.scheduling.config.Task;
 
-import com.axelixlabs.axelix.sbs.spring.core.scheduled.ManagedScheduledTask;
+import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledAnnotationRunnable;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.TaskSchedulerProvider;
 
 /**
@@ -44,7 +44,7 @@ public final class IntervalBasedTaskRescheduler implements TaskRescheduler {
     }
 
     @Override
-    public void reschedule(ManagedScheduledTask task, Task newTask) {
+    public void reschedule(ScheduledAnnotationRunnable task, Task newTask) {
         if (newTask instanceof FixedDelayTask fixedDelayTask) {
             TaskScheduler scheduler = taskSchedulerProvider.getTaskScheduler();
             ScheduledFuture<?> scheduledFuture = scheduler.scheduleWithFixedDelay(
@@ -67,12 +67,8 @@ public final class IntervalBasedTaskRescheduler implements TaskRescheduler {
     }
 
     @Override
-    public boolean supports(ManagedScheduledTask task) {
-        if (task.getTrigger() != null) {
-            return false;
-        }
-
-        Task actualTask = task.getScheduledTask().getTask();
+    public boolean supports(ScheduledAnnotationRunnable task) {
+        Task actualTask = task.getTask();
 
         return actualTask instanceof FixedRateTask || actualTask instanceof FixedDelayTask;
     }

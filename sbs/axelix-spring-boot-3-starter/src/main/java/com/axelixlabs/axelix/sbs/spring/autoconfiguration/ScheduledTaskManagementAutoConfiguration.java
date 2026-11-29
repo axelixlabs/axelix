@@ -27,14 +27,12 @@ import org.springframework.scheduling.config.ScheduledTaskHolder;
 
 import com.axelixlabs.axelix.sbs.spring.autoconfiguration.annotations.AxelixAutoConfiguration;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.ApplicationTaskSchedulerProvider;
-import com.axelixlabs.axelix.sbs.spring.core.scheduled.AxelixScheduledAnnotationBeanPostProcessor;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.AxelixScheduledAnnotationProcessorRegistrar;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.AxelixScheduledTasksEndpoint;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.DefaultScheduledTasksAssembler;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledTaskExecutionHistory;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledTaskService;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledTasksAssembler;
-import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledTasksRegistry;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.TaskSchedulerProvider;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.reschedule.IntervalBasedTaskRescheduler;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.reschedule.TaskRescheduler;
@@ -72,22 +70,11 @@ public class ScheduledTaskManagementAutoConfiguration {
     }
 
     @Bean
-    public ScheduledTasksRegistry scheduledTasksRegistry(ObjectProvider<ScheduledTaskHolder> taskHolders) {
-        return new ScheduledTasksRegistry(taskHolders.orderedStream().toList());
-    }
-
-    @Bean
     public ScheduledTaskService scheduledTaskService(
-            ScheduledTasksRegistry scheduledTasksRegistry,
+            ObjectProvider<ScheduledTaskHolder> taskHolders,
             List<TaskRescheduler> taskReschedulers,
-            TaskSchedulerProvider taskSchedulerProvider,
-            ObjectProvider<AxelixScheduledAnnotationBeanPostProcessor> scheduledAnnotationProcessor) {
-        AxelixScheduledAnnotationBeanPostProcessor processor = scheduledAnnotationProcessor.getIfAvailable();
-        return new ScheduledTaskService(
-                scheduledTasksRegistry,
-                taskReschedulers,
-                taskSchedulerProvider,
-                processor != null ? processor.getRegistrar() : null);
+            TaskSchedulerProvider taskSchedulerProvider) {
+        return new ScheduledTaskService(taskHolders.orderedStream().toList(), taskReschedulers, taskSchedulerProvider);
     }
 
     @Bean
@@ -112,7 +99,7 @@ public class ScheduledTaskManagementAutoConfiguration {
     }
 
     @Bean
-    public ScheduledTasksAssembler scheduledTasksAssembler(ScheduledTasksRegistry scheduledTasksRegistry) {
-        return new DefaultScheduledTasksAssembler(scheduledTasksRegistry);
+    public ScheduledTasksAssembler scheduledTasksAssembler(ScheduledTaskService service) {
+        return new DefaultScheduledTasksAssembler(service);
     }
 }

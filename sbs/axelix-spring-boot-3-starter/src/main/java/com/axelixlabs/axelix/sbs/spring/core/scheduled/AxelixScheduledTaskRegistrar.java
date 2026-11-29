@@ -18,8 +18,6 @@
 package com.axelixlabs.axelix.sbs.spring.core.scheduled;
 
 import java.lang.reflect.Method;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import io.micrometer.observation.ObservationRegistry;
 import org.jspecify.annotations.Nullable;
@@ -53,8 +51,6 @@ public class AxelixScheduledTaskRegistrar extends ScheduledTaskRegistrar {
     private static final Logger log = LoggerFactory.getLogger(AxelixScheduledTaskRegistrar.class);
 
     private final ThreadLocal<@Nullable ScheduledAnnotationContext> processingContext = new ThreadLocal<>();
-
-    private final Map<String, ScheduledAnnotationRunnable> runnables = new ConcurrentHashMap<>();
 
     @SuppressWarnings("NullAway.Init")
     private Lazy<ScheduledTaskExecutionHistory> history;
@@ -118,15 +114,6 @@ public class AxelixScheduledTaskRegistrar extends ScheduledTaskRegistrar {
         }
     }
 
-    /**
-     * @return the runnable of the task with the given id, or {@code null} if the task is not declared by a
-     *         {@code @Scheduled} annotation. On Spring Framework 6.2+, the task itself exposes the runnable wrapped.
-     */
-    @Nullable
-    ScheduledAnnotationRunnable findRunnable(String taskId) {
-        return runnables.get(taskId);
-    }
-
     @Override
     public @Nullable ScheduledTask scheduleCronTask(CronTask task) {
         Runnable runnable = wrap(task.getRunnable());
@@ -173,7 +160,6 @@ public class AxelixScheduledTaskRegistrar extends ScheduledTaskRegistrar {
                 annotation.target(),
                 annotation.method(),
                 history.require());
-        runnables.put(wrapped.getId(), wrapped);
         return wrapped.schedulable();
     }
 
