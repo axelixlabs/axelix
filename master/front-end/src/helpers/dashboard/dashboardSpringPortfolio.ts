@@ -64,7 +64,6 @@ export const formatMonthYear = (value: string | number[]): string => {
     return parseIsoDate(value).toLocaleDateString("en-US", { month: "short", year: "numeric" });
 };
 
-// TODO: Revisit once the applications come from the API: the version format, an empty list, and Spring Framework versions overridden by the application
 const compareVersions = (left: string, right: string): number =>
     left.localeCompare(right, undefined, { numeric: true });
 

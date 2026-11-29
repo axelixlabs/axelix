@@ -130,6 +130,8 @@ public interface HistoricalApplicationSnapshotRepository
 
     @Query("""
             SELECT
+                s.group_id,
+                s.artifact_id,
                 s.spring_boot_version AS spring_boot_version,
                 s.spring_framework_version AS spring_framework_version
             FROM historical_application_snapshots s
@@ -180,10 +182,13 @@ public interface HistoricalApplicationSnapshotRepository
     /**
      * The Spring Boot / Spring Framework versions of a single service, taken from its most recent snapshot.
      *
+     * @param groupId the application group id.
+     * @param artifactId the application artifact id.
      * @param springBootVersion the Spring Boot version.
      * @param springFrameworkVersion the Spring Framework version.
      */
-    record ApplicationPlatformVersions(String springBootVersion, String springFrameworkVersion) {}
+    record ApplicationPlatformVersions(
+            String groupId, String artifactId, String springBootVersion, String springFrameworkVersion) {}
 
     /**
      * The JVM languages profile of a single service, taken from its most recent snapshot.

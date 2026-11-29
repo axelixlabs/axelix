@@ -15,12 +15,13 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { type SetStateAction, useState } from "react";
+import { type SetStateAction, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { PageSearch } from "@/components";
-import { getSpringSliceVersionsCount, matchesSpringSlice } from "@/helpers";
-import type { ISpringPortfolioApplication, ISpringSlice } from "@/models";
+import { EmptyHandler, Loader, PageSearch } from "@/components";
+import { fetchData, getSpringSliceVersionsCount, matchesSpringSlice } from "@/helpers";
+import { type ISpringPortfolioApplication, type ISpringSlice, StatefulRequest } from "@/models";
+import { getSpringPortfolioApplications } from "@/services";
 import { SPRING_PORTFOLIO_APPLICATIONS_PAGE_SIZE, SPRING_SLICE_MIN_APPLICATIONS } from "@/utils";
 
 import { ApplicationRow } from "./ApplicationRow";
@@ -29,16 +30,28 @@ import { ApplicationsHeader } from "./ApplicationsHeader";
 import { SpringSliceFilter } from "./SpringSliceFilter";
 import styles from "./styles.module.css";
 
-interface IProps {
-    applications: ISpringPortfolioApplication[];
-}
-
-export const ApplicationsInUse = ({ applications }: IProps) => {
+export const ApplicationsInUse = () => {
     const { t } = useTranslation();
 
     const [search, setSearch] = useState<string>("");
     const [page, setPage] = useState<number>(1);
     const [slice, setSlice] = useState<ISpringSlice | null>(null);
+
+    const [request, setRequest] = useState(StatefulRequest.loading<ISpringPortfolioApplication[]>());
+
+    useEffect(() => {
+        fetchData(setRequest, getSpringPortfolioApplications);
+    }, []);
+
+    if (request.loading) {
+        return <Loader />;
+    }
+
+    if (request.error) {
+        return <EmptyHandler isEmpty />;
+    }
+
+    const applications = request.response!;
 
     const changeSearch = (value: SetStateAction<string>): void => {
         setPage(1);

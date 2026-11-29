@@ -17,6 +17,7 @@
  */
 package com.axelixlabs.axelix.master.api.external.endpoint;
 
+import java.util.List;
 import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
@@ -30,12 +31,14 @@ import com.axelixlabs.axelix.master.api.external.response.dashboard.Dependencies
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyLibrariesResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.PersistenceDashboardResponse;
+import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioApplication;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse;
 import com.axelixlabs.axelix.master.domain.ecosystem.projects.Ecosystem;
 import com.axelixlabs.axelix.master.domain.ecosystem.projects.SupportStatus;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyAnalysisService;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyLibrariesQuery;
+import com.axelixlabs.axelix.master.service.ecosystem.SpringPortfolioService;
 
 /**
  * API for rendering the dashboard.
@@ -49,10 +52,15 @@ public class DashboardApi {
 
     private final DashboardService dashboardService;
     private final DependencyAnalysisService dependencyAnalysisService;
+    private final SpringPortfolioService springPortfolioService;
 
-    public DashboardApi(DashboardService dashboardService, DependencyAnalysisService dependencyAnalysisService) {
+    public DashboardApi(
+            DashboardService dashboardService,
+            DependencyAnalysisService dependencyAnalysisService,
+            SpringPortfolioService springPortfolioService) {
         this.dashboardService = dashboardService;
         this.dependencyAnalysisService = dependencyAnalysisService;
+        this.springPortfolioService = springPortfolioService;
     }
 
     /**
@@ -101,6 +109,14 @@ public class DashboardApi {
     @GetMapping(path = ApiPaths.DashboardApi.SPRING_PORTFOLIO)
     public SpringPortfolioResponse getSpringPortfolio() {
         return dashboardService.getSpringPortfolio();
+    }
+
+    /**
+     * Retrieve the Spring release lines and OSS support status of every portfolio application.
+     */
+    @GetMapping(path = ApiPaths.DashboardApi.SPRING_PORTFOLIO_APPLICATIONS)
+    public List<SpringPortfolioApplication> getSpringPortfolioApplications() {
+        return springPortfolioService.getApplications();
     }
 
     /**
