@@ -73,7 +73,7 @@
                 "small": "< 1 Mo"
             },
             "obfuscation": {
-                "label": "Masquer les données du dump du tas",
+                "label": "Masquer les données",
                 "lockedHint": "Cet export contient le dump du tas d’origine. Une licence Enterprise vous permet d’en masquer les données avant le téléchargement.",
                 "onHint": "Les données du fichier .hprof seront masquées pour cet export.",
                 "offHint": "Cet export contiendra le dump du tas d’origine. Il risque de révéler des mots de passe, des jetons ou d’autres données sensibles."
