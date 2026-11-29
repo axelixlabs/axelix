@@ -36,6 +36,9 @@ import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformReleaseLin
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository;
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.ApplicationPlatformVersions;
 import com.axelixlabs.axelix.master.service.ecosystem.platform.PlatformCatalog;
+import org.jspecify.annotations.NonNull;
+
+import org.springframework.util.StringUtils;
 
 import static com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse.MaintenanceWindowEntry;
 import static com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse.PlatformDistribution;
@@ -110,12 +113,21 @@ public class DefaultSpringPortfolioService implements SpringPortfolioService {
 
         return snapshotRepository.findLatestPlatformVersionsPerService().stream()
                 .map(app -> new SpringPortfolioApplication(
-                        app.groupId() + ":" + app.artifactId(),
+                        assembleAppName(app),
                         Platform.springReleaseLine(app.springBootVersion()),
                         Platform.springReleaseLine(app.springFrameworkVersion()),
                         isFullyOssSupported(app, springBoot, springFramework, today)))
                 .sorted(Comparator.comparing(SpringPortfolioApplication::name))
                 .toList();
+    }
+
+    private static String assembleAppName(ApplicationPlatformVersions app) {
+        if (StringUtils.hasText(app.groupId())) {
+            // it might be that groupId is empty, e.g. it is possible for gradle projects
+            return app.groupId() + ":" + app.artifactId();
+        } else {
+            return app.artifactId();
+        }
     }
 
     private boolean isFullyOssSupported(
