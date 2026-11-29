@@ -56,10 +56,11 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
     const { t } = useTranslation();
     const canDownloadHeapDump = useAuthority(EAuthorities.HEAP_DUMP_READ);
 
-    const { getHeapDumpObfuscationParameters } = useContext(ConsoleExtensionsContext);
+    const { getHeapDumpObfuscation } = useContext(ConsoleExtensionsContext);
     const licensing = useAppSelector((state) => state.settings.licensing);
-    const obfuscationParameters = getHeapDumpObfuscationParameters?.(licensing);
-    const [obfuscate, setObfuscate] = useState(true);
+    const obfuscation = getHeapDumpObfuscation?.(licensing);
+    const defaultObfuscation = obfuscation?.defaultEnabled ?? false;
+    const [obfuscate, setObfuscate] = useState(defaultObfuscation);
 
     const [selected, setSelected] = useState<EExportableComponent[]>(DEFAULT_SELECTION);
     const [stage, setStage] = useState<TStateExportStage>("pick");
@@ -68,15 +69,15 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
 
     useEffect(() => {
         if (open) {
-            setObfuscate(true);
+            setObfuscate(defaultObfuscation);
             setSelected(DEFAULT_SELECTION);
             setStage("pick");
         }
-    }, [open]);
+    }, [open, defaultObfuscation]);
 
     const toggle = (components: EExportableComponent[], on: boolean): void => {
         if (!on && components.includes(EExportableComponent.HEAP_DUMP)) {
-            setObfuscate(true);
+            setObfuscate(defaultObfuscation);
         }
         // Keep the selection in the dialog order, so the progress list matches the checklist
         setSelected((prev) =>
@@ -103,8 +104,8 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
                 instanceId: instanceId!,
                 body: {
                     components: selected.map((component) =>
-                        component === EExportableComponent.HEAP_DUMP && obfuscationParameters
-                            ? { component, parameters: obfuscate ? obfuscationParameters : {} }
+                        component === EExportableComponent.HEAP_DUMP && obfuscation
+                            ? { component, parameters: obfuscate ? obfuscation.parameters : {} }
                             : { component },
                     ),
                 },
@@ -154,7 +155,7 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
                         selected={selected}
                         onToggle={toggle}
                         obfuscate={obfuscate}
-                        onObfuscationChange={obfuscationParameters ? setObfuscate : undefined}
+                        onObfuscationChange={obfuscation ? setObfuscate : undefined}
                     />
                 )}
                 {stage === "run" && <StateCollecting components={selected} />}

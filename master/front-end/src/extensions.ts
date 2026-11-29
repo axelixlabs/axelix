@@ -20,8 +20,13 @@ import { type ComponentType, createContext } from "react";
 import type { ILicensing } from "@/models";
 
 export interface IConsoleExtensions {
-    /** Returns the request parameters for obfuscation when the license allows it. */
-    getHeapDumpObfuscationParameters?: (licensing: ILicensing) => Record<string, string> | undefined;
+    /** Returns the toggle default and export parameters when obfuscation is available. */
+    getHeapDumpObfuscation?: (licensing: ILicensing) =>
+        | {
+              defaultEnabled: boolean;
+              parameters: Record<string, string>;
+          }
+        | undefined;
     LicenseMenuBadge?: ComponentType<{ licensing: ILicensing }>;
     LicenseDetails?: ComponentType<{ licensing: ILicensing }>;
     LicenseStatusAlert?: ComponentType<{ hideSider: boolean }>;
