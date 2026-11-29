@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.master.service.export.settings;
 
+import java.util.Map;
+
 import com.axelixlabs.axelix.master.service.export.StateComponent;
 import com.axelixlabs.axelix.master.service.export.StateComponentSettings;
 
@@ -25,7 +27,7 @@ import com.axelixlabs.axelix.master.service.export.StateComponentSettings;
  *
  * @author Mikhail Polivakha
  */
-public class HeapDumpStateComponentSettings implements StateComponentSettings {
+public record HeapDumpStateComponentSettings(Map<String, String> parameters) implements StateComponentSettings {
 
     @Override
     public StateComponent component() {

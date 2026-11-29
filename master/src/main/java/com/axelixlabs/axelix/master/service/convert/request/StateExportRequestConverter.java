@@ -52,7 +52,7 @@ public class StateExportRequestConverter implements Converter<StateExportRequest
     @SuppressWarnings("PMD.CyclomaticComplexity")
     private com.axelixlabs.axelix.master.service.export.StateComponentSettings map(StateComponentSettings it) {
         return switch (it.getComponent()) {
-            case HEAP_DUMP -> new HeapDumpStateComponentSettings();
+            case HEAP_DUMP -> new HeapDumpStateComponentSettings(it.parameters());
             case THREAD_DUMP -> new ThreadDumpStateComponentSettings();
             case BEANS -> new BeansStateComponentSettings();
             case CACHES -> new CachesStateComponentSettings();

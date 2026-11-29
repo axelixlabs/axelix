@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.master.service.export.collect;
 
+import java.util.Map;
+
 import org.springframework.core.io.Resource;
 
 import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
@@ -31,9 +33,9 @@ import com.axelixlabs.axelix.master.exception.StateExportException;
 public abstract class AbstractBinaryInstanceStateCollector implements InstanceStateCollector {
 
     @Override
-    public byte[] collect(String instanceId) throws StateExportException {
+    public byte[] collect(String instanceId, Map<String, String> parameters) throws StateExportException {
         try {
-            Resource resource = collectResource(instanceId);
+            Resource resource = collectResource(instanceId, parameters);
             return resource.getContentAsByteArray();
         } catch (InstanceNotFoundException e) {
             throw e;
@@ -42,5 +44,6 @@ public abstract class AbstractBinaryInstanceStateCollector implements InstanceSt
         }
     }
 
-    protected abstract Resource collectResource(String instanceId) throws StateExportException;
+    protected abstract Resource collectResource(String instanceId, Map<String, String> parameters)
+            throws StateExportException;
 }

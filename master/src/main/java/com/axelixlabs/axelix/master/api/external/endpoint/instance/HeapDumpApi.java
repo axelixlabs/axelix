@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.master.api.external.endpoint.instance;
 
+import java.util.Map;
+
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
@@ -25,6 +27,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.axelixlabs.axelix.master.api.external.ApiPaths;
 import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
@@ -53,14 +56,15 @@ public class HeapDumpApi {
     }
 
     @GetMapping(path = ApiPaths.HeapDumpApi.INSTANCE_ID)
-    public ResponseEntity<Resource> getHeapDump(@PathVariable("instanceId") String instanceId) {
+    public ResponseEntity<Resource> getHeapDump(
+            @PathVariable("instanceId") String instanceId, @RequestParam Map<String, String> parameters) {
 
         Resource resource = endpointInvoker.invoke(
                 InstanceId.of(instanceId), ActuatorEndpoints.GET_HEAP_DUMP, NoHttpPayload.INSTANCE);
 
         for (HeapDumpCustomizer heapDumpCustomizer :
                 heapDumpCustomizers.orderedStream().toList()) {
-            resource = heapDumpCustomizer.customize(resource);
+            resource = heapDumpCustomizer.customize(resource, parameters);
         }
 
         return ResponseEntity.ok()

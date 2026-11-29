@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.master.service.export.collect;
 
+import java.util.Map;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -39,7 +41,7 @@ public abstract class AbstractJsonInstanceStateCollector implements InstanceStat
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
 
     @Override
-    public byte[] collect(String instanceId) throws StateExportException {
+    public byte[] collect(String instanceId, Map<String, String> parameters) throws StateExportException {
         try {
             // TODO:
             //  Now, here, we're essentially reading JSON just to "prettify" it.

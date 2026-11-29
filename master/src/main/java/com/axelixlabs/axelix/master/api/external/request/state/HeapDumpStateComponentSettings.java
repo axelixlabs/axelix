@@ -17,14 +17,22 @@
  */
 package com.axelixlabs.axelix.master.api.external.request.state;
 
+import java.util.Map;
+
 import com.fasterxml.jackson.annotation.JsonGetter;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /**
  * {@link StateComponentSettings} for heap dumps.
  *
  * @author Mikhail Polivakha
  */
-public class HeapDumpStateComponentSettings implements StateComponentSettings {
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record HeapDumpStateComponentSettings(Map<String, String> parameters) implements StateComponentSettings {
+
+    public HeapDumpStateComponentSettings {
+        parameters = parameters == null ? Map.of() : Map.copyOf(parameters);
+    }
 
     @JsonGetter(COMPONENT)
     @Override

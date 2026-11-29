@@ -38,12 +38,15 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.bean.override.convention.TestBean;
 
+import com.axelixlabs.axelix.master.service.HeapDumpCustomizer;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
 import com.axelixlabs.axelix.master.testfixtures.TestRoles;
@@ -72,6 +75,15 @@ class StateExportApiTest extends AbstractProtectedEndpointTest {
 
     @Autowired
     private InstanceRegistry registry;
+
+    @TestBean
+    private HeapDumpCustomizer heapDumpCustomizer;
+
+    static HeapDumpCustomizer heapDumpCustomizer() {
+        return (resource, parameters) -> parameters.containsKey("marker")
+                ? new ByteArrayResource(parameters.get("marker").getBytes(StandardCharsets.UTF_8))
+                : resource;
+    }
 
     // language=json
     private static final String HTTP_REQUEST_BODY = """
@@ -102,7 +114,8 @@ class StateExportApiTest extends AbstractProtectedEndpointTest {
                       "component" : "GC_LOG_FILE"
                     },
                     {
-                        "component" : "HEAP_DUMP"
+                        "component" : "HEAP_DUMP",
+                        "parameters" : { "marker" : "customized" }
                     }
                 ]
             }
@@ -504,7 +517,7 @@ class StateExportApiTest extends AbstractProtectedEndpointTest {
                 zis.closeEntry();
             }
 
-            assertThat(hprofData).isEqualTo("Mock HPROF binary data");
+            assertThat(hprofData).isEqualTo("customized");
             assertThat(zipEntriesNames)
                     .containsOnly(
                             "beans.json",

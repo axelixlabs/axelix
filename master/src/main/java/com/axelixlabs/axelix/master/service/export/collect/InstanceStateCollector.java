@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.master.service.export.collect;
 
+import java.util.Map;
+
 import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
 import com.axelixlabs.axelix.master.exception.StateExportException;
 import com.axelixlabs.axelix.master.service.export.StateComponent;
@@ -44,5 +46,6 @@ public interface InstanceStateCollector {
      *                                   instance identified by the provided {@code instanceId}
      * @throws StateExportException      in case there is an error during state export
      */
-    byte[] collect(String instanceId) throws StateExportException, InstanceNotFoundException;
+    byte[] collect(String instanceId, Map<String, String> parameters)
+            throws StateExportException, InstanceNotFoundException;
 }

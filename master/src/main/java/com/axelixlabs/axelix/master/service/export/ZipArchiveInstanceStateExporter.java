@@ -90,7 +90,7 @@ public class ZipArchiveInstanceStateExporter implements InstanceStateExporter {
             }
 
             try {
-                addCollectorDataToZip(zos, instanceId.instanceId(), collector);
+                addCollectorDataToZip(zos, instanceId.instanceId(), collector, component.parameters());
             } catch (IOException e) {
                 log.error(
                         "Exception in state collection for instance : {}. State collector responsible for {} thrown an error. Skipping this collector",
@@ -102,11 +102,12 @@ public class ZipArchiveInstanceStateExporter implements InstanceStateExporter {
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private void addCollectorDataToZip(ZipOutputStream zos, String instanceId, InstanceStateCollector collector)
+    private void addCollectorDataToZip(
+            ZipOutputStream zos, String instanceId, InstanceStateCollector collector, Map<String, String> parameters)
             throws IOException {
 
         StateComponent stateComponent = collector.responsibleFor();
-        byte[] state = collector.collect(instanceId);
+        byte[] state = collector.collect(instanceId, parameters);
 
         zos.putNextEntry(new ZipEntry(stateComponent.getFilename()));
         zos.write(state);

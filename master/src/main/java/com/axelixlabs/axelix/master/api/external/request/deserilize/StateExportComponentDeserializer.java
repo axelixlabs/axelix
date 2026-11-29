@@ -50,7 +50,7 @@ public class StateExportComponentDeserializer extends ValueDeserializer<List<Sta
         JsonNode componentsNode = p.readValueAsTree();
 
         if (componentsNode.isArray()) {
-            return parseComponents(p, componentsNode);
+            return parseComponents(p, ctxt, componentsNode);
         } else {
             throw new IllegalArgumentException("The 'components' is expected to be an array");
         }
@@ -59,7 +59,8 @@ public class StateExportComponentDeserializer extends ValueDeserializer<List<Sta
     // null away is simply wrong here
     // cyclomatic complexity skyrockets because of the switch
     @SuppressWarnings({"NullAway", "PMD.CyclomaticComplexity"})
-    private static List<StateComponentSettings> parseComponents(JsonParser p, JsonNode componentsNode) {
+    private static List<StateComponentSettings> parseComponents(
+            JsonParser p, DeserializationContext ctxt, JsonNode componentsNode) {
         List<StateComponentSettings> results = new ArrayList<>(componentsNode.size());
 
         for (JsonNode childNode : componentsNode) {
@@ -73,7 +74,7 @@ public class StateExportComponentDeserializer extends ValueDeserializer<List<Sta
             }
 
             switch (stateExportComponent) {
-                case HEAP_DUMP -> results.add(new HeapDumpStateComponentSettings());
+                case HEAP_DUMP -> results.add(ctxt.readTreeAsValue(childNode, HeapDumpStateComponentSettings.class));
                 case THREAD_DUMP -> results.add(new ThreadDumpStateComponentSettings());
                 case BEANS -> results.add(new BeansStateComponentSettings());
                 case CACHES -> results.add(new CachesStateComponentSettings());

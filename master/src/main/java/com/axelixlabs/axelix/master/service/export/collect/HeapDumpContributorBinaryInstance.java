@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.master.service.export.collect;
 
+import java.util.Map;
+
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
@@ -42,8 +44,8 @@ public class HeapDumpContributorBinaryInstance extends AbstractBinaryInstanceSta
     }
 
     @Override
-    protected Resource collectResource(String instanceId) throws StateExportException {
-        ResponseEntity<Resource> heapDump = heapDumpApi.getHeapDump(instanceId);
+    protected Resource collectResource(String instanceId, Map<String, String> parameters) throws StateExportException {
+        ResponseEntity<Resource> heapDump = heapDumpApi.getHeapDump(instanceId, parameters);
 
         if (heapDump.getBody() == null) {
             throw new StateExportException(

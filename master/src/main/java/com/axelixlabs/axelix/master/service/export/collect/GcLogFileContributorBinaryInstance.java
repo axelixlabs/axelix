@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.master.service.export.collect;
 
+import java.util.Map;
+
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 
@@ -46,7 +48,7 @@ public class GcLogFileContributorBinaryInstance extends AbstractBinaryInstanceSt
     }
 
     @Override
-    protected Resource collectResource(String instanceId) throws StateExportException {
+    protected Resource collectResource(String instanceId, Map<String, String> parameters) throws StateExportException {
         return gcLogFileApi.getGcLogFile(instanceId);
     }
 }

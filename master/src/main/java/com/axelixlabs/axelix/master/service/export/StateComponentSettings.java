@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.master.service.export;
 
+import java.util.Map;
+
 /**
  * Common interface for settings for a particular {@link StateComponent}.
  *
@@ -28,4 +30,8 @@ public interface StateComponentSettings {
      * @return the state components that these settings are menat for.
      */
     StateComponent component();
+
+    default Map<String, String> parameters() {
+        return Map.of();
+    }
 }

@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.master.service;
 
+import java.util.Map;
+
 import org.jspecify.annotations.NonNull;
 
 import org.springframework.core.io.Resource;
@@ -34,9 +36,10 @@ public interface HeapDumpCustomizer {
      * Customizes the provided original heap dump resource.
      *
      * @param originalHeapDump the raw heap dump
+     * @param parameters options supplied for this heap dump
      * @return the processed heap dump resource
      * @throws StateExportException if heap dump customization failed
      */
     @NonNull
-    Resource customize(Resource originalHeapDump) throws StateExportException;
+    Resource customize(Resource originalHeapDump, Map<String, String> parameters) throws StateExportException;
 }

@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.master.api.external.request.state;
 
+import java.util.Map;
+
 /**
  * The state export component.
  *
@@ -30,4 +32,8 @@ public interface StateComponentSettings {
      * @return the state export component.
      */
     StateExportComponent getComponent();
+
+    default Map<String, String> parameters() {
+        return Map.of();
+    }
 }
