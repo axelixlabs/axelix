@@ -16,6 +16,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { Checkbox } from "antd";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { NoRequiredAuthorityTooltip } from "@/components";
@@ -26,6 +27,9 @@ import { EXPORTABLE_COMPONENT_GROUPS } from "@/utils";
 import styles from "./styles.module.css";
 
 interface IProps {
+    heapOptions?: ReactNode;
+    heapWarningBodyKey?: string;
+
     /**
      * The currently selected components
      */
@@ -37,7 +41,7 @@ interface IProps {
     onToggle: (components: EExportableComponent[], on: boolean) => void;
 }
 
-export const StateChecklist = ({ selected, onToggle }: IProps) => {
+export const StateChecklist = ({ selected, onToggle, heapOptions, heapWarningBodyKey }: IProps) => {
     const { t } = useTranslation();
     const canDownloadHeapDump = useAuthority(EAuthorities.HEAP_DUMP_READ);
 
@@ -92,12 +96,15 @@ export const StateChecklist = ({ selected, onToggle }: IProps) => {
                                                 </span>
                                             </Checkbox>
                                         </NoRequiredAuthorityTooltip>
+                                        {isHeap && checked && heapOptions}
                                         {isHeap && checked && (
                                             <div className={styles.Warning}>
                                                 <span className={styles.WarningTitle}>
                                                     {t("Details.DownloadState.heapWarning.title")}
                                                 </span>
-                                                <span>{t("Details.DownloadState.heapWarning.body")}</span>
+                                                <span>
+                                                    {t(heapWarningBodyKey ?? "Details.DownloadState.heapWarning.body")}
+                                                </span>
                                             </div>
                                         )}
                                     </div>

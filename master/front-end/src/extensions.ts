@@ -19,7 +19,18 @@ import { type ComponentType, createContext } from "react";
 
 import type { ILicensing } from "@/models";
 
+export interface IHeapDumpOptionsProps {
+    parameters: Record<string, string>;
+    onChange: (parameters: Record<string, string>) => void;
+}
+
 export interface IConsoleExtensions {
+    heapDumpExport?: {
+        available: (licensing: ILicensing) => boolean;
+        defaults: Record<string, string>;
+        Options: ComponentType<IHeapDumpOptionsProps>;
+        warningBodyKey: string;
+    };
     LicenseMenuBadge?: ComponentType<{ licensing: ILicensing }>;
     LicenseDetails?: ComponentType<{ licensing: ILicensing }>;
     LicenseStatusAlert?: ComponentType<{ hideSider: boolean }>;

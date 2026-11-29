@@ -16,12 +16,13 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { Modal } from "antd";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
+import { ConsoleExtensionsContext } from "@/extensions";
 import { downloadFile, extractFileName } from "@/helpers";
-import { useAuthority } from "@/hooks";
+import { useAppSelector, useAuthority } from "@/hooks";
 import { EAuthorities, EExportableComponent } from "@/models";
 import type { TStateExportStage } from "@/models";
 import { exportStateData } from "@/services";
@@ -55,6 +56,11 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
     const { t } = useTranslation();
     const canDownloadHeapDump = useAuthority(EAuthorities.HEAP_DUMP_READ);
 
+    const { heapDumpExport } = useContext(ConsoleExtensionsContext);
+    const licensing = useAppSelector((state) => state.settings.licensing);
+    const extension = heapDumpExport?.available(licensing) ? heapDumpExport : undefined;
+    const [overrides, setOverrides] = useState<Record<string, string>>();
+
     const [selected, setSelected] = useState<EExportableComponent[]>(DEFAULT_SELECTION);
     const [stage, setStage] = useState<TStateExportStage>("pick");
     const [fileName, setFileName] = useState<string>();
@@ -62,12 +68,16 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
 
     useEffect(() => {
         if (open) {
+            setOverrides(undefined);
             setSelected(DEFAULT_SELECTION);
             setStage("pick");
         }
     }, [open]);
 
     const toggle = (components: EExportableComponent[], on: boolean): void => {
+        if (!on && components.includes(EExportableComponent.HEAP_DUMP)) {
+            setOverrides(undefined);
+        }
         // Keep the selection in the dialog order, so the progress list matches the checklist
         setSelected((prev) =>
             ALL_COMPONENTS.filter(
@@ -89,7 +99,16 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
         setStage("run");
 
         exportStateData(
-            { instanceId: instanceId!, body: { components: selected.map((component) => ({ component })) } },
+            {
+                instanceId: instanceId!,
+                body: {
+                    components: selected.map((component) =>
+                        component === EExportableComponent.HEAP_DUMP && extension
+                            ? { component, parameters: overrides ?? extension.defaults }
+                            : { component },
+                    ),
+                },
+            },
             controller.signal,
         )
             .then((response) => {
@@ -130,7 +149,23 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
                     />
                 }
             >
-                {stage === "pick" && <StateChecklist selected={selected} onToggle={toggle} />}
+                {stage === "pick" && (
+                    <StateChecklist
+                        selected={selected}
+                        onToggle={toggle}
+                        heapWarningBodyKey={extension?.warningBodyKey}
+                        heapOptions={
+                            extension && (
+                                <Suspense fallback={null}>
+                                    <extension.Options
+                                        parameters={overrides ?? extension.defaults}
+                                        onChange={setOverrides}
+                                    />
+                                </Suspense>
+                            )
+                        }
+                    />
+                )}
                 {stage === "run" && <StateCollecting components={selected} />}
                 {stage === "done" && <StateSaved fileName={fileName} />}
             </Modal>
