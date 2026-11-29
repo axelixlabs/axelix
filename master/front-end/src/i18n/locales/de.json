@@ -72,7 +72,14 @@
                 "heap": "Bis zur Heap-Größe",
                 "small": "< 1 MB"
             },
+            "obfuscation": {
+                "label": "Daten im Heap-Dump verschleiern",
+                "lockedHint": "Dieser Export enthält den ursprünglichen Heap-Dump. Mit einer Enterprise-Lizenz können Sie die Daten vor dem Download verschleiern.",
+                "onHint": "Die Daten in der .hprof-Datei werden für diesen Export verschleiert.",
+                "offHint": "Dieser Export enthält den ursprünglichen Heap-Dump. Er kann Passwörter, Tokens oder andere sensible Daten offenlegen."
+            },
             "heapWarning": {
+                "pauseHint": "Die Datei kann mehrere Hundert MB oder größer sein. Während sie geschrieben wird, reagiert die Anwendung nicht.",
                 "title": "Die Anwendung pausiert, während der Heap-Dump geschrieben wird",
                 "body": "Die Datei ist etwa so groß wie der belegte Heap, oft mehrere hundert MB oder mehr. Während sie geschrieben wird, reagiert die Anwendung nicht. Die Datei enthält den gesamten Speicherinhalt, einschließlich Passwörtern und Tokens. Bewahren Sie sie so geschützt auf wie Zugangsdaten."
             },

@@ -72,7 +72,14 @@
                 "heap": "Jusqu’à la taille du tas",
                 "small": "< 1 Mo"
             },
+            "obfuscation": {
+                "label": "Masquer les données du dump du tas",
+                "lockedHint": "Cet export contient le dump du tas d’origine. Une licence Enterprise vous permet d’en masquer les données avant le téléchargement.",
+                "onHint": "Les données du fichier .hprof seront masquées pour cet export.",
+                "offHint": "Cet export contiendra le dump du tas d’origine. Il risque de révéler des mots de passe, des jetons ou d’autres données sensibles."
+            },
             "heapWarning": {
+                "pauseHint": "La taille du fichier peut atteindre plusieurs centaines de Mo, voire davantage. L’application ne répond pas pendant l’écriture du fichier.",
                 "title": "L’application est suspendue pendant l’écriture du dump du tas",
                 "body": "Le fichier est à peu près aussi volumineux que le tas utilisé, souvent plusieurs centaines de Mo ou davantage, et l’application ne répond plus pendant son écriture. Il contient tout ce qui est en mémoire, y compris les mots de passe et les jetons ; conservez-le comme un identifiant secret."
             },

@@ -78,6 +78,7 @@ export interface IDetailsCardRecord {
  */
 interface IStateExportComponent {
     component: EExportableComponent;
+    parameters?: Record<string, string>;
 }
 
 /**

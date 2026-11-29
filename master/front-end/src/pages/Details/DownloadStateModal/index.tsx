@@ -16,12 +16,13 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { Modal } from "antd";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
+import { ConsoleExtensionsContext } from "@/extensions";
 import { downloadFile, extractFileName } from "@/helpers";
-import { useAuthority } from "@/hooks";
+import { useAppSelector, useAuthority } from "@/hooks";
 import { EAuthorities, EExportableComponent } from "@/models";
 import type { TStateExportStage } from "@/models";
 import { exportStateData } from "@/services";
@@ -55,6 +56,12 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
     const { t } = useTranslation();
     const canDownloadHeapDump = useAuthority(EAuthorities.HEAP_DUMP_READ);
 
+    const { getHeapDumpObfuscation } = useContext(ConsoleExtensionsContext);
+    const licensing = useAppSelector((state) => state.settings.licensing);
+    const obfuscation = getHeapDumpObfuscation?.(licensing);
+    const defaultObfuscation = obfuscation?.defaultEnabled ?? false;
+    const [obfuscate, setObfuscate] = useState(defaultObfuscation);
+
     const [selected, setSelected] = useState<EExportableComponent[]>(DEFAULT_SELECTION);
     const [stage, setStage] = useState<TStateExportStage>("pick");
     const [fileName, setFileName] = useState<string>();
@@ -62,12 +69,16 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
 
     useEffect(() => {
         if (open) {
+            setObfuscate(defaultObfuscation);
             setSelected(DEFAULT_SELECTION);
             setStage("pick");
         }
-    }, [open]);
+    }, [open, defaultObfuscation]);
 
     const toggle = (components: EExportableComponent[], on: boolean): void => {
+        if (!on && components.includes(EExportableComponent.HEAP_DUMP)) {
+            setObfuscate(defaultObfuscation);
+        }
         // Keep the selection in the dialog order, so the progress list matches the checklist
         setSelected((prev) =>
             ALL_COMPONENTS.filter(
@@ -89,7 +100,16 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
         setStage("run");
 
         exportStateData(
-            { instanceId: instanceId!, body: { components: selected.map((component) => ({ component })) } },
+            {
+                instanceId: instanceId!,
+                body: {
+                    components: selected.map((component) =>
+                        component === EExportableComponent.HEAP_DUMP && obfuscation
+                            ? { component, parameters: obfuscate ? obfuscation.parameters : {} }
+                            : { component },
+                    ),
+                },
+            },
             controller.signal,
         )
             .then((response) => {
@@ -130,7 +150,14 @@ export const DownloadStateModal = ({ open, onClose }: IProps) => {
                     />
                 }
             >
-                {stage === "pick" && <StateChecklist selected={selected} onToggle={toggle} />}
+                {stage === "pick" && (
+                    <StateChecklist
+                        selected={selected}
+                        onToggle={toggle}
+                        obfuscate={obfuscate}
+                        onObfuscationChange={obfuscation ? setObfuscate : undefined}
+                    />
+                )}
                 {stage === "run" && <StateCollecting components={selected} />}
                 {stage === "done" && <StateSaved fileName={fileName} />}
             </Modal>

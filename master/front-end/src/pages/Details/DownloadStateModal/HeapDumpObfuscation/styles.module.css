@@ -1,0 +1,67 @@
+.Options {
+    display: grid;
+    gap: 4px;
+    margin: 0 14px 8px 40px;
+    padding: 10px 12px;
+    border: 1px solid var(--axelix-grey-200);
+    border-radius: var(--axelix-border-radius-large);
+}
+
+.Options[data-locked="true"] {
+    background-color: var(--axelix-grey-50);
+}
+
+.Control {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    font-weight: var(--axelix-font-weight-semibold);
+}
+
+.Edition {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.Edition,
+.State {
+    color: var(--axelix-grey-500);
+    font-size: var(--axelix-font-size-caption);
+}
+
+.State {
+    margin-inline-start: auto;
+}
+
+.Hint,
+.Warning {
+    font-size: var(--axelix-font-size-caption);
+}
+
+.Hint {
+    color: var(--axelix-grey-500);
+}
+
+.Warning {
+    color: var(--axelix-orange-700);
+}
+
+.PauseWarning {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0 14px 12px 40px;
+    padding: 10px 12px;
+    border: 1px solid var(--axelix-orange-200);
+    border-radius: var(--axelix-border-radius-large);
+    background-color: var(--axelix-orange-50);
+    color: var(--axelix-grey-700);
+    font-size: var(--axelix-font-size-caption);
+}
+
+.WarningTitle {
+    color: var(--axelix-orange-700);
+    font-weight: var(--axelix-font-weight-semibold);
+}
