@@ -31,6 +31,7 @@ import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 
 import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
 import com.axelixlabs.axelix.common.domain.insights.GarbageCollector;
+import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioApplication;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot.SnapshotId;
@@ -193,6 +194,31 @@ class DefaultSpringPortfolioServiceTest {
                 .flatExtracting(PlatformMajorGroup::lines)
                 .extracting(PlatformLineUsage::line, PlatformLineUsage::applicationCount)
                 .containsExactly(Tuple.tuple("6.2.x", 1));
+    }
+
+    @Test
+    void listsLatestReleaseLinesAndCombinedSupportForEveryApplication() {
+        // given.
+        jdbcAggregateTemplate.insertAll(List.of(
+                snapshot("a", TODAY.minusDays(1), "2.7.0", "5.3.0"),
+                snapshot("a", TODAY, "3.5.2", "6.2.1"),
+                snapshot("b", TODAY, "3.5.2", "6.1.0"),
+                snapshot("c", TODAY, "9.9.1", "6.2.1")));
+
+        // when.
+        List<SpringPortfolioApplication> applications = subject.getApplications();
+
+        // then.
+        assertThat(applications)
+                .containsExactly(
+                        new SpringPortfolioApplication(GROUP_ID + ":a", "3.5.x", "6.2.x", true),
+                        new SpringPortfolioApplication(GROUP_ID + ":b", "3.5.x", "6.1.x", false),
+                        new SpringPortfolioApplication(GROUP_ID + ":c", "9.9.x", "6.2.x", false));
+    }
+
+    @Test
+    void listsNoApplicationsForAnEmptyPortfolio() {
+        assertThat(subject.getApplications()).isEmpty();
     }
 
     private static HistoricalApplicationSnapshot snapshot(

@@ -61,17 +61,17 @@ public record Platform(PlatformName name, List<PlatformReleaseLine> lines) {
      */
     public Optional<PlatformReleaseLine> lineOf(String version) {
         return switch (name.versionFormat()) {
-            case SPRING -> lineOfSpring(version);
+            case SPRING -> findLine(springReleaseLine(version));
             case OPENJDK -> lineOfOpenJDKDistro(version);
         };
     }
 
-    private Optional<PlatformReleaseLine> lineOfSpring(String version) {
+    /**
+     * Returns the major.minor.x Spring release line, retaining the reported version if it has no minor component.
+     */
+    public static String springReleaseLine(String version) {
         String[] segments = version.split("\\.");
-        if (segments.length < 2) {
-            return Optional.empty();
-        }
-        return findLine(segments[0] + "." + segments[1] + ".x");
+        return segments.length < 2 ? version : segments[0] + "." + segments[1] + ".x";
     }
 
     private Optional<PlatformReleaseLine> lineOfOpenJDKDistro(String version) {

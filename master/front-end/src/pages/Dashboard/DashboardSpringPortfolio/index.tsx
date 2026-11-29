@@ -23,6 +23,7 @@ import { fetchData } from "@/helpers";
 import { type IDashboardSpringPortfolioResponseBody, StatefulRequest } from "@/models";
 import { getDashboardSpringPortfolioData } from "@/services";
 
+import { ApplicationsInUse } from "./ApplicationsInUse";
 import { MaintenanceLadder } from "./MaintenanceLadder";
 import { PlatformDistributionCard } from "./PlatformDistributionCard";
 import { PortfolioSummary } from "./PortfolioSummary";
@@ -82,6 +83,8 @@ const DashboardSpringPortfolio = () => {
             </div>
 
             {portfolio.linesInUse.length > 0 && <MaintenanceLadder entries={portfolio.linesInUse} />}
+
+            <ApplicationsInUse />
         </>
     );
 };

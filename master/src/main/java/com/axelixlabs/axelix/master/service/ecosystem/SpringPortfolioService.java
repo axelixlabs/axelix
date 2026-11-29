@@ -17,6 +17,9 @@
  */
 package com.axelixlabs.axelix.master.service.ecosystem;
 
+import java.util.List;
+
+import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioApplication;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse;
 
 /**
@@ -30,4 +33,9 @@ public interface SpringPortfolioService {
      * @return the fleet-wide Spring version portfolio, computed from the currently registered instances
      */
     SpringPortfolioResponse getSpringPortfolio();
+
+    /**
+     * Returns all portfolio applications in name order, using each application's latest snapshot.
+     */
+    List<SpringPortfolioApplication> getApplications();
 }

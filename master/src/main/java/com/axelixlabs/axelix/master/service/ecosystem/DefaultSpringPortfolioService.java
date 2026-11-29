@@ -28,6 +28,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioApplication;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.Platform;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformName;
@@ -99,6 +100,22 @@ public class DefaultSpringPortfolioService implements SpringPortfolioService {
                 springFrameworkPlatformDistribution,
                 linesInUse,
                 Instant.now());
+    }
+
+    @Override
+    public List<SpringPortfolioApplication> getApplications() {
+        LocalDate today = LocalDate.now();
+        Platform springBoot = platformCatalog.find(PlatformName.SPRING_BOOT);
+        Platform springFramework = platformCatalog.find(PlatformName.SPRING_FRAMEWORK);
+
+        return snapshotRepository.findLatestPlatformVersionsPerService().stream()
+                .map(app -> new SpringPortfolioApplication(
+                        app.groupId() + ":" + app.artifactId(),
+                        Platform.springReleaseLine(app.springBootVersion()),
+                        Platform.springReleaseLine(app.springFrameworkVersion()),
+                        isFullyOssSupported(app, springBoot, springFramework, today)))
+                .sorted(Comparator.comparing(SpringPortfolioApplication::name))
+                .toList();
     }
 
     private boolean isFullyOssSupported(

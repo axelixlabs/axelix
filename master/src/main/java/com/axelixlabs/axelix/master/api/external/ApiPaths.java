@@ -172,6 +172,8 @@ public final class ApiPaths {
          */
         public static final String SPRING_PORTFOLIO = "/dashboard/spring-portfolio";
 
+        public static final String SPRING_PORTFOLIO_APPLICATIONS = SPRING_PORTFOLIO + "/applications";
+
         /**
          * Endpoint to retrieve the fleet-wide languages profile (Java releases, JDK builds and Kotlin adoption).
          */

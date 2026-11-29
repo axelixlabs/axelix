@@ -210,6 +210,29 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
     }
 
     @Test
+    void shouldReturnSpringPortfolioApplications() {
+        // given.
+        historicalApplicationSnapshotService.reloadCurrentStateBulk(List.of(
+                metadata("com.example", "service-b", GarbageCollector.G1),
+                metadata("com.example", "service-a", GarbageCollector.G1)));
+        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
+
+        // when.
+        ResponseEntity<String> response =
+                viewer.getForEntity("/api/external/dashboard/spring-portfolio/applications", String.class);
+
+        // then.
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThatJson(response.getBody()).isEqualTo("""
+                [
+                  {"name":"com.example:service-a","springBootLine":"3.5.x","springFrameworkLine":"6.1.x","ossSupported":false},
+                  {"name":"com.example:service-b","springBootLine":"3.5.x","springFrameworkLine":"6.1.x","ossSupported":false}
+                ]
+                """);
+        assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_SPRING_PORTFOLIO_APPLICATIONS, viewer.getActor());
+    }
+
+    @Test
     void shouldReturnLanguagesProfileAggregatedAcrossApplications() {
         // given two distinct applications, one Java-only and one that also contains Kotlin, aggregated from the
         // latest snapshot per service.
