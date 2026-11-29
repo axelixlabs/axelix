@@ -46,7 +46,6 @@ export const SpringSliceFilter = ({ applications, slice, onChange }: IProps) => 
 
     const changeSlice = (nextSlice: ISpringSlice | null): void => {
         onChange(nextSlice && normalizeSpringSlice(applications, nextSlice));
-        setOpen(false);
     };
 
     const hasRange = !!slice && !isSpringSliceFullRange(applications, slice);
