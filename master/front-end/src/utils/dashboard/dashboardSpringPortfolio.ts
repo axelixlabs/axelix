@@ -20,5 +20,3 @@ import { EPlatformName } from "@/models";
 export const PLATFORM_ORDER: EPlatformName[] = [EPlatformName.SPRING_BOOT, EPlatformName.SPRING_FRAMEWORK];
 
 export const SPRING_PORTFOLIO_APPLICATIONS_PAGE_SIZE = 10;
-
-export const SPRING_SLICE_MIN_APPLICATIONS = 3;

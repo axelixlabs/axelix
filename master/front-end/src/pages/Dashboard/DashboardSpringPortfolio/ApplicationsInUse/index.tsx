@@ -19,10 +19,10 @@ import { type SetStateAction, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EmptyHandler, Loader, PageSearch } from "@/components";
-import { fetchData, getSpringSliceVersionsCount, matchesSpringSlice } from "@/helpers";
+import { fetchData, matchesSpringSlice } from "@/helpers";
 import { type ISpringPortfolioApplication, type ISpringSlice, StatefulRequest } from "@/models";
 import { getSpringPortfolioApplications } from "@/services";
-import { SPRING_PORTFOLIO_APPLICATIONS_PAGE_SIZE, SPRING_SLICE_MIN_APPLICATIONS } from "@/utils";
+import { SPRING_PORTFOLIO_APPLICATIONS_PAGE_SIZE } from "@/utils";
 
 import { ApplicationRow } from "./ApplicationRow";
 import { ApplicationsFooter } from "./ApplicationsFooter";
@@ -87,10 +87,7 @@ export const ApplicationsInUse = () => {
                             removeBottomGutter
                         />
 
-                        {applications.length >= SPRING_SLICE_MIN_APPLICATIONS &&
-                            getSpringSliceVersionsCount(applications) > 1 && (
-                                <SpringSliceFilter applications={applications} slice={slice} onChange={changeSlice} />
-                            )}
+                        <SpringSliceFilter applications={applications} slice={slice} onChange={changeSlice} />
                     </div>
 
                     <div className={styles.Scroll}>
