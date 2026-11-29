@@ -28,6 +28,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.springframework.util.StringUtils;
+
 import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioApplication;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.Platform;
@@ -36,9 +38,6 @@ import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformReleaseLin
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository;
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.ApplicationPlatformVersions;
 import com.axelixlabs.axelix.master.service.ecosystem.platform.PlatformCatalog;
-import org.jspecify.annotations.NonNull;
-
-import org.springframework.util.StringUtils;
 
 import static com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse.MaintenanceWindowEntry;
 import static com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse.PlatformDistribution;
