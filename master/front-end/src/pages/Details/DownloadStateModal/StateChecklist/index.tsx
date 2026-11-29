@@ -24,6 +24,8 @@ import { useAuthority } from "@/hooks";
 import { EAuthorities, EExportableComponent } from "@/models";
 import { EXPORTABLE_COMPONENT_GROUPS } from "@/utils";
 
+import { HeapDumpObfuscation } from "../HeapDumpObfuscation";
+
 import styles from "./styles.module.css";
 
 interface IProps {
@@ -96,7 +98,7 @@ export const StateChecklist = ({ selected, onToggle, heapOptions, heapWarningBod
                                                 </span>
                                             </Checkbox>
                                         </NoRequiredAuthorityTooltip>
-                                        {isHeap && checked && heapOptions}
+                                        {isHeap && checked && (heapOptions ?? <HeapDumpObfuscation />)}
                                         {isHeap && checked && (
                                             <div className={styles.Warning}>
                                                 <span className={styles.WarningTitle}>
