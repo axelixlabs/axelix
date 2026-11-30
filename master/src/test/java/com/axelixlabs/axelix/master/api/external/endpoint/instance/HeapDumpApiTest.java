@@ -38,15 +38,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
 import com.axelixlabs.axelix.master.testfixtures.TestRoles;
-import com.axelixlabs.axelix.master.utils.IdentityAwareTestRestTemplate;
+import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -67,7 +67,7 @@ class HeapDumpApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRegistry registry;
@@ -114,21 +114,23 @@ class HeapDumpApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnHeapDumpAsAttachment() {
         // when.
-        IdentityAwareTestRestTemplate viewer = restTemplate.withRole(TestRoles.ADMIN);
+        IdentityAwareRestTestClient viewer = restTemplate.withRole(TestRoles.ADMIN);
 
-        ResponseEntity<byte[]> response =
-                viewer.getForEntity("/api/external/heapdump/{instanceId}", byte[].class, activeInstanceId);
+        EntityExchangeResult<byte[]> response = viewer.get()
+                .uri("/api/external/heapdump/{instanceId}", activeInstanceId)
+                .exchange()
+                .returnResult(byte[].class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_OCTET_STREAM);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_OCTET_STREAM);
 
-        String contentDisposition = response.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION);
+        String contentDisposition = response.getResponseHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION);
         assertThat(contentDisposition).isNotNull();
         assertThat(contentDisposition).contains("attachment");
         assertThat(contentDisposition).contains("filename=\"heapdump.hprof\"");
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody()).contains(mockHeapDump);
+        assertThat(response.getResponseBody()).isNotNull();
+        assertThat(response.getResponseBody()).contains(mockHeapDump);
         assertSuccessfulCallback(MasterWebEndpoints.HEAP_DUMP_READ, viewer.getActor());
     }
 
@@ -139,12 +141,15 @@ class HeapDumpApiTest extends AbstractProtectedEndpointTest {
         registry.register(TestInstanceFactory.create(instanceId));
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .withRole(TestRoles.ADMIN)
-                .getForEntity("/api/external/heapdump/{instanceId}", String.class, instanceId);
+                .get()
+                .uri("/api/external/heapdump/{instanceId}", instanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @Test
@@ -152,12 +157,15 @@ class HeapDumpApiTest extends AbstractProtectedEndpointTest {
         String instanceId = UUID.randomUUID().toString();
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .withRole(TestRoles.ADMIN)
-                .getForEntity("/api/external/heapdump/{instanceId}", String.class, instanceId);
+                .get()
+                .uri("/api/external/heapdump/{instanceId}", instanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Override

@@ -42,15 +42,15 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.master.api.external.request.caches.CacheBulkStatusChangeRequest;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
-import com.axelixlabs.axelix.master.utils.IdentityAwareTestRestTemplate;
+import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -74,7 +74,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
     private final AtomicInteger failingCacheOperationStatusCode = new AtomicInteger(500);
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRegistry registry;
@@ -139,14 +139,17 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         // given.
         CacheBulkStatusChangeRequest requestBody =
                 new CacheBulkStatusChangeRequest(List.of(activeInstanceId, siblingInstanceId), "manager", "orders");
-        IdentityAwareTestRestTemplate editor = restTemplate.asEditor();
+        IdentityAwareRestTestClient editor = restTemplate.asEditor();
 
         // when.
-        ResponseEntity<String> response =
-                editor.postForEntity("/api/external/caches/cache/" + operation, requestBody, String.class);
+        EntityExchangeResult<String> response = editor.post()
+                .uri("/api/external/caches/cache/" + operation)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(invokedPaths)
                 .containsExactlyInAnyOrder(
                         "/" + activeInstanceId + "/actuator/axelix-caches/manager/orders/" + operation,
@@ -162,14 +165,17 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         // given.
         CacheBulkStatusChangeRequest requestBody =
                 new CacheBulkStatusChangeRequest(List.of(activeInstanceId), "manager", "orders");
-        IdentityAwareTestRestTemplate editor = restTemplate.asEditor();
+        IdentityAwareRestTestClient editor = restTemplate.asEditor();
 
         // when.
-        ResponseEntity<String> response =
-                editor.postForEntity("/api/external/caches/cache/" + operation, requestBody, String.class);
+        EntityExchangeResult<String> response = editor.post()
+                .uri("/api/external/caches/cache/" + operation)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(invokedPaths)
                 .containsExactlyInAnyOrder(
                         "/" + activeInstanceId + "/actuator/axelix-caches/manager/orders/" + operation);
@@ -184,14 +190,17 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         // given.
         CacheBulkStatusChangeRequest requestBody = new CacheBulkStatusChangeRequest(
                 List.of("", " ", activeInstanceId, activeInstanceId, siblingInstanceId), "manager", "orders");
-        IdentityAwareTestRestTemplate editor = restTemplate.asEditor();
+        IdentityAwareRestTestClient editor = restTemplate.asEditor();
 
         // when.
-        ResponseEntity<String> response =
-                editor.postForEntity("/api/external/caches/cache/" + operation, requestBody, String.class);
+        EntityExchangeResult<String> response = editor.post()
+                .uri("/api/external/caches/cache/" + operation)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(invokedPaths)
                 .containsExactlyInAnyOrder(
                         "/" + activeInstanceId + "/actuator/axelix-caches/manager/orders/" + operation,
@@ -210,12 +219,17 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
                 new CacheBulkStatusChangeRequest(List.of(failingInstanceId, siblingInstanceId), "manager", "orders");
 
         // when.
-        ResponseEntity<String> response =
-                restTemplate.asEditor().postForEntity("/api/external/caches/cache/enable", requestBody, String.class);
+        EntityExchangeResult<String> response = restTemplate
+                .asEditor()
+                .post()
+                .uri("/api/external/caches/cache/enable")
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).contains("PARTIALLY_UPDATED");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getResponseBody()).contains("PARTIALLY_UPDATED");
         assertThat(invokedPaths)
                 .containsExactlyInAnyOrder(
                         "/" + failingInstanceId + "/actuator/axelix-caches/manager/orders/enable",
@@ -231,12 +245,17 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
                 new CacheBulkStatusChangeRequest(List.of(failingInstanceId, siblingInstanceId), "manager", "orders");
 
         // when.
-        ResponseEntity<String> response =
-                restTemplate.asEditor().postForEntity("/api/external/caches/cache/disable", requestBody, String.class);
+        EntityExchangeResult<String> response = restTemplate
+                .asEditor()
+                .post()
+                .uri("/api/external/caches/cache/disable")
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).contains("PARTIALLY_UPDATED");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getResponseBody()).contains("PARTIALLY_UPDATED");
         assertThat(invokedPaths)
                 .containsExactlyInAnyOrder(
                         "/" + failingInstanceId + "/actuator/axelix-caches/manager/orders/disable",
@@ -251,13 +270,17 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
                 List.of("unknown-cache-instance", siblingInstanceId), "manager", "orders");
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asEditor()
-                .postForEntity("/api/external/caches/cache/" + operation, requestBody, String.class);
+                .post()
+                .uri("/api/external/caches/cache/" + operation)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).contains("PARTIALLY_UPDATED");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getResponseBody()).contains("PARTIALLY_UPDATED");
         assertThat(invokedPaths)
                 .containsExactlyInAnyOrder(
                         "/" + siblingInstanceId + "/actuator/axelix-caches/manager/orders/" + operation);
@@ -272,13 +295,17 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
                 List.of(activeInstanceId, anotherApplicationInstanceId), "manager", "orders");
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asEditor()
-                .postForEntity("/api/external/caches/cache/" + operation, requestBody, String.class);
+                .post()
+                .uri("/api/external/caches/cache/" + operation)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).contains("BAD_REQUEST");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getResponseBody()).contains("BAD_REQUEST");
         assertThat(invokedPaths).isEmpty();
     }
 
@@ -293,12 +320,16 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         requestBody.put("cacheName", "orders");
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asEditor()
-                .postForEntity("/api/external/caches/cache/" + operation, requestBody, String.class);
+                .post()
+                .uri("/api/external/caches/cache/" + operation)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(invokedPaths).isEmpty();
     }
 
@@ -313,12 +344,16 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         requestBody.put("cacheName", "orders");
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asEditor()
-                .postForEntity("/api/external/caches/cache/" + operation, requestBody, String.class);
+                .post()
+                .uri("/api/external/caches/cache/" + operation)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(invokedPaths).isEmpty();
     }
 
@@ -333,12 +368,16 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         requestBody.put("cacheName", "orders");
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asEditor()
-                .postForEntity("/api/external/caches/cache/" + operation, requestBody, String.class);
+                .post()
+                .uri("/api/external/caches/cache/" + operation)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(invokedPaths).isEmpty();
     }
 
@@ -353,12 +392,16 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         requestBody.put("cacheName", "orders");
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asEditor()
-                .postForEntity("/api/external/caches/cache/" + operation, requestBody, String.class);
+                .post()
+                .uri("/api/external/caches/cache/" + operation)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(invokedPaths).isEmpty();
     }
 
@@ -373,12 +416,16 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         requestBody.put("cacheName", "orders");
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asEditor()
-                .postForEntity("/api/external/caches/cache/" + operation, requestBody, String.class);
+                .post()
+                .uri("/api/external/caches/cache/" + operation)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(invokedPaths).isEmpty();
     }
 
@@ -393,12 +440,16 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         requestBody.put("cacheName", null);
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asEditor()
-                .postForEntity("/api/external/caches/cache/" + operation, requestBody, String.class);
+                .post()
+                .uri("/api/external/caches/cache/" + operation)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(invokedPaths).isEmpty();
     }
 
@@ -413,12 +464,16 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         requestBody.put("cacheName", "");
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asEditor()
-                .postForEntity("/api/external/caches/cache/" + operation, requestBody, String.class);
+                .post()
+                .uri("/api/external/caches/cache/" + operation)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(invokedPaths).isEmpty();
     }
 
@@ -433,12 +488,16 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         requestBody.put("cacheName", " ");
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asEditor()
-                .postForEntity("/api/external/caches/cache/" + operation, requestBody, String.class);
+                .post()
+                .uri("/api/external/caches/cache/" + operation)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(invokedPaths).isEmpty();
     }
 
@@ -450,13 +509,17 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
                 new CacheBulkStatusChangeRequest(List.of(activeInstanceId), "unknownManager", "orders");
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asEditor()
-                .postForEntity("/api/external/caches/cache/" + operation, requestBody, String.class);
+                .post()
+                .uri("/api/external/caches/cache/" + operation)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).contains("PARTIALLY_UPDATED");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getResponseBody()).contains("PARTIALLY_UPDATED");
         assertThat(invokedPaths)
                 .containsExactly("/" + activeInstanceId + "/actuator/axelix-caches/unknownManager/orders/" + operation);
     }
@@ -469,13 +532,17 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
                 new CacheBulkStatusChangeRequest(List.of(activeInstanceId), "manager", "unknownCache");
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asEditor()
-                .postForEntity("/api/external/caches/cache/" + operation, requestBody, String.class);
+                .post()
+                .uri("/api/external/caches/cache/" + operation)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).contains("PARTIALLY_UPDATED");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getResponseBody()).contains("PARTIALLY_UPDATED");
         assertThat(invokedPaths)
                 .containsExactly("/" + activeInstanceId + "/actuator/axelix-caches/manager/unknownCache/" + operation);
     }

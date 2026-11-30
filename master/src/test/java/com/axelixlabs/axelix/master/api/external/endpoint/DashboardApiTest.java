@@ -35,7 +35,7 @@ import org.springframework.cache.CacheManager;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.contract.metadata.CountedLazyLoadingTarget;
@@ -60,10 +60,10 @@ import com.axelixlabs.axelix.master.service.ecosystem.DependencyAnalysisService;
 import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
 import com.axelixlabs.axelix.master.utils.CycloneDxDocuments;
-import com.axelixlabs.axelix.master.utils.IdentityAwareTestRestTemplate;
+import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
 import com.axelixlabs.axelix.master.utils.TestMetadataFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
@@ -83,7 +83,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
     private static final String instance3Id = UUID.randomUUID().toString();
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRegistry registry;
@@ -166,21 +166,24 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         scheduler.refresh();
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-        ResponseEntity<String> response = viewer.getForEntity("/api/external/dashboard/persistence", String.class);
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        EntityExchangeResult<String> response = viewer.get()
+                .uri("/api/external/dashboard/persistence")
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody())
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody())
                 .when(IGNORING_ARRAY_ORDER)
                 .node("nPlusOne")
                 .isEqualTo("[{\"appName\":\"service-a\",\"size\":1}]");
-        assertThatJson(response.getBody())
+        assertThatJson(response.getResponseBody())
                 .when(IGNORING_ARRAY_ORDER)
                 .node("inMemoryPagination")
                 .isEqualTo("[{\"appName\":\"service-b\",\"size\":1}]");
-        assertThatJson(response.getBody()).node("computedAt").isPresent();
+        assertThatJson(response.getResponseBody()).node("computedAt").isPresent();
         assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_PERSISTENCE, viewer.getActor());
     }
 
@@ -194,18 +197,23 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         scheduler.refresh();
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-        ResponseEntity<String> response = viewer.getForEntity("/api/external/dashboard/spring-portfolio", String.class);
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        EntityExchangeResult<String> response = viewer.get()
+                .uri("/api/external/dashboard/spring-portfolio")
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).node("applicationsTotal").isEqualTo(2);
-        assertThatJson(response.getBody()).node("springBoot.platform").isEqualTo(PlatformName.SPRING_BOOT.name());
-        assertThatJson(response.getBody())
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).node("applicationsTotal").isEqualTo(2);
+        assertThatJson(response.getResponseBody())
+                .node("springBoot.platform")
+                .isEqualTo(PlatformName.SPRING_BOOT.name());
+        assertThatJson(response.getResponseBody())
                 .node("springFramework.platform")
                 .isEqualTo(PlatformName.SPRING_FRAMEWORK.name());
-        assertThatJson(response.getBody()).node("computedAt").isPresent();
+        assertThatJson(response.getResponseBody()).node("computedAt").isPresent();
         assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_SPRING_PORTFOLIO, viewer.getActor());
     }
 
@@ -215,15 +223,17 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
         historicalApplicationSnapshotService.reloadCurrentStateBulk(List.of(
                 metadata("com.example", "service-b", GarbageCollector.G1),
                 metadata("com.example", "service-a", GarbageCollector.G1)));
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
 
         // when.
-        ResponseEntity<String> response =
-                viewer.getForEntity("/api/external/dashboard/spring-portfolio/applications", String.class);
+        EntityExchangeResult<String> response = viewer.get()
+                .uri("/api/external/dashboard/spring-portfolio/applications")
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThatJson(response.getBody()).isEqualTo("""
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThatJson(response.getResponseBody()).isEqualTo("""
                 [
                   {"name":"com.example:service-a","springBootLine":"3.5.x","springFrameworkLine":"6.1.x","ossSupported":false},
                   {"name":"com.example:service-b","springBootLine":"3.5.x","springFrameworkLine":"6.1.x","ossSupported":false}
@@ -243,19 +253,23 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         scheduler.refresh();
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-        ResponseEntity<String> response = viewer.getForEntity("/api/external/dashboard/languages", String.class);
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        EntityExchangeResult<String> response =
+                viewer.get().uri("/api/external/dashboard/languages").exchange().returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).node("applicationsOnLts").isEqualTo(2);
-        assertThatJson(response.getBody()).node("applicationsOnNonLts").isEqualTo(0);
-        assertThatJson(response.getBody())
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).node("applicationsOnLts").isEqualTo(2);
+        assertThatJson(response.getResponseBody()).node("applicationsOnNonLts").isEqualTo(0);
+        assertThatJson(response.getResponseBody())
                 .node("languageMix.kotlinApplications")
                 .isEqualTo(1);
-        assertThatJson(response.getBody()).node("kotlinReleases").isArray().hasSize(1);
-        assertThatJson(response.getBody()).node("computedAt").isPresent();
+        assertThatJson(response.getResponseBody())
+                .node("kotlinReleases")
+                .isArray()
+                .hasSize(1);
+        assertThatJson(response.getResponseBody()).node("computedAt").isPresent();
         assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_LANGUAGES, viewer.getActor());
     }
 
@@ -285,29 +299,34 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         scheduler.refresh();
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-        ResponseEntity<String> response = viewer.getForEntity("/api/external/dashboard/dependencies", String.class);
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        EntityExchangeResult<String> response = viewer.get()
+                .uri("/api/external/dashboard/dependencies")
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).node("totalApplications").isEqualTo(3);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).node("totalApplications").isEqualTo(3);
         // and then. the application with only an ACTIVE project is the one not at risk.
-        assertThatJson(response.getBody())
+        assertThatJson(response.getResponseBody())
                 .node("applicationsWithRiskyDependencies")
                 .isEqualTo(2);
-        assertThatJson(response.getBody()).node("applicationsByStatus").isEqualTo("""
+        assertThatJson(response.getResponseBody()).node("applicationsByStatus").isEqualTo("""
                 { "SUNSET": 1, "DORMANT": 2, "MAINTENANCE": 1, "ACTIVE": 1 }
                 """);
         // and then. spring-core is not curated: it counts as a library, but has no status.
-        assertThatJson(response.getBody()).node("totalLibraries").isEqualTo(6);
-        assertThatJson(response.getBody()).node("librariesByStatus").isEqualTo("""
+        assertThatJson(response.getResponseBody()).node("totalLibraries").isEqualTo(6);
+        assertThatJson(response.getResponseBody()).node("librariesByStatus").isEqualTo("""
                 { "SUNSET": 1, "DORMANT": 1, "MAINTENANCE": 2, "ACTIVE": 1 }
                 """);
-        assertThatJson(response.getBody()).node("riskyLibrariesByEcosystem").isEqualTo("""
+        assertThatJson(response.getResponseBody())
+                .node("riskyLibrariesByEcosystem")
+                .isEqualTo("""
                 { "OBSERVABILITY": { "SUNSET": 1, "DORMANT": 1, "MAINTENANCE": 2 } }
                 """);
-        assertThatJson(response.getBody()).node("computedAt").isPresent();
+        assertThatJson(response.getResponseBody()).node("computedAt").isPresent();
         assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_DEPENDENCIES, viewer.getActor());
     }
 
@@ -315,20 +334,26 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
     void shouldReturnEmptyDependenciesDashboardWhenNothingRecorded() {
         // when.
         scheduler.refresh();
-        ResponseEntity<String> response =
-                restTemplate.asViewer().getForEntity("/api/external/dashboard/dependencies", String.class);
+        EntityExchangeResult<String> response = restTemplate
+                .asViewer()
+                .get()
+                .uri("/api/external/dashboard/dependencies")
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThatJson(response.getBody()).node("totalApplications").isEqualTo(0);
-        assertThatJson(response.getBody())
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThatJson(response.getResponseBody()).node("totalApplications").isEqualTo(0);
+        assertThatJson(response.getResponseBody())
                 .node("applicationsWithRiskyDependencies")
                 .isEqualTo(0);
-        assertThatJson(response.getBody()).node("applicationsByStatus").isEqualTo("{}");
-        assertThatJson(response.getBody()).node("totalLibraries").isEqualTo(0);
-        assertThatJson(response.getBody()).node("librariesByStatus").isEqualTo("{}");
-        assertThatJson(response.getBody()).node("riskyLibrariesByEcosystem").isEqualTo("{}");
-        assertThatJson(response.getBody()).node("computedAt").isPresent();
+        assertThatJson(response.getResponseBody()).node("applicationsByStatus").isEqualTo("{}");
+        assertThatJson(response.getResponseBody()).node("totalLibraries").isEqualTo(0);
+        assertThatJson(response.getResponseBody()).node("librariesByStatus").isEqualTo("{}");
+        assertThatJson(response.getResponseBody())
+                .node("riskyLibrariesByEcosystem")
+                .isEqualTo("{}");
+        assertThatJson(response.getResponseBody()).node("computedAt").isPresent();
     }
 
     @Test
@@ -346,13 +371,17 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         scheduler.refresh();
-        ResponseEntity<String> response =
-                restTemplate.asViewer().getForEntity("/api/external/dashboard/dependencies", String.class);
+        EntityExchangeResult<String> response = restTemplate
+                .asViewer()
+                .get()
+                .uri("/api/external/dashboard/dependencies")
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThatJson(response.getBody()).node("totalApplications").isEqualTo(1);
-        assertThatJson(response.getBody()).node("totalLibraries").isEqualTo(1);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThatJson(response.getResponseBody()).node("totalApplications").isEqualTo(1);
+        assertThatJson(response.getResponseBody()).node("totalLibraries").isEqualTo(1);
     }
 
     @Test
@@ -375,13 +404,15 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
                 CycloneDxDocuments.of("com.example:service-c:1.0.0", "com.example.platform:platform-commons:1.10.0"));
 
         // when.
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-        ResponseEntity<String> response =
-                viewer.getForEntity("/api/external/dashboard/dependencies/libraries", String.class);
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        EntityExchangeResult<String> response = viewer.get()
+                .uri("/api/external/dashboard/dependencies/libraries")
+                .exchange()
+                .returnResult(String.class);
 
         // then. the risky library comes first, even though the internal one is more widely used.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThatJson(response.getBody()).withTolerance(0.01).isEqualTo("""
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThatJson(response.getResponseBody()).withTolerance(0.01).isEqualTo("""
                 {
                   "libraries": [
                     {
@@ -435,26 +466,32 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
                         "ch.qos.logback:logback-classic:1.5.18"));
 
         // when.
-        ResponseEntity<String> byStatusAndEcosystem = restTemplate
+        EntityExchangeResult<String> byStatusAndEcosystem = restTemplate
                 .asViewer()
-                .getForEntity(
-                        "/api/external/dashboard/dependencies/libraries"
-                                + "?status=MAINTENANCE&status=SUNSET&ecosystem=OBSERVABILITY&page=1&size=2",
-                        String.class);
-        ResponseEntity<String> bySearch = restTemplate
+                .get()
+                .uri("/api/external/dashboard/dependencies/libraries"
+                        + "?status=MAINTENANCE&status=SUNSET&ecosystem=OBSERVABILITY&page=1&size=2")
+                .exchange()
+                .returnResult(String.class);
+        EntityExchangeResult<String> bySearch = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/dashboard/dependencies/libraries?search=LOGBACK", String.class);
+                .get()
+                .uri("/api/external/dashboard/dependencies/libraries?search=LOGBACK")
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThatJson(byStatusAndEcosystem.getBody()).node("matchingLibraries").isEqualTo(3);
-        assertThatJson(byStatusAndEcosystem.getBody())
+        assertThatJson(byStatusAndEcosystem.getResponseBody())
+                .node("matchingLibraries")
+                .isEqualTo(3);
+        assertThatJson(byStatusAndEcosystem.getResponseBody())
                 .inPath("libraries[*].library.artifactId")
                 .isEqualTo("[\"spring-cloud-starter-sleuth\"]");
-        assertThatJson(byStatusAndEcosystem.getBody()).node("page").isEqualTo(1);
-        assertThatJson(byStatusAndEcosystem.getBody()).node("size").isEqualTo(2);
+        assertThatJson(byStatusAndEcosystem.getResponseBody()).node("page").isEqualTo(1);
+        assertThatJson(byStatusAndEcosystem.getResponseBody()).node("size").isEqualTo(2);
 
         // and then.
-        assertThatJson(bySearch.getBody())
+        assertThatJson(bySearch.getResponseBody())
                 .inPath("libraries[*].library.artifactId")
                 .isEqualTo("[\"logback-classic\"]");
     }
@@ -462,12 +499,15 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldRejectAnInvalidPageOfUsedLibraries() {
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/dashboard/dependencies/libraries?size=0", String.class);
+                .get()
+                .uri("/api/external/dashboard/dependencies/libraries?size=0")
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Override

@@ -24,20 +24,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.master.domain.iam.UserEntity;
 import com.axelixlabs.axelix.master.repository.UserRepository;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.auth.UserService;
 import com.axelixlabs.axelix.master.testfixtures.TestRoles;
-import com.axelixlabs.axelix.master.utils.IdentityAwareTestRestTemplate;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
+import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
@@ -50,7 +49,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author Sergey Cherkasov
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
 @TestPropertySource(
         properties = {
             "axelix.master.auth.options.local.enabled=true",
@@ -62,7 +60,7 @@ class RolesApiTest extends AbstractProtectedEndpointTest {
     private static final String ROLES_FEED_PATH = "/api/external/roles/feed";
 
     @Autowired
-    private TestRestTemplateBuilder restTemplateBuilder;
+    private RestTestClientBuilder restTemplateBuilder;
 
     @Autowired
     private UserRepository userRepository;
@@ -109,13 +107,14 @@ class RolesApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        IdentityAwareTestRestTemplate rolesViewer = restTemplateBuilder.asUsersFeedViewer();
-        ResponseEntity<String> response = rolesViewer.getForEntity(ROLES_FEED_PATH, String.class);
+        IdentityAwareRestTestClient rolesViewer = restTemplateBuilder.asUsersFeedViewer();
+        EntityExchangeResult<String> response =
+                rolesViewer.get().uri(ROLES_FEED_PATH).exchange().returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(expectedFeed);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(expectedFeed);
         assertSuccessfulCallback(MasterWebEndpoints.ROLES_READ, rolesViewer.getActor());
     }
 

@@ -25,14 +25,12 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.master.domain.iam.UserEntity;
 import com.axelixlabs.axelix.master.domain.iam.UserOrigin;
@@ -40,8 +38,8 @@ import com.axelixlabs.axelix.master.domain.iam.UserStatus;
 import com.axelixlabs.axelix.master.repository.UserRepository;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.auth.UserService;
-import com.axelixlabs.axelix.master.utils.IdentityAwareTestRestTemplate;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
+import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -63,7 +61,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
     private static final String USERS_UPDATE_PATH = "/api/external/users-management/update";
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private UserRepository userRepository;
@@ -99,13 +97,18 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        IdentityAwareTestRestTemplate superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
 
-        ResponseEntity<Void> response =
-                superAdmin.exchange(USERS_CREATE_PATH, HttpMethod.POST, defaultEntity(request), Void.class);
+        EntityExchangeResult<Void> response = superAdmin
+                .method(HttpMethod.POST)
+                .uri(USERS_CREATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.CREATED);
 
         List<UserEntity> users = userRepository.findAll();
         assertThat(users).hasSize(1);
@@ -138,12 +141,17 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_CREATE_PATH, HttpMethod.POST, defaultEntity(request), Void.class);
+                .method(HttpMethod.POST)
+                .uri(USERS_CREATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(userRepository.findAll()).isEmpty();
     }
 
@@ -160,12 +168,17 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_CREATE_PATH, HttpMethod.POST, defaultEntity(request), Void.class);
+                .method(HttpMethod.POST)
+                .uri(USERS_CREATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(userRepository.findAll()).isEmpty();
     }
 
@@ -182,12 +195,17 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_CREATE_PATH, HttpMethod.POST, defaultEntity(request), Void.class);
+                .method(HttpMethod.POST)
+                .uri(USERS_CREATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(userRepository.findAll()).isEmpty();
     }
 
@@ -204,12 +222,17 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_CREATE_PATH, HttpMethod.POST, defaultEntity(request), Void.class);
+                .method(HttpMethod.POST)
+                .uri(USERS_CREATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(userRepository.findAll()).isEmpty();
     }
 
@@ -226,12 +249,17 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_CREATE_PATH, HttpMethod.POST, defaultEntity(request), Void.class);
+                .method(HttpMethod.POST)
+                .uri(USERS_CREATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(userRepository.findAll()).isEmpty();
     }
 
@@ -250,13 +278,18 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_CREATE_PATH, HttpMethod.POST, defaultEntity(request), String.class);
+                .method(HttpMethod.POST)
+                .uri(USERS_CREATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).contains("USERNAME_ALREADY_EXISTS");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getResponseBody()).contains("USERNAME_ALREADY_EXISTS");
         assertThat(userRepository.findAll()).hasSize(1);
     }
 
@@ -275,13 +308,18 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_CREATE_PATH, HttpMethod.POST, defaultEntity(request), String.class);
+                .method(HttpMethod.POST)
+                .uri(USERS_CREATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).contains("EMAIL_ALREADY_EXISTS");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getResponseBody()).contains("EMAIL_ALREADY_EXISTS");
         assertThat(userRepository.findAll()).hasSize(1);
     }
 
@@ -297,13 +335,18 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        IdentityAwareTestRestTemplate superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
 
-        ResponseEntity<Void> response =
-                superAdmin.exchange(USERS_DELETE_PATH, HttpMethod.DELETE, defaultEntity(request), Void.class);
+        EntityExchangeResult<Void> response = superAdmin
+                .method(HttpMethod.DELETE)
+                .uri(USERS_DELETE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(userRepository.findById(user.id())).isEmpty();
         assertSuccessfulCallback(MasterWebEndpoints.USER_DELETE, superAdmin.getActor());
     }
@@ -323,13 +366,18 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(first.id(), second.id(), third.id());
 
         // when.
-        IdentityAwareTestRestTemplate superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
 
-        ResponseEntity<Void> response =
-                superAdmin.exchange(USERS_DELETE_PATH, HttpMethod.DELETE, defaultEntity(request), Void.class);
+        EntityExchangeResult<Void> response = superAdmin
+                .method(HttpMethod.DELETE)
+                .uri(USERS_DELETE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(userRepository.findById(first.id())).isEmpty();
         assertThat(userRepository.findById(second.id())).isEmpty();
         assertThat(userRepository.findById(third.id())).isEmpty();
@@ -349,13 +397,18 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_DELETE_PATH, HttpMethod.DELETE, defaultEntity(request), String.class);
+                .method(HttpMethod.DELETE)
+                .uri(USERS_DELETE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(response.getBody()).contains("USER_NOT_FOUND");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getResponseBody()).contains("USER_NOT_FOUND");
         assertThat(userRepository.findById(user.id())).isPresent();
     }
 
@@ -370,12 +423,17 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_DELETE_PATH, HttpMethod.DELETE, defaultEntity(request), Void.class);
+                .method(HttpMethod.DELETE)
+                .uri(USERS_DELETE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -389,12 +447,17 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_DELETE_PATH, HttpMethod.DELETE, defaultEntity(request), Void.class);
+                .method(HttpMethod.DELETE)
+                .uri(USERS_DELETE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -416,13 +479,18 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        IdentityAwareTestRestTemplate superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
 
-        ResponseEntity<Void> response =
-                superAdmin.exchange(USERS_UPDATE_PATH, HttpMethod.PUT, defaultEntity(request), Void.class);
+        EntityExchangeResult<Void> response = superAdmin
+                .method(HttpMethod.PUT)
+                .uri(USERS_UPDATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
 
         UserEntity updated = userRepository.findById(user.id()).orElseThrow();
         assertThat(updated.username()).isEqualTo("newName");
@@ -453,13 +521,18 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id(), newUsername);
 
         // when.
-        IdentityAwareTestRestTemplate superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
 
-        ResponseEntity<Void> response =
-                superAdmin.exchange(USERS_UPDATE_PATH, HttpMethod.PUT, defaultEntity(request), Void.class);
+        EntityExchangeResult<Void> response = superAdmin
+                .method(HttpMethod.PUT)
+                .uri(USERS_UPDATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
 
         UserEntity updated = userRepository.findById(user.id()).orElseThrow();
         assertThat(updated.username()).isEqualTo(newUsername);
@@ -487,13 +560,18 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(bob.id());
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_UPDATE_PATH, HttpMethod.PUT, defaultEntity(request), String.class);
+                .method(HttpMethod.PUT)
+                .uri(USERS_UPDATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).contains("USERNAME_ALREADY_EXISTS");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getResponseBody()).contains("USERNAME_ALREADY_EXISTS");
 
         UserEntity untouched = userRepository.findById(bob.id()).orElseThrow();
         assertThat(untouched.username()).isEqualTo("bob");
@@ -517,13 +595,18 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(bob.id());
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_UPDATE_PATH, HttpMethod.PUT, defaultEntity(request), String.class);
+                .method(HttpMethod.PUT)
+                .uri(USERS_UPDATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).contains("EMAIL_ALREADY_EXISTS");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getResponseBody()).contains("EMAIL_ALREADY_EXISTS");
 
         UserEntity untouched = userRepository.findById(bob.id()).orElseThrow();
         assertThat(untouched.email()).isEqualTo("bob@example.com");
@@ -543,12 +626,17 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_UPDATE_PATH, HttpMethod.PUT, defaultEntity(request), Void.class);
+                .method(HttpMethod.PUT)
+                .uri(USERS_UPDATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(userService.findRoleNamesByUserId(user.id())).containsExactly("VIEWER");
     }
 
@@ -564,12 +652,17 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_CREATE_PATH, HttpMethod.POST, defaultEntity(request), Void.class);
+                .method(HttpMethod.POST)
+                .uri(USERS_CREATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(userRepository.findAll()).isEmpty();
     }
 
@@ -587,12 +680,17 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_UPDATE_PATH, HttpMethod.PUT, defaultEntity(request), Void.class);
+                .method(HttpMethod.PUT)
+                .uri(USERS_UPDATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(userService.findRoleNamesByUserId(user.id())).containsExactly("VIEWER");
     }
 
@@ -610,12 +708,17 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_UPDATE_PATH, HttpMethod.PUT, defaultEntity(request), Void.class);
+                .method(HttpMethod.PUT)
+                .uri(USERS_UPDATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -632,12 +735,17 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_UPDATE_PATH, HttpMethod.PUT, defaultEntity(request), Void.class);
+                .method(HttpMethod.PUT)
+                .uri(USERS_UPDATE_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -654,13 +762,18 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        IdentityAwareTestRestTemplate superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
 
-        ResponseEntity<Void> response =
-                superAdmin.exchange(USERS_STATUS_PATH, HttpMethod.PUT, defaultEntity(request), Void.class);
+        EntityExchangeResult<Void> response = superAdmin
+                .method(HttpMethod.PUT)
+                .uri(USERS_STATUS_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         UserEntity updated = userRepository.findById(user.id()).orElseThrow();
         assertThat(updated.status()).isEqualTo(UserStatus.SUSPENDED);
         assertThat(updated).usingRecursiveComparison().ignoringFields("status").isEqualTo(user);
@@ -682,13 +795,18 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(first.id(), second.id());
 
         // when.
-        IdentityAwareTestRestTemplate superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
 
-        ResponseEntity<Void> response =
-                superAdmin.exchange(USERS_STATUS_PATH, HttpMethod.PUT, defaultEntity(request), Void.class);
+        EntityExchangeResult<Void> response = superAdmin
+                .method(HttpMethod.PUT)
+                .uri(USERS_STATUS_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(userRepository.findById(first.id()).orElseThrow().status()).isEqualTo(UserStatus.SUSPENDED);
         assertThat(userRepository.findById(second.id()).orElseThrow().status()).isEqualTo(UserStatus.SUSPENDED);
         assertSuccessfulCallback(MasterWebEndpoints.USER_CHANGE_STATUS, superAdmin.getActor());
@@ -710,13 +828,18 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(first.id(), second.id());
 
         // when.
-        IdentityAwareTestRestTemplate superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
 
-        ResponseEntity<Void> response =
-                superAdmin.exchange(USERS_STATUS_PATH, HttpMethod.PUT, defaultEntity(request), Void.class);
+        EntityExchangeResult<Void> response = superAdmin
+                .method(HttpMethod.PUT)
+                .uri(USERS_STATUS_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(userRepository.findById(first.id()).orElseThrow().status()).isEqualTo(UserStatus.ACTIVE);
         assertThat(userRepository.findById(second.id()).orElseThrow().status()).isEqualTo(UserStatus.ACTIVE);
         assertSuccessfulCallback(MasterWebEndpoints.USER_CHANGE_STATUS, superAdmin.getActor());
@@ -736,13 +859,18 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        IdentityAwareTestRestTemplate superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
 
-        ResponseEntity<Void> response =
-                superAdmin.exchange(USERS_STATUS_PATH, HttpMethod.PUT, defaultEntity(request), Void.class);
+        EntityExchangeResult<Void> response = superAdmin
+                .method(HttpMethod.PUT)
+                .uri(USERS_STATUS_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(userRepository.findById(user.id()).orElseThrow().status()).isEqualTo(UserStatus.ACTIVE);
         assertSuccessfulCallback(MasterWebEndpoints.USER_CHANGE_STATUS, superAdmin.getActor());
     }
@@ -761,13 +889,18 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_STATUS_PATH, HttpMethod.PUT, defaultEntity(request), String.class);
+                .method(HttpMethod.PUT)
+                .uri(USERS_STATUS_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(response.getBody()).contains("USER_NOT_FOUND");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getResponseBody()).contains("USER_NOT_FOUND");
         assertThat(userRepository.findById(user.id()).orElseThrow().status()).isEqualTo(UserStatus.ACTIVE);
     }
 
@@ -783,13 +916,18 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_STATUS_PATH, HttpMethod.PUT, defaultEntity(request), String.class);
+                .method(HttpMethod.PUT)
+                .uri(USERS_STATUS_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).contains("USER_STATUS_CHANGE_NOT_ALLOWED");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getResponseBody()).contains("USER_STATUS_CHANGE_NOT_ALLOWED");
         assertThat(userRepository.findById(user.id()).orElseThrow().status()).isEqualTo(UserStatus.ACTIVE);
     }
 
@@ -805,12 +943,17 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_STATUS_PATH, HttpMethod.PUT, defaultEntity(request), Void.class);
+                .method(HttpMethod.PUT)
+                .uri(USERS_STATUS_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -825,12 +968,17 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_STATUS_PATH, HttpMethod.PUT, defaultEntity(request), Void.class);
+                .method(HttpMethod.PUT)
+                .uri(USERS_STATUS_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -846,12 +994,17 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_STATUS_PATH, HttpMethod.PUT, defaultEntity(request), Void.class);
+                .method(HttpMethod.PUT)
+                .uri(USERS_STATUS_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(userRepository.findById(user.id()).orElseThrow().status()).isEqualTo(UserStatus.ACTIVE);
     }
 
@@ -869,12 +1022,17 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asUsersFeedEditor()
-                .exchange(USERS_STATUS_PATH, HttpMethod.PUT, defaultEntity(request), Void.class);
+                .method(HttpMethod.PUT)
+                .uri(USERS_STATUS_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(userRepository.findById(user.id()).orElseThrow().status()).isEqualTo(UserStatus.ACTIVE);
     }
 
@@ -885,12 +1043,6 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 new TestableMasterWebEndpoint(MasterWebEndpoints.USER_DELETE, USERS_DELETE_PATH),
                 new TestableMasterWebEndpoint(MasterWebEndpoints.USER_UPDATE, USERS_UPDATE_PATH),
                 new TestableMasterWebEndpoint(MasterWebEndpoints.USER_CHANGE_STATUS, USERS_STATUS_PATH));
-    }
-
-    private HttpEntity<String> defaultEntity(String body) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        return new HttpEntity<>(body, headers);
     }
 
     private UserEntity createUser(String username, String email, String password) {

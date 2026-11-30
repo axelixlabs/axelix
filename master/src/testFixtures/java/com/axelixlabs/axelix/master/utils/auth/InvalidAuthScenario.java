@@ -19,9 +19,9 @@ package com.axelixlabs.axelix.master.utils.auth;
 
 import java.util.function.Function;
 
-import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 
 /**
  * This enum contains a set of invalid authentication scenarios used to parameterize API integration tests.
@@ -32,25 +32,25 @@ import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 public enum InvalidAuthScenario {
 
     // Request without a cookies with an authentication token.
-    NO_COOKIE(TestRestTemplateBuilder::withoutToken),
+    NO_COOKIE(RestTestClientBuilder::withoutToken),
 
     // Request with an expired authentication token.
-    EXPIRED_TOKEN(TestRestTemplateBuilder::withExpiredToken),
+    EXPIRED_TOKEN(RestTestClientBuilder::withExpiredToken),
 
     // Request with a malformed authentication token.
-    MALFORMED_TOKEN(TestRestTemplateBuilder::withMalformedToken);
+    MALFORMED_TOKEN(RestTestClientBuilder::withMalformedToken);
 
     /**
      * Modifier function that applies an invalid authentication scenario
-     * to {@link TestRestTemplateBuilder} and return {@link TestRestTemplate}.
+     * to {@link RestTestClientBuilder} and returns {@link RestTestClient}.
      */
-    private final Function<TestRestTemplateBuilder, TestRestTemplate> modifier;
+    private final Function<RestTestClientBuilder, RestTestClient> modifier;
 
-    InvalidAuthScenario(Function<TestRestTemplateBuilder, TestRestTemplate> modifier) {
+    InvalidAuthScenario(Function<RestTestClientBuilder, RestTestClient> modifier) {
         this.modifier = modifier;
     }
 
-    public Function<TestRestTemplateBuilder, TestRestTemplate> getModifier() {
+    public Function<RestTestClientBuilder, RestTestClient> getModifier() {
         return modifier;
     }
 }

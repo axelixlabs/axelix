@@ -39,7 +39,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.master.api.error.handle.ApiErrorCodes;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
@@ -48,9 +48,9 @@ import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyAnalysisService;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
 import com.axelixlabs.axelix.master.utils.CycloneDxDocuments;
-import com.axelixlabs.axelix.master.utils.IdentityAwareTestRestTemplate;
+import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static com.axelixlabs.axelix.master.utils.ContentType.ACTUATOR_RESPONSE_CONTENT_TYPE;
@@ -150,7 +150,7 @@ class DependenciesApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRegistry registry;
@@ -205,15 +205,17 @@ class DependenciesApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnTheDependencyAnalysis() {
         // when.
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
 
-        ResponseEntity<String> response =
-                viewer.getForEntity("/api/external/dependencies/{instanceId}", String.class, instanceWithSbom);
+        EntityExchangeResult<String> response = viewer.get()
+                .uri("/api/external/dependencies/{instanceId}", instanceWithSbom)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody())
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody())
                 .whenIgnoringPaths("analyzedAt", "framework.oldestSupportedLine")
                 .when(IGNORING_ARRAY_ORDER)
                 .isEqualTo(EXPECTED_ANALYSIS_JSON);
@@ -223,13 +225,16 @@ class DependenciesApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnNotFoundWhenTheInstanceServesNoSbom() {
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/dependencies/{instanceId}", String.class, instanceWithoutSbom);
+                .get()
+                .uri("/api/external/dependencies/{instanceId}", instanceWithoutSbom)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(response.getBody()).contains(ApiErrorCodes.SBOM_NOT_AVAILABLE.getErrorCode());
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getResponseBody()).contains(ApiErrorCodes.SBOM_NOT_AVAILABLE.getErrorCode());
     }
 
     @Test
@@ -237,30 +242,35 @@ class DependenciesApiTest extends AbstractProtectedEndpointTest {
         String instanceId = UUID.randomUUID().toString();
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/dependencies/{instanceId}", String.class, instanceId);
+                .get()
+                .uri("/api/external/dependencies/{instanceId}", instanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
     void shouldDownloadRawSbom() {
         // when.
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
 
-        ResponseEntity<String> response =
-                viewer.getForEntity("/api/external/dependencies/{instanceId}/download", String.class, instanceWithSbom);
+        EntityExchangeResult<String> response = viewer.get()
+                .uri("/api/external/dependencies/{instanceId}/download", instanceWithSbom)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThat(response.getHeaders().getContentDisposition())
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThat(response.getResponseHeaders().getContentDisposition())
                 .isEqualTo(ContentDisposition.attachment()
                         .filename("dependencies.cdx.json")
                         .build());
-        assertThatJson(response.getBody()).isEqualTo(readFixture());
+        assertThatJson(response.getResponseBody()).isEqualTo(readFixture());
         assertSuccessfulCallback(MasterWebEndpoints.DEPENDENCIES_DOWNLOAD_SBOM, viewer.getActor());
     }
 
@@ -272,25 +282,31 @@ class DependenciesApiTest extends AbstractProtectedEndpointTest {
         dependencyAnalysisService.store(instance, sbom);
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/dependencies/{instanceId}/download", String.class, instanceWithoutSbom);
+                .get()
+                .uri("/api/external/dependencies/{instanceId}/download", instanceWithoutSbom)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isEqualTo(sbom);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseBody()).isEqualTo(sbom);
     }
 
     @Test
     void shouldReturnNotFoundWhenDownloadingSbomAndInstanceServesNone() {
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/dependencies/{instanceId}/download", String.class, instanceWithoutSbom);
+                .get()
+                .uri("/api/external/dependencies/{instanceId}/download", instanceWithoutSbom)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(response.getBody()).contains(ApiErrorCodes.SBOM_NOT_AVAILABLE.getErrorCode());
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getResponseBody()).contains(ApiErrorCodes.SBOM_NOT_AVAILABLE.getErrorCode());
     }
 
     @Test
@@ -298,12 +314,15 @@ class DependenciesApiTest extends AbstractProtectedEndpointTest {
         String instanceId = UUID.randomUUID().toString();
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/dependencies/{instanceId}/download", String.class, instanceId);
+                .get()
+                .uri("/api/external/dependencies/{instanceId}/download", instanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Override

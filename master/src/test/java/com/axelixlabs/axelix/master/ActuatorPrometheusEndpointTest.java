@@ -23,16 +23,16 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.util.TestSocketUtils;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.axelixlabs.axelix.master.autoconfiguration.metrics.OnPrometheusPortCondition;
 import com.axelixlabs.axelix.master.utils.TestPortUtils;
@@ -48,11 +48,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author Dmitry Mazurov
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 class ActuatorPrometheusEndpointTest {
 
     @Autowired
-    private TestRestTemplate restTemplate;
+    private RestTestClient restTestClient;
 
     @Autowired
     private ApplicationContext applicationContext;
@@ -78,23 +78,29 @@ class ActuatorPrometheusEndpointTest {
         @Test // GH-1520
         void prometheusIsNotExposedThroughActuator() {
             // when.
-            ResponseEntity<String> response = restTemplate.getForEntity(PROMETHEUS_METRICS_SCRAPE_PATH, String.class);
+            EntityExchangeResult<String> response = restTestClient
+                    .get()
+                    .uri(PROMETHEUS_METRICS_SCRAPE_PATH)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
         }
 
         @Test // GH-1520
         void prometheusMetricsAreServedOnDedicatedHttpServer() {
             // when.
-            ResponseEntity<String> response = restTemplate.getForEntity(
-                    "http://localhost:" + prometheusHttpServer.getPort() + PROMETHEUS_METRICS_SCRAPE_PATH,
-                    String.class);
+            EntityExchangeResult<String> response = restTestClient
+                    .get()
+                    .uri("http://localhost:" + prometheusHttpServer.getPort() + PROMETHEUS_METRICS_SCRAPE_PATH)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
 
-            String body = response.getBody();
+            String body = response.getResponseBody();
             assertThat(body).isNotBlank();
             assertThat(body).contains("# HELP").contains("# TYPE");
             assertThat(body).contains("jvm_memory_used_bytes");
@@ -104,14 +110,20 @@ class ActuatorPrometheusEndpointTest {
         @Test // GH-1520
         void unmatchedPathsReturnNotFoundInsteadOfLandingPage() {
             // when.
-            ResponseEntity<String> healthy = restTemplate.getForEntity(
-                    "http://localhost:" + prometheusHttpServer.getPort() + "/-/healthy", String.class);
-            ResponseEntity<String> root =
-                    restTemplate.getForEntity("http://localhost:" + prometheusHttpServer.getPort() + "/", String.class);
+            EntityExchangeResult<String> healthy = restTestClient
+                    .get()
+                    .uri("http://localhost:" + prometheusHttpServer.getPort() + "/-/healthy")
+                    .exchange()
+                    .returnResult(String.class);
+            EntityExchangeResult<String> root = restTestClient
+                    .get()
+                    .uri("http://localhost:" + prometheusHttpServer.getPort() + "/")
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(healthy.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-            assertThat(root.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(healthy.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(root.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
         }
     }
 
@@ -135,12 +147,16 @@ class ActuatorPrometheusEndpointTest {
         @Test // GH-1520
         void prometheusIsServedThroughActuator() {
             // when.
-            ResponseEntity<String> response = restTemplate.getForEntity(PROMETHEUS_METRICS_SCRAPE_PATH, String.class);
+            EntityExchangeResult<String> response = restTestClient
+                    .get()
+                    .uri(PROMETHEUS_METRICS_SCRAPE_PATH)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
 
-            String body = response.getBody();
+            String body = response.getResponseBody();
             assertThat(body).isNotBlank();
             assertThat(body).contains("# HELP").contains("# TYPE");
             assertThat(body).contains("jvm_memory_used_bytes");
@@ -183,12 +199,16 @@ class ActuatorPrometheusEndpointTest {
         @Test // GH-1520
         void prometheusIsServedThroughActuator() {
             // when.
-            ResponseEntity<String> response = restTemplate.getForEntity(PROMETHEUS_METRICS_SCRAPE_PATH, String.class);
+            EntityExchangeResult<String> response = restTestClient
+                    .get()
+                    .uri(PROMETHEUS_METRICS_SCRAPE_PATH)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
 
-            String body = response.getBody();
+            String body = response.getResponseBody();
             assertThat(body).isNotBlank();
             assertThat(body).contains("# HELP").contains("# TYPE");
             assertThat(body).contains("jvm_memory_used_bytes");
@@ -212,10 +232,14 @@ class ActuatorPrometheusEndpointTest {
         @Test // GH-1520
         void prometheusIsNotAvailableThroughActuator() {
             // when.
-            ResponseEntity<String> response = restTemplate.getForEntity(PROMETHEUS_METRICS_SCRAPE_PATH, String.class);
+            EntityExchangeResult<String> response = restTestClient
+                    .get()
+                    .uri(PROMETHEUS_METRICS_SCRAPE_PATH)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
         }
     }
 
@@ -225,10 +249,14 @@ class ActuatorPrometheusEndpointTest {
         @Test
         void prometheusIsNotAvailableByDefault() {
             // when.
-            ResponseEntity<String> response = restTemplate.getForEntity(PROMETHEUS_METRICS_SCRAPE_PATH, String.class);
+            EntityExchangeResult<String> response = restTestClient
+                    .get()
+                    .uri(PROMETHEUS_METRICS_SCRAPE_PATH)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
         }
     }
 }

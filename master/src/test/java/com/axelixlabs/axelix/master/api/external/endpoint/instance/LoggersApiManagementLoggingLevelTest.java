@@ -43,7 +43,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.master.api.external.request.loggers.LogLevelGroupBulkChangeRequest;
 import com.axelixlabs.axelix.master.api.external.request.loggers.LogLevelLoggerBulkChangeRequest;
@@ -51,9 +51,9 @@ import com.axelixlabs.axelix.master.api.external.request.loggers.LogLevelLoggerB
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
-import com.axelixlabs.axelix.master.utils.IdentityAwareTestRestTemplate;
+import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -77,7 +77,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
     private final AtomicInteger failingLoggerUpdateStatusCode = new AtomicInteger(500);
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRegistry registry;
@@ -154,12 +154,15 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(activeInstanceId, siblingInstanceId), "logger.name", null, "DEBUG");
 
             // when.
-            IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-            ResponseEntity<String> response =
-                    viewer.postForEntity("/api/external/loggers/logger", requestBody, String.class);
+            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+            EntityExchangeResult<String> response = viewer.post()
+                    .uri("/api/external/loggers/logger")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder(
                             "/" + activeInstanceId + "/axelix-loggers/logger/logger.name/change-level",
@@ -176,12 +179,17 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(failingInstanceId, activeInstanceId), "logger.name", null, "DEBUG");
 
             // when.
-            ResponseEntity<String> response =
-                    restTemplate.asViewer().postForEntity("/api/external/loggers/logger", requestBody, String.class);
+            EntityExchangeResult<String> response = restTemplate
+                    .asViewer()
+                    .post()
+                    .uri("/api/external/loggers/logger")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("PARTIALLY_UPDATED");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("PARTIALLY_UPDATED");
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder(
                             "/" + activeInstanceId + "/axelix-loggers/logger/logger.name/change-level",
@@ -196,11 +204,16 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     new LogLevelLoggerBulkChangeRequest(List.of(instanceId), "logger.name", null, "DEBUG");
 
             // when.
-            ResponseEntity<String> response =
-                    restTemplate.asViewer().postForEntity("/api/external/loggers/logger", requestBody, String.class);
+            EntityExchangeResult<String> response = restTemplate
+                    .asViewer()
+                    .post()
+                    .uri("/api/external/loggers/logger")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(invokedPaths).isEmpty();
         }
 
@@ -215,11 +228,16 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             requestBody.put("configuredLevel", "DEBUG");
 
             // when.
-            ResponseEntity<String> response =
-                    restTemplate.asViewer().postForEntity("/api/external/loggers/logger", requestBody, String.class);
+            EntityExchangeResult<String> response = restTemplate
+                    .asViewer()
+                    .post()
+                    .uri("/api/external/loggers/logger")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(invokedPaths).isEmpty();
         }
 
@@ -230,12 +248,15 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(activeInstanceId, activeInstanceId), "logger.name", null, "DEBUG");
 
             // when.
-            IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-            ResponseEntity<String> response =
-                    viewer.postForEntity("/api/external/loggers/logger", requestBody, String.class);
+            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+            EntityExchangeResult<String> response = viewer.post()
+                    .uri("/api/external/loggers/logger")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(invokedPaths)
                     .containsExactly("/" + activeInstanceId + "/axelix-loggers/logger/logger.name/change-level");
             assertSuccessfulCallback(MasterWebEndpoints.LOGGERS_BULK_CHANGE, viewer.getActor());
@@ -253,11 +274,16 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             requestBody.put("configuredLevel", configuredLevel);
 
             // when.
-            ResponseEntity<String> response =
-                    restTemplate.asViewer().postForEntity("/api/external/loggers/logger", requestBody, String.class);
+            EntityExchangeResult<String> response = restTemplate
+                    .asViewer()
+                    .post()
+                    .uri("/api/external/loggers/logger")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(invokedPaths).isEmpty();
         }
 
@@ -273,11 +299,16 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             requestBody.put("configuredLevel", "DEBUG");
 
             // when.
-            ResponseEntity<String> response =
-                    restTemplate.asViewer().postForEntity("/api/external/loggers/logger", requestBody, String.class);
+            EntityExchangeResult<String> response = restTemplate
+                    .asViewer()
+                    .post()
+                    .uri("/api/external/loggers/logger")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(invokedPaths).isEmpty();
         }
 
@@ -289,11 +320,16 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     Map.of("instanceIds", List.of("", " "), "loggerName", "logger.name", "configuredLevel", "DEBUG");
 
             // when.
-            ResponseEntity<String> response =
-                    restTemplate.asViewer().postForEntity("/api/external/loggers/logger", requestBody, String.class);
+            EntityExchangeResult<String> response = restTemplate
+                    .asViewer()
+                    .post()
+                    .uri("/api/external/loggers/logger")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(invokedPaths).isEmpty();
         }
 
@@ -304,12 +340,17 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of("unknown-logger-instance", siblingInstanceId), "logger.name", null, "DEBUG");
 
             // when.
-            ResponseEntity<String> response =
-                    restTemplate.asViewer().postForEntity("/api/external/loggers/logger", requestBody, String.class);
+            EntityExchangeResult<String> response = restTemplate
+                    .asViewer()
+                    .post()
+                    .uri("/api/external/loggers/logger")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("PARTIALLY_UPDATED");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("PARTIALLY_UPDATED");
             assertThat(invokedPaths)
                     .containsExactly("/" + siblingInstanceId + "/axelix-loggers/logger/logger.name/change-level");
         }
@@ -321,12 +362,17 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(activeInstanceId, anotherApplicationInstanceId), "logger.name", null, "DEBUG");
 
             // when.
-            ResponseEntity<String> response =
-                    restTemplate.asViewer().postForEntity("/api/external/loggers/logger", requestBody, String.class);
+            EntityExchangeResult<String> response = restTemplate
+                    .asViewer()
+                    .post()
+                    .uri("/api/external/loggers/logger")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("BAD_REQUEST");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("BAD_REQUEST");
             assertThat(invokedPaths).isEmpty();
         }
     }
@@ -341,12 +387,15 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(activeInstanceId, siblingInstanceId), "groupName", "INFO");
 
             // when.
-            IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-            ResponseEntity<String> response =
-                    viewer.postForEntity("/api/external/loggers/group", requestBody, String.class);
+            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+            EntityExchangeResult<String> response = viewer.post()
+                    .uri("/api/external/loggers/group")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder(
                             "/" + activeInstanceId + "/axelix-loggers/group/groupName/change-level",
@@ -363,12 +412,17 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(failingInstanceId, activeInstanceId), "groupName", "INFO");
 
             // when.
-            ResponseEntity<String> response =
-                    restTemplate.asViewer().postForEntity("/api/external/loggers/group", requestBody, String.class);
+            EntityExchangeResult<String> response = restTemplate
+                    .asViewer()
+                    .post()
+                    .uri("/api/external/loggers/group")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("PARTIALLY_UPDATED");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("PARTIALLY_UPDATED");
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder(
                             "/" + activeInstanceId + "/axelix-loggers/group/groupName/change-level",
@@ -382,11 +436,16 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of("unregistered-loggers-group-instance"), "groupName", "INFO");
 
             // when.
-            ResponseEntity<String> response =
-                    restTemplate.asViewer().postForEntity("/api/external/loggers/group", requestBody, String.class);
+            EntityExchangeResult<String> response = restTemplate
+                    .asViewer()
+                    .post()
+                    .uri("/api/external/loggers/group")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(invokedPaths).isEmpty();
         }
 
@@ -397,12 +456,17 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(activeInstanceId, anotherApplicationInstanceId), "groupName", "INFO");
 
             // when.
-            ResponseEntity<String> response =
-                    restTemplate.asViewer().postForEntity("/api/external/loggers/group", requestBody, String.class);
+            EntityExchangeResult<String> response = restTemplate
+                    .asViewer()
+                    .post()
+                    .uri("/api/external/loggers/group")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("BAD_REQUEST");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("BAD_REQUEST");
             assertThat(invokedPaths).isEmpty();
         }
 
@@ -417,11 +481,16 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             requestBody.put("configuredLevel", "INFO");
 
             // when.
-            ResponseEntity<String> response =
-                    restTemplate.asViewer().postForEntity("/api/external/loggers/group", requestBody, String.class);
+            EntityExchangeResult<String> response = restTemplate
+                    .asViewer()
+                    .post()
+                    .uri("/api/external/loggers/group")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(invokedPaths).isEmpty();
         }
 
@@ -437,11 +506,16 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             requestBody.put("configuredLevel", "INFO");
 
             // when.
-            ResponseEntity<String> response =
-                    restTemplate.asViewer().postForEntity("/api/external/loggers/group", requestBody, String.class);
+            EntityExchangeResult<String> response = restTemplate
+                    .asViewer()
+                    .post()
+                    .uri("/api/external/loggers/group")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(invokedPaths).isEmpty();
         }
     }
@@ -454,14 +528,17 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             // given.
             LogLevelLoggerBulkResetRequest requestBody =
                     new LogLevelLoggerBulkResetRequest(List.of(activeInstanceId), "reset.logger.name");
-            IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
+            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
 
             // when.
-            ResponseEntity<String> response =
-                    viewer.postForEntity("/api/external/loggers/logger/reset", requestBody, String.class);
+            EntityExchangeResult<String> response = viewer.post()
+                    .uri("/api/external/loggers/logger/reset")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder(
                             "/" + activeInstanceId + "/axelix-loggers/logger/reset.logger.name/reset");
@@ -473,14 +550,17 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             // given.
             LogLevelLoggerBulkResetRequest requestBody = new LogLevelLoggerBulkResetRequest(
                     List.of(activeInstanceId, siblingInstanceId), "reset.logger.name");
-            IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
+            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
 
             // when.
-            ResponseEntity<String> response =
-                    viewer.postForEntity("/api/external/loggers/logger/reset", requestBody, String.class);
+            EntityExchangeResult<String> response = viewer.post()
+                    .uri("/api/external/loggers/logger/reset")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder(
                             "/" + activeInstanceId + "/axelix-loggers/logger/reset.logger.name/reset",
@@ -497,13 +577,17 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(failingInstanceId, siblingInstanceId), "reset.logger.name");
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asViewer()
-                    .postForEntity("/api/external/loggers/logger/reset", requestBody, String.class);
+                    .post()
+                    .uri("/api/external/loggers/logger/reset")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("PARTIALLY_UPDATED");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("PARTIALLY_UPDATED");
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder(
                             "/" + failingInstanceId + "/axelix-loggers/logger/reset.logger.name/reset",
@@ -517,13 +601,17 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of("unknown-logger-instance", siblingInstanceId), "reset.logger.name");
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asViewer()
-                    .postForEntity("/api/external/loggers/logger/reset", requestBody, String.class);
+                    .post()
+                    .uri("/api/external/loggers/logger/reset")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("PARTIALLY_UPDATED");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("PARTIALLY_UPDATED");
             assertThat(invokedPaths)
                     .containsExactly("/" + siblingInstanceId + "/axelix-loggers/logger/reset.logger.name/reset");
         }
@@ -535,13 +623,17 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(activeInstanceId, anotherApplicationInstanceId), "reset.logger.name");
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asViewer()
-                    .postForEntity("/api/external/loggers/logger/reset", requestBody, String.class);
+                    .post()
+                    .uri("/api/external/loggers/logger/reset")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("BAD_REQUEST");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("BAD_REQUEST");
             assertThat(invokedPaths).isEmpty();
         }
 
@@ -555,12 +647,16 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             requestBody.put("loggerName", "reset.logger.name");
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asViewer()
-                    .postForEntity("/api/external/loggers/logger/reset", requestBody, String.class);
+                    .post()
+                    .uri("/api/external/loggers/logger/reset")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(invokedPaths).isEmpty();
         }
 
@@ -572,12 +668,16 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     Map.of("instanceIds", List.of("", " "), "loggerName", "reset.logger.name");
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asViewer()
-                    .postForEntity("/api/external/loggers/logger/reset", requestBody, String.class);
+                    .post()
+                    .uri("/api/external/loggers/logger/reset")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(invokedPaths).isEmpty();
         }
 
@@ -592,12 +692,16 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             requestBody.put("loggerName", loggerName);
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asViewer()
-                    .postForEntity("/api/external/loggers/logger/reset", requestBody, String.class);
+                    .post()
+                    .uri("/api/external/loggers/logger/reset")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(invokedPaths).isEmpty();
         }
     }

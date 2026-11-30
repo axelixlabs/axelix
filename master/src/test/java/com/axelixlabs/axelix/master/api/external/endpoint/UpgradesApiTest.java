@@ -30,7 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
 import com.axelixlabs.axelix.common.domain.insights.GarbageCollector;
@@ -42,9 +42,9 @@ import com.axelixlabs.axelix.master.domain.JavaVersion;
 import com.axelixlabs.axelix.master.domain.JdkVendor;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.discovery.WindowCompatibilityDetectionStrategy;
-import com.axelixlabs.axelix.master.utils.IdentityAwareTestRestTemplate;
+import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.SemanticVersion;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
@@ -60,7 +60,7 @@ class UpgradesApiTest extends AbstractProtectedEndpointTest {
     private static final String IMPACT_URL = "/api/external/upgrades/impact?targetVersion=1.6";
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private JdbcAggregateTemplate jdbcAggregateTemplate;
@@ -89,62 +89,75 @@ class UpgradesApiTest extends AbstractProtectedEndpointTest {
         jdbcAggregateTemplate.insertAll(List.of(snapshot("app-a", today, "1.1.2"), snapshot("app-b", today, "1.2.1")));
 
         // when.
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-        ResponseEntity<String> response = viewer.getForEntity("/api/external/upgrades", String.class);
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        EntityExchangeResult<String> response =
+                viewer.get().uri("/api/external/upgrades").exchange().returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).node("masterVersion").isString().isEqualTo(masterVersion);
-        assertThatJson(response.getBody())
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody())
+                .node("masterVersion")
+                .isString()
+                .isEqualTo(masterVersion);
+        assertThatJson(response.getResponseBody())
                 .node("compatibilityWindow")
                 .isEqualTo(WindowCompatibilityDetectionStrategy.WINDOW_SIZE);
-        assertThatJson(response.getBody())
+        assertThatJson(response.getResponseBody())
                 .node("starterVersions[0].version")
                 .isString()
                 .isEqualTo("1.2");
-        assertThatJson(response.getBody())
+        assertThatJson(response.getResponseBody())
                 .node("starterVersions[0].serviceCount")
                 .isEqualTo(1);
-        assertThatJson(response.getBody())
+        assertThatJson(response.getResponseBody())
                 .node("starterVersions[1].version")
                 .isString()
                 .isEqualTo("1.1");
-        assertThatJson(response.getBody())
+        assertThatJson(response.getResponseBody())
                 .node("starterVersions[1].serviceCount")
                 .isEqualTo(1);
-        assertThatJson(response.getBody())
+        assertThatJson(response.getResponseBody())
                 .node("services[0].artifactId")
                 .isString()
                 .isEqualTo("app-a");
-        assertThatJson(response.getBody())
+        assertThatJson(response.getResponseBody())
                 .node("services[0].groupId")
                 .isString()
                 .isEqualTo("com.example");
-        assertThatJson(response.getBody())
+        assertThatJson(response.getResponseBody())
                 .node("services[0].starterVersion")
                 .isString()
                 .isEqualTo("1.1.2");
-        assertThatJson(response.getBody()).node("services").isArray().hasSize(2);
-        assertThatJson(response.getBody()).node("services[1].starterVersion").isEqualTo("1.2.1");
+        assertThatJson(response.getResponseBody()).node("services").isArray().hasSize(2);
+        assertThatJson(response.getResponseBody())
+                .node("services[1].starterVersion")
+                .isEqualTo("1.2.1");
         assertSuccessfulCallback(MasterWebEndpoints.UPGRADES_READ, viewer.getActor());
     }
 
     @Test
     void shouldReturnEmptyUpgradesWhenNoServiceHasBeenSeen() {
         // when.
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-        ResponseEntity<String> response = viewer.getForEntity("/api/external/upgrades", String.class);
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        EntityExchangeResult<String> response =
+                viewer.get().uri("/api/external/upgrades").exchange().returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).node("masterVersion").isString().isEqualTo(masterVersion);
-        assertThatJson(response.getBody())
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody())
+                .node("masterVersion")
+                .isString()
+                .isEqualTo(masterVersion);
+        assertThatJson(response.getResponseBody())
                 .node("compatibilityWindow")
                 .isEqualTo(WindowCompatibilityDetectionStrategy.WINDOW_SIZE);
-        assertThatJson(response.getBody()).node("starterVersions").isArray().isEmpty();
-        assertThatJson(response.getBody()).node("services").isArray().isEmpty();
+        assertThatJson(response.getResponseBody())
+                .node("starterVersions")
+                .isArray()
+                .isEmpty();
+        assertThatJson(response.getResponseBody()).node("services").isArray().isEmpty();
         assertSuccessfulCallback(MasterWebEndpoints.UPGRADES_READ, viewer.getActor());
     }
 
@@ -155,36 +168,47 @@ class UpgradesApiTest extends AbstractProtectedEndpointTest {
         jdbcAggregateTemplate.insertAll(List.of(snapshot("app-a", today, "1.2.1"), snapshot("app-b", today, "1.5.0")));
 
         // when.
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-        ResponseEntity<String> response = viewer.getForEntity(IMPACT_URL, String.class);
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        EntityExchangeResult<String> response =
+                viewer.get().uri(IMPACT_URL).exchange().returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).node("targetVersion").isString().isEqualTo("1.6");
-        assertThatJson(response.getBody()).node("lostApplications").isEqualTo(1);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody())
+                .node("targetVersion")
+                .isString()
+                .isEqualTo("1.6");
+        assertThatJson(response.getResponseBody()).node("lostApplications").isEqualTo(1);
         assertSuccessfulCallback(MasterWebEndpoints.UPGRADES_READ_IMPACT, viewer.getActor());
     }
 
     @Test
     void shouldReturnBadRequestForInvalidTargetVersion() {
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/upgrades/impact?targetVersion=not-a-version", String.class);
+                .get()
+                .uri("/api/external/upgrades/impact?targetVersion=not-a-version")
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
     void shouldReturnBadRequestForTargetVersionWithPatchSegment() {
         // when.
-        ResponseEntity<String> response =
-                restTemplate.asViewer().getForEntity("/api/external/upgrades/impact?targetVersion=1.6.0", String.class);
+        EntityExchangeResult<String> response = restTemplate
+                .asViewer()
+                .get()
+                .uri("/api/external/upgrades/impact?targetVersion=1.6.0")
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Override

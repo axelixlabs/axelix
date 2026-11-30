@@ -30,7 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.contract.metadata.ExecutionStats;
@@ -43,10 +43,10 @@ import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
-import com.axelixlabs.axelix.master.utils.IdentityAwareTestRestTemplate;
+import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
 import com.axelixlabs.axelix.master.utils.TestMetadataFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
@@ -108,7 +108,7 @@ class TransactionMonitoringApiTest extends AbstractProtectedEndpointTest {
     private static final String artifactId = "petclinic";
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRegistry registry;
@@ -148,14 +148,18 @@ class TransactionMonitoringApiTest extends AbstractProtectedEndpointTest {
         historicalApplicationSnapshotService.reloadCurrentState(metadata);
 
         // when.
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-        ResponseEntity<String> response = viewer.getForEntity(
-                "/api/external/transaction-monitoring/{instanceId}", String.class, activeInstanceId);
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        EntityExchangeResult<String> response = viewer.get()
+                .uri("/api/external/transaction-monitoring/{instanceId}", activeInstanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(EXPECTED_PERSISTENCE_INSIGHTS_JSON);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody())
+                .when(IGNORING_ARRAY_ORDER)
+                .isEqualTo(EXPECTED_PERSISTENCE_INSIGHTS_JSON);
         assertSuccessfulCallback(MasterWebEndpoints.TRANSACTION_MONITORING_READ, viewer.getActor());
     }
 
@@ -166,14 +170,16 @@ class TransactionMonitoringApiTest extends AbstractProtectedEndpointTest {
         historicalApplicationSnapshotService.reloadCurrentState(TestMetadataFactory.create(groupId, artifactId));
 
         // when.
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-        ResponseEntity<String> response = viewer.getForEntity(
-                "/api/external/transaction-monitoring/{instanceId}", String.class, activeInstanceId);
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        EntityExchangeResult<String> response = viewer.get()
+                .uri("/api/external/transaction-monitoring/{instanceId}", activeInstanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).isEqualTo(EXPECTED_EMPTY_PERSISTENCE_INSIGHTS_JSON);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).isEqualTo(EXPECTED_EMPTY_PERSISTENCE_INSIGHTS_JSON);
         assertSuccessfulCallback(MasterWebEndpoints.TRANSACTION_MONITORING_READ, viewer.getActor());
     }
 
@@ -183,12 +189,15 @@ class TransactionMonitoringApiTest extends AbstractProtectedEndpointTest {
         registry.register(TestInstanceFactory.create(activeInstanceId));
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/transaction-monitoring/{instanceId}", String.class, activeInstanceId);
+                .get()
+                .uri("/api/external/transaction-monitoring/{instanceId}", activeInstanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -196,12 +205,15 @@ class TransactionMonitoringApiTest extends AbstractProtectedEndpointTest {
         String instanceId = UUID.randomUUID().toString();
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/transaction-monitoring/{instanceId}", String.class, instanceId);
+                .get()
+                .uri("/api/external/transaction-monitoring/{instanceId}", instanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Override
