@@ -18,6 +18,8 @@
 package com.axelixlabs.axelix.master.api.external.endpoint.instance;
 
 import java.io.IOException;
+import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -50,9 +52,11 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerResumeRequest;
 import com.axelixlabs.axelix.master.api.external.request.QuartzSimpleTriggerIntervalValidationRequest;
 import com.axelixlabs.axelix.master.api.external.response.QuartzSimpleTriggerIntervalValidationResponse;
+import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
 import com.axelixlabs.axelix.master.domain.auth.Authority;
 import com.axelixlabs.axelix.master.domain.auth.DefaultRole;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
+import com.axelixlabs.axelix.master.repository.QuartzExecutionResultRepository;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoint;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
@@ -64,6 +68,7 @@ import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static com.axelixlabs.axelix.master.utils.ContentType.ACTUATOR_RESPONSE_CONTENT_TYPE;
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
+import static net.javacrumbs.jsonunit.core.Option.IGNORING_EXTRA_FIELDS;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -107,6 +112,9 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
     @Autowired
     private RoleService roleService;
 
+    @Autowired
+    private QuartzExecutionResultRepository executionResultRepository;
+
     private final String instanceId = UUID.randomUUID().toString();
 
     private MockWebServer server;
@@ -122,7 +130,64 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
     @AfterEach
     void cleanup() throws IOException {
         registry.deRegister(InstanceId.of(instanceId));
+        executionResultRepository.deleteAll();
         server.shutdown();
+    }
+
+    @Nested
+    class GetExecutionHistory {
+
+        @Test
+        void shouldReturnThePagedQuartzJobExecutionHistory() {
+            // given.
+            Instant startedAt = Instant.parse("2026-11-26T08:00:00Z");
+            executionResultRepository.saveAll(List.of(
+                    history("execution-1", startedAt, false), history("execution-2", startedAt.plusSeconds(1), true)));
+            IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
+
+            // when.
+            ResponseEntity<String> response = viewer.getForEntity(
+                    "/api/external/quartz/{instanceId}/history?schedulerName=quartzScheduler&jobName=sample&jobGroup=jobs&page=0&size=1",
+                    String.class,
+                    instanceId);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThatJson(response.getBody()).when(IGNORING_EXTRA_FIELDS).isEqualTo("""
+                    {
+                      "summary": {
+                        "lastRunAt": "2026-11-26T08:00:01Z",
+                        "totalRuns": 2,
+                        "failedRuns": 1,
+                        "successRate": 50.0
+                      },
+                      "totalExecutions": 2,
+                      "page": 0,
+                      "size": 1,
+                      "executions": [{"startedAt": "2026-11-26T08:00:01Z", "success": true}]
+                    }
+                    """);
+            assertSuccessfulCallback(MasterWebEndpoints.QUARTZ_EXECUTION_HISTORY_READ, viewer.getActor());
+        }
+
+        private QuartzExecutionResult history(String id, Instant startedAt, boolean success) {
+            return new QuartzExecutionResult(
+                    id,
+                    "com.axelixlabs",
+                    "test-object-factory-app",
+                    instanceId,
+                    "test-instance",
+                    "quartzScheduler",
+                    "sample",
+                    "jobs",
+                    "cron",
+                    "triggers",
+                    startedAt,
+                    100,
+                    success,
+                    success ? null : "IllegalStateException",
+                    success ? null : "boom");
+        }
     }
 
     @Nested
@@ -675,6 +740,9 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                 new TestableMasterWebEndpoint(
                         MasterWebEndpoints.QUARTZ_SCHEDULERS_READ,
                         "/api/external/quartz/00000000-0000-0000-0000-000000000001"),
+                new TestableMasterWebEndpoint(
+                        MasterWebEndpoints.QUARTZ_EXECUTION_HISTORY_READ,
+                        "/api/external/quartz/00000000-0000-0000-0000-000000000001/history?schedulerName=quartzScheduler&jobName=job&jobGroup=jobs"),
                 new TestableMasterWebEndpoint(
                         MasterWebEndpoints.QUARTZ_JOBS_READ,
                         "/api/external/quartz/00000000-0000-0000-0000-000000000001/jobs"),

@@ -91,6 +91,12 @@ axelix:
         max-executions-per-task: 50
         cleanup:
           schedule: "0 */10 * * * *"
+    quartz:
+      history:
+        retention: 30d
+        max-executions-per-job: 50
+        cleanup:
+          schedule: "0 */10 * * * *"
     discovery:
       self-registration:
         enabled: true

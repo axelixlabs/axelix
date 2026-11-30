@@ -35,6 +35,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.axelixlabs.axelix.common.contract.masterping.MasterPing;
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.master.service.InstanceFactory;
+import com.axelixlabs.axelix.master.service.convert.QuartzExecutionResultConverter;
 import com.axelixlabs.axelix.master.service.convert.ScheduledTaskExecutionResultConverter;
 import com.axelixlabs.axelix.master.service.discovery.CompatibilityDetectionStrategy;
 import com.axelixlabs.axelix.master.service.discovery.InstancesDiscoverer;
@@ -42,6 +43,7 @@ import com.axelixlabs.axelix.master.service.discovery.ShortPollingInstanceDiscov
 import com.axelixlabs.axelix.master.service.discovery.k8s.KubernetesDiscoveryClient;
 import com.axelixlabs.axelix.master.service.discovery.k8s.KubernetesInstanceDiscoverer;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyAnalysisService;
+import com.axelixlabs.axelix.master.service.quartz.QuartzExecutionHistoryService;
 import com.axelixlabs.axelix.master.service.scheduled.ScheduledTaskExecutionHistoryService;
 import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
@@ -65,6 +67,8 @@ public class DiscoveryAutoConfiguration {
             TransactionTemplate transactionTemplate,
             ScheduledTaskExecutionResultConverter scheduledTaskExecutionResultConverter,
             ScheduledTaskExecutionHistoryService scheduledTaskExecutionHistoryService,
+            QuartzExecutionResultConverter quartzExecutionResultConverter,
+            QuartzExecutionHistoryService quartzExecutionHistoryService,
             DependencyAnalysisService dependencyAnalysisService) {
         return new ShortPollingInstanceDiscoveryScheduler(
                 instancesDiscoverer,
@@ -73,6 +77,8 @@ public class DiscoveryAutoConfiguration {
                 transactionTemplate,
                 scheduledTaskExecutionResultConverter,
                 scheduledTaskExecutionHistoryService,
+                quartzExecutionResultConverter,
+                quartzExecutionHistoryService,
                 dependencyAnalysisService);
     }
 

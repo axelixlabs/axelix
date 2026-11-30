@@ -303,6 +303,11 @@ public final class ApiPaths {
         public static final String SCHEDULERS = "/quartz/{instanceId}";
 
         /**
+         * Endpoint to retrieve execution history for a Quartz job.
+         */
+        public static final String EXECUTION_HISTORY = "/quartz/{instanceId}/history";
+
+        /**
          * Endpoint to retrieve Quartz job metadata for a scheduler.
          */
         public static final String JOBS = "/quartz/{instanceId}/jobs";
