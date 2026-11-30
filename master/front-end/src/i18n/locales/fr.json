@@ -501,6 +501,13 @@
             "ossNo": "OSS ✕",
             "supportedHint": "les versions communautaires continuent",
             "unsupportedHint": "la période est terminée",
+            "recommendation": {
+                "label": "Recommandation Axelix",
+                "title_one": "Support étendu pour {{count}} application en fin de support OSS",
+                "title_other": "Support étendu pour {{count}} applications en fin de support OSS",
+                "description": "Nous recommandons HeroDevs pour les correctifs de sécurité et de bogues sur les branches Spring en fin de vie pendant votre migration.",
+                "showAffected": "Afficher les applications concernées"
+            },
             "generation": "Génération du composant logiciel",
             "onSupportedLine": "{{supported}} applications sur {{total}} utilisent une branche prise en charge en OSS",
             "detectedAtRuntime": "Détecté à l’exécution dans {{total}} applications",

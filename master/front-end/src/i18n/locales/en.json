@@ -499,6 +499,13 @@
             "ossNo": "OSS ✕",
             "supportedHint": "community releases continue",
             "unsupportedHint": "window has closed",
+            "recommendation": {
+                "label": "Axelix recommendation",
+                "title_one": "Extended support for {{count}} application outside the OSS window",
+                "title_other": "Extended support for {{count}} applications outside the OSS window",
+                "description": "We recommend HeroDevs for security and bug fixes on end-of-life Spring lines while you upgrade.",
+                "showAffected": "Show affected applications"
+            },
             "generation": "Software component generation",
             "onSupportedLine": "{{supported}} of {{total}} applications on an OSS supported line",
             "detectedAtRuntime": "Detected at runtime across {{total}} applications",

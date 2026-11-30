@@ -499,6 +499,13 @@
             "ossNo": "OSS ✕",
             "supportedHint": "Weiterhin Community-Releases",
             "unsupportedHint": "Wartungszeitraum abgelaufen",
+            "recommendation": {
+                "label": "Axelix-Empfehlung",
+                "title_one": "Erweiterter Support für {{count}} Anwendung außerhalb des OSS-Supportzeitraums",
+                "title_other": "Erweiterter Support für {{count}} Anwendungen außerhalb des OSS-Supportzeitraums",
+                "description": "Wir empfehlen HeroDevs für Sicherheitsupdates und Fehlerbehebungen auf älteren Spring-Versionslinien während der Umstellung.",
+                "showAffected": "Betroffene Anwendungen anzeigen"
+            },
             "generation": "Generation der Softwarekomponente",
             "onSupportedLine": "{{supported}} von {{total}} Anwendungen nutzen eine Versionsreihe mit OSS-Support",
             "detectedAtRuntime": "Zur Laufzeit in {{total}} Anwendungen erkannt",

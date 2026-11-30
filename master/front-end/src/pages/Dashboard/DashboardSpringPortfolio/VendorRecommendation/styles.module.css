@@ -1,0 +1,64 @@
+.Card {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px 32px;
+    padding: 16px 22px;
+    margin-bottom: 30px;
+    border: 1px solid var(--axelix-grey-100);
+    border-radius: var(--axelix-border-radius-large);
+    background: var(--axelix-white);
+    box-shadow: var(--axelix-box-shadow-light);
+}
+
+.Copy {
+    flex: 1 1 440px;
+    display: grid;
+    gap: 4px;
+}
+
+.Label {
+    font-size: var(--axelix-font-size-caption);
+    font-weight: var(--axelix-font-weight-semibold);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.Label svg,
+.Copy a {
+    color: var(--axelix-green-600);
+}
+
+.Copy h2 {
+    margin: 0;
+    font-size: var(--axelix-font-size-subtitle);
+    font-weight: var(--axelix-font-weight-semibold);
+}
+
+.Copy p {
+    margin: 0;
+    font-size: var(--axelix-font-size-body);
+    line-height: 1.5;
+    color: var(--axelix-grey-600);
+}
+
+.Copy a {
+    font-weight: var(--axelix-font-weight-semibold);
+    text-decoration: underline;
+}
+
+.Vendor {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 12px 7px 7px;
+    border: 1px solid var(--axelix-grey-100);
+    border-radius: 8px;
+    color: inherit;
+    font-size: var(--axelix-font-size-body);
+    font-weight: var(--axelix-font-weight-semibold);
+}
+
+.Logo {
+    object-fit: cover;
+}

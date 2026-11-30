@@ -27,6 +27,7 @@ import { ApplicationsInUse } from "./ApplicationsInUse";
 import { MaintenanceLadder } from "./MaintenanceLadder";
 import { PlatformDistributionCard } from "./PlatformDistributionCard";
 import { PortfolioSummary } from "./PortfolioSummary";
+import { VendorRecommendation } from "./VendorRecommendation";
 import styles from "./styles.module.css";
 
 const DashboardSpringPortfolio = () => {
@@ -34,6 +35,8 @@ const DashboardSpringPortfolio = () => {
     const [dashboardSpringPortfolioData, setDashboardSpringPortfolioData] = useState(
         StatefulRequest.loading<IDashboardSpringPortfolioResponseBody>(),
     );
+
+    const [affectedFilterRequest, setAffectedFilterRequest] = useState(0);
 
     useEffect(() => {
         fetchData(setDashboardSpringPortfolioData, () => getDashboardSpringPortfolioData());
@@ -48,6 +51,8 @@ const DashboardSpringPortfolio = () => {
     }
 
     const portfolio = dashboardSpringPortfolioData.response!;
+
+    const affectedCount = portfolio.applicationsTotal - portfolio.applicationsFullyOssSupported;
 
     if (portfolio.applicationsTotal === 0) {
         return (
@@ -77,6 +82,13 @@ const DashboardSpringPortfolio = () => {
                 />
             </div>
 
+            {affectedCount > 0 && (
+                <VendorRecommendation
+                    count={affectedCount}
+                    onShowAffected={() => setAffectedFilterRequest((value) => value + 1)}
+                />
+            )}
+
             <div className={styles.CardsWrapper}>
                 <PlatformDistributionCard distribution={portfolio.springBoot} />
                 <PlatformDistributionCard distribution={portfolio.springFramework} />
@@ -84,7 +96,9 @@ const DashboardSpringPortfolio = () => {
 
             {portfolio.linesInUse.length > 0 && <MaintenanceLadder entries={portfolio.linesInUse} />}
 
-            <ApplicationsInUse />
+            <div id="portfolio-applications" tabIndex={-1}>
+                <ApplicationsInUse affectedFilterRequest={affectedFilterRequest} />
+            </div>
         </>
     );
 };

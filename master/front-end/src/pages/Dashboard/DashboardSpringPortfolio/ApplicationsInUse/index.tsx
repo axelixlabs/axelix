@@ -19,8 +19,14 @@ import { type SetStateAction, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EmptyHandler, Loader, PageSearch } from "@/components";
-import { fetchData, matchesSpringSlice } from "@/helpers";
-import { type ISpringPortfolioApplication, type ISpringSlice, StatefulRequest } from "@/models";
+import { fetchData, getSpringSliceVersions, matchesSpringSlice } from "@/helpers";
+import {
+    EFrameworkSupportStatus,
+    EPlatformName,
+    type ISpringPortfolioApplication,
+    type ISpringSlice,
+    StatefulRequest,
+} from "@/models";
 import { getSpringPortfolioApplications } from "@/services";
 import { SPRING_PORTFOLIO_APPLICATIONS_PAGE_SIZE } from "@/utils";
 
@@ -30,13 +36,7 @@ import { ApplicationsHeader } from "./ApplicationsHeader";
 import { SpringSliceFilter } from "./SpringSliceFilter";
 import styles from "./styles.module.css";
 
-export const ApplicationsInUse = () => {
-    const { t } = useTranslation();
-
-    const [search, setSearch] = useState<string>("");
-    const [page, setPage] = useState<number>(1);
-    const [slice, setSlice] = useState<ISpringSlice | null>(null);
-
+export const ApplicationsInUse = ({ affectedFilterRequest }: { affectedFilterRequest: number }) => {
     const [request, setRequest] = useState(StatefulRequest.loading<ISpringPortfolioApplication[]>());
 
     useEffect(() => {
@@ -51,7 +51,38 @@ export const ApplicationsInUse = () => {
         return <EmptyHandler isEmpty />;
     }
 
-    const applications = request.response!;
+    return (
+        <ApplicationsTable
+            key={affectedFilterRequest}
+            applications={request.response!}
+            initiallyAffected={affectedFilterRequest > 0}
+        />
+    );
+};
+
+interface ITableProps {
+    applications: ISpringPortfolioApplication[];
+    initiallyAffected: boolean;
+}
+
+const ApplicationsTable = ({ applications, initiallyAffected }: ITableProps) => {
+    const { t } = useTranslation();
+    const [search, setSearch] = useState("");
+    const [page, setPage] = useState(1);
+    const [slice, setSlice] = useState<ISpringSlice | null>(() => {
+        if (!initiallyAffected || applications.length === 0) {
+            return null;
+        }
+
+        const platform = EPlatformName.SPRING_BOOT;
+        const versions = getSpringSliceVersions(applications, platform);
+        return {
+            platform,
+            from: versions[0],
+            to: versions[versions.length - 1],
+            status: EFrameworkSupportStatus.OUT_OF_OSS_MAINTENANCE,
+        };
+    });
 
     const changeSearch = (value: SetStateAction<string>): void => {
         setPage(1);
