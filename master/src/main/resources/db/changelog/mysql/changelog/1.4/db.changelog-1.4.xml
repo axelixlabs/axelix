@@ -7,4 +7,5 @@
             http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
 
   <include file="db/changelog/mysql/changelog/1.4/001-insert-quartz-authority.xml"/>
+  <include file="db/changelog/mysql/changelog/1.4/002-create-quartz-execution-results-table.xml"/>
 </databaseChangeLog>
