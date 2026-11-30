@@ -15,33 +15,22 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { type TFunction } from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DashboardNoData, EmptyHandler, Loader, PagesFirstSection } from "@/components";
-import { fetchData } from "@/helpers";
+import { DashboardNoData, EmptyHandler, Loader, PagesFirstSection, PortfolioSummary } from "@/components";
+import { fetchData, formatComputedAt } from "@/helpers";
 import { type ILanguagesProfileResponseBody, StatefulRequest } from "@/models";
 import { getLanguagesProfileData } from "@/services";
+import { JDK_APPLICATIONS_MOCK, JDK_MAINTENANCE_WINDOW_MOCK } from "@/utils";
 
+import { ApplicationsInUse } from "./ApplicationsInUse";
 import { JavaCards } from "./JavaCards";
-import { KotlinCards } from "./KotlinCards";
-import { LanguagesSummaryCard } from "./LanguagesSummaryCard";
-import { NoKotlinBanner } from "./NoKotlinBanner";
+import { JdkMaintenanceWindow } from "./JdkMaintenanceWindow";
 import styles from "./styles.module.css";
 
-const formatComputedAt = (t: TFunction, computedAt: string) => {
-    const date = new Date(computedAt).toLocaleDateString(undefined, {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-    });
-
-    return t("Dashboard.Languages.computedAt", { date });
-};
-
 const DashboardLanguages = () => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [languagesProfile, setLanguagesProfile] = useState(StatefulRequest.loading<ILanguagesProfileResponseBody>());
 
     useEffect(() => {
@@ -56,15 +45,8 @@ const DashboardLanguages = () => {
         return <EmptyHandler isEmpty />;
     }
 
-    const {
-        applicationsOnLts,
-        applicationsOnNonLts,
-        javaReleases,
-        jdkVendors,
-        languageMix,
-        kotlinReleases,
-        computedAt,
-    } = languagesProfile.response!;
+    const { applicationsOnLts, applicationsOnNonLts, javaReleases, jdkVendors, computedAt } =
+        languagesProfile.response!;
 
     const applicationsTotal = applicationsOnLts + applicationsOnNonLts;
 
@@ -81,22 +63,36 @@ const DashboardLanguages = () => {
         );
     }
 
-    const kotlinDetected = kotlinReleases.length > 0;
-
-    const computedAtLabel = formatComputedAt(t, computedAt);
-
     return (
         <>
             <div className={styles.FirstSectionWrapper}>
                 <PagesFirstSection
                     title={t("Dashboard.Languages.title")}
                     subtitle={t("Dashboard.Languages.subtitle")}
+                    caption={t("Dashboard.Languages.computedAt", {
+                        date: formatComputedAt(computedAt, i18n.resolvedLanguage),
+                    })}
                 />
 
-                <LanguagesSummaryCard
-                    applicationsTotal={applicationsTotal}
-                    applicationsOnLts={applicationsOnLts}
-                    applicationsOnNonLts={applicationsOnNonLts}
+                <PortfolioSummary
+                    applicationsTotal={JDK_APPLICATIONS_MOCK.length}
+                    rows={[
+                        {
+                            count: JDK_APPLICATIONS_MOCK.filter(({ ossSupported }) => ossSupported === true).length,
+                            ossSupported: true,
+                            hint: t("Dashboard.Languages.supportedHint"),
+                        },
+                        {
+                            count: JDK_APPLICATIONS_MOCK.filter(({ ossSupported }) => ossSupported === false).length,
+                            ossSupported: false,
+                            hint: t("Dashboard.Languages.endedHint"),
+                        },
+                        {
+                            count: JDK_APPLICATIONS_MOCK.filter(({ ossSupported }) => ossSupported === null).length,
+                            ossSupported: null,
+                            hint: t("Dashboard.Languages.unknownHint"),
+                        },
+                    ]}
                 />
             </div>
 
@@ -106,22 +102,12 @@ const DashboardLanguages = () => {
                     applicationsOnLts={applicationsOnLts}
                     javaReleases={javaReleases}
                     jdkVendors={jdkVendors}
-                    computedAtLabel={computedAtLabel}
                 />
-
-                {kotlinDetected && languageMix ? (
-                    <KotlinCards
-                        applicationsTotal={applicationsTotal}
-                        languageMix={languageMix}
-                        kotlinReleases={kotlinReleases}
-                        computedAtLabel={computedAtLabel}
-                    />
-                ) : (
-                    <div className={styles.NoKotlinBannerWrapper}>
-                        <NoKotlinBanner applicationsTotal={applicationsTotal} footerRight={computedAtLabel} />
-                    </div>
-                )}
             </div>
+
+            <JdkMaintenanceWindow vendors={JDK_MAINTENANCE_WINDOW_MOCK} />
+
+            <ApplicationsInUse javaReleases={javaReleases} jdkVendors={jdkVendors} />
         </>
     );
 };

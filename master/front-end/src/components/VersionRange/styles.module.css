@@ -1,4 +1,5 @@
 .MainWrapper {
+    --tp-pill-min-width: 30px;
     --tp-pills-padding: 4px;
     --tp-pills-border: 1px;
     --tp-pills-inset: calc(var(--tp-pills-padding) + var(--tp-pills-border));

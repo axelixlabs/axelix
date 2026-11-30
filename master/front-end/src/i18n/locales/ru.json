@@ -376,36 +376,47 @@
         "Languages": {
             "title": "Профиль языков",
             "subtitle": "Языки JVM, версии Java и сборки JDK, используемые в экосистеме",
-            "applications": "Приложения",
-            "lts": "LTS",
-            "nonLts": "Не LTS",
-            "onLtsRelease": "на LTS-версии",
-            "onNonLtsRelease": "на не-LTS-версии",
+            "supportedHint": "поставщик продолжает выпуски",
+            "endedHint": "окно поддержки закрыто",
+            "unknownHint": "дата окончания не опубликована",
+            "jdkSlice": "Срез JDK",
+            "jdkSliceDescription": "Фильтр приложений по версии, поставщику и статусу.",
+            "statusSupported": "Поддерживается OSS",
+            "statusEnded": "Окно закрыто",
+            "statusUnknown": "Дата окончания не опубликована",
             "javaEyebrow": "Версия Java · на приложение",
             "javaCardTitle": "Использование Java",
             "javaTitle": "Java",
             "jdkEyebrow": "Поставщик JDK · на приложение",
             "jdkCardTitle": "Поставщики JDK",
-            "languageMixEyebrow": "Состав языков · на приложение",
-            "languageMixTitle": "Использование Kotlin",
-            "kotlinVersionEyebrow": "Версия Kotlin · на приложение",
-            "kotlinCardTitle": "Версии Kotlin",
-            "kotlinTitle": "Kotlin",
-            "javaOnly": "Только Java",
-            "javaAndKotlin": "Java и Kotlin",
             "ltsReleases": "LTS-версии",
             "onJava": "на Java {{release}}",
-            "singleJdk": "Один JDK",
-            "useKotlin": "используют Kotlin",
-            "applicationsLower": "приложений",
+            "onVendor": "на {{vendor}}",
+            "allJdkLines": "Все линии JDK",
             "releasesInUse": "версий в использовании: <0>{{count}}</0> на <1>{{apps}}</1> приложениях",
             "vendorsAcrossApplications": "<0>{{vendors}}</0> поставщиков на <1>{{apps}}</1> приложениях",
-            "kotlinOfApplications": "<0>{{kotlin}}</0> из <1>{{total}}</1> приложений содержат код на Kotlin",
-            "versionsAcrossApplications": "<0>{{count}}</0> версий в <1>{{apps}}</1> приложениях",
+            "supportedApps": "с поддержкой: <0>{{count}}</0>",
+            "endedApps": "без поддержки: <0>{{count}}</0>",
+            "noDataApps": "нет данных: <0>{{count}}</0>",
+            "maintenanceWindowTitle": "Окно поддержки OSS · используемые линии JDK",
+            "maintenanceWindowHint": "На основе графиков поддержки, опубликованных поставщиками JDK",
+            "line": "Линия",
+            "ossEnds": "Конец OSS",
+            "apps": "Прил.",
+            "noEndDate": "Дата не указана",
+            "legendSupported": "Поддерживается OSS — поставщик выпускает бесплатные обновления для этой линии",
+            "legendUnsupported": "Не поддерживается OSS — после этой даты бесплатных обновлений нет",
+            "applicationsInUseTitle": "Приложения",
+            "applicationsInUseHint": "Версии, обнаруженные во время работы",
+            "columns": {
+                "application": "Приложение",
+                "javaVersion": "Версия Java",
+                "jdkVendor": "Поставщик JDK",
+                "status": "Статус"
+            },
+            "noApplicationsMatch": "Нет приложений, подходящих под фильтры.",
             "detectedAcrossApplications": "Определено во время выполнения по <0>{{count}}</0> приложениям",
             "computedAt": "Рассчитано {{date}}",
-            "kotlinBadge": "Kotlin",
-            "noKotlin": "Код на Kotlin не обнаружен ни в одном из <0>{{count}}</0> приложений",
             "noApplicationsTitle": "Приложения не обнаружены",
             "noApplicationsText": "Профили языков, используемых в экосистеме, определяются во время выполнения. Они появятся здесь, как только первое приложение зарегистрируется в Axelix Master.",
             "readTheDocs": "Читать документацию",
@@ -498,9 +509,7 @@
         "SpringPortfolio": {
             "title": "Spring Portfolio",
             "subtitle": "Используемые версии по всей экосистеме относительно опубликованного графика поддержки OSS",
-            "applications": "Приложения",
-            "ossOk": "OSS ✓",
-            "ossNo": "OSS ✕",
+            "computedAt": "Рассчитано {{date}}",
             "supportedHint": "выпуск обновлений сообществом продолжается",
             "unsupportedHint": "окно поддержки закрыто",
             "generation": "Поколение программного компонента",
@@ -521,21 +530,12 @@
                 "springFramework": "Spring Framework",
                 "status": "Статус"
             },
-            "applicationsFooter": "{{from}}–{{to}} из {{total}} приложений",
-            "applicationsFooterEmpty": "0 приложений",
             "noApplicationsMatch": "Нет приложений, подходящих под фильтры.",
             "springSlice": "Срез Spring",
             "springSliceDescription": "Фильтр приложений по версии и статусу.",
-            "close": "Закрыть",
-            "versionRange": "Диапазон версий",
-            "allVersions": "Все версии",
-            "versionRangeHint": "Нажмите на версию, чтобы выбрать только её. Перетащите ползунки или нажмите на шкалу, чтобы задать диапазон.",
-            "and": "И",
             "allStatuses": "Все",
             "ossSupported": "Поддержка OSS",
-            "windowClosed": "Окно закрыто",
-            "clear": "Сбросить",
-            "show": "Показать"
+            "windowClosed": "Окно закрыто"
         }
     },
     "About": {
@@ -649,6 +649,30 @@
             "title": "Проблемных транзакций нет",
             "description": "Все {{count}} проанализированных транзакций чисты — нет блокирующих вызовов, запросов N+1 и пагинации в памяти."
         }
+    },
+    "OssChip": {
+        "supported": "OSS ✓",
+        "ended": "OSS ✕",
+        "unknown": "OSS ?",
+        "unknownHint": "Дата окончания поддержки не опубликована"
+    },
+    "ApplicationsFooter": {
+        "range": "{{from}}–{{to}} из {{total}} приложений",
+        "empty": "0 приложений"
+    },
+    "PortfolioSummary": {
+        "applications": "Приложения"
+    },
+    "SliceFilter": {
+        "close": "Закрыть",
+        "and": "И",
+        "clear": "Сбросить",
+        "show": "Показать"
+    },
+    "VersionRange": {
+        "title": "Диапазон версий",
+        "allVersions": "Все версии",
+        "hint": "Нажмите на версию, чтобы выбрать только её. Перетащите ползунки или нажмите на шкалу, чтобы задать диапазон."
     },
     "MultiSelectFilter": {
         "all": "Все",

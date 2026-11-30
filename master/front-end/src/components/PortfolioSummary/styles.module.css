@@ -33,7 +33,8 @@
 }
 
 .SupportedCount,
-.UnsupportedCount {
+.UnsupportedCount,
+.UnknownCount {
     font-weight: 600;
     min-width: 20px;
 }
@@ -44,6 +45,10 @@
 
 .UnsupportedCount {
     color: var(--axelix-red-300);
+}
+
+.UnknownCount {
+    color: var(--axelix-grey-300);
 }
 
 /* TODO: Improve in the future */
@@ -71,6 +76,13 @@
     color: var(--axelix-red-200);
     background-color: color-mix(in srgb, var(--axelix-red-500) 14%, transparent);
     border: 1px solid var(--axelix-red-300);
+}
+
+/* TODO: Improve in the future */
+.ChipUnknown {
+    color: var(--axelix-grey-300);
+    background-color: color-mix(in srgb, var(--axelix-grey-400) 15%, transparent);
+    border: 1px solid var(--axelix-grey-400);
 }
 
 .BreakdownHint {

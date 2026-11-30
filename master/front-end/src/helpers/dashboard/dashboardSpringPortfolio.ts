@@ -64,6 +64,10 @@ export const formatMonthYear = (value: string | number[]): string => {
     return parseIsoDate(value).toLocaleDateString("en-US", { month: "short", year: "numeric" });
 };
 
+export const formatComputedAt = (computedAt: string, language: string | undefined): string => {
+    return new Date(computedAt).toLocaleDateString(language, { day: "numeric", month: "short", year: "numeric" });
+};
+
 const compareVersions = (left: string, right: string): number =>
     left.localeCompare(right, undefined, { numeric: true });
 

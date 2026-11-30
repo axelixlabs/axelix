@@ -15,19 +15,28 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
+import { ClockCircleOutlined } from "@ant-design/icons";
+
 import styles from "./styles.module.css";
 
 interface IProps {
     title: string;
     subtitle: string;
+    caption?: string;
 }
 
-export const PagesFirstSection = ({ title, subtitle }: IProps) => {
+export const PagesFirstSection = ({ title, subtitle, caption }: IProps) => {
     return (
         <>
             <div className={styles.MainWrapper}>
                 <div className="TextLarge">{title}</div>
                 <p className={styles.Subtitle}>{subtitle}</p>
+                {caption && (
+                    <p className={`TextUltraSmall ${styles.Caption}`}>
+                        <ClockCircleOutlined />
+                        {caption}
+                    </p>
+                )}
             </div>
         </>
     );
