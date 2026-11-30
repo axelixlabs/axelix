@@ -1,0 +1,43 @@
+.Vendors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.Vendor {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 12px;
+    font: inherit;
+    color: var(--axelix-grey-900);
+    background-color: var(--axelix-white);
+    border: 1px solid var(--axelix-grey-300);
+    border-radius: 15px;
+    cursor: pointer;
+}
+
+.Vendor:hover {
+    border-color: var(--axelix-grey-400);
+}
+
+.VendorSelected,
+.VendorSelected:hover {
+    font-weight: var(--axelix-font-weight-semibold);
+    color: var(--axelix-green-700);
+    background-color: var(--axelix-green-50);
+    border-color: var(--axelix-green-600);
+}
+
+.Dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.StatusChip {
+    line-height: var(--axelix-line-height-normal);
+    vertical-align: middle;
+}

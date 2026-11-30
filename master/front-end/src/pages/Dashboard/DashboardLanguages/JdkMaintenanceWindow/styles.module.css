@@ -1,0 +1,124 @@
+.Header {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    color: var(--axelix-grey-500);
+}
+
+.SectionTitle {
+    font-weight: var(--axelix-font-weight-semibold);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.MainWrapper {
+    background-color: var(--axelix-white);
+    border: 1px solid var(--axelix-grey-300);
+    border-radius: var(--axelix-border-radius-large);
+    box-shadow: var(--axelix-box-shadow-light);
+    overflow-x: auto;
+    margin-bottom: 30px;
+}
+
+.Content {
+    min-width: 900px;
+    padding: 18px 22px;
+}
+
+.Row {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr) 110px 50px;
+    gap: 20px;
+    align-items: center;
+    min-height: 34px;
+}
+
+.HeaderRow {
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--axelix-grey-300);
+}
+
+.HeaderCell {
+    font-weight: var(--axelix-font-weight-semibold);
+    letter-spacing: 1px;
+    color: var(--axelix-grey-500);
+    text-transform: uppercase;
+}
+
+.HeaderRight {
+    justify-self: end;
+}
+
+.Axis {
+    position: relative;
+    margin-bottom: 19px;
+}
+
+.AxisTick {
+    position: absolute;
+    transform: translateX(-50%);
+    color: var(--axelix-grey-500);
+}
+
+.Rows {
+    position: relative;
+    padding-bottom: 20px;
+}
+
+.TodayOverlay {
+    position: absolute;
+    inset: 0 0 20px;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.TodayTrack {
+    position: relative;
+    align-self: stretch;
+}
+
+.TodayLine {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background-color: var(--axelix-grey-900);
+    opacity: 0.3;
+}
+
+.GroupGap {
+    height: 10px;
+}
+
+.Legend {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding-top: 12px;
+    border-top: 1px solid var(--axelix-grey-300);
+}
+
+.LegendItem {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--axelix-grey-500);
+}
+
+.LegendSupported {
+    width: 22px;
+    height: 8px;
+    border-radius: var(--axelix-border-radius-small);
+    background-color: var(--axelix-green-600);
+}
+
+.LegendUnsupported {
+    width: 22px;
+    height: 8px;
+    border-radius: var(--axelix-border-radius-small);
+    background: linear-gradient(90deg, var(--axelix-grey-300), var(--axelix-grey-100));
+}

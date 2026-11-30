@@ -18,38 +18,43 @@
 import { Pagination } from "antd";
 import { useTranslation } from "react-i18next";
 
-import { SPRING_PORTFOLIO_APPLICATIONS_PAGE_SIZE } from "@/utils";
-
 import styles from "./styles.module.css";
 
 interface IProps {
     page: number;
+    pageSize: number;
     shownApplications: number;
     matchingApplications: number;
     onPageChange: (page: number) => void;
 }
 
-export const ApplicationsFooter = ({ page, shownApplications, matchingApplications, onPageChange }: IProps) => {
+export const ApplicationsFooter = ({
+    page,
+    pageSize,
+    shownApplications,
+    matchingApplications,
+    onPageChange,
+}: IProps) => {
     const { t } = useTranslation();
 
-    const pageStart = (page - 1) * SPRING_PORTFOLIO_APPLICATIONS_PAGE_SIZE;
+    const pageStart = (page - 1) * pageSize;
 
     return (
         <>
             <div className={`TextUltraSmall ${styles.MainWrapper}`}>
                 <span>
                     {shownApplications
-                        ? t("Dashboard.SpringPortfolio.applicationsFooter", {
+                        ? t("ApplicationsFooter.range", {
                               from: pageStart + 1,
                               to: pageStart + shownApplications,
                               total: matchingApplications,
                           })
-                        : t("Dashboard.SpringPortfolio.applicationsFooterEmpty")}
+                        : t("ApplicationsFooter.empty")}
                 </span>
                 <Pagination
                     size="small"
                     current={page}
-                    pageSize={SPRING_PORTFOLIO_APPLICATIONS_PAGE_SIZE}
+                    pageSize={pageSize}
                     total={matchingApplications}
                     showSizeChanger={false}
                     onChange={onPageChange}

@@ -10,10 +10,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
-}
-
-.NoKotlinBannerWrapper {
-    grid-column: 1 / -1;
+    margin-bottom: 30px;
 }
 
 @media (width <= 900px) {

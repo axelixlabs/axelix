@@ -6,3 +6,15 @@
     color: var(--axelix-grey-500);
     margin-top: 5px;
 }
+
+.Caption {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--axelix-space-2);
+    margin-top: var(--axelix-space-2);
+    padding: var(--axelix-space-1) var(--axelix-space-3);
+    border: 1px solid var(--axelix-grey-300);
+    border-radius: var(--axelix-border-radius-small);
+    background-color: var(--axelix-grey-50);
+    color: var(--axelix-grey-700);
+}

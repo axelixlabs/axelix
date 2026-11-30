@@ -557,36 +557,47 @@
         "Languages": {
             "title": "Languages Profile",
             "subtitle": "JVM languages, Java releases and JDK builds in use across the estate",
-            "applications": "Applications",
-            "lts": "LTS",
-            "nonLts": "Non-LTS",
-            "onLtsRelease": "on an LTS release",
-            "onNonLtsRelease": "on a non-LTS release",
+            "supportedHint": "vendor releases continue",
+            "endedHint": "window has closed",
+            "unknownHint": "no end date published",
+            "jdkSlice": "JDK slice",
+            "jdkSliceDescription": "Filter applications by version, vendor and status.",
+            "statusSupported": "OSS supported",
+            "statusEnded": "Window closed",
+            "statusUnknown": "No end date published",
             "javaEyebrow": "Java version · per application",
             "javaCardTitle": "Java Usage",
             "javaTitle": "Java",
             "jdkEyebrow": "JDK vendor · per application",
             "jdkCardTitle": "JDK Vendors",
-            "languageMixEyebrow": "Language mix · per application",
-            "languageMixTitle": "Kotlin Usage",
-            "kotlinVersionEyebrow": "Kotlin version · per application",
-            "kotlinCardTitle": "Kotlin Versions",
-            "kotlinTitle": "Kotlin",
-            "javaOnly": "Java only",
-            "javaAndKotlin": "Java and Kotlin",
             "ltsReleases": "LTS releases",
             "onJava": "on Java {{release}}",
-            "singleJdk": "Single JDK",
-            "useKotlin": "use Kotlin",
-            "applicationsLower": "applications",
+            "onVendor": "on {{vendor}}",
+            "allJdkLines": "All JDK lines",
             "releasesInUse": "<0>{{count}}</0> releases in use across <1>{{apps}}</1> applications",
             "vendorsAcrossApplications": "<0>{{vendors}}</0> vendors across <1>{{apps}}</1> applications",
-            "kotlinOfApplications": "<0>{{kotlin}}</0> of <1>{{total}}</1> applications contain Kotlin code",
-            "versionsAcrossApplications": "<0>{{count}}</0> versions across <1>{{apps}}</1> applications",
+            "supportedApps": "<0>{{count}}</0> supported",
+            "endedApps": "<0>{{count}}</0> ended",
+            "noDataApps": "<0>{{count}}</0> no data",
+            "maintenanceWindowTitle": "OSS maintenance window · JDK lines in use",
+            "maintenanceWindowHint": "Relying on the support schedules published by each JDK vendor",
+            "line": "Line",
+            "ossEnds": "OSS ends",
+            "apps": "Apps",
+            "noEndDate": "No end date",
+            "legendSupported": "OSS supported — the vendor publishes free updates for this line",
+            "legendUnsupported": "Not OSS supported — no free updates after this date",
+            "applicationsInUseTitle": "Applications in use",
+            "applicationsInUseHint": "Versions detected at runtime",
+            "columns": {
+                "application": "Application",
+                "javaVersion": "Java version",
+                "jdkVendor": "JDK vendor",
+                "status": "Status"
+            },
+            "noApplicationsMatch": "No applications match these filters.",
             "detectedAcrossApplications": "Detected at runtime across <0>{{count}}</0> applications",
             "computedAt": "Computed {{date}}",
-            "kotlinBadge": "Kotlin",
-            "noKotlin": "No Kotlin code detected in any of the <0>{{count}}</0> applications",
             "noApplicationsTitle": "No applications discovered",
             "noApplicationsText": "The profiles of the languages used in the ecosystem are detected at runtime. They appear here once the first app registers with Axelix Master.",
             "readTheDocs": "Read the docs",
@@ -675,9 +686,7 @@
         "SpringPortfolio": {
             "title": "Spring Portfolio",
             "subtitle": "Versions in use across the estate, against the published OSS maintenance schedule",
-            "applications": "Applications",
-            "ossOk": "OSS ✓",
-            "ossNo": "OSS ✕",
+            "computedAt": "Computed {{date}}",
             "supportedHint": "community releases continue",
             "unsupportedHint": "window has closed",
             "generation": "Software component generation",
@@ -698,21 +707,12 @@
                 "springFramework": "Spring Framework",
                 "status": "Status"
             },
-            "applicationsFooter": "{{from}}–{{to}} of {{total}} applications",
-            "applicationsFooterEmpty": "0 applications",
             "noApplicationsMatch": "No applications match these filters.",
             "springSlice": "Spring slice",
             "springSliceDescription": "Filter applications by version and status.",
-            "close": "Close",
-            "versionRange": "Version range",
-            "allVersions": "All versions",
-            "versionRangeHint": "Click a version to pick just that one. Drag the handles or click the slider to set a range.",
-            "and": "AND",
             "allStatuses": "All",
             "ossSupported": "OSS supported",
-            "windowClosed": "Window closed",
-            "clear": "Clear",
-            "show": "Show"
+            "windowClosed": "Window closed"
         }
     },
     "About": {
@@ -827,6 +827,30 @@
             "title": "No problematic transactions",
             "description": "All {{count}} analyzed transactions are clean — no blocking calls, no N+1 queries, and no in-memory pagination."
         }
+    },
+    "OssChip": {
+        "supported": "OSS ✓",
+        "ended": "OSS ✕",
+        "unknown": "OSS ?",
+        "unknownHint": "Support end date not published"
+    },
+    "ApplicationsFooter": {
+        "range": "{{from}}–{{to}} of {{total}} applications",
+        "empty": "0 applications"
+    },
+    "PortfolioSummary": {
+        "applications": "Applications"
+    },
+    "SliceFilter": {
+        "close": "Close",
+        "and": "AND",
+        "clear": "Clear",
+        "show": "Show"
+    },
+    "VersionRange": {
+        "title": "Version range",
+        "allVersions": "All versions",
+        "hint": "Click a version to pick just that one. Drag the handles or click the slider to set a range."
     },
     "MultiSelectFilter": {
         "all": "All",
