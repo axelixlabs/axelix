@@ -61,6 +61,7 @@ import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot.SnapshotId;
 import com.axelixlabs.axelix.master.domain.JavaVersion;
+import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
 import com.axelixlabs.axelix.master.domain.ScheduledTaskExecutionResult;
 import com.axelixlabs.axelix.master.domain.instance.DetectedFeatures;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
@@ -174,6 +175,21 @@ public class InstanceSelfRegistrationInternalApiTest {
                    "errorType" : "NullPointerException",
                    "errorMessage" : "boom"
                  }
+               ],
+               "quartzExecutionHistory" : [
+                 {
+                   "executionId" : "quartz-registration-execution",
+                   "schedulerName" : "quartzScheduler",
+                   "jobName" : "sample",
+                   "jobGroup" : "jobs",
+                   "triggerName" : "cron",
+                   "triggerGroup" : "triggers",
+                   "startedAt" : "2026-09-27T10:00:00.123Z",
+                   "durationMillis" : 1500,
+                   "success" : false,
+                   "errorType" : "IllegalStateException",
+                   "errorMessage" : "quartz boom"
+                 }
                ]
              }
            },
@@ -208,6 +224,32 @@ public class InstanceSelfRegistrationInternalApiTest {
                "durationMillis" : 700,
                "success" : true,
                "launchType" : "MANUAL"
+             }
+           ],
+           "quartzExecutionHistory" : [
+             {
+               "executionId" : "quartz-registration-execution",
+               "schedulerName" : "quartzScheduler",
+               "jobName" : "sample",
+               "jobGroup" : "jobs",
+               "triggerName" : "cron",
+               "triggerGroup" : "triggers",
+               "startedAt" : "2026-09-27T10:00:00.123Z",
+               "durationMillis" : 1500,
+               "success" : false,
+               "errorType" : "IllegalStateException",
+               "errorMessage" : "quartz boom"
+             },
+             {
+               "executionId" : "quartz-heartbeat-execution",
+               "schedulerName" : "quartzScheduler",
+               "jobName" : "sample",
+               "jobGroup" : "jobs",
+               "triggerName" : "cron",
+               "triggerGroup" : "triggers",
+               "startedAt" : "2026-09-27T10:02:00.789Z",
+               "durationMillis" : 700,
+               "success" : true
              }
            ],
            "transactions" : [
@@ -251,6 +293,7 @@ public class InstanceSelfRegistrationInternalApiTest {
         jdbcAggregateTemplate.deleteAll(Instance.class);
         jdbcAggregateTemplate.deleteAll(HistoricalApplicationSnapshot.class);
         jdbcAggregateTemplate.deleteAll(ScheduledTaskExecutionResult.class);
+        jdbcAggregateTemplate.deleteAll(QuartzExecutionResult.class);
         jdbcAggregateTemplate.deleteAll(ApplicationDependencies.class);
         capturingIamWebInterceptor.reset();
     }
@@ -337,6 +380,22 @@ public class InstanceSelfRegistrationInternalApiTest {
                     assertThat(execution.launchType()).isEqualTo(ScheduledTaskLaunchType.SCHEDULED);
                     assertThat(execution.errorType()).isEqualTo("NullPointerException");
                     assertThat(execution.errorMessage()).isEqualTo("boom");
+                });
+
+        // and then.
+        assertThat(jdbcAggregateTemplate.findAll(QuartzExecutionResult.class))
+                .singleElement()
+                .satisfies(execution -> {
+                    assertThat(execution.groupId()).isEqualTo("org.springframework.samples");
+                    assertThat(execution.artifactId()).isEqualTo("petclinic");
+                    assertThat(execution.instanceId()).isEqualTo(TEST_INSTANCE_ID);
+                    assertThat(execution.schedulerName()).isEqualTo("quartzScheduler");
+                    assertThat(execution.jobName()).isEqualTo("sample");
+                    assertThat(execution.jobGroup()).isEqualTo("jobs");
+                    assertThat(execution.startedAt()).isEqualTo(Instant.parse("2026-09-27T10:00:00.123Z"));
+                    assertThat(execution.success()).isFalse();
+                    assertThat(execution.errorType()).isEqualTo("IllegalStateException");
+                    assertThat(execution.errorMessage()).isEqualTo("quartz boom");
                 });
 
         assertThat(capturingIamWebInterceptor.accessDeniedEndpoint()).isNull();
@@ -548,6 +607,11 @@ public class InstanceSelfRegistrationInternalApiTest {
                 .containsExactlyInAnyOrder(
                         tuple(Instant.parse("2026-09-27T10:00:00.123Z"), ScheduledTaskLaunchType.SCHEDULED),
                         tuple(Instant.parse("2026-09-27T10:01:00.456Z"), ScheduledTaskLaunchType.MANUAL));
+
+        assertThat(jdbcAggregateTemplate.findAll(QuartzExecutionResult.class))
+                .extracting(QuartzExecutionResult::startedAt)
+                .containsExactlyInAnyOrder(
+                        Instant.parse("2026-09-27T10:00:00.123Z"), Instant.parse("2026-09-27T10:02:00.789Z"));
     }
 
     @ParameterizedTest(name = "{0}")

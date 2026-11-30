@@ -123,6 +123,8 @@ public final class MasterWebEndpoints {
     // Quartz
     public static final MasterWebEndpoint QUARTZ_SCHEDULERS_READ =
             register("quartz:schedulers:read", HttpMethod.GET, ApiPaths.QuartzApi.SCHEDULERS, null);
+    public static final MasterWebEndpoint QUARTZ_EXECUTION_HISTORY_READ =
+            register("quartz:read-execution-history", HttpMethod.GET, ApiPaths.QuartzApi.EXECUTION_HISTORY, null);
     public static final MasterWebEndpoint QUARTZ_JOBS_READ =
             register("quartz:jobs:read", HttpMethod.POST, ApiPaths.QuartzApi.JOBS, null);
     public static final MasterWebEndpoint QUARTZ_JOB_EXECUTE =

@@ -30,13 +30,16 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.master.domain.MemoryUsage;
+import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
 import com.axelixlabs.axelix.master.domain.ScheduledTaskExecutionResult;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
+import com.axelixlabs.axelix.master.service.convert.QuartzExecutionResultConverter;
 import com.axelixlabs.axelix.master.service.convert.ScheduledTaskExecutionResultConverter;
 import com.axelixlabs.axelix.master.service.discovery.DiscoveredInstanceProfile.Refresh;
 import com.axelixlabs.axelix.master.service.discovery.DiscoveredInstanceProfile.Registration;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyAnalysisService;
+import com.axelixlabs.axelix.master.service.quartz.QuartzExecutionHistoryService;
 import com.axelixlabs.axelix.master.service.scheduled.ScheduledTaskExecutionHistoryService;
 import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
@@ -60,6 +63,8 @@ public class ShortPollingInstanceDiscoveryScheduler {
     private final TransactionTemplate transactionTemplate;
     private final ScheduledTaskExecutionResultConverter scheduledTaskExecutionResultConverter;
     private final ScheduledTaskExecutionHistoryService scheduledTaskExecutionHistoryService;
+    private final QuartzExecutionResultConverter quartzExecutionResultConverter;
+    private final QuartzExecutionHistoryService quartzExecutionHistoryService;
     private final DependencyAnalysisService dependencyAnalysisService;
 
     public ShortPollingInstanceDiscoveryScheduler(
@@ -69,6 +74,8 @@ public class ShortPollingInstanceDiscoveryScheduler {
             TransactionTemplate transactionTemplate,
             ScheduledTaskExecutionResultConverter scheduledTaskExecutionResultConverter,
             ScheduledTaskExecutionHistoryService scheduledTaskExecutionHistoryService,
+            QuartzExecutionResultConverter quartzExecutionResultConverter,
+            QuartzExecutionHistoryService quartzExecutionHistoryService,
             DependencyAnalysisService dependencyAnalysisService) {
 
         this.instancesDiscoverer = instancesDiscoverer;
@@ -77,6 +84,8 @@ public class ShortPollingInstanceDiscoveryScheduler {
         this.transactionTemplate = transactionTemplate;
         this.scheduledTaskExecutionResultConverter = scheduledTaskExecutionResultConverter;
         this.scheduledTaskExecutionHistoryService = scheduledTaskExecutionHistoryService;
+        this.quartzExecutionResultConverter = quartzExecutionResultConverter;
+        this.quartzExecutionHistoryService = quartzExecutionHistoryService;
         this.dependencyAnalysisService = dependencyAnalysisService;
     }
 
@@ -109,6 +118,10 @@ public class ShortPollingInstanceDiscoveryScheduler {
                         registrations.stream().map(scheduledTaskExecutionResultConverter::convert),
                         refreshes.stream().map(scheduledTaskExecutionResultConverter::convert))
                 .toList();
+        List<Set<QuartzExecutionResult>> quartzExecutionResultsOfInstances = Stream.concat(
+                        registrations.stream().map(quartzExecutionResultConverter::convert),
+                        refreshes.stream().map(quartzExecutionResultConverter::convert))
+                .toList();
 
         List<InstanceId> discoveredNow = Stream.concat(
                         registrations.stream().map(Registration::instance),
@@ -119,6 +132,7 @@ public class ShortPollingInstanceDiscoveryScheduler {
         transactionTemplate.executeWithoutResult(_ -> {
             databaseHistoricalApplicationSnapshotService.reloadCurrentStateBulk(collectiveMetadata);
             scheduledTaskExecutionResultsOfInstances.forEach(scheduledTaskExecutionHistoryService::append);
+            quartzExecutionResultsOfInstances.forEach(quartzExecutionHistoryService::append);
             instanceRegistry.truncateAllExcept(discoveredNow);
             processRegistrations(registrations);
             processRefreshes(refreshes);

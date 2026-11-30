@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+            http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="1.4-002-postgres-create-quartz-execution-results-table" author="Axelix Team">
+    <preConditions onFail="MARK_RAN" onError="HALT">
+      <not>
+        <tableExists tableName="quartz_execution_results"/>
+      </not>
+    </preConditions>
+
+    <createTable tableName="quartz_execution_results">
+      <column name="id" type="TEXT"><constraints nullable="false"/></column>
+      <column name="group_id" type="TEXT"><constraints nullable="false"/></column>
+      <column name="artifact_id" type="TEXT"><constraints nullable="false"/></column>
+      <column name="instance_id" type="TEXT"><constraints nullable="false"/></column>
+      <column name="instance_name" type="TEXT"><constraints nullable="false"/></column>
+      <column name="scheduler_name" type="TEXT"><constraints nullable="false"/></column>
+      <column name="job_name" type="TEXT"><constraints nullable="false"/></column>
+      <column name="job_group" type="TEXT"><constraints nullable="false"/></column>
+      <column name="trigger_name" type="TEXT"><constraints nullable="false"/></column>
+      <column name="trigger_group" type="TEXT"><constraints nullable="false"/></column>
+      <column name="started_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+      <column name="duration_millis" type="BIGINT"><constraints nullable="false"/></column>
+      <column name="success" type="BOOLEAN"><constraints nullable="false"/></column>
+      <column name="error_type" type="TEXT"/>
+      <column name="error_message" type="TEXT"/>
+    </createTable>
+
+    <addPrimaryKey tableName="quartz_execution_results" columnNames="id" constraintName="pk_quartz_execution_results"/>
+  </changeSet>
+</databaseChangeLog>
