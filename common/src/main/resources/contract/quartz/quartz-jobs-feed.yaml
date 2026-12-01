@@ -221,3 +221,20 @@ components:
           type: string
           description: The actual fire time reported by Quartz, in ISO-8601 format.
           x-axelix-introduced-in: 1.4.0
+        type:
+          description: The execution type, or null when not reported.
+          x-axelix-introduced-in: 1.4.0
+          oneOf:
+            - $ref: '#/components/schemas/QuartzJobExecutionType'
+            - type: 'null'
+    QuartzJobExecutionType:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.4.0
+      type: string
+      description: The kind of a Quartz job execution; UNKNOWN when the origin cannot be determined.
+      enum:
+        - SCHEDULED
+        - MANUAL
+        - RECOVERY
+        - RETRY
+        - UNKNOWN

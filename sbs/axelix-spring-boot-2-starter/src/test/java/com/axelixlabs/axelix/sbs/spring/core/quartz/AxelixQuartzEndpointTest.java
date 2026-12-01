@@ -78,6 +78,7 @@ class AxelixQuartzEndpointTest extends AbstractQuartzSharedContextTest {
         void shouldReturnQuartzSchedulers() throws SchedulerException {
             // given.
             SchedulerMetaData expected = scheduler.getMetaData();
+            List<String> apiSchedulerNames = List.of("startedScheduler", "standbyScheduler");
 
             // when.
             ResponseEntity<ServiceQuartzSchedulers> response =
@@ -86,6 +87,10 @@ class AxelixQuartzEndpointTest extends AbstractQuartzSharedContextTest {
             // then.
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody().getSchedulers())
+                    .extracting(QuartzSchedulerMetadata::getSchedulerName)
+                    .containsExactlyInAnyOrder("startedScheduler", "standbyScheduler", "executionScheduler");
+            assertThat(response.getBody().getSchedulers())
+                    .filteredOn(metadata -> apiSchedulerNames.contains(metadata.getSchedulerName()))
                     .extracting(
                             QuartzSchedulerMetadata::getSchedulerName,
                             QuartzSchedulerMetadata::getStarted,
@@ -100,18 +105,20 @@ class AxelixQuartzEndpointTest extends AbstractQuartzSharedContextTest {
                                     false,
                                     expected.getRunningSince().toInstant().toString()),
                             tuple("standbyScheduler", false, true, false, null));
-            assertThat(response.getBody().getSchedulers()).allSatisfy(metadata -> {
-                assertThat(metadata.getSchedulerInstanceId()).isEqualTo("NON_CLUSTERED");
-                assertThat(metadata.getVersion()).isEqualTo(expected.getVersion());
-                assertThat(metadata.getSchedulerClassName()).isEqualTo(StdScheduler.class.getName());
-                assertThat(metadata.getSchedulerRemote()).isFalse();
-                assertThat(metadata.getNumberOfJobsExecuted()).isZero();
-                assertThat(metadata.getJobStoreClassName()).isEqualTo(RAMJobStore.class.getName());
-                assertThat(metadata.getJobStoreSupportsPersistence()).isFalse();
-                assertThat(metadata.getJobStoreClustered()).isFalse();
-                assertThat(metadata.getThreadPoolClassName()).isEqualTo(SimpleThreadPool.class.getName());
-                assertThat(metadata.getThreadPoolSize()).isEqualTo(2);
-            });
+            assertThat(response.getBody().getSchedulers())
+                    .filteredOn(metadata -> apiSchedulerNames.contains(metadata.getSchedulerName()))
+                    .allSatisfy(metadata -> {
+                        assertThat(metadata.getSchedulerInstanceId()).isEqualTo("NON_CLUSTERED");
+                        assertThat(metadata.getVersion()).isEqualTo(expected.getVersion());
+                        assertThat(metadata.getSchedulerClassName()).isEqualTo(StdScheduler.class.getName());
+                        assertThat(metadata.getSchedulerRemote()).isFalse();
+                        assertThat(metadata.getNumberOfJobsExecuted()).isZero();
+                        assertThat(metadata.getJobStoreClassName()).isEqualTo(RAMJobStore.class.getName());
+                        assertThat(metadata.getJobStoreSupportsPersistence()).isFalse();
+                        assertThat(metadata.getJobStoreClustered()).isFalse();
+                        assertThat(metadata.getThreadPoolClassName()).isEqualTo(SimpleThreadPool.class.getName());
+                        assertThat(metadata.getThreadPoolSize()).isEqualTo(2);
+                    });
         }
 
         @ProtectedEndpointTests(method = HttpMethod.GET, path = "/actuator/axelix-quartz")
