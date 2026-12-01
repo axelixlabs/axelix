@@ -111,12 +111,16 @@ public class DefaultQuartzExecutionHistoryService implements QuartzExecutionHist
                 .mapToLong(QuartzExecutionResult::durationMillis)
                 .sorted()
                 .toArray();
+        int middle = durations.length / 2;
+        double median =
+                durations.length % 2 == 0 ? durations[middle - 1] / 2.0 + durations[middle] / 2.0 : durations[middle];
         return new Summary(
                 executions.get(0).startedAt(),
                 executions.size(),
                 failed,
                 (executions.size() - failed) * 100.0 / executions.size(),
                 Math.round(Arrays.stream(durations).average().orElseThrow()),
+                median,
                 durations[(int) Math.ceil(P95 * durations.length) - 1],
                 durations[durations.length - 1]);
     }

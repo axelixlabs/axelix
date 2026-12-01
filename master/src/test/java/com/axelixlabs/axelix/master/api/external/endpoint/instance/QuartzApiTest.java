@@ -160,7 +160,8 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                         "lastRunAt": "2026-11-26T08:00:01Z",
                         "totalRuns": 2,
                         "failedRuns": 1,
-                        "successRate": 50.0
+                        "successRate": 50.0,
+                        "medianDurationMillis": 100.0
                       },
                       "totalExecutions": 2,
                       "page": 0,
