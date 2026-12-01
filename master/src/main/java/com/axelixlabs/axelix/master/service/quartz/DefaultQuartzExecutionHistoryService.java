@@ -73,6 +73,18 @@ public class DefaultQuartzExecutionHistoryService implements QuartzExecutionHist
     }
 
     @Override
+    public void deleteHistory(InstanceId instanceId, String schedulerName, String jobName, String jobGroup)
+            throws InstanceNotFoundException {
+        var instance = instanceRegistry.getOrThrow(instanceId);
+        executionResultRepository.deleteHistory(
+                instance.applicationId().groupId(),
+                instance.applicationId().artifactId(),
+                schedulerName,
+                jobName,
+                jobGroup);
+    }
+
+    @Override
     public QuartzJobExecutionHistoryResponse findHistory(
             InstanceId instanceId, String schedulerName, String jobName, String jobGroup, int page, int size)
             throws InstanceNotFoundException, BadRequestException {

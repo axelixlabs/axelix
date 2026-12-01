@@ -97,6 +97,59 @@ class DefaultQuartzExecutionHistoryServiceTest {
                 .containsExactlyInAnyOrder("execution-1", "execution-2", "execution-3");
     }
 
+    @ParameterizedTest
+    @MethodSource("historyDeletionScopes")
+    void deleteHistory_shouldOnlyDeleteTheJobsHistoryAcrossApplicationInstances(
+            String groupId,
+            String artifactId,
+            String schedulerName,
+            String jobName,
+            String jobGroup,
+            String otherInstanceId,
+            boolean shouldDelete) {
+
+        // given.
+        QuartzExecutionResult candidate = new QuartzExecutionResult(
+                "candidate",
+                groupId,
+                artifactId,
+                otherInstanceId,
+                "other-instance",
+                schedulerName,
+                jobName,
+                jobGroup,
+                "cron",
+                "triggers",
+                STARTED_AT,
+                100,
+                true,
+                null,
+                null);
+        repository.saveAll(List.of(execution("target", 0, true), candidate));
+
+        // when.
+        subject.deleteHistory(InstanceId.of(INSTANCE_ID), SCHEDULER_NAME, JOB_NAME, JOB_GROUP);
+
+        // then.
+        assertThat(repository.findAll())
+                .containsExactlyInAnyOrderElementsOf(shouldDelete ? List.of() : List.of(candidate));
+        assertThat(subject.findHistory(InstanceId.of(INSTANCE_ID), SCHEDULER_NAME, JOB_NAME, JOB_GROUP, 0, 10))
+                .isEqualTo(new QuartzJobExecutionHistoryResponse(null, List.of(), List.of(), 0, 0, 10));
+    }
+
+    @Test
+    void deleteHistory_shouldRejectAnUnknownInstance() {
+        // given.
+        QuartzExecutionResult execution = execution("execution-1", 0, true);
+        repository.save(execution);
+
+        // when / then.
+        assertThatThrownBy(() ->
+                        subject.deleteHistory(InstanceId.of("unknown-instance"), SCHEDULER_NAME, JOB_NAME, JOB_GROUP))
+                .isInstanceOf(InstanceNotFoundException.class);
+        assertThat(repository.findAll()).containsExactly(execution);
+    }
+
     @Test
     void findHistory_shouldFilterByJobAndReturnTheRequestedPageWithSummary() {
         // given.
@@ -185,6 +238,19 @@ class DefaultQuartzExecutionHistoryServiceTest {
         assertThatThrownBy(() -> subject.findHistory(
                         InstanceId.of("unknown-instance"), SCHEDULER_NAME, JOB_NAME, JOB_GROUP, 0, 10))
                 .isInstanceOf(InstanceNotFoundException.class);
+    }
+
+    static Stream<Arguments> historyDeletionScopes() {
+        return Stream.of(
+                Arguments.of(GROUP_ID, ARTIFACT_ID, SCHEDULER_NAME, JOB_NAME, JOB_GROUP, "other-instance", true),
+                Arguments.of("other.group", ARTIFACT_ID, SCHEDULER_NAME, JOB_NAME, JOB_GROUP, INSTANCE_ID, false),
+                Arguments.of(GROUP_ID, "other-app", SCHEDULER_NAME, JOB_NAME, JOB_GROUP, INSTANCE_ID, false),
+                Arguments.of(GROUP_ID, ARTIFACT_ID, "other-scheduler", JOB_NAME, JOB_GROUP, INSTANCE_ID, false),
+                Arguments.of(GROUP_ID, ARTIFACT_ID, SCHEDULER_NAME, "other-job", JOB_GROUP, INSTANCE_ID, false),
+                Arguments.of(GROUP_ID, ARTIFACT_ID, SCHEDULER_NAME, JOB_NAME, "other-group", INSTANCE_ID, false),
+                Arguments.of(GROUP_ID, ARTIFACT_ID, "QuartzScheduler", JOB_NAME, JOB_GROUP, INSTANCE_ID, false),
+                Arguments.of(GROUP_ID, ARTIFACT_ID, SCHEDULER_NAME, "Sample", JOB_GROUP, INSTANCE_ID, false),
+                Arguments.of(GROUP_ID, ARTIFACT_ID, SCHEDULER_NAME, JOB_NAME, "JOBS", INSTANCE_ID, false));
     }
 
     static Stream<Arguments> executionDurations() {
