@@ -30,6 +30,7 @@ import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -38,6 +39,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.quartz.CalendarIntervalScheduleBuilder;
 import org.quartz.CronScheduleBuilder;
+import org.quartz.CronTrigger;
 import org.quartz.DailyTimeIntervalScheduleBuilder;
 import org.quartz.Job;
 import org.quartz.JobBuilder;
@@ -48,10 +50,13 @@ import org.quartz.JobKey;
 import org.quartz.PersistJobDataAfterExecution;
 import org.quartz.ScheduleBuilder;
 import org.quartz.Scheduler;
+import org.quartz.SchedulerException;
 import org.quartz.SimpleScheduleBuilder;
+import org.quartz.SimpleTrigger;
 import org.quartz.TimeOfDay;
 import org.quartz.Trigger;
 import org.quartz.TriggerBuilder;
+import org.quartz.TriggerKey;
 import org.quartz.impl.JobDetailImpl;
 import org.quartz.impl.RemoteScheduler;
 import org.quartz.impl.triggers.DailyTimeIntervalTriggerImpl;
@@ -70,6 +75,7 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzMisfirePolicy;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzSchedulerMetadata;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
 /**
@@ -434,6 +440,121 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                 UnicastRemoteObject.unexportObject(registry, true);
             }
         }
+    }
+
+    @Nested
+    class ModifyQuartzTriggerCronExpression {
+
+        private CronTrigger cronTriggerForModification;
+
+        @BeforeEach
+        void saveTrigger() throws SchedulerException {
+            cronTriggerForModification = (CronTrigger)
+                    standbyScheduler.getTrigger(TriggerKey.triggerKey("cron-for-modification", "triggers"));
+        }
+
+        @AfterEach
+        void restoreTrigger() throws Exception {
+            standbyScheduler.rescheduleJob(cronTriggerForModification.getKey(), cronTriggerForModification);
+        }
+
+        @Test
+        void shouldModifySchedule() throws Exception {
+            // when.
+            boolean updated = quartzService.modifyQuartzTriggerCronExpression(
+                    "standbyScheduler", cronTriggerForModification.getKey().getName(), "triggers", "0/10 * * * * ?");
+            // then.
+            assertThat(updated).isTrue();
+            assertThat(((CronTrigger) standbyScheduler.getTrigger(cronTriggerForModification.getKey()))
+                            .getCronExpression())
+                    .isEqualTo("0/10 * * * * ?");
+        }
+
+        @ParameterizedTest
+        @MethodSource(
+                "com.axelixlabs.axelix.sbs.spring.core.quartz.DefaultAxelixQuartzServiceTest#missingTriggersForModification")
+        void shouldReturnFalseWhenSchedulerOrTriggerIsMissing(String schedulerName, String name, String group) {
+            // when.
+            boolean updated =
+                    quartzService.modifyQuartzTriggerCronExpression(schedulerName, name, group, "0/10 * * * * ?");
+            // then.
+            assertThat(updated).isFalse();
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"simple", "calendar", "daily"})
+        void shouldRejectUnsupportedTrigger(String name) {
+            // when / then.
+            assertThatThrownBy(() -> quartzService.modifyQuartzTriggerCronExpression(
+                            "standbyScheduler", name, "triggers", "0/10 * * * * ?"))
+                    .isInstanceOf(QuartzTriggerModificationException.class);
+        }
+
+        @Test
+        void shouldRejectInvalidCronExpression() {
+            // when / then.
+            assertThatThrownBy(() -> quartzService.modifyQuartzTriggerCronExpression(
+                            "standbyScheduler",
+                            cronTriggerForModification.getKey().getName(),
+                            "triggers",
+                            "not a cron"))
+                    .isInstanceOf(QuartzTriggerModificationException.class);
+        }
+    }
+
+    @Nested
+    class ModifyQuartzTriggerInterval {
+
+        private SimpleTrigger simpleTriggerForModification;
+
+        @BeforeEach
+        void saveTrigger() throws SchedulerException {
+            simpleTriggerForModification = (SimpleTrigger)
+                    standbyScheduler.getTrigger(TriggerKey.triggerKey("simple-for-modification", "triggers"));
+        }
+
+        @AfterEach
+        void restoreTrigger() throws Exception {
+            standbyScheduler.rescheduleJob(simpleTriggerForModification.getKey(), simpleTriggerForModification);
+        }
+
+        @Test
+        void shouldModifySchedule() throws Exception {
+            // when.
+            boolean updated = quartzService.modifyQuartzTriggerInterval(
+                    "standbyScheduler", simpleTriggerForModification.getKey().getName(), "triggers", 160000);
+            // then.
+            assertThat(updated).isTrue();
+            assertThat(((SimpleTrigger) standbyScheduler.getTrigger(simpleTriggerForModification.getKey()))
+                            .getRepeatInterval())
+                    .isEqualTo(160000);
+        }
+
+        @ParameterizedTest
+        @MethodSource(
+                "com.axelixlabs.axelix.sbs.spring.core.quartz.DefaultAxelixQuartzServiceTest#missingTriggersForModification")
+        void shouldReturnFalseWhenSchedulerOrTriggerIsMissing(String schedulerName, String name, String group) {
+            // when.
+            boolean updated = quartzService.modifyQuartzTriggerInterval(schedulerName, name, group, 60000);
+            // then.
+            assertThat(updated).isFalse();
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"cron", "simple", "calendar", "daily"})
+        void shouldRejectUnsupportedTrigger(String name) {
+            // when / then.
+            assertThatThrownBy(() ->
+                            quartzService.modifyQuartzTriggerInterval("standbyScheduler", name, "triggers", 60000))
+                    .isInstanceOf(QuartzTriggerModificationException.class);
+        }
+    }
+
+    static Stream<Arguments> missingTriggersForModification() {
+        return Stream.of(
+                Arguments.of("missing", "cron-for-modification", "triggers"),
+                Arguments.of("standbyScheduler", "missing", "triggers"),
+                Arguments.of("standbyScheduler", "cron-for-modification", "missing"));
     }
 
     private JobDetail snapshotJob(Class<? extends Job> jobClass, boolean durable) {

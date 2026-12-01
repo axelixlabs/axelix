@@ -96,4 +96,32 @@ public interface AxelixQuartzService {
      * @throws QuartzAccessException if the job cannot be resumed.
      */
     boolean resumeQuartzJob(String schedulerName, String jobName, String jobGroup);
+
+    /**
+     * Updates the cron expression of an existing cron trigger.
+     *
+     * @param schedulerName the scheduler name.
+     * @param triggerName the trigger name.
+     * @param triggerGroup the trigger group.
+     * @param cronExpression the replacement cron expression.
+     * @return {@code true} if the trigger was updated, or {@code false} if it was not found.
+     * @throws QuartzTriggerModificationException if the trigger type or cron expression is not supported.
+     * @throws QuartzAccessException if the schedule cannot be updated.
+     */
+    boolean modifyQuartzTriggerCronExpression(
+            String schedulerName, String triggerName, String triggerGroup, String cronExpression);
+
+    /**
+     * Updates the interval of an infinitely repeating simple trigger.
+     *
+     * @param schedulerName the scheduler name.
+     * @param triggerName the trigger name.
+     * @param triggerGroup the trigger group.
+     * @param intervalMillis the positive replacement interval in milliseconds, validated by the caller.
+     * @return {@code true} if the trigger was updated, or {@code false} if it was not found.
+     * @throws QuartzTriggerModificationException if the trigger is not an infinitely repeating simple trigger.
+     * @throws QuartzAccessException if the schedule cannot be updated.
+     */
+    boolean modifyQuartzTriggerInterval(
+            String schedulerName, String triggerName, String triggerGroup, long intervalMillis);
 }

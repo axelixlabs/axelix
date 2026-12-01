@@ -327,6 +327,18 @@ public class EndpointProbersAutoConfiguration {
     }
 
     @Bean
+    public DiscardingAbstractEndpointProber modifyQuartzTriggerCronExpressionEndpointProber() {
+        return new DiscardingAbstractEndpointProber(
+                instanceRegistry, ActuatorEndpoints.MODIFY_QUARTZ_TRIGGER_CRON_EXPRESSION, tokenProvider, httpClient);
+    }
+
+    @Bean
+    public DiscardingAbstractEndpointProber modifyQuartzTriggerIntervalEndpointProber() {
+        return new DiscardingAbstractEndpointProber(
+                instanceRegistry, ActuatorEndpoints.MODIFY_QUARTZ_TRIGGER_INTERVAL, tokenProvider, httpClient);
+    }
+
+    @Bean
     public ProxyingEndpointProber validateQuartzCronExpressionEndpointProber() {
         return new ProxyingEndpointProber(
                 instanceRegistry, ActuatorEndpoints.VALIDATE_QUARTZ_CRON_EXPRESSION, tokenProvider, httpClient);

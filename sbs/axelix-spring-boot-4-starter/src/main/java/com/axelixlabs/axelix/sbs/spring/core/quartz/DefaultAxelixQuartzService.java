@@ -17,18 +17,24 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.quartz;
 
+import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
+import org.quartz.CronScheduleBuilder;
+import org.quartz.CronTrigger;
 import org.quartz.JobDetail;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobKey;
 import org.quartz.Scheduler;
 import org.quartz.SchedulerException;
+import org.quartz.SimpleScheduleBuilder;
+import org.quartz.SimpleTrigger;
 import org.quartz.Trigger;
 import org.quartz.TriggerKey;
 import org.quartz.impl.matchers.GroupMatcher;
+import org.quartz.spi.MutableTrigger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -71,31 +77,26 @@ public class DefaultAxelixQuartzService implements AxelixQuartzService {
 
     @Override
     public @Nullable InstanceQuartzJobs getQuartzJobs(String schedulerName) {
-        for (Scheduler scheduler : schedulers) {
-            if (schedulerName.equals(getSchedulerName(scheduler))) {
-                return getSchedulerJobs(scheduler);
-            }
-        }
-        return null;
+        Scheduler scheduler = findScheduler(schedulerName);
+        return scheduler == null ? null : getSchedulerJobs(scheduler);
     }
 
     @Override
     public boolean executeQuartzJob(String schedulerName, String jobName, String jobGroup) {
-        for (Scheduler scheduler : schedulers) {
-            if (schedulerName.equals(getSchedulerName(scheduler))) {
-                try {
-                    JobKey jobKey = JobKey.jobKey(jobName, jobGroup);
-                    if (!scheduler.checkExists(jobKey)) {
-                        return false;
-                    }
-                    scheduler.triggerJob(jobKey, quartzAssembler.assembleManualExecutionData());
-                    return true;
-                } catch (SchedulerException e) {
-                    throw new QuartzAccessException("Could not request Quartz job execution", e);
-                }
-            }
+        Scheduler scheduler = findScheduler(schedulerName);
+        if (scheduler == null) {
+            return false;
         }
-        return false;
+        try {
+            JobKey jobKey = JobKey.jobKey(jobName, jobGroup);
+            if (!scheduler.checkExists(jobKey)) {
+                return false;
+            }
+            scheduler.triggerJob(jobKey, quartzAssembler.assembleManualExecutionData());
+            return true;
+        } catch (SchedulerException e) {
+            throw new QuartzAccessException("Could not request Quartz job execution", e);
+        }
     }
 
     @Override
@@ -118,49 +119,113 @@ public class DefaultAxelixQuartzService implements AxelixQuartzService {
         return setQuartzJobPaused(schedulerName, jobName, jobGroup, false);
     }
 
-    private boolean setQuartzJobPaused(String schedulerName, String jobName, String jobGroup, boolean paused) {
+    @Override
+    public boolean modifyQuartzTriggerCronExpression(
+            String schedulerName, String triggerName, String triggerGroup, String cronExpression) {
+        Scheduler scheduler = findScheduler(schedulerName);
+        if (scheduler == null) {
+            return false;
+        }
+        try {
+            Trigger trigger = scheduler.getTrigger(TriggerKey.triggerKey(triggerName, triggerGroup));
+            if (trigger == null) {
+                return false;
+            }
+            if (!(trigger instanceof CronTrigger cron)) {
+                throw new QuartzTriggerModificationException("Only CronTriggers support cron expression updates");
+            }
+            CronTrigger updated = cron.getTriggerBuilder()
+                    .withSchedule(CronScheduleBuilder.cronScheduleNonvalidatedExpression(cronExpression)
+                            .inTimeZone(cron.getTimeZone()))
+                    .build();
+            ((MutableTrigger) updated).setMisfireInstruction(cron.getMisfireInstruction());
+            return scheduler.rescheduleJob(trigger.getKey(), updated) != null;
+        } catch (ParseException | IllegalArgumentException e) {
+            throw new QuartzTriggerModificationException("Invalid Quartz cron expression", e);
+        } catch (SchedulerException e) {
+            throw new QuartzAccessException("Could not update Quartz trigger cron expression", e);
+        }
+    }
+
+    @Override
+    public boolean modifyQuartzTriggerInterval(
+            String schedulerName, String triggerName, String triggerGroup, long intervalMillis) {
+        Scheduler scheduler = findScheduler(schedulerName);
+        if (scheduler == null) {
+            return false;
+        }
+        try {
+            Trigger trigger = scheduler.getTrigger(TriggerKey.triggerKey(triggerName, triggerGroup));
+            if (trigger == null) {
+                return false;
+            }
+            if (!(trigger instanceof SimpleTrigger simple)
+                    || simple.getRepeatCount() != SimpleTrigger.REPEAT_INDEFINITELY) {
+                throw new QuartzTriggerModificationException(
+                        "Only infinitely repeating SimpleTriggers support interval updates");
+            }
+            SimpleTrigger updated = simple.getTriggerBuilder()
+                    .withSchedule(SimpleScheduleBuilder.simpleSchedule()
+                            .withIntervalInMilliseconds(intervalMillis)
+                            .withRepeatCount(simple.getRepeatCount()))
+                    .build();
+            ((MutableTrigger) updated).setMisfireInstruction(simple.getMisfireInstruction());
+            return scheduler.rescheduleJob(trigger.getKey(), updated) != null;
+        } catch (SchedulerException e) {
+            throw new QuartzAccessException("Could not update Quartz trigger interval", e);
+        }
+    }
+
+    private @Nullable Scheduler findScheduler(String schedulerName) {
         for (Scheduler scheduler : schedulers) {
             if (schedulerName.equals(getSchedulerName(scheduler))) {
-                try {
-                    JobKey jobKey = JobKey.jobKey(jobName, jobGroup);
-                    if (!scheduler.checkExists(jobKey)) {
-                        return false;
-                    }
-                    if (paused) {
-                        scheduler.pauseJob(jobKey);
-                    } else {
-                        scheduler.resumeJob(jobKey);
-                    }
-                    return true;
-                } catch (SchedulerException e) {
-                    throw new QuartzAccessException("Could not update Quartz job pause state", e);
-                }
+                return scheduler;
             }
         }
-        return false;
+        return null;
+    }
+
+    private boolean setQuartzJobPaused(String schedulerName, String jobName, String jobGroup, boolean paused) {
+        Scheduler scheduler = findScheduler(schedulerName);
+        if (scheduler == null) {
+            return false;
+        }
+        try {
+            JobKey jobKey = JobKey.jobKey(jobName, jobGroup);
+            if (!scheduler.checkExists(jobKey)) {
+                return false;
+            }
+            if (paused) {
+                scheduler.pauseJob(jobKey);
+            } else {
+                scheduler.resumeJob(jobKey);
+            }
+            return true;
+        } catch (SchedulerException e) {
+            throw new QuartzAccessException("Could not update Quartz job pause state", e);
+        }
     }
 
     private boolean setQuartzTriggerPaused(
             String schedulerName, String triggerName, String triggerGroup, boolean paused) {
-        for (Scheduler scheduler : schedulers) {
-            if (schedulerName.equals(getSchedulerName(scheduler))) {
-                try {
-                    TriggerKey triggerKey = TriggerKey.triggerKey(triggerName, triggerGroup);
-                    if (!scheduler.checkExists(triggerKey)) {
-                        return false;
-                    }
-                    if (paused) {
-                        scheduler.pauseTrigger(triggerKey);
-                    } else {
-                        scheduler.resumeTrigger(triggerKey);
-                    }
-                    return true;
-                } catch (SchedulerException e) {
-                    throw new QuartzAccessException("Could not update Quartz trigger pause state", e);
-                }
-            }
+        Scheduler scheduler = findScheduler(schedulerName);
+        if (scheduler == null) {
+            return false;
         }
-        return false;
+        try {
+            TriggerKey triggerKey = TriggerKey.triggerKey(triggerName, triggerGroup);
+            if (!scheduler.checkExists(triggerKey)) {
+                return false;
+            }
+            if (paused) {
+                scheduler.pauseTrigger(triggerKey);
+            } else {
+                scheduler.resumeTrigger(triggerKey);
+            }
+            return true;
+        } catch (SchedulerException e) {
+            throw new QuartzAccessException("Could not update Quartz trigger pause state", e);
+        }
     }
 
     private InstanceQuartzJobs getSchedulerJobs(Scheduler scheduler) {

@@ -22,16 +22,20 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.quartz.CronTrigger;
 import org.quartz.JobBuilder;
 import org.quartz.JobDetail;
 import org.quartz.JobKey;
 import org.quartz.SchedulerException;
 import org.quartz.SchedulerMetaData;
+import org.quartz.SimpleTrigger;
 import org.quartz.Trigger;
 import org.quartz.TriggerBuilder;
 import org.quartz.TriggerKey;
@@ -54,6 +58,8 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzJobsRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzMisfirePolicy;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzSchedulerMetadata;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTrigger;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerCronExpressionModifyRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerIntervalModifyRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerResumeRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerType;
@@ -168,6 +174,18 @@ class AxelixQuartzEndpointTest extends AbstractQuartzSharedContextTest {
                             QuartzTrigger::getState,
                             QuartzTrigger::getMisfirePolicy)
                     .containsExactlyInAnyOrder(
+                            tuple(
+                                    "cron-for-modification",
+                                    "triggers",
+                                    QuartzTriggerType.CRON,
+                                    "NORMAL",
+                                    QuartzMisfirePolicy.SMART_POLICY),
+                            tuple(
+                                    "simple-for-modification",
+                                    "triggers",
+                                    QuartzTriggerType.SIMPLE,
+                                    "NORMAL",
+                                    QuartzMisfirePolicy.SMART_POLICY),
                             tuple("cron", "triggers", QuartzTriggerType.CRON, "NORMAL", QuartzMisfirePolicy.DO_NOTHING),
                             tuple(
                                     "simple",
@@ -187,23 +205,17 @@ class AxelixQuartzEndpointTest extends AbstractQuartzSharedContextTest {
                                     QuartzTriggerType.DAILY_TIME_INTERVAL,
                                     "NORMAL",
                                     QuartzMisfirePolicy.SMART_POLICY));
-            assertThat(triggers)
-                    .filteredOn("type", QuartzTriggerType.CRON)
-                    .singleElement()
-                    .satisfies(trigger -> {
-                        assertThat(trigger.getCronExpression()).isEqualTo("0 0 12 * * ?");
-                        assertThat(trigger.getTimeZone()).isEqualTo("Europe/Paris");
-                        assertThat(trigger.getInterval()).isNull();
-                    });
-            assertThat(triggers)
-                    .filteredOn("type", QuartzTriggerType.SIMPLE)
-                    .singleElement()
-                    .satisfies(trigger -> {
-                        assertThat(trigger.getInterval()).isEqualTo(30_000L);
-                        assertThat(trigger.getIntervalUnit()).isEqualTo("MILLISECOND");
-                        assertThat(trigger.getRepeatCount()).isEqualTo(4);
-                        assertThat(trigger.getCronExpression()).isNull();
-                    });
+            assertThat(triggers).filteredOn("name", "cron").singleElement().satisfies(trigger -> {
+                assertThat(trigger.getCronExpression()).isEqualTo("0 0 12 * * ?");
+                assertThat(trigger.getTimeZone()).isEqualTo("Europe/Paris");
+                assertThat(trigger.getInterval()).isNull();
+            });
+            assertThat(triggers).filteredOn("name", "simple").singleElement().satisfies(trigger -> {
+                assertThat(trigger.getInterval()).isEqualTo(30_000L);
+                assertThat(trigger.getIntervalUnit()).isEqualTo("MILLISECOND");
+                assertThat(trigger.getRepeatCount()).isEqualTo(4);
+                assertThat(trigger.getCronExpression()).isNull();
+            });
             assertThat(triggers)
                     .filteredOn("type", QuartzTriggerType.CALENDAR_INTERVAL)
                     .singleElement()
@@ -707,6 +719,184 @@ class AxelixQuartzEndpointTest extends AbstractQuartzSharedContextTest {
                 path = "/actuator/axelix-quartz/resumeJob",
                 jsonBody = "{\"schedulerName\":\"standbyScheduler\",\"jobName\":\"job\",\"jobGroup\":\"jobs\"}")
         void negativeQuartzJobResumeAuthTests() {}
+    }
+
+    @Nested
+    class ModifyQuartzTriggerCronExpression {
+
+        private CronTrigger cronTriggerForModification;
+
+        @BeforeEach
+        void saveTrigger() throws SchedulerException {
+            cronTriggerForModification = (CronTrigger)
+                    standbyScheduler.getTrigger(TriggerKey.triggerKey("cron-for-modification", "triggers"));
+        }
+
+        @AfterEach
+        void restoreTrigger() throws SchedulerException {
+            standbyScheduler.rescheduleJob(cronTriggerForModification.getKey(), cronTriggerForModification);
+        }
+
+        @Test
+        void shouldModifySchedule() throws SchedulerException {
+            // given.
+            QuartzTriggerCronExpressionModifyRequest request = new QuartzTriggerCronExpressionModifyRequest()
+                    .schedulerName("standbyScheduler")
+                    .triggerName(cronTriggerForModification.getKey().getName())
+                    .triggerGroup("triggers")
+                    .cronExpression("0/10 * * * * ?");
+            // when.
+            ResponseEntity<Void> response = restTemplate
+                    .asMaster()
+                    .postForEntity("/actuator/axelix-quartz/modify/cron-expression", request, Void.class);
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(((CronTrigger) standbyScheduler.getTrigger(cronTriggerForModification.getKey()))
+                            .getCronExpression())
+                    .isEqualTo("0/10 * * * * ?");
+        }
+
+        @ParameterizedTest
+        @MethodSource("com.axelixlabs.axelix.sbs.spring.core.quartz.AxelixQuartzEndpointTest#missingTriggers")
+        void shouldReturnNotFound(String schedulerName, String name, String group) {
+            // given.
+            QuartzTriggerCronExpressionModifyRequest request = new QuartzTriggerCronExpressionModifyRequest()
+                    .schedulerName(schedulerName)
+                    .triggerName(name)
+                    .triggerGroup(group)
+                    .cronExpression("0/10 * * * * ?");
+
+            // when.
+            ResponseEntity<Void> response = restTemplate
+                    .asMaster()
+                    .postForEntity("/actuator/axelix-quartz/modify/cron-expression", request, Void.class);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        }
+
+        @Test
+        void shouldRejectUnsupportedTrigger() {
+            // given.
+            QuartzTriggerCronExpressionModifyRequest request = new QuartzTriggerCronExpressionModifyRequest()
+                    .schedulerName("standbyScheduler")
+                    .triggerName("simple")
+                    .triggerGroup("triggers")
+                    .cronExpression("0/10 * * * * ?");
+
+            // when.
+            ResponseEntity<Void> response = restTemplate
+                    .asMaster()
+                    .postForEntity("/actuator/axelix-quartz/modify/cron-expression", request, Void.class);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        }
+
+        @Test
+        void shouldRejectInvalidCronExpression() {
+            // given.
+            QuartzTriggerCronExpressionModifyRequest request = new QuartzTriggerCronExpressionModifyRequest()
+                    .schedulerName("standbyScheduler")
+                    .triggerName("cron")
+                    .triggerGroup("triggers")
+                    .cronExpression("not a cron");
+
+            // when.
+            ResponseEntity<Void> response = restTemplate
+                    .asMaster()
+                    .postForEntity("/actuator/axelix-quartz/modify/cron-expression", request, Void.class);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        }
+
+        @ProtectedEndpointTests(
+                method = HttpMethod.POST,
+                path = "/actuator/axelix-quartz/modify/cron-expression",
+                jsonBody =
+                        "{\"schedulerName\":\"standbyScheduler\",\"triggerName\":\"cron\",\"triggerGroup\":\"triggers\",\"cronExpression\":\"0/10 * * * * ?\"}")
+        void negativeAuthTests() {}
+    }
+
+    @Nested
+    class ModifyQuartzTriggerInterval {
+
+        private SimpleTrigger simpleTriggerForModification;
+
+        @BeforeEach
+        void saveTrigger() throws SchedulerException {
+            simpleTriggerForModification = (SimpleTrigger)
+                    standbyScheduler.getTrigger(TriggerKey.triggerKey("simple-for-modification", "triggers"));
+        }
+
+        @AfterEach
+        void restoreTrigger() throws SchedulerException {
+            standbyScheduler.rescheduleJob(simpleTriggerForModification.getKey(), simpleTriggerForModification);
+        }
+
+        @Test
+        void shouldModifySchedule() throws SchedulerException {
+            // given.
+            QuartzTriggerIntervalModifyRequest request = new QuartzTriggerIntervalModifyRequest()
+                    .schedulerName("standbyScheduler")
+                    .triggerName(simpleTriggerForModification.getKey().getName())
+                    .triggerGroup("triggers")
+                    .intervalMillis(160000L);
+            // when.
+            ResponseEntity<Void> response = restTemplate
+                    .asMaster()
+                    .postForEntity("/actuator/axelix-quartz/modify/interval", request, Void.class);
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(((SimpleTrigger) standbyScheduler.getTrigger(simpleTriggerForModification.getKey()))
+                            .getRepeatInterval())
+                    .isEqualTo(160000);
+        }
+
+        @ParameterizedTest
+        @MethodSource("com.axelixlabs.axelix.sbs.spring.core.quartz.AxelixQuartzEndpointTest#missingTriggers")
+        void shouldReturnNotFound(String schedulerName, String name, String group) {
+            // given.
+            QuartzTriggerIntervalModifyRequest request = new QuartzTriggerIntervalModifyRequest()
+                    .schedulerName(schedulerName)
+                    .triggerName(name)
+                    .triggerGroup(group)
+                    .intervalMillis(60000L);
+
+            // when.
+            ResponseEntity<Void> response = restTemplate
+                    .asMaster()
+                    .postForEntity("/actuator/axelix-quartz/modify/interval", request, Void.class);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        }
+
+        @Test
+        void shouldRejectUnsupportedTrigger() {
+            // given.
+            QuartzTriggerIntervalModifyRequest request = new QuartzTriggerIntervalModifyRequest()
+                    .schedulerName("standbyScheduler")
+                    .triggerName("simple")
+                    .triggerGroup("triggers")
+                    .intervalMillis(60000L);
+
+            // when.
+            ResponseEntity<Void> response = restTemplate
+                    .asMaster()
+                    .postForEntity("/actuator/axelix-quartz/modify/interval", request, Void.class);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        }
+
+        @ProtectedEndpointTests(
+                method = HttpMethod.POST,
+                path = "/actuator/axelix-quartz/modify/interval",
+                jsonBody =
+                        "{\"schedulerName\":\"standbyScheduler\",\"triggerName\":\"simple\",\"triggerGroup\":\"triggers\",\"intervalMillis\":60000}")
+        void negativeAuthTests() {}
     }
 
     @Test
