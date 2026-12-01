@@ -15,17 +15,20 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { SearchOutlined } from "@ant-design/icons";
-
-import { Input } from "antd";
 import { useTranslation } from "react-i18next";
 
-import { EmptyHandler } from "@/components";
+import {
+    HEALTHY_SUCCESS_RATE,
+    SelectableList,
+    SelectableListGroup,
+    SelectableListItem,
+    type TSelectableListItemStatus,
+    getSuccessRateClass,
+} from "@/components";
 import { SCHEDULED_TASK_TYPE_LABEL_KEYS, isEmpty } from "@/helpers";
 import type { IScheduledTask, IScheduledTasksResponseBody, TScheduledTaskType } from "@/models";
 
 import shared from "../shared.module.css";
-import { HEALTHY_SUCCESS_RATE, getSuccessRateClass } from "../taskStyles";
 
 import styles from "./styles.module.css";
 
@@ -42,18 +45,18 @@ const TASK_TYPES = Object.keys(SCHEDULED_TASK_TYPE_LABEL_KEYS) as TScheduledTask
 const getRoundedSuccessRate = ({ successRate }: IScheduledTask): number | null =>
     successRate === null ? null : Math.floor(successRate);
 
-const getDotClass = (task: IScheduledTask): string => {
+const getDotStatus = (task: IScheduledTask): TSelectableListItemStatus => {
     const successRate = getRoundedSuccessRate(task);
 
     if (!task.enabled) {
-        return styles.DotOff;
+        return "off";
     }
 
     if (successRate === null) {
-        return styles.DotEmpty;
+        return "empty";
     }
 
-    return successRate >= HEALTHY_SUCCESS_RATE ? styles.DotOk : styles.DotBad;
+    return successRate >= HEALTHY_SUCCESS_RATE ? "ok" : "bad";
 };
 
 export const TaskList = ({ scheduledTasks, selectedTaskId, onSelect, search, onSearchChange }: IProps) => {
@@ -70,57 +73,43 @@ export const TaskList = ({ scheduledTasks, selectedTaskId, onSelect, search, onS
     };
 
     return (
-        <div className={styles.MainWrapper}>
-            <div className={styles.Header}>
-                <h2 className={styles.Title}>{t("Sider.scheduledTasks")}</h2>
-                <Input
-                    className={styles.Search}
-                    prefix={<SearchOutlined />}
-                    allowClear
-                    value={search}
-                    onChange={(event) => onSearchChange(event.target.value)}
-                    aria-label={t("ScheduledTasks.searchTasks")}
-                    placeholder={t("ScheduledTasks.searchTasks")}
-                />
-            </div>
-
-            <EmptyHandler isEmpty={isEmpty(scheduledTasks)}>
-                <div className={`ThinScrollbar ${styles.Groups}`} key={search.trim() ? "search" : "browse"}>
-                    {TASK_TYPES.map((type) => (
-                        <details key={type} hidden={scheduledTasks[type].length === 0} open>
-                            <summary className={styles.GroupTitle}>
-                                {t(SCHEDULED_TASK_TYPE_LABEL_KEYS[type])} · {scheduledTasks[type].length}
-                            </summary>
-
-                            {scheduledTasks[type].map((task) => {
-                                return (
-                                    <button
-                                        type="button"
-                                        key={task.taskId}
-                                        title={`${task.className}.${task.methodName}`}
-                                        onClick={() => onSelect(task.taskId)}
-                                        className={styles.Row}
-                                        aria-pressed={task.taskId === selectedTaskId}
-                                    >
-                                        <span className={`${styles.Dot} ${getDotClass(task)}`} />
-                                        <span className={styles.Labels}>
-                                            <span className={styles.Method}>{task.methodName}</span>
-                                            <span className={`${shared.Mono} ${styles.ClassName}`}>
-                                                {task.className.slice(task.className.lastIndexOf(".") + 1)}
-                                            </span>
-                                        </span>
-                                        <span
-                                            className={`${shared.Mono} ${styles.Rate} ${getSuccessRateClass(getRoundedSuccessRate(task), task.enabled)}`}
-                                        >
-                                            {getRateLabel(task)}
-                                        </span>
-                                    </button>
-                                );
-                            })}
-                        </details>
+        <SelectableList
+            title={t("Sider.scheduledTasks")}
+            search={search}
+            onSearchChange={onSearchChange}
+            searchPlaceholder={t("ScheduledTasks.searchTasks")}
+            isEmpty={isEmpty(scheduledTasks)}
+        >
+            {TASK_TYPES.map((type) => (
+                <SelectableListGroup
+                    key={type}
+                    title={t(SCHEDULED_TASK_TYPE_LABEL_KEYS[type])}
+                    count={scheduledTasks[type].length}
+                >
+                    {scheduledTasks[type].map((task) => (
+                        <SelectableListItem
+                            key={task.taskId}
+                            status={getDotStatus(task)}
+                            label={task.methodName}
+                            description={
+                                <span className={shared.Mono}>
+                                    {task.className.slice(task.className.lastIndexOf(".") + 1)}
+                                </span>
+                            }
+                            aside={
+                                <span
+                                    className={`${shared.Mono} ${styles.Rate} ${getSuccessRateClass(getRoundedSuccessRate(task), task.enabled)}`}
+                                >
+                                    {getRateLabel(task)}
+                                </span>
+                            }
+                            tooltip={`${task.className}.${task.methodName}`}
+                            selected={task.taskId === selectedTaskId}
+                            onSelect={() => onSelect(task.taskId)}
+                        />
                     ))}
-                </div>
-            </EmptyHandler>
-        </div>
+                </SelectableListGroup>
+            ))}
+        </SelectableList>
     );
 };

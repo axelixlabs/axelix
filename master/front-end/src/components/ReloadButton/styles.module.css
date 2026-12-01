@@ -1,0 +1,19 @@
+.Button:enabled {
+    color: var(--axelix-grey-500);
+}
+
+.Highlighted {
+    animation: reload-pulse 1600ms ease-in-out infinite;
+}
+
+@keyframes reload-pulse {
+    0%,
+    100% {
+        color: var(--axelix-grey-500);
+    }
+
+    50% {
+        color: var(--axelix-blue-600);
+        background-color: var(--axelix-blue-50);
+    }
+}

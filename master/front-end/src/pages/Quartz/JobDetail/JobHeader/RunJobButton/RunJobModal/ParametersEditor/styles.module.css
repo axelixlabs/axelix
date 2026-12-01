@@ -1,0 +1,27 @@
+.Editor {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--axelix-space-2);
+    padding: var(--axelix-space-5) var(--axelix-space-6);
+    border-right: 1px solid var(--axelix-grey-100);
+}
+
+.Row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px;
+    gap: var(--axelix-space-2);
+}
+
+.Caption {
+    color: var(--axelix-grey-600);
+}
+
+.Mono {
+    font-family: var(--axelix-font-family-code);
+}
+
+.AddButton {
+    align-self: flex-start;
+    padding-inline: 0;
+    font-weight: var(--axelix-font-weight-semibold);
+}

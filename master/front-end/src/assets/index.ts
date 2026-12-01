@@ -38,6 +38,7 @@ export { default as MetricsIcon } from "../assets/icons/metrics.svg?react";
 export { default as ProfileIcon } from "../assets/icons/profile.svg?react";
 export { default as LicenseIcon } from "../assets/icons/license.svg?react";
 export { default as CachesIcon } from "../assets/icons/caches.svg?react";
+export { default as QuartzIcon } from "../assets/icons/quartz.svg?react";
 export { default as LoaderIcon } from "../assets/icons/loader.svg?react";
 export { default as SpringIcon } from "../assets/icons/spring.svg?react";
 export { default as TargetIcon } from "../assets/icons/target.svg?react";

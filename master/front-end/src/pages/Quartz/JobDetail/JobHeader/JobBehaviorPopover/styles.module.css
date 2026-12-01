@@ -1,0 +1,143 @@
+.Trigger {
+    font-size: var(--axelix-font-size-caption);
+    font-weight: var(--axelix-font-weight-medium);
+    color: var(--axelix-grey-700);
+}
+
+.Content {
+    display: flex;
+    flex-direction: column;
+    width: 440px;
+    max-width: calc(100vw - 48px);
+}
+
+.Title {
+    color: var(--axelix-grey-700);
+}
+
+.Behaviors {
+    margin: var(--axelix-space-1) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.Behavior {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--axelix-space-2);
+    padding: var(--axelix-space-1) 0;
+    border-top: 1px solid var(--axelix-grey-100);
+}
+
+.Icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--axelix-border-radius-large);
+    background-color: var(--axelix-grey-100);
+    color: var(--axelix-grey-500);
+}
+
+.IconChanged {
+    background-color: var(--axelix-green-50);
+    color: var(--axelix-green-700);
+}
+
+.BehaviorText {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    row-gap: 2px;
+    min-width: 0;
+}
+
+.BehaviorTitle {
+    font-weight: var(--axelix-font-weight-semibold);
+    color: var(--axelix-grey-900);
+}
+
+.BehaviorDescription {
+    font-size: var(--axelix-font-size-caption);
+    line-height: var(--axelix-line-height-normal);
+    color: var(--axelix-grey-600);
+}
+
+.Source {
+    font-family: var(--axelix-font-family-code);
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-500);
+}
+
+.Legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-top: var(--axelix-space-2);
+    border-top: 1px solid var(--axelix-grey-100);
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-500);
+}
+
+.Legend::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background-color: var(--axelix-green-200);
+    content: "";
+}
+
+.JobDataTitle {
+    margin-top: var(--axelix-space-3);
+}
+
+.JobData {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    column-gap: var(--axelix-space-4);
+    margin: var(--axelix-space-2) 0 0;
+}
+
+.JobDataEntry {
+    display: contents;
+}
+
+.JobDataKey,
+.JobDataValue,
+.JobDataUnset {
+    margin: 0;
+    padding: var(--axelix-space-1) 0;
+    border-top: 1px solid var(--axelix-grey-100);
+    font-family: var(--axelix-font-family-code);
+    font-size: var(--axelix-font-size-caption);
+    overflow-wrap: anywhere;
+}
+
+.JobDataKey {
+    color: var(--axelix-grey-600);
+}
+
+.JobDataValue {
+    color: var(--axelix-grey-900);
+}
+
+.JobDataUnset {
+    color: var(--axelix-grey-400);
+}
+
+.JobDataEmpty {
+    margin-top: var(--axelix-space-2);
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-500);
+}
+
+.JobDataNote {
+    margin-top: var(--axelix-space-2);
+    padding: var(--axelix-space-1) var(--axelix-space-2);
+    border-radius: var(--axelix-border-radius-large);
+    background-color: var(--axelix-grey-50);
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-600);
+}

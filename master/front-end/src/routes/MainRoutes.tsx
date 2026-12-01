@@ -31,6 +31,7 @@ const DashboardDependencies = Loadable(lazy(() => import("@/pages/Dashboard/Dash
 const DependenciesAnalyzer = Loadable(lazy(() => import("@/pages/DependenciesAnalyzer")));
 const GarbageCollector = Loadable(lazy(() => import("@/pages/GarbageCollector")));
 const ScheduledTasks = Loadable(lazy(() => import("@/pages/ScheduledTasks")));
+const Quartz = Loadable(lazy(() => import("@/pages/Quartz")));
 const Transactional = Loadable(lazy(() => import("@/pages/Transactional")));
 const EntitiesMap = Loadable(lazy(() => import("@/pages/EntitiesMap")));
 const Environment = Loadable(lazy(() => import("@/pages/Environment")));
@@ -89,6 +90,7 @@ export const MainRoutes = () => {
                     <Route path="/instance/:instanceId/loggers" element={<Loggers />} />
                     <Route path="/instance/:instanceId/caches" element={<Caches />} />
                     <Route path="/instance/:instanceId/scheduled-tasks" element={<ScheduledTasks />} />
+                    <Route path="/instance/:instanceId/quartz" element={<Quartz />} />
                     <Route path="/instance/:instanceId/conditions" element={<Conditions />} />
                     <Route path="/instance/:instanceId/thread-dump" element={<ThreadDump />} />
                     <Route path="/instance/:instanceId/garbage-collector" element={<GarbageCollector />} />

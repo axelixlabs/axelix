@@ -1,0 +1,38 @@
+.GroupTitle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--axelix-space-2);
+    padding: var(--axelix-space-2) var(--axelix-space-3);
+    border-block: 1px solid var(--axelix-grey-200);
+    background: var(--axelix-grey-50);
+    color: var(--axelix-grey-700);
+    font-size: var(--axelix-font-size-caption);
+    font-weight: var(--axelix-font-weight-semibold);
+    cursor: pointer;
+    list-style: none;
+}
+
+.GroupTitle::-webkit-details-marker {
+    display: none;
+}
+
+.GroupTitle::after {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    margin-inline-end: var(--axelix-space-1);
+    border: solid var(--axelix-grey-600);
+    border-width: 0 1px 1px 0;
+    transform: rotate(45deg);
+    content: "";
+}
+
+details[open] > .GroupTitle::after {
+    transform: rotate(225deg);
+}
+
+.GroupTitle:focus-visible {
+    outline: 2px solid var(--axelix-green-600);
+    outline-offset: -2px;
+}

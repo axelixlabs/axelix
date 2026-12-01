@@ -16,19 +16,23 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
-import { EmptyHandler, Loader } from "@/components";
+import {
+    DurationChart,
+    EmptyExecutionHistory,
+    EmptyHandler,
+    ExecutionStats,
+    FailuresByType,
+    Loader,
+} from "@/components";
 import { fetchData } from "@/helpers";
 import { type IScheduledTaskHistoryResponse, StatefulRequest, type TScheduledTaskItem } from "@/models";
 import { getScheduledTaskHistory } from "@/services";
 
-import { DurationChart } from "./DurationChart";
-import { EmptyExecutionHistory } from "./EmptyExecutionHistory";
-import { ExecutionsTable } from "./ExecutionsTable";
-import { FailuresByType } from "./FailuresByType";
+import { TaskExecutions } from "./TaskExecutions";
 import { TaskHeader } from "./TaskHeader";
-import { TaskStats } from "./TaskStats";
 import styles from "./styles.module.css";
 
 interface IProps {
@@ -37,6 +41,7 @@ interface IProps {
 }
 
 export const TaskDetail = ({ item, onChange }: IProps) => {
+    const { t } = useTranslation();
     const { instanceId } = useParams();
 
     const [history, setHistory] = useState(StatefulRequest.loading<IScheduledTaskHistoryResponse>());
@@ -62,16 +67,19 @@ export const TaskDetail = ({ item, onChange }: IProps) => {
         >
             <TaskHeader item={item} onChange={onChange} />
 
-            <TaskStats summary={summary} enabled={item.task.enabled} />
+            <ExecutionStats summary={summary} enabled={item.task.enabled} />
 
             {summary ? (
                 <>
-                    <DurationChart executions={executions} />
+                    <DurationChart executions={executions} hint={t("ScheduledTasks.durationHint")} />
                     <FailuresByType failures={failuresByErrorType} />
-                    <ExecutionsTable executions={executions} />
+                    <TaskExecutions executions={executions} />
                 </>
             ) : (
-                <EmptyExecutionHistory />
+                <EmptyExecutionHistory
+                    title={t("ScheduledTasks.noHistoryTitle")}
+                    description={t("ScheduledTasks.noHistoryDescription")}
+                />
             )}
         </div>
     );

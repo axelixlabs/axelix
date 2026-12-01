@@ -1,0 +1,56 @@
+.Title {
+    display: flex;
+    flex-direction: column;
+    row-gap: 6px;
+}
+
+.JobName {
+    font-family: var(--axelix-font-family-code);
+    font-weight: var(--axelix-font-weight-medium);
+}
+
+.Subtitle {
+    font-size: var(--axelix-font-size-caption);
+    font-weight: var(--axelix-font-weight-regular);
+    color: var(--axelix-grey-600);
+}
+
+.Body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--axelix-grey-100);
+    border-bottom: 1px solid var(--axelix-grey-100);
+}
+
+.Summary {
+    display: flex;
+    flex-direction: column;
+    row-gap: 10px;
+    padding: var(--axelix-space-5) var(--axelix-space-6);
+    background-color: var(--axelix-grey-50);
+}
+
+.Caption {
+    color: var(--axelix-grey-600);
+}
+
+.ClusterNote {
+    padding: 10px var(--axelix-space-3);
+    border-radius: var(--axelix-border-radius-large);
+    background-color: var(--axelix-green-50);
+    font-size: var(--axelix-font-size-caption);
+    line-height: var(--axelix-line-height-normal);
+    color: var(--axelix-green-700);
+}
+
+.Hint {
+    font-size: var(--axelix-font-size-caption);
+    line-height: var(--axelix-line-height-normal);
+    color: var(--axelix-grey-600);
+}
+
+.Footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}

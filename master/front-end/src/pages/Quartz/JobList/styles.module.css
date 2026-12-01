@@ -1,0 +1,67 @@
+.Mono {
+    font-family: var(--axelix-font-family-code);
+}
+
+.JobLabel {
+    display: flex;
+    align-items: center;
+    gap: var(--axelix-space-2);
+    min-width: 0;
+}
+
+.JobName,
+.ClassName {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.TriggersCount {
+    flex-shrink: 0;
+    font-size: var(--axelix-font-size-caption);
+    font-weight: var(--axelix-font-weight-regular);
+    color: var(--axelix-grey-500);
+}
+
+.Aside {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    align-items: flex-end;
+    align-self: stretch;
+    justify-content: space-between;
+    row-gap: var(--axelix-space-1);
+}
+
+.Rate {
+    flex-shrink: 0;
+    font-size: var(--axelix-font-size-caption);
+    font-weight: var(--axelix-font-weight-semibold);
+}
+
+.Running {
+    color: var(--axelix-green-700);
+}
+
+.Removed {
+    color: var(--axelix-grey-600);
+    text-decoration: line-through;
+}
+
+.HistoryOnly {
+    flex-shrink: 0;
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-600);
+}
+
+.ListFilter {
+    margin-top: 10px;
+}
+
+.ListFilter > div {
+    border-radius: 6px;
+}
+
+.ListFilter button {
+    flex: 1;
+}

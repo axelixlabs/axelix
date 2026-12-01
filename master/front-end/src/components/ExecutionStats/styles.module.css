@@ -1,0 +1,64 @@
+.Stats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-bottom: 1px solid var(--axelix-grey-100);
+}
+
+.StatsWithMedian {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.Stat {
+    display: flex;
+    flex-direction: column;
+    row-gap: 3px;
+    padding: 14px 20px;
+    color: var(--axelix-grey-900);
+    border-right: 1px solid var(--axelix-grey-100);
+}
+
+.Stat:last-child {
+    border-right: none;
+}
+
+.StatLabel {
+    font-size: var(--axelix-font-size-caption);
+    font-weight: var(--axelix-font-weight-semibold);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--axelix-grey-500);
+}
+
+.Mono {
+    font-family: var(--axelix-font-family-code);
+}
+
+.StatValue {
+    font-size: var(--axelix-font-size-subtitle);
+    font-weight: var(--axelix-font-weight-semibold);
+}
+
+.StatValueMuted {
+    color: var(--axelix-grey-400);
+}
+
+.Dark {
+    border-bottom-color: var(--axelix-grey-800);
+}
+
+.Dark .Stat {
+    color: var(--axelix-grey-50);
+    border-right-color: var(--axelix-grey-800);
+}
+
+.Dark .StatLabel {
+    color: var(--axelix-grey-400);
+}
+
+.Dark .StatValueMuted {
+    color: var(--axelix-grey-500);
+}
+
+.Dark:last-child {
+    border-bottom: none;
+}

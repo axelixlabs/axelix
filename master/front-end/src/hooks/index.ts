@@ -24,6 +24,7 @@ export const useAppSelector: TypedUseSelectorHook<TRootState> = useSelector;
 
 export { useConfirmableAction } from "./useConfirmableAction";
 export { useAuthority } from "./useAuthority";
+export { useNow } from "./useNow";
 
 export { useInstanceProfile } from "./useInstanceProfile";
 export { useInstanceSiblings } from "./useInstanceSiblings";

@@ -1,0 +1,12 @@
+.Grid {
+    grid-template-columns: 120px minmax(0, 1fr) 110px minmax(0, 1.5fr);
+}
+
+.Instance {
+    color: var(--axelix-grey-500);
+    overflow-wrap: anywhere;
+}
+
+.Duration {
+    text-align: right;
+}
