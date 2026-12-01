@@ -10,7 +10,7 @@ components:
       x-axelix-produced-by: master
       x-axelix-introduced-in: 1.4.0
       type: object
-      description: A request to resume all triggers associated with a Quartz job.
+      description: A request to resume all current triggers associated with a Quartz job.
       required:
         - schedulerName
         - jobName

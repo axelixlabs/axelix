@@ -18,6 +18,7 @@
 package com.axelixlabs.axelix.master.service.quartz;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -128,7 +129,7 @@ class DefaultQuartzExecutionHistoryServiceTest {
 
         // then.
         assertThat(response.summary())
-                .isEqualTo(new Summary(STARTED_AT.plusSeconds(2), 3, 1, 200.0 / 3, 100, 100, 100));
+                .isEqualTo(new Summary(STARTED_AT.plusSeconds(2), 3, 1, 200.0 / 3, 100, 100.0, 100, 100));
         assertThat(response.executions())
                 .extracting(Execution::startedAt)
                 .containsExactly(STARTED_AT.plusSeconds(2), STARTED_AT.plusSeconds(1));
@@ -138,6 +139,25 @@ class DefaultQuartzExecutionHistoryServiceTest {
         assertThat(response.totalExecutions()).isEqualTo(3);
         assertThat(response.page()).isZero();
         assertThat(response.size()).isEqualTo(2);
+    }
+
+    @ParameterizedTest
+    @MethodSource("executionDurations")
+    void findHistory_shouldReturnMedianDurationAcrossAllPages(List<Long> durations, double expectedMedian) {
+        // given.
+        List<QuartzExecutionResult> executions = new ArrayList<>();
+        for (int i = 0; i < durations.size(); i++) {
+            executions.add(execution("execution-" + i, i, true, JOB_NAME, SCHEDULER_NAME, durations.get(i)));
+        }
+        repository.saveAll(executions);
+
+        // when.
+        QuartzJobExecutionHistoryResponse response =
+                subject.findHistory(InstanceId.of(INSTANCE_ID), SCHEDULER_NAME, JOB_NAME, JOB_GROUP, 0, 1);
+
+        // then.
+        assertThat(response.summary().medianDurationMillis()).isEqualTo(expectedMedian);
+        assertThat(response.executions()).hasSize(1);
     }
 
     @Test
@@ -167,6 +187,15 @@ class DefaultQuartzExecutionHistoryServiceTest {
                 .isInstanceOf(InstanceNotFoundException.class);
     }
 
+    static Stream<Arguments> executionDurations() {
+        return Stream.of(
+                Arguments.of(List.of(30L, 10L, 20L), 20.0),
+                Arguments.of(List.of(30L, 10L, 20L, 0L), 15.0),
+                Arguments.of(List.of(11L, 10L), 10.5),
+                Arguments.of(List.of(42L), 42.0),
+                Arguments.of(List.of(0L), 0.0));
+    }
+
     static Stream<Arguments> invalidPageRequests() {
         return Stream.of(Arguments.of(-1, 10), Arguments.of(0, 0));
     }
@@ -181,6 +210,11 @@ class DefaultQuartzExecutionHistoryServiceTest {
 
     private QuartzExecutionResult execution(
             String id, int second, boolean success, String jobName, String schedulerName) {
+        return execution(id, second, success, jobName, schedulerName, 100);
+    }
+
+    private QuartzExecutionResult execution(
+            String id, int second, boolean success, String jobName, String schedulerName, long durationMillis) {
         return new QuartzExecutionResult(
                 id,
                 GROUP_ID,
@@ -193,7 +227,7 @@ class DefaultQuartzExecutionHistoryServiceTest {
                 "cron",
                 "triggers",
                 STARTED_AT.plusSeconds(second),
-                100,
+                durationMillis,
                 success,
                 success ? null : "IllegalStateException",
                 success ? null : "boom");

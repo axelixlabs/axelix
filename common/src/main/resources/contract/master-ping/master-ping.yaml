@@ -106,12 +106,13 @@ components:
           description: Whether the job execution completed without a Quartz job exception.
           x-axelix-introduced-in: 1.4.0
         errorType:
-          type: string
-          description: The fully qualified exception class name, or absent when the execution succeeded.
+          type: [string, 'null']
+          description: The fully qualified exception class name, or null when the execution succeeded.
           x-axelix-introduced-in: 1.4.0
         errorMessage:
-          type: string
-          description: The exception message, or absent when the execution succeeded.
+          type: [string, 'null']
+          maxLength: 1000
+          description: The exception message, truncated to 1000 characters, or null when unavailable.
           x-axelix-introduced-in: 1.4.0
     ScheduledTaskExecution:
       x-axelix-produced-by: starter

@@ -48,6 +48,7 @@ public record QuartzJobExecutionHistoryResponse(
             long failedRuns,
             double successRate,
             long averageDurationMillis,
+            double medianDurationMillis,
             long p95DurationMillis,
             long maxDurationMillis) {}
 
