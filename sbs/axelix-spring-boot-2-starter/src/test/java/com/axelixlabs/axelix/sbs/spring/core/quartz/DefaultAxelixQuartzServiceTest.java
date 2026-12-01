@@ -23,13 +23,13 @@ import java.rmi.server.UnicastRemoteObject;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Properties;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,6 +44,7 @@ import org.quartz.JobBuilder;
 import org.quartz.JobDetail;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
+import org.quartz.JobKey;
 import org.quartz.PersistJobDataAfterExecution;
 import org.quartz.ScheduleBuilder;
 import org.quartz.Scheduler;
@@ -56,10 +57,12 @@ import org.quartz.impl.RemoteScheduler;
 import org.quartz.impl.triggers.DailyTimeIntervalTriggerImpl;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.quartz.SchedulerFactoryBean;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.util.SocketUtils;
 
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJob;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecution;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzMisfirePolicy;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzSchedulerMetadata;
 import com.axelixlabs.axelix.common.contract.quartz.ServiceQuartzJobs;
@@ -81,6 +84,18 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
     @Autowired
     private QuartzExecutionHistory executionHistory;
 
+    @Autowired
+    @Qualifier("executionScheduler")
+    private Scheduler executionScheduler;
+
+    private final String currentJobName = "current-execution-" + UUID.randomUUID();
+    private final CompletableFuture<ServiceQuartzJobs> executionSnapshot = new CompletableFuture<>();
+
+    @AfterEach
+    void cleanUpCurrentJob() throws Exception {
+        executionScheduler.deleteJob(JobKey.jobKey(currentJobName, "current-executions"));
+    }
+
     @Nested
     class ExecutionHistory {
 
@@ -99,17 +114,19 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                     .startNow()
                     .forJob(job)
                     .build();
-            scheduler.scheduleJob(job, trigger);
+            executionScheduler.scheduleJob(job, trigger);
 
             try {
                 // when.
                 await().atMost(Duration.ofSeconds(5))
-                        .untilAsserted(() -> assertThat(executionHistory.getExecutions(scheduler.getSchedulerName()))
+                        .untilAsserted(() -> assertThat(
+                                        executionHistory.getExecutions(executionScheduler.getSchedulerName()))
                                 .filteredOn(execution -> jobName.equals(execution.getJobName()))
                                 .singleElement()
                                 .satisfies(execution -> {
                                     assertThat(execution.getExecutionId()).isNotBlank();
-                                    assertThat(execution.getSchedulerName()).isEqualTo(scheduler.getSchedulerName());
+                                    assertThat(execution.getSchedulerName())
+                                            .isEqualTo(executionScheduler.getSchedulerName());
                                     assertThat(execution.getJobGroup()).isEqualTo("execution-history");
                                     assertThat(execution.getTriggerName()).isEqualTo(jobName);
                                     assertThat(execution.getTriggerGroup()).isEqualTo("execution-history");
@@ -121,7 +138,7 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                                     assertThat(execution.getErrorMessage()).isEqualTo(errorMessage);
                                 }));
             } finally {
-                scheduler.deleteJob(job.getKey());
+                executionScheduler.deleteJob(job.getKey());
             }
         }
     }
@@ -137,7 +154,8 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
             Registry registry = LocateRegistry.createRegistry(port);
             try {
                 Scheduler unavailable = new RemoteScheduler("missing", "127.0.0.1", port);
-                List<Scheduler> schedulers = allUnavailable ? List.of(unavailable) : List.of(unavailable, scheduler);
+                List<Scheduler> schedulers =
+                        allUnavailable ? List.of(unavailable) : List.of(unavailable, executionScheduler);
                 AxelixQuartzService service = new DefaultAxelixQuartzService(schedulers, new AxelixQuartzAssembler());
 
                 // when.
@@ -149,11 +167,90 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                 } else {
                     assertThat(result.getSchedulers())
                             .extracting(QuartzSchedulerMetadata::getSchedulerName)
-                            .containsExactly("startedScheduler");
+                            .containsExactly("executionScheduler");
                 }
             } finally {
                 UnicastRemoteObject.unexportObject(registry, true);
             }
+        }
+    }
+
+    @Nested
+    class ExecutionTypes {
+
+        @Test
+        void shouldRecognizeManualExecution() throws Exception {
+            // given.
+            JobDetail job = snapshotJob(SnapshotJob.class, true);
+            executionScheduler.addJob(job, false);
+
+            // when.
+            quartzService.executeQuartzJob("executionScheduler", currentJobName, "current-executions");
+            ServiceQuartzJobs result = executionSnapshot.get(10, TimeUnit.SECONDS);
+
+            // then.
+            assertThat(result.getExecutions())
+                    .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
+                    .extracting(QuartzJobExecution::getType)
+                    .containsExactly(QuartzJobExecutionType.MANUAL);
+        }
+
+        @Test
+        void shouldRecognizeRetryExecution() throws Exception {
+            // given.
+            JobDetail job = snapshotJob(RefiringSnapshotJob.class, true);
+            executionScheduler.addJob(job, false);
+
+            // when.
+            quartzService.executeQuartzJob("executionScheduler", currentJobName, "current-executions");
+            ServiceQuartzJobs result = executionSnapshot.get(10, TimeUnit.SECONDS);
+
+            // then.
+            assertThat(result.getExecutions())
+                    .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
+                    .extracting(QuartzJobExecution::getType)
+                    .containsExactly(QuartzJobExecutionType.RETRY);
+        }
+
+        @Test
+        void shouldRecognizeScheduledExecution() throws Exception {
+            // given.
+            JobDetail job = snapshotJob(SnapshotJob.class, false);
+
+            // when.
+            executionScheduler.scheduleJob(
+                    job,
+                    TriggerBuilder.newTrigger()
+                            .withIdentity(currentJobName, "current-executions")
+                            .forJob(job)
+                            .withSchedule(SimpleScheduleBuilder.simpleSchedule()
+                                    .withIntervalInHours(1)
+                                    .repeatForever())
+                            .build());
+            ServiceQuartzJobs result = executionSnapshot.get(10, TimeUnit.SECONDS);
+
+            // then.
+            assertThat(result.getExecutions())
+                    .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
+                    .extracting(QuartzJobExecution::getType)
+                    .containsExactly(QuartzJobExecutionType.SCHEDULED);
+        }
+
+        @Test
+        void shouldReturnUnknownTypeForExternalExecution() throws Exception {
+            // given.
+            JobDetail job = snapshotJob(SnapshotJob.class, true);
+            executionScheduler.addJob(job, false);
+
+            // when.
+            executionScheduler.triggerJob(job.getKey());
+            ServiceQuartzJobs result = executionSnapshot.get(10, TimeUnit.SECONDS);
+
+            // then.
+            assertThat(result.getExecutions())
+                    .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
+                    .extracting(QuartzJobExecution::getType)
+                    .containsExactly(QuartzJobExecutionType.UNKNOWN);
         }
     }
 
@@ -164,59 +261,39 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
         @MethodSource("com.axelixlabs.axelix.sbs.spring.core.quartz.DefaultAxelixQuartzServiceTest#jobBehaviorFlags")
         void shouldReturnJobsWithCurrentExecutions(boolean durable, boolean persistJobData) throws Exception {
             // given.
-            CountDownLatch started = new CountDownLatch(1);
-            CountDownLatch release = new CountDownLatch(1);
-            Properties properties = new Properties();
-            properties.setProperty("org.quartz.threadPool.threadCount", "1");
-            SchedulerFactoryBean factory = new SchedulerFactoryBean();
-            factory.setSchedulerName("executions-test");
-            factory.setQuartzProperties(properties);
-            factory.setWaitForJobsToCompleteOnShutdown(true);
-            factory.afterPropertiesSet();
-            Scheduler localScheduler = factory.getScheduler();
-            try {
-                JobDetail job = JobBuilder.newJob(persistJobData ? PersistentBlockingJob.class : BlockingJob.class)
-                        .withIdentity("running", "executions")
-                        .storeDurably(durable)
-                        .build();
-                job.getJobDataMap().put("started", started);
-                job.getJobDataMap().put("release", release);
-                localScheduler.scheduleJob(
-                        job,
-                        TriggerBuilder.newTrigger()
-                                .withIdentity("running-trigger", "executions")
-                                .startAt(java.util.Date.from(Instant.now().plusSeconds(3600)))
-                                .forJob(job)
-                                .build());
-                AxelixQuartzService service =
-                        new DefaultAxelixQuartzService(List.of(localScheduler), new AxelixQuartzAssembler());
-                factory.start();
-                assertThat(service.executeQuartzJob("executions-test", "running", "executions"))
-                        .isTrue();
-                assertThat(started.await(10, TimeUnit.SECONDS)).isTrue();
+            JobDetail job = snapshotJob(persistJobData ? PersistentSnapshotJob.class : SnapshotJob.class, durable);
+            executionScheduler.scheduleJob(
+                    job,
+                    TriggerBuilder.newTrigger()
+                            .withIdentity(currentJobName, "current-executions")
+                            .startAt(java.util.Date.from(Instant.now().plusSeconds(3600)))
+                            .forJob(job)
+                            .build());
+            assertThat(quartzService.executeQuartzJob("executionScheduler", currentJobName, "current-executions"))
+                    .isTrue();
 
-                // when.
-                ServiceQuartzJobs result = service.getQuartzJobs("executions-test");
+            // when.
+            ServiceQuartzJobs result = executionSnapshot.get(10, TimeUnit.SECONDS);
 
-                // then.
-                assertThat(result.getJobs()).singleElement().satisfies(metadata -> {
-                    assertThat(metadata.getName()).isEqualTo("running");
-                    assertThat(metadata.getGroup()).isEqualTo("executions");
-                    assertThat(metadata.getDurable()).isEqualTo(durable);
-                    assertThat(metadata.getPersistJobDataAfterExecution()).isEqualTo(persistJobData);
-                });
-                assertThat(result.getExecutions()).singleElement().satisfies(execution -> {
-                    assertThat(execution.getExecutionId()).isNotBlank();
-                    assertThat(execution.getJobName()).isEqualTo("running");
-                    assertThat(execution.getJobGroup()).isEqualTo("executions");
-                    assertThat(execution.getTriggerName()).isNotBlank();
-                    assertThat(execution.getTriggerGroup()).isEqualTo(Scheduler.DEFAULT_GROUP);
-                    assertThat(Instant.parse(execution.getStartedAt())).isBeforeOrEqualTo(Instant.now());
-                });
-            } finally {
-                release.countDown();
-                factory.destroy();
-            }
+            // then.
+            assertThat(result.getJobs())
+                    .filteredOn(metadata -> currentJobName.equals(metadata.getName()))
+                    .singleElement()
+                    .satisfies(metadata -> {
+                        assertThat(metadata.getGroup()).isEqualTo("current-executions");
+                        assertThat(metadata.getDurable()).isEqualTo(durable);
+                        assertThat(metadata.getPersistJobDataAfterExecution()).isEqualTo(persistJobData);
+                    });
+            assertThat(result.getExecutions())
+                    .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
+                    .singleElement()
+                    .satisfies(execution -> {
+                        assertThat(execution.getExecutionId()).isNotBlank();
+                        assertThat(execution.getJobGroup()).isEqualTo("current-executions");
+                        assertThat(execution.getTriggerName()).isNotBlank();
+                        assertThat(execution.getTriggerGroup()).isEqualTo(Scheduler.DEFAULT_GROUP);
+                        assertThat(Instant.parse(execution.getStartedAt())).isBeforeOrEqualTo(Instant.now());
+                    });
         }
 
         @ParameterizedTest
@@ -330,6 +407,16 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
         }
     }
 
+    private JobDetail snapshotJob(Class<? extends Job> jobClass, boolean durable) {
+        JobDetail job = JobBuilder.newJob(jobClass)
+                .withIdentity(currentJobName, "current-executions")
+                .storeDurably(durable)
+                .build();
+        job.getJobDataMap().put("snapshot", (Runnable)
+                () -> executionSnapshot.complete(quartzService.getQuartzJobs("executionScheduler")));
+        return job;
+    }
+
     static Stream<Arguments> misfirePolicies() {
         return Stream.of(
                 Arguments.of(SimpleScheduleBuilder.simpleSchedule(), QuartzMisfirePolicy.SMART_POLICY),
@@ -403,30 +490,33 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                 Arguments.of(new TimeOfDay(23, 59, 59), "23:59:59"));
     }
 
-    public static class BlockingJob implements Job {
+    public static class SnapshotJob implements Job {
         @Override
         public void execute(JobExecutionContext context) throws JobExecutionException {
-            CountDownLatch started =
-                    (CountDownLatch) context.getMergedJobDataMap().get("started");
-            CountDownLatch release =
-                    (CountDownLatch) context.getMergedJobDataMap().get("release");
-            started.countDown();
-            try {
-                if (!release.await(15, TimeUnit.SECONDS)) {
-                    throw new JobExecutionException("Timed out waiting for the test to release the job");
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new JobExecutionException(e);
+            Runnable capture = (Runnable) context.getMergedJobDataMap().get("snapshot");
+            capture.run();
+        }
+    }
+
+    public static class RefiringSnapshotJob extends SnapshotJob {
+        @Override
+        public void execute(JobExecutionContext context) throws JobExecutionException {
+            if (context.getRefireCount() < 2) {
+                throw new JobExecutionException("Retry the job", true);
             }
+            super.execute(context);
         }
     }
 
     @PersistJobDataAfterExecution
-    public static class PersistentBlockingJob extends BlockingJob {}
+    public static class PersistentSnapshotJob extends SnapshotJob {}
 
     public static class CustomJobDetail extends JobDetailImpl {
         public boolean isConcurrentExectionDisallowed() {
+            return true;
+        }
+
+        public boolean isConcurrentExecutionDisallowed() {
             return true;
         }
     }

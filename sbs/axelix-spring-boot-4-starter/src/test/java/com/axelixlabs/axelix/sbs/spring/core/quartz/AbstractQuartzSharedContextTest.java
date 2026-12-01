@@ -76,6 +76,11 @@ abstract class AbstractQuartzSharedContextTest {
         }
 
         @Bean
+        public SchedulerFactoryBean executionScheduler() {
+            return scheduler("executionScheduler", true);
+        }
+
+        @Bean
         public SchedulerFactoryBean standbyScheduler() {
             JobDetail job = JobBuilder.newJob(SerialJob.class)
                     .withIdentity("job", "jobs")

@@ -88,7 +88,7 @@ public class DefaultAxelixQuartzService implements AxelixQuartzService {
                     if (!scheduler.checkExists(jobKey)) {
                         return false;
                     }
-                    scheduler.triggerJob(jobKey);
+                    scheduler.triggerJob(jobKey, quartzAssembler.assembleManualExecutionData());
                     return true;
                 } catch (SchedulerException e) {
                     throw new QuartzAccessException("Could not request Quartz job execution", e);
