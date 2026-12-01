@@ -19,6 +19,7 @@ package com.axelixlabs.axelix.master.api.external.endpoint.instance;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -77,6 +78,16 @@ public class QuartzApi {
             @RequestParam(value = "size", defaultValue = "30") int size) {
         return quartzExecutionHistoryService.findHistory(
                 InstanceId.of(instanceId), schedulerName, jobName, jobGroup, page, size);
+    }
+
+    @DeleteMapping(path = ApiPaths.QuartzApi.EXECUTION_HISTORY)
+    public ResponseEntity<Void> deleteExecutionHistory(
+            @PathVariable("instanceId") String instanceId,
+            @RequestParam("schedulerName") String schedulerName,
+            @RequestParam("jobName") String jobName,
+            @RequestParam("jobGroup") String jobGroup) {
+        quartzExecutionHistoryService.deleteHistory(InstanceId.of(instanceId), schedulerName, jobName, jobGroup);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping(path = ApiPaths.QuartzApi.SCHEDULERS)

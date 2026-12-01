@@ -171,24 +171,79 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                     """);
             assertSuccessfulCallback(MasterWebEndpoints.QUARTZ_EXECUTION_HISTORY_READ, viewer.getActor());
         }
+    }
 
-        private QuartzExecutionResult history(String id, Instant startedAt, boolean success) {
-            return new QuartzExecutionResult(
-                    id,
-                    "com.axelixlabs",
-                    "test-object-factory-app",
-                    instanceId,
-                    "test-instance",
-                    "quartzScheduler",
-                    "sample",
-                    "jobs",
-                    "cron",
-                    "triggers",
-                    startedAt,
-                    100,
-                    success,
-                    success ? null : "IllegalStateException",
-                    success ? null : "boom");
+    @Nested
+    class DeleteExecutionHistory {
+
+        @Test
+        void shouldDeleteHistory() {
+            // given.
+            executionResultRepository.save(history("execution-1", Instant.parse("2026-11-26T08:00:00Z"), true));
+            Authority authority = roleService.findByName("EDITOR").orElseThrow().getEffectiveAuthorities().stream()
+                    .filter(value -> value.getName().equals("quartz:write"))
+                    .findFirst()
+                    .orElseThrow();
+            IdentityAwareTestRestTemplate editor =
+                    restTemplate.withRole(new DefaultRole("QUARTZ_ONLY", Set.of(authority)));
+
+            // when.
+            ResponseEntity<Void> response = editor.exchange(
+                    "/api/external/quartz/{instanceId}/history?schedulerName=quartzScheduler&jobName=sample&jobGroup=jobs",
+                    HttpMethod.DELETE,
+                    null,
+                    Void.class,
+                    instanceId);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(executionResultRepository.findAll()).isEmpty();
+            assertThat(server.getRequestCount()).isZero();
+            assertSuccessfulCallback(MasterWebEndpoints.QUARTZ_EXECUTION_HISTORY_DELETE, editor.getActor());
+        }
+
+        @Test
+        void shouldRejectAnUnknownInstance() {
+            // when.
+            ResponseEntity<Void> response = restTemplate
+                    .asEditor()
+                    .exchange(
+                            "/api/external/quartz/{instanceId}/history?schedulerName=quartzScheduler&jobName=sample&jobGroup=jobs",
+                            HttpMethod.DELETE,
+                            null,
+                            Void.class,
+                            "unknown-instance");
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(server.getRequestCount()).isZero();
+        }
+
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    "jobName=sample&jobGroup=jobs",
+                    "schedulerName=quartzScheduler&jobGroup=jobs",
+                    "schedulerName=quartzScheduler&jobName=sample"
+                })
+        void shouldRejectMissingJobIdentifiers(String query) {
+            // given.
+            QuartzExecutionResult execution = history("execution-1", Instant.parse("2026-11-26T08:00:00Z"), true);
+            executionResultRepository.save(execution);
+
+            // when.
+            ResponseEntity<Void> response = restTemplate
+                    .asEditor()
+                    .exchange(
+                            "/api/external/quartz/{instanceId}/history?" + query,
+                            HttpMethod.DELETE,
+                            null,
+                            Void.class,
+                            instanceId);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(executionResultRepository.findAll()).containsExactly(execution);
         }
     }
 
@@ -689,6 +744,25 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                                 Arguments.of(arguments.get()[0], arguments.get()[1], status)));
     }
 
+    private QuartzExecutionResult history(String id, Instant startedAt, boolean success) {
+        return new QuartzExecutionResult(
+                id,
+                "com.axelixlabs",
+                "test-object-factory-app",
+                instanceId,
+                "test-instance",
+                "quartzScheduler",
+                "sample",
+                "jobs",
+                "cron",
+                "triggers",
+                startedAt,
+                100,
+                success,
+                success ? null : "IllegalStateException",
+                success ? null : "boom");
+    }
+
     @Override
     protected Set<TestableMasterWebEndpoint> endpointsUnderTest() {
         return Set.of(
@@ -697,6 +771,9 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                         "/api/external/quartz/00000000-0000-0000-0000-000000000001"),
                 new TestableMasterWebEndpoint(
                         MasterWebEndpoints.QUARTZ_EXECUTION_HISTORY_READ,
+                        "/api/external/quartz/00000000-0000-0000-0000-000000000001/history?schedulerName=quartzScheduler&jobName=job&jobGroup=jobs"),
+                new TestableMasterWebEndpoint(
+                        MasterWebEndpoints.QUARTZ_EXECUTION_HISTORY_DELETE,
                         "/api/external/quartz/00000000-0000-0000-0000-000000000001/history?schedulerName=quartzScheduler&jobName=job&jobGroup=jobs"),
                 new TestableMasterWebEndpoint(
                         MasterWebEndpoints.QUARTZ_JOBS_READ,

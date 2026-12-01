@@ -61,6 +61,24 @@ public interface QuartzExecutionResultRepository extends ListCrudRepository<Quar
             @Param("jobGroup") String jobGroup);
 
     /**
+     * Deletes the history of the job across all instances of the application.
+     *
+     * @return the number of deleted executions.
+     */
+    @Modifying
+    @Query("""
+        DELETE FROM quartz_execution_results
+        WHERE group_id = :groupId AND artifact_id = :artifactId
+          AND scheduler_name = :schedulerName AND job_name = :jobName AND job_group = :jobGroup
+        """)
+    int deleteHistory(
+            @Param("groupId") String groupId,
+            @Param("artifactId") String artifactId,
+            @Param("schedulerName") String schedulerName,
+            @Param("jobName") String jobName,
+            @Param("jobGroup") String jobGroup);
+
+    /**
      * @return the number of deleted executions.
      */
     @Modifying

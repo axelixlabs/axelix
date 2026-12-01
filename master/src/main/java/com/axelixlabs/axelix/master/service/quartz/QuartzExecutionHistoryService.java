@@ -38,6 +38,18 @@ public interface QuartzExecutionHistoryService {
     void append(Set<QuartzExecutionResult> results);
 
     /**
+     * Deletes the job's execution history across all instances of the application.
+     *
+     * @param instanceId an instance of the application whose job history is deleted.
+     * @param schedulerName the scheduler name.
+     * @param jobName the job name.
+     * @param jobGroup the job group.
+     * @throws InstanceNotFoundException if the instance is unknown.
+     */
+    void deleteHistory(InstanceId instanceId, String schedulerName, String jobName, String jobGroup)
+            throws InstanceNotFoundException;
+
+    /**
      * Returns a page of executions for the requested job across the application instances.
      *
      * @param instanceId an instance of the application whose job history is requested.
