@@ -47,12 +47,14 @@ import com.axelixlabs.axelix.common.auth.core.TechUser;
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.contract.metadata.HealthStatus;
 import com.axelixlabs.axelix.common.contract.metadata.InstanceFeature;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskExecution;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskLaunchType;
 import com.axelixlabs.axelix.common.domain.version.AxelixVersionDiscoverer;
 import com.axelixlabs.axelix.master.domain.ApplicationDependencies;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot.SnapshotId;
+import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
 import com.axelixlabs.axelix.master.domain.ScheduledTaskExecutionResult;
 import com.axelixlabs.axelix.master.domain.instance.DetectedFeatures;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
@@ -115,6 +117,7 @@ class ShortPollingInstanceDiscoverySchedulerTest {
         mockWebServer = new MockWebServer();
         mockWebServer.start();
         jdbcAggregateTemplate.deleteAll(ScheduledTaskExecutionResult.class);
+        jdbcAggregateTemplate.deleteAll(QuartzExecutionResult.class);
         instanceRepository.deleteAll();
         jdbcAggregateTemplate.deleteAll(HistoricalApplicationSnapshot.class);
         jdbcAggregateTemplate.deleteAll(ApplicationDependencies.class);
@@ -184,7 +187,8 @@ class ShortPollingInstanceDiscoverySchedulerTest {
                         .success(false)
                         .launchType(ScheduledTaskLaunchType.SCHEDULED)
                         .errorType("NullPointerException")
-                        .errorMessage("boom")));
+                        .errorMessage("boom")))
+                .quartzExecutionHistory(List.of(quartzExecution("failed-execution", false)));
 
         BasicRegistrationMetadata successfulMetadata = TestMetadataFactory.create(groupId, artifactId);
         successfulMetadata
@@ -194,7 +198,8 @@ class ShortPollingInstanceDiscoverySchedulerTest {
                         .startedAt("2026-09-27T10:05:00.500Z")
                         .durationMillis(42L)
                         .success(true)
-                        .launchType(ScheduledTaskLaunchType.MANUAL)));
+                        .launchType(ScheduledTaskLaunchType.MANUAL)))
+                .quartzExecutionHistory(List.of(quartzExecution("successful-execution", true)));
 
         stubs.enqueueResponses(
                 TestMetadataFactory.toJson(failedMetadata), TestMetadataFactory.toJson(successfulMetadata));
@@ -244,6 +249,15 @@ class ShortPollingInstanceDiscoverySchedulerTest {
         assertThat(jdbcAggregateTemplate.findAll(ScheduledTaskExecutionResult.class))
                 .extracting(ScheduledTaskExecutionResult::groupId, ScheduledTaskExecutionResult::artifactId)
                 .containsOnly(tuple(groupId, artifactId));
+
+        // and then.
+        assertThat(jdbcAggregateTemplate.findAll(QuartzExecutionResult.class))
+                .extracting(
+                        QuartzExecutionResult::instanceId,
+                        QuartzExecutionResult::jobName,
+                        QuartzExecutionResult::success)
+                .containsExactlyInAnyOrder(
+                        tuple(failedInstanceId, "sample", false), tuple(successfulInstanceId, "sample", true));
     }
 
     @Test
@@ -290,6 +304,7 @@ class ShortPollingInstanceDiscoverySchedulerTest {
         BasicRegistrationMetadata metadata = TestMetadataFactory.create("org.springframework.samples", "petclinic")
                 .version("1.3.0");
         metadata.getInsights().scheduledTaskExecutions(List.of(reportedOnRegistration));
+        metadata.getInsights().quartzExecutionHistory(List.of(quartzExecution("quartz-execution-1", true)));
 
         // language=json
         String masterPingResponse = """
@@ -314,6 +329,30 @@ class ShortPollingInstanceDiscoverySchedulerTest {
                   "success" : true,
                   "launchType" : "MANUAL"
                 }
+              ],
+              "quartzExecutionHistory" : [
+                {
+                  "executionId" : "quartz-execution-1",
+                  "schedulerName" : "quartzScheduler",
+                  "jobName" : "sample",
+                  "jobGroup" : "jobs",
+                  "triggerName" : "cron",
+                  "triggerGroup" : "triggers",
+                  "startedAt" : "2026-09-27T10:00:00.123Z",
+                  "durationMillis" : 1500,
+                  "success" : true
+                },
+                {
+                  "executionId" : "quartz-execution-2",
+                  "schedulerName" : "quartzScheduler",
+                  "jobName" : "sample",
+                  "jobGroup" : "jobs",
+                  "triggerName" : "cron",
+                  "triggerGroup" : "triggers",
+                  "startedAt" : "2026-09-27T10:01:00.456Z",
+                  "durationMillis" : 700,
+                  "success" : true
+                }
               ]
             }
             """;
@@ -334,6 +373,28 @@ class ShortPollingInstanceDiscoverySchedulerTest {
                 .containsExactlyInAnyOrder(
                         tuple(instanceId, Instant.parse("2026-09-27T10:00:00.123Z"), ScheduledTaskLaunchType.SCHEDULED),
                         tuple(instanceId, Instant.parse("2026-09-27T10:01:00.456Z"), ScheduledTaskLaunchType.MANUAL));
+
+        // and then.
+        assertThat(jdbcAggregateTemplate.findAll(QuartzExecutionResult.class))
+                .extracting(QuartzExecutionResult::instanceId, QuartzExecutionResult::startedAt)
+                .containsExactlyInAnyOrder(
+                        tuple(instanceId, Instant.parse("2026-09-27T10:00:00.123Z")),
+                        tuple(instanceId, Instant.parse("2026-09-27T10:01:00.456Z")));
+    }
+
+    private static QuartzJobExecutionHistory quartzExecution(String executionId, boolean success) {
+        return new QuartzJobExecutionHistory()
+                .executionId(executionId)
+                .schedulerName("quartzScheduler")
+                .jobName("sample")
+                .jobGroup("jobs")
+                .triggerName("cron")
+                .triggerGroup("triggers")
+                .startedAt("2026-09-27T10:00:00.123Z")
+                .durationMillis(1500L)
+                .success(success)
+                .errorType(success ? null : "IllegalStateException")
+                .errorMessage(success ? null : "boom");
     }
 
     @Test

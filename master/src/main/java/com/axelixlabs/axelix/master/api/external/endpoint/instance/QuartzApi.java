@@ -19,10 +19,12 @@ package com.axelixlabs.axelix.master.api.external.endpoint.instance;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.axelixlabs.axelix.common.contract.quartz.QuartzCronExpressionValidationRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecuteRequest;
@@ -36,9 +38,11 @@ import com.axelixlabs.axelix.master.api.external.ApiPaths;
 import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
 import com.axelixlabs.axelix.master.api.external.request.QuartzSimpleTriggerIntervalValidationRequest;
 import com.axelixlabs.axelix.master.api.external.response.QuartzSimpleTriggerIntervalValidationResponse;
+import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.domain.ActuatorEndpoints;
 import com.axelixlabs.axelix.master.domain.http.NoHttpPayload;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
+import com.axelixlabs.axelix.master.service.quartz.QuartzExecutionHistoryService;
 import com.axelixlabs.axelix.master.service.serde.JacksonMessageSerializationStrategy;
 import com.axelixlabs.axelix.master.service.transport.EndpointInvoker;
 
@@ -53,11 +57,37 @@ public class QuartzApi {
     private final EndpointInvoker endpointInvoker;
 
     private final JacksonMessageSerializationStrategy jacksonMessageSerializationStrategy;
+    private final QuartzExecutionHistoryService quartzExecutionHistoryService;
 
     public QuartzApi(
-            EndpointInvoker endpointInvoker, JacksonMessageSerializationStrategy jacksonMessageSerializationStrategy) {
+            EndpointInvoker endpointInvoker,
+            JacksonMessageSerializationStrategy jacksonMessageSerializationStrategy,
+            QuartzExecutionHistoryService quartzExecutionHistoryService) {
         this.endpointInvoker = endpointInvoker;
         this.jacksonMessageSerializationStrategy = jacksonMessageSerializationStrategy;
+        this.quartzExecutionHistoryService = quartzExecutionHistoryService;
+    }
+
+    @GetMapping(path = ApiPaths.QuartzApi.EXECUTION_HISTORY)
+    public QuartzJobExecutionHistoryResponse getExecutionHistory(
+            @PathVariable("instanceId") String instanceId,
+            @RequestParam("schedulerName") String schedulerName,
+            @RequestParam("jobName") String jobName,
+            @RequestParam("jobGroup") String jobGroup,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "30") int size) {
+        return quartzExecutionHistoryService.findHistory(
+                InstanceId.of(instanceId), schedulerName, jobName, jobGroup, page, size);
+    }
+
+    @DeleteMapping(path = ApiPaths.QuartzApi.EXECUTION_HISTORY)
+    public ResponseEntity<Void> deleteExecutionHistory(
+            @PathVariable("instanceId") String instanceId,
+            @RequestParam("schedulerName") String schedulerName,
+            @RequestParam("jobName") String jobName,
+            @RequestParam("jobGroup") String jobGroup) {
+        quartzExecutionHistoryService.deleteHistory(InstanceId.of(instanceId), schedulerName, jobName, jobGroup);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping(path = ApiPaths.QuartzApi.SCHEDULERS)

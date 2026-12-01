@@ -37,13 +37,16 @@ import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.master.api.internal.ApiPaths;
 import com.axelixlabs.axelix.master.api.internal.InternalApiRestController;
 import com.axelixlabs.axelix.master.domain.MemoryUsage;
+import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
 import com.axelixlabs.axelix.master.domain.ScheduledTaskExecutionResult;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.InstanceFactory;
+import com.axelixlabs.axelix.master.service.convert.QuartzExecutionResultConverter;
 import com.axelixlabs.axelix.master.service.convert.ScheduledTaskExecutionResultConverter;
 import com.axelixlabs.axelix.master.service.discovery.CompatibilityDetectionStrategy;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyAnalysisService;
+import com.axelixlabs.axelix.master.service.quartz.QuartzExecutionHistoryService;
 import com.axelixlabs.axelix.master.service.scheduled.ScheduledTaskExecutionHistoryService;
 import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
@@ -73,6 +76,8 @@ public class InstanceSelfRegistrationInternalApi {
     private final CompatibilityDetectionStrategy compatibilityDetectionStrategy;
     private final ScheduledTaskExecutionResultConverter scheduledTaskExecutionResultConverter;
     private final ScheduledTaskExecutionHistoryService scheduledTaskExecutionHistoryService;
+    private final QuartzExecutionResultConverter quartzExecutionResultConverter;
+    private final QuartzExecutionHistoryService quartzExecutionHistoryService;
     private final DependencyAnalysisService dependencyAnalysisService;
 
     public InstanceSelfRegistrationInternalApi(
@@ -83,6 +88,8 @@ public class InstanceSelfRegistrationInternalApi {
             CompatibilityDetectionStrategy compatibilityDetectionStrategy,
             ScheduledTaskExecutionResultConverter scheduledTaskExecutionResultConverter,
             ScheduledTaskExecutionHistoryService scheduledTaskExecutionHistoryService,
+            QuartzExecutionResultConverter quartzExecutionResultConverter,
+            QuartzExecutionHistoryService quartzExecutionHistoryService,
             DependencyAnalysisService dependencyAnalysisService) {
         this.instanceRegistry = instanceRegistry;
         this.instanceFactory = instanceFactory;
@@ -91,6 +98,8 @@ public class InstanceSelfRegistrationInternalApi {
         this.compatibilityDetectionStrategy = compatibilityDetectionStrategy;
         this.scheduledTaskExecutionResultConverter = scheduledTaskExecutionResultConverter;
         this.scheduledTaskExecutionHistoryService = scheduledTaskExecutionHistoryService;
+        this.quartzExecutionResultConverter = quartzExecutionResultConverter;
+        this.quartzExecutionHistoryService = quartzExecutionHistoryService;
         this.dependencyAnalysisService = dependencyAnalysisService;
     }
 
@@ -120,11 +129,13 @@ public class InstanceSelfRegistrationInternalApi {
 
             Set<ScheduledTaskExecutionResult> scheduledTaskExecutionResults =
                     scheduledTaskExecutionResultConverter.convert(request);
+            Set<QuartzExecutionResult> quartzExecutionResults = quartzExecutionResultConverter.convert(request);
 
             transactionTemplate.executeWithoutResult(_ -> {
                 instanceRegistry.register(instance);
                 databaseHistoricalApplicationSnapshotService.reloadCurrentState(metadata);
                 scheduledTaskExecutionHistoryService.append(scheduledTaskExecutionResults);
+                quartzExecutionHistoryService.append(quartzExecutionResults);
                 if (metadata.getSbom() != null) {
                     dependencyAnalysisService.store(instance, metadata.getSbom());
                 }
@@ -167,6 +178,8 @@ public class InstanceSelfRegistrationInternalApi {
                 Instance.InstanceStatus.fromHealthStatus(heartBeatMetadataV2.getHealthStatus());
         Set<ScheduledTaskExecutionResult> scheduledTaskExecutionResults =
                 scheduledTaskExecutionResultConverter.convert(instance.get(), heartBeatMetadataV2);
+        Set<QuartzExecutionResult> quartzExecutionResults =
+                quartzExecutionResultConverter.convert(instance.get(), heartBeatMetadataV2);
 
         transactionTemplate.executeWithoutResult(_ -> {
             instanceRegistry.refreshFromHeartbeat(
@@ -176,6 +189,7 @@ public class InstanceSelfRegistrationInternalApi {
             databaseHistoricalApplicationSnapshotService.reloadTransactions(
                     instance.get().applicationId(), heartBeatMetadataV2.getTransactions());
             scheduledTaskExecutionHistoryService.append(scheduledTaskExecutionResults);
+            quartzExecutionHistoryService.append(quartzExecutionResults);
         });
 
         return ResponseEntity.noContent().build();

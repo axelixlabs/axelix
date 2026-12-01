@@ -55,8 +55,8 @@ components:
           description: The fully qualified name of the job class.
           x-axelix-introduced-in: 1.4.0
         description:
-          type: string
-          description: The job description, or absent when none is set.
+          type: [string, 'null']
+          description: The job description, or null when none is set.
           x-axelix-introduced-in: 1.4.0
         concurrentExecutionDisallowed:
           type: boolean
@@ -113,33 +113,33 @@ components:
           x-axelix-introduced-in: 1.4.0
           $ref: '#/components/schemas/QuartzMisfirePolicy'
         previousFireTime:
-          type: string
-          description: The previous fire time in ISO-8601 format, or absent before the first firing.
+          type: [string, 'null']
+          description: The previous fire time in ISO-8601 format, or null before the first firing.
           x-axelix-introduced-in: 1.4.0
         nextFireTime:
-          type: string
-          description: The next fire time in ISO-8601 format, or absent when no firing is scheduled.
+          type: [string, 'null']
+          description: The next fire time in ISO-8601 format, or null when no firing is scheduled.
           x-axelix-introduced-in: 1.4.0
         cronExpression:
-          type: string
+          type: [string, 'null']
           description: The cron expression of a cron trigger.
           x-axelix-introduced-in: 1.4.0
         timeZone:
-          type: string
+          type: [string, 'null']
           description: The time zone id of a cron or calendar interval trigger.
           x-axelix-introduced-in: 1.4.0
         interval:
-          type: integer
+          type: [integer, 'null']
           format: int64
           description: The repeat interval, expressed in intervalUnit.
           x-axelix-introduced-in: 1.4.0
         repeatCount:
-          type: integer
+          type: [integer, 'null']
           format: int32
           description: The number of repeats after the first firing; -1 means indefinite repetition.
           x-axelix-introduced-in: 1.4.0
         intervalUnit:
-          type: string
+          type: [string, 'null']
           description: The repeat interval unit (MILLISECOND, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH or YEAR).
           x-axelix-introduced-in: 1.4.0
         daysOfWeek:
@@ -150,11 +150,11 @@ components:
             type: integer
             format: int32
         startTimeOfDay:
-          type: string
+          type: [string, 'null']
           description: The daily interval trigger's start time in ISO local time format.
           x-axelix-introduced-in: 1.4.0
         endTimeOfDay:
-          type: string
+          type: [string, 'null']
           description: The daily interval trigger's end time in ISO local time format.
           x-axelix-introduced-in: 1.4.0
     QuartzTriggerType:

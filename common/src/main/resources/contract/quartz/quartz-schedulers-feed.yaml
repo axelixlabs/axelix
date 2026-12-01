@@ -74,8 +74,8 @@ components:
           description: Whether the scheduler has been shut down.
           x-axelix-introduced-in: 1.4.0
         startedAt:
-          type: string
-          description: The timestamp the scheduler first started at, in ISO-8601 format, or absent when it has never started.
+          type: [string, 'null']
+          description: The timestamp the scheduler first started at, in ISO-8601 format, or null when it has never started.
           x-axelix-introduced-in: 1.4.0
         numberOfJobsExecuted:
           type: integer
