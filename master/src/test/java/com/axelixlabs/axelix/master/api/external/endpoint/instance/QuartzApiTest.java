@@ -143,17 +143,21 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
             Instant startedAt = Instant.parse("2026-11-26T08:00:00Z");
             executionResultRepository.saveAll(List.of(
                     history("execution-1", startedAt, false), history("execution-2", startedAt.plusSeconds(1), true)));
-            IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
+            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
 
             // when.
-            ResponseEntity<String> response = viewer.getForEntity(
-                    "/api/external/quartz/{instanceId}/history?schedulerName=quartzScheduler&jobName=sample&jobGroup=jobs&page=0&size=1",
-                    String.class,
-                    instanceId);
+            EntityExchangeResult<String> response = viewer.get()
+                    .uri(
+                            "/api/external/quartz/{instanceId}/history?schedulerName=quartzScheduler&jobName=sample&jobGroup=jobs&page=0&size=1",
+                            instanceId)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThatJson(response.getBody()).when(IGNORING_EXTRA_FIELDS).isEqualTo("""
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+            assertThatJson(response.getResponseBody())
+                    .when(IGNORING_EXTRA_FIELDS)
+                    .isEqualTo("""
                     {
                       "summary": {
                         "lastRunAt": "2026-11-26T08:00:01Z",
@@ -183,19 +187,19 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                     .filter(value -> value.getName().equals("quartz:write"))
                     .findFirst()
                     .orElseThrow();
-            IdentityAwareTestRestTemplate editor =
+            IdentityAwareRestTestClient editor =
                     restTemplate.withRole(new DefaultRole("QUARTZ_ONLY", Set.of(authority)));
 
             // when.
-            ResponseEntity<Void> response = editor.exchange(
-                    "/api/external/quartz/{instanceId}/history?schedulerName=quartzScheduler&jobName=sample&jobGroup=jobs",
-                    HttpMethod.DELETE,
-                    null,
-                    Void.class,
-                    instanceId);
+            EntityExchangeResult<Void> response = editor.delete()
+                    .uri(
+                            "/api/external/quartz/{instanceId}/history?schedulerName=quartzScheduler&jobName=sample&jobGroup=jobs",
+                            instanceId)
+                    .exchange()
+                    .returnResult(Void.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(executionResultRepository.findAll()).isEmpty();
             assertThat(server.getRequestCount()).isZero();
             assertSuccessfulCallback(MasterWebEndpoints.QUARTZ_EXECUTION_HISTORY_DELETE, editor.getActor());
@@ -204,17 +208,17 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
         @Test
         void shouldRejectAnUnknownInstance() {
             // when.
-            ResponseEntity<Void> response = restTemplate
+            EntityExchangeResult<Void> response = restTemplate
                     .asEditor()
-                    .exchange(
+                    .delete()
+                    .uri(
                             "/api/external/quartz/{instanceId}/history?schedulerName=quartzScheduler&jobName=sample&jobGroup=jobs",
-                            HttpMethod.DELETE,
-                            null,
-                            Void.class,
-                            "unknown-instance");
+                            "unknown-instance")
+                    .exchange()
+                    .returnResult(Void.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(server.getRequestCount()).isZero();
         }
 
@@ -231,17 +235,15 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
             executionResultRepository.save(execution);
 
             // when.
-            ResponseEntity<Void> response = restTemplate
+            EntityExchangeResult<Void> response = restTemplate
                     .asEditor()
-                    .exchange(
-                            "/api/external/quartz/{instanceId}/history?" + query,
-                            HttpMethod.DELETE,
-                            null,
-                            Void.class,
-                            instanceId);
+                    .delete()
+                    .uri("/api/external/quartz/{instanceId}/history?" + query, instanceId)
+                    .exchange()
+                    .returnResult(Void.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(executionResultRepository.findAll()).containsExactly(execution);
         }
     }
