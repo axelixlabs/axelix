@@ -21,6 +21,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -38,7 +39,9 @@ import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse.Execution;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse.Summary;
+import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
+import com.axelixlabs.axelix.master.domain.QuartzJobIdentity;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
 import com.axelixlabs.axelix.master.repository.QuartzExecutionResultRepository;
@@ -61,6 +64,7 @@ class DefaultQuartzExecutionHistoryServiceTest {
     private static final String INSTANCE_ID = "3c994958-924f-4a12-87d0-a8782e97af10";
     private static final String GROUP_ID = "org.springframework.samples";
     private static final String ARTIFACT_ID = "petclinic";
+    private static final ApplicationId APPLICATION_ID = new ApplicationId(GROUP_ID, ARTIFACT_ID);
     private static final String SCHEDULER_NAME = "quartzScheduler";
     private static final String JOB_NAME = "sample";
     private static final String JOB_GROUP = "jobs";
@@ -98,6 +102,47 @@ class DefaultQuartzExecutionHistoryServiceTest {
         assertThat(repository.findAll())
                 .extracting(QuartzExecutionResult::id)
                 .containsExactlyInAnyOrder("execution-1", "execution-2", "execution-3");
+    }
+
+    @Test
+    void findSuccessRates_shouldSeparateJobsAndCombineApplicationInstances() {
+        // given.
+        repository.saveAll(List.of(
+                statisticsExecution("success-1", true, JOB_GROUP, APPLICATION_ID, INSTANCE_ID),
+                statisticsExecution("success-2", true, JOB_GROUP, APPLICATION_ID, "another-instance"),
+                statisticsExecution("success-3", true, JOB_GROUP, APPLICATION_ID, "another-instance"),
+                statisticsExecution("failure", false, JOB_GROUP, APPLICATION_ID, INSTANCE_ID),
+                statisticsExecution("other-group", false, "other-group", APPLICATION_ID, INSTANCE_ID),
+                statisticsExecution(
+                        "other-artifact", false, JOB_GROUP, new ApplicationId(GROUP_ID, "other"), INSTANCE_ID),
+                statisticsExecution(
+                        "other-application-group",
+                        false,
+                        JOB_GROUP,
+                        new ApplicationId("other", ARTIFACT_ID),
+                        INSTANCE_ID),
+                execution("other-scheduler", 0, false, JOB_NAME, "other-scheduler"),
+                execution("unrequested-job", 0, true, "unrequested-job")));
+
+        // when.
+        Map<QuartzJobIdentity, Double> rates =
+                subject.findSuccessRates(APPLICATION_ID, SCHEDULER_NAME, Set.of(JOB_NAME, "missing-job"));
+
+        // then.
+        assertThat(rates)
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                        new QuartzJobIdentity(JOB_NAME, JOB_GROUP), 75.0,
+                        new QuartzJobIdentity(JOB_NAME, "other-group"), 0.0));
+    }
+
+    @Test
+    void findSuccessRates_shouldReturnEmptyWhenTheJobHasNoHistory() {
+        // when.
+        Map<QuartzJobIdentity, Double> rates =
+                subject.findSuccessRates(APPLICATION_ID, SCHEDULER_NAME, Set.of("missing-job"));
+
+        // then.
+        assertThat(rates).isEmpty();
     }
 
     @ParameterizedTest
@@ -312,6 +357,27 @@ class DefaultQuartzExecutionHistoryServiceTest {
 
     static Stream<Arguments> invalidPageRequests() {
         return Stream.of(Arguments.of(-1, 10), Arguments.of(0, 0));
+    }
+
+    private QuartzExecutionResult statisticsExecution(
+            String id, boolean success, String jobGroup, ApplicationId applicationId, String instanceId) {
+        return new QuartzExecutionResult(
+                id,
+                applicationId.groupId(),
+                applicationId.artifactId(),
+                instanceId,
+                "instance",
+                SCHEDULER_NAME,
+                JOB_NAME,
+                jobGroup,
+                "cron",
+                "triggers",
+                STARTED_AT,
+                100,
+                success,
+                null,
+                null,
+                QuartzJobExecutionType.SCHEDULED);
     }
 
     private QuartzExecutionResult execution(String id, int second, boolean success) {
