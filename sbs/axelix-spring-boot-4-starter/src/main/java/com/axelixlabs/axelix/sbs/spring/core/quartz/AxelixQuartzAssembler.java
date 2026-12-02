@@ -73,14 +73,16 @@ public class AxelixQuartzAssembler {
     }
 
     public QuartzJobExecution assembleExecution(JobExecutionContext execution) {
+        // Use one refire count so the ID and type describe the same execution attempt.
+        int refireCount = execution.getRefireCount();
         return new QuartzJobExecution()
-                .executionId(execution.getFireInstanceId())
+                .executionId(assembleExecutionId(execution, refireCount))
                 .jobName(execution.getJobDetail().getKey().getName())
                 .jobGroup(execution.getJobDetail().getKey().getGroup())
                 .triggerName(execution.getTrigger().getKey().getName())
                 .triggerGroup(execution.getTrigger().getKey().getGroup())
                 .startedAt(execution.getFireTime().toInstant().toString())
-                .type(assembleExecutionType(execution));
+                .type(assembleExecutionType(execution, refireCount));
     }
 
     public QuartzTrigger assembleTrigger(Trigger trigger, Trigger.TriggerState state) {
@@ -137,8 +139,13 @@ public class AxelixQuartzAssembler {
                 .threadPoolSize(metadata.getThreadPoolSize());
     }
 
-    private QuartzJobExecutionType assembleExecutionType(JobExecutionContext execution) {
-        if (execution.getRefireCount() > 0) {
+    public String assembleExecutionId(JobExecutionContext execution, int refireCount) {
+        // Quartz reuses the fire instance ID on refire; distinguish attempts for history deduplication on Master.
+        return refireCount == 0 ? execution.getFireInstanceId() : execution.getFireInstanceId() + ":" + refireCount;
+    }
+
+    public QuartzJobExecutionType assembleExecutionType(JobExecutionContext execution, int refireCount) {
+        if (refireCount > 0) {
             return QuartzJobExecutionType.RETRY;
         }
         if (execution.isRecovering()) {

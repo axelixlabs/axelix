@@ -50,6 +50,7 @@ import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.contract.metadata.HealthStatus;
 import com.axelixlabs.axelix.common.contract.metadata.InstanceFeature;
 import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskExecution;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskLaunchType;
 import com.axelixlabs.axelix.common.domain.version.AxelixVersionDiscoverer;
@@ -257,9 +258,11 @@ class ShortPollingInstanceDiscoverySchedulerTest {
                 .extracting(
                         QuartzExecutionResult::instanceId,
                         QuartzExecutionResult::jobName,
-                        QuartzExecutionResult::success)
+                        QuartzExecutionResult::success,
+                        QuartzExecutionResult::type)
                 .containsExactlyInAnyOrder(
-                        tuple(failedInstanceId, "sample", false), tuple(successfulInstanceId, "sample", true));
+                        tuple(failedInstanceId, "sample", false, QuartzJobExecutionType.SCHEDULED),
+                        tuple(successfulInstanceId, "sample", true, QuartzJobExecutionType.SCHEDULED));
     }
 
     @Test
@@ -334,6 +337,7 @@ class ShortPollingInstanceDiscoverySchedulerTest {
               ],
               "quartzExecutionHistory" : [
                 {
+                  "type" : "SCHEDULED",
                   "executionId" : "quartz-execution-1",
                   "schedulerName" : "quartzScheduler",
                   "jobName" : "sample",
@@ -345,6 +349,7 @@ class ShortPollingInstanceDiscoverySchedulerTest {
                   "success" : true
                 },
                 {
+                  "type" : "SCHEDULED",
                   "executionId" : "quartz-execution-2",
                   "schedulerName" : "quartzScheduler",
                   "jobName" : "sample",
@@ -378,15 +383,19 @@ class ShortPollingInstanceDiscoverySchedulerTest {
 
         // and then.
         assertThat(jdbcAggregateTemplate.findAll(QuartzExecutionResult.class))
-                .extracting(QuartzExecutionResult::instanceId, QuartzExecutionResult::startedAt)
+                .extracting(
+                        QuartzExecutionResult::instanceId,
+                        QuartzExecutionResult::startedAt,
+                        QuartzExecutionResult::type)
                 .containsExactlyInAnyOrder(
-                        tuple(instanceId, Instant.parse("2026-09-27T10:00:00.123Z")),
-                        tuple(instanceId, Instant.parse("2026-09-27T10:01:00.456Z")));
+                        tuple(instanceId, Instant.parse("2026-09-27T10:00:00.123Z"), QuartzJobExecutionType.SCHEDULED),
+                        tuple(instanceId, Instant.parse("2026-09-27T10:01:00.456Z"), QuartzJobExecutionType.SCHEDULED));
     }
 
     private static QuartzJobExecutionHistory quartzExecution(String executionId, boolean success) {
         return new QuartzJobExecutionHistory()
                 .executionId(executionId)
+                .type(QuartzJobExecutionType.SCHEDULED)
                 .schedulerName("quartzScheduler")
                 .jobName("sample")
                 .jobGroup("jobs")

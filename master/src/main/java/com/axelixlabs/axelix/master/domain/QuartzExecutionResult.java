@@ -26,6 +26,8 @@ import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
+
 /** An execution of a Quartz job reported by a managed instance.
  *
  * @author Nikita Kirillov
@@ -46,7 +48,8 @@ public record QuartzExecutionResult(
         @Column("duration_millis") long durationMillis,
         boolean success,
         @Column("error_type") @Nullable String errorType,
-        @Column("error_message") @Nullable String errorMessage)
+        @Column("error_message") @Nullable String errorMessage,
+        @Column("execution_type") QuartzJobExecutionType type)
         implements Persistable<String> {
 
     @Override

@@ -29,6 +29,7 @@
       <column name="started_at" type="TEXT"><constraints nullable="false"/></column>
       <column name="duration_millis" type="INTEGER"><constraints nullable="false"/></column>
       <column name="success" type="BOOLEAN"><constraints nullable="false"/></column>
+      <column name="execution_type" type="VARCHAR(32)"><constraints nullable="false"/></column>
       <column name="error_type" type="TEXT"/>
       <column name="error_message" type="TEXT"/>
     </createTable>

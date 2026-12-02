@@ -170,6 +170,7 @@ public class DefaultQuartzExecutionHistoryService implements QuartzExecutionHist
                 execution.durationMillis(),
                 execution.success(),
                 execution.errorType(),
-                execution.errorMessage());
+                execution.errorMessage(),
+                execution.type());
     }
 }

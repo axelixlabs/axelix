@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
 import com.axelixlabs.axelix.master.utils.database.DatabaseMatrixTest;
 
@@ -153,6 +154,7 @@ class QuartzExecutionResultRepositoryTest {
                 100L,
                 true,
                 null,
-                null);
+                null,
+                QuartzJobExecutionType.SCHEDULED);
     }
 }
