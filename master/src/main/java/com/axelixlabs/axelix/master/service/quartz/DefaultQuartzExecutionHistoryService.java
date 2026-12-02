@@ -30,6 +30,7 @@ import org.jspecify.annotations.Nullable;
 
 import org.springframework.stereotype.Service;
 
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse.Execution;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse.FailuresByErrorType;
@@ -86,7 +87,13 @@ public class DefaultQuartzExecutionHistoryService implements QuartzExecutionHist
 
     @Override
     public QuartzJobExecutionHistoryResponse findHistory(
-            InstanceId instanceId, String schedulerName, String jobName, String jobGroup, int page, int size)
+            InstanceId instanceId,
+            String schedulerName,
+            String jobName,
+            String jobGroup,
+            @Nullable QuartzJobExecutionType type,
+            int page,
+            int size)
             throws InstanceNotFoundException, BadRequestException {
         if (page < 0 || size < 1) {
             throw new BadRequestException("The page must be at least 0 and the size at least 1");
@@ -100,15 +107,18 @@ public class DefaultQuartzExecutionHistoryService implements QuartzExecutionHist
                 jobName,
                 jobGroup);
 
-        int from = (int) Math.min((long) page * size, all.size());
-        int to = (int) Math.min((long) from + size, all.size());
+        List<QuartzExecutionResult> filtered = type == null
+                ? all
+                : all.stream().filter(execution -> execution.type() == type).toList();
+        int from = (int) Math.min((long) page * size, filtered.size());
+        int to = (int) Math.min((long) from + size, filtered.size());
         return new QuartzJobExecutionHistoryResponse(
                 summary(all),
                 failuresByErrorType(all),
-                all.subList(from, to).stream()
+                filtered.subList(from, to).stream()
                         .map(DefaultQuartzExecutionHistoryService::execution)
                         .toList(),
-                all.size(),
+                filtered.size(),
                 page,
                 size);
     }

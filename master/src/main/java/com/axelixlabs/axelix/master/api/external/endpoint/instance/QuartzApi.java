@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.master.api.external.endpoint.instance;
 
+import org.jspecify.annotations.Nullable;
+
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzCronExpressionValidationRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecuteRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobPauseRequest;
@@ -44,6 +47,7 @@ import com.axelixlabs.axelix.master.domain.http.NoHttpPayload;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.quartz.QuartzExecutionHistoryService;
 import com.axelixlabs.axelix.master.service.serde.JacksonMessageSerializationStrategy;
+import com.axelixlabs.axelix.master.service.transport.BadRequestException;
 import com.axelixlabs.axelix.master.service.transport.EndpointInvoker;
 
 /**
@@ -74,10 +78,17 @@ public class QuartzApi {
             @RequestParam("schedulerName") String schedulerName,
             @RequestParam("jobName") String jobName,
             @RequestParam("jobGroup") String jobGroup,
+            @RequestParam(value = "type", required = false) @Nullable String type,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "30") int size) {
+        QuartzJobExecutionType executionType;
+        try {
+            executionType = type == null ? null : QuartzJobExecutionType.fromValue(type);
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Unknown Quartz execution type: " + type);
+        }
         return quartzExecutionHistoryService.findHistory(
-                InstanceId.of(instanceId), schedulerName, jobName, jobGroup, page, size);
+                InstanceId.of(instanceId), schedulerName, jobName, jobGroup, executionType, page, size);
     }
 
     @DeleteMapping(path = ApiPaths.QuartzApi.EXECUTION_HISTORY)

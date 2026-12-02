@@ -19,6 +19,9 @@ package com.axelixlabs.axelix.master.service.quartz;
 
 import java.util.Set;
 
+import org.jspecify.annotations.Nullable;
+
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
@@ -56,13 +59,20 @@ public interface QuartzExecutionHistoryService {
      * @param schedulerName the scheduler name.
      * @param jobName the job name.
      * @param jobGroup the job group.
+     * @param type the execution type filter, or null for all types.
      * @param page the zero-based page number.
      * @param size the maximum number of executions on a page.
-     * @return the requested page of job executions and summary statistics.
+     * @return the filtered page of job executions and statistics across all execution types.
      * @throws InstanceNotFoundException if the instance is unknown.
      * @throws BadRequestException if the page is negative or the size is less than one.
      */
     QuartzJobExecutionHistoryResponse findHistory(
-            InstanceId instanceId, String schedulerName, String jobName, String jobGroup, int page, int size)
+            InstanceId instanceId,
+            String schedulerName,
+            String jobName,
+            String jobGroup,
+            @Nullable QuartzJobExecutionType type,
+            int page,
+            int size)
             throws InstanceNotFoundException, BadRequestException;
 }
