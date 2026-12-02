@@ -141,6 +141,42 @@ class DeprecationWindowCheckTest {
         assertTrue(problems[0].contains("has been deprecated for removal since 1.3 "), problems[0])
     }
 
+    @ParameterizedTest // GH-2056
+    @ValueSource(strings = ["true && false", "(true)", "!false", "REMOVE"])
+    fun `a forRemoval that is not a boolean literal fails`(forRemoval: String) {
+        val problems = check(method("forRemoval = $forRemoval, since = \"1.0\""), "9.9.0")
+
+        assertEquals(
+            listOf(
+                "Sample.java:2: 'public void legacy()' has a 'forRemoval' that is not a boolean literal: the value "
+                    + "has to be spelled out for it to be checked"),
+            problems)
+    }
+
+    @Test // GH-2056
+    fun `a forRemoval that is not a literal is not judged without a since`() {
+        assertEquals(emptyList<String>(), check(method("forRemoval = REMOVE"), "9.9.0"))
+    }
+
+    @ParameterizedTest // GH-2056
+    @ValueSource(strings = ["\"\" + \"1.0\"", "\"1.\" + \"0\"", "\"1.0\" + \"\"", "(\"1.0\")", "SINCE + \"\""])
+    fun `a since that is only a part of the value fails`(since: String) {
+        val problems = check(method("forRemoval = true, since = $since"), "9.9.0")
+
+        assertEquals(
+            listOf(
+                "Sample.java:2: 'public void legacy()' is marked for removal, but its 'since' is not a string "
+                    + "literal: the version has to be spelled out for it to be checked"),
+            problems)
+    }
+
+    @Test // GH-2056
+    fun `a comma inside a literal or a nested expression does not split the attributes`() {
+        assertEquals(1, check(method("other = \"a, b\", forRemoval = true, since = \"1.3\""), "1.6.0").size)
+        assertEquals(1, check(method("other = {1, 2}, forRemoval = true, since = \"1.3\""), "1.6.0").size)
+        assertEquals(1, check(method("other = f(1, 2), forRemoval = true, since = \"1.3\""), "1.6.0").size)
+    }
+
     @Test // GH-2056
     fun `an ordinary deprecation is not judged`() {
         val deprecations = listOf(

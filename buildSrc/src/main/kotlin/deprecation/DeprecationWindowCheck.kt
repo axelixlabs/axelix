@@ -40,11 +40,9 @@ object DeprecationWindowCheck {
 
     private val DEPRECATED = Regex("""@\s*(?:java\s*\.\s*lang\s*\.\s*)?Deprecated\b""")
 
-    private val FOR_REMOVAL = Regex("""\bforRemoval\s*=\s*true\b""")
+    private val ATTRIBUTE_NAME = Regex("""^\s*([A-Za-z_]\w*)\s*=""")
 
-    private val SINCE_ATTRIBUTE = Regex("""\bsince\s*=""")
-
-    private val SINCE_LITERAL = Regex("\\bsince\\s*=\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
+    private val STRING_LITERAL = Regex("^\"((?:[^\"\\\\]|\\\\.)*)\"$")
 
     private const val MAX_DECLARATION_LENGTH = 100
 
@@ -58,12 +56,17 @@ object DeprecationWindowCheck {
         val scanned = scan(source)
         return DEPRECATED.findAll(scanned.masked).mapNotNull { match ->
             val annotation = annotationAt(scanned, match.range.last + 1)
-            val sinceAttribute = SINCE_ATTRIBUTE.find(annotation.maskedArguments)
-            if (!FOR_REMOVAL.containsMatchIn(annotation.maskedArguments) || sinceAttribute == null) {
-                return@mapNotNull null
-            }
+            val attributes = attributesOf(annotation)
+            val sinceAttribute = attributes["since"] ?: return@mapNotNull null
             val location = "$fileName:${lineOf(source, match.range.first)}: '${declarationAfter(scanned, annotation.end)}'"
-            val since = SINCE_LITERAL.find(annotation.arguments, sinceAttribute.range.first)?.groupValues?.get(1)
+
+            when (attributes["forRemoval"]?.maskedValue) {
+                null, "false" -> return@mapNotNull null
+                "true" -> Unit
+                else -> return@mapNotNull "$location has a 'forRemoval' that is not a boolean literal: " +
+                    "the value has to be spelled out for it to be checked"
+            }
+            val since = STRING_LITERAL.matchEntire(sinceAttribute.value)?.groupValues?.get(1)
                 ?: return@mapNotNull "$location is marked for removal, but its 'since' is not a string literal: " +
                     "the version has to be spelled out for it to be checked"
 
@@ -102,6 +105,31 @@ object DeprecationWindowCheck {
             scanned.code.substring(open + 1, close),
             scanned.masked.substring(open + 1, close),
             minOf(close + 1, scanned.code.length))
+    }
+
+    private fun attributesOf(annotation: ParsedAnnotation): Map<String, Attribute> {
+        val masked = annotation.maskedArguments
+        val attributes = mutableMapOf<String, Attribute>()
+        var start = 0
+        var depth = 0
+        for (index in 0..masked.length) {
+            val char = masked.getOrNull(index)
+            when (char) {
+                '(', '{', '[' -> depth++
+                ')', '}', ']' -> depth--
+            }
+            if (char == null || (char == ',' && depth == 0)) {
+                val name = ATTRIBUTE_NAME.find(masked.substring(start, index))
+                if (name != null) {
+                    val valueStart = start + name.range.last + 1
+                    attributes[name.groupValues[1]] = Attribute(
+                        annotation.arguments.substring(valueStart, index).trim(),
+                        masked.substring(valueStart, index).trim())
+                }
+                start = index + 1
+            }
+        }
+        return attributes
     }
 
     private fun declarationAfter(scanned: Scanned, from: Int): String {
@@ -223,4 +251,6 @@ object DeprecationWindowCheck {
     private class Scanned(val code: String, val masked: String)
 
     private class ParsedAnnotation(val arguments: String, val maskedArguments: String, val end: Int)
+
+    private class Attribute(val value: String, val maskedValue: String)
 }
