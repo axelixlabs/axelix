@@ -35,12 +35,12 @@ runs:
         [ "${failed}" = "false" ]
 
     - name: Setup Helm
-      uses: azure/setup-helm@v5.0.1
+      uses: azure/setup-helm@v5.1.0
       with:
-        version: v3.14.0
+        version: v4.3.2
 
     - name: Generate values.schema.json
-      uses: losisin/helm-values-schema-json-action@v2
+      uses: losisin/helm-values-schema-json-action@v3
       with:
         useHelmDocs: true
         # Working around bug https://github.com/losisin/helm-values-schema-json-action/pull/408

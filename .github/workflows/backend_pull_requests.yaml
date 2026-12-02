@@ -65,21 +65,21 @@ jobs:
 
       # Set up Extra JDKs for Playgrounds
       - name: Set up JDK 25 for the Feature Service playground
-        uses: actions/setup-java@v5.6.0
+        uses: actions/setup-java@v6.3.0
         id: setup-java-25
         with:
           java-version: '25'
           distribution: 'liberica'
 
       - name: Set up JDK 17 for Playgrounds
-        uses: actions/setup-java@v5.6.0
+        uses: actions/setup-java@v6.3.0
         id: setup-java-17
         with:
           java-version: '17'
           distribution: 'liberica'
 
       - name: Set up JDK 21 for Playgrounds
-        uses: actions/setup-java@v5.6.0
+        uses: actions/setup-java@v6.3.0
         id: setup-java-21
         with:
           java-version: '21'
