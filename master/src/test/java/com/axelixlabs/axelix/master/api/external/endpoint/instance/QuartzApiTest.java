@@ -19,6 +19,7 @@ package com.axelixlabs.axelix.master.api.external.endpoint.instance;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -93,14 +94,27 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
 
     private static final String JOBS_JSON = """
             {"jobs":[{
-              "name":"sample", "group":"jobs", "className":"example.SampleJob",
+              "name":"sample", "group":"jobs", "className":"example.SampleJob", "description":"Sample job",
               "durable":true, "concurrentExecutionDisallowed":true,
+              "requestsRecovery":false, "persistJobDataAfterExecution":false,
               "triggers":[{
                 "name":"cron", "group":"triggers", "type":"CRON", "state":"NORMAL",
                 "cronExpression":"0 0 12 * * ?", "misfirePolicy":"DO_NOTHING"
               }]
+            }, {
+              "name":"sample", "group":"other-group", "className":"example.SampleJob",
+              "durable":true, "concurrentExecutionDisallowed":false,
+              "requestsRecovery":true, "persistJobDataAfterExecution":true, "triggers":[]
+            }, {
+              "name":"sample", "group":"successful-group", "className":"example.SampleJob",
+              "durable":true, "concurrentExecutionDisallowed":true,
+              "requestsRecovery":false, "persistJobDataAfterExecution":false, "triggers":[]
+            }, {
+              "name":"no-history", "group":"jobs", "className":"example.OtherJob",
+              "durable":true, "concurrentExecutionDisallowed":true,
+              "requestsRecovery":false, "persistJobDataAfterExecution":false, "triggers":[]
             }],"executions":[{
-              "executionId":"execution-1", "jobName":"sample", "jobGroup":"jobs",
+              "executionId":"execution-1", "jobName":"sample", "jobGroup":"jobs", "type":"SCHEDULED",
               "triggerName":"cron", "triggerGroup":"triggers", "startedAt":"2026-11-26T08:00:00Z"
             }]}
             """;
@@ -144,8 +158,8 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
             // given.
             Instant startedAt = Instant.parse("2026-11-26T08:00:00Z");
             executionResultRepository.saveAll(List.of(
-                    history("execution-1", startedAt, false, QuartzJobExecutionType.SCHEDULED),
-                    history("execution-2", startedAt.plusSeconds(1), true, QuartzJobExecutionType.SCHEDULED)));
+                    history("execution-1", startedAt, false, QuartzJobExecutionType.SCHEDULED, "jobs"),
+                    history("execution-2", startedAt.plusSeconds(1), true, QuartzJobExecutionType.SCHEDULED, "jobs")));
             IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
 
             // when.
@@ -179,9 +193,9 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
             // given.
             Instant startedAt = Instant.parse("2026-11-26T08:00:00Z");
             executionResultRepository.saveAll(List.of(
-                    history("manual-1", startedAt, true, QuartzJobExecutionType.MANUAL),
-                    history("scheduled", startedAt.plusSeconds(1), false, QuartzJobExecutionType.SCHEDULED),
-                    history("manual-2", startedAt.plusSeconds(2), true, QuartzJobExecutionType.MANUAL)));
+                    history("manual-1", startedAt, true, QuartzJobExecutionType.MANUAL, "jobs"),
+                    history("scheduled", startedAt.plusSeconds(1), false, QuartzJobExecutionType.SCHEDULED, "jobs"),
+                    history("manual-2", startedAt.plusSeconds(2), true, QuartzJobExecutionType.MANUAL, "jobs")));
             IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
 
             // when.
@@ -230,7 +244,11 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
         void shouldDeleteHistory() {
             // given.
             executionResultRepository.save(history(
-                    "execution-1", Instant.parse("2026-11-26T08:00:00Z"), true, QuartzJobExecutionType.SCHEDULED));
+                    "execution-1",
+                    Instant.parse("2026-11-26T08:00:00Z"),
+                    true,
+                    QuartzJobExecutionType.SCHEDULED,
+                    "jobs"));
             Authority authority = roleService.findByName("EDITOR").orElseThrow().getEffectiveAuthorities().stream()
                     .filter(value -> value.getName().equals("quartz:write"))
                     .findFirst()
@@ -280,7 +298,11 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
         void shouldRejectMissingJobIdentifiers(String query) {
             // given.
             QuartzExecutionResult execution = history(
-                    "execution-1", Instant.parse("2026-11-26T08:00:00Z"), true, QuartzJobExecutionType.SCHEDULED);
+                    "execution-1",
+                    Instant.parse("2026-11-26T08:00:00Z"),
+                    true,
+                    QuartzJobExecutionType.SCHEDULED,
+                    "jobs");
             executionResultRepository.save(execution);
 
             // when.
@@ -345,8 +367,20 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
 
         @ParameterizedTest
         @MethodSource("com.axelixlabs.axelix.master.api.external.endpoint.instance.QuartzApiTest#jobsRequests")
-        void shouldReturnJobs(String body, String schedulerName) throws InterruptedException {
+        void shouldReturnJobs(String body, String schedulerName, List<Double> expectedSuccessRates)
+                throws InterruptedException {
             // given.
+            Instant startedAt = Instant.parse("2026-11-26T08:00:00Z");
+            executionResultRepository.saveAll(List.of(
+                    history("success", startedAt, true, QuartzJobExecutionType.SCHEDULED, "jobs"),
+                    history("failure", startedAt, false, QuartzJobExecutionType.SCHEDULED, "jobs"),
+                    history("other-group-failure", startedAt, false, QuartzJobExecutionType.SCHEDULED, "other-group"),
+                    history(
+                            "successful-group",
+                            startedAt,
+                            true,
+                            QuartzJobExecutionType.SCHEDULED,
+                            "successful-group")));
             server.enqueue(new MockResponse().setBody(body).addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE));
             IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
 
@@ -360,7 +394,8 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
             // then.
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-            assertThatJson(response.getBody()).isEqualTo(body);
+            assertThatJson(response.getBody()).when(IGNORING_EXTRA_FIELDS).isEqualTo(body);
+            assertThatJson(response.getBody()).inPath("$.jobs[*].successRate").isEqualTo(expectedSuccessRates);
             RecordedRequest request = server.takeRequest(5, TimeUnit.SECONDS);
             assertThat(request.getMethod()).isEqualTo("POST");
             assertThat(request.getPath()).isEqualTo("/actuator/axelix-quartz/jobs");
@@ -718,9 +753,14 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
     }
 
     static Stream<Arguments> jobsRequests() {
-        return Stream.of(JOBS_JSON, "{\"jobs\":[],\"executions\":[]}")
-                .flatMap(body -> Stream.of("quartzScheduler", "night shift", "night%20shift")
-                        .map(name -> Arguments.of(body, name)));
+        return Stream.of("quartzScheduler", "night shift", "night%20shift").flatMap(name -> {
+            List<Double> successRates = name.equals("quartzScheduler")
+                    ? Arrays.asList(50.0, 0.0, 100.0, null)
+                    : Arrays.asList(null, null, null, null);
+            return Stream.of(
+                    Arguments.of(JOBS_JSON, name, successRates),
+                    Arguments.of("{\"jobs\":[],\"executions\":[]}", name, List.of()));
+        });
     }
 
     static Stream<Arguments> endpointRequests() {
@@ -796,7 +836,8 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                                 Arguments.of(arguments.get()[0], arguments.get()[1], status)));
     }
 
-    private QuartzExecutionResult history(String id, Instant startedAt, boolean success, QuartzJobExecutionType type) {
+    private QuartzExecutionResult history(
+            String id, Instant startedAt, boolean success, QuartzJobExecutionType type, String jobGroup) {
         return new QuartzExecutionResult(
                 id,
                 "com.axelixlabs",
@@ -805,7 +846,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                 "test-instance",
                 "quartzScheduler",
                 "sample",
-                "jobs",
+                jobGroup,
                 "cron",
                 "triggers",
                 startedAt,

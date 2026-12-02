@@ -42,10 +42,11 @@ import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
 import com.axelixlabs.axelix.master.api.external.request.QuartzSimpleTriggerIntervalValidationRequest;
 import com.axelixlabs.axelix.master.api.external.response.QuartzSimpleTriggerIntervalValidationResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
+import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobsResponse;
 import com.axelixlabs.axelix.master.domain.ActuatorEndpoints;
 import com.axelixlabs.axelix.master.domain.http.NoHttpPayload;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
-import com.axelixlabs.axelix.master.service.quartz.QuartzExecutionHistoryService;
+import com.axelixlabs.axelix.master.service.quartz.QuartzService;
 import com.axelixlabs.axelix.master.service.serde.JacksonMessageSerializationStrategy;
 import com.axelixlabs.axelix.master.service.transport.BadRequestException;
 import com.axelixlabs.axelix.master.service.transport.EndpointInvoker;
@@ -61,15 +62,15 @@ public class QuartzApi {
     private final EndpointInvoker endpointInvoker;
 
     private final JacksonMessageSerializationStrategy jacksonMessageSerializationStrategy;
-    private final QuartzExecutionHistoryService quartzExecutionHistoryService;
+    private final QuartzService quartzService;
 
     public QuartzApi(
             EndpointInvoker endpointInvoker,
             JacksonMessageSerializationStrategy jacksonMessageSerializationStrategy,
-            QuartzExecutionHistoryService quartzExecutionHistoryService) {
+            QuartzService quartzService) {
         this.endpointInvoker = endpointInvoker;
         this.jacksonMessageSerializationStrategy = jacksonMessageSerializationStrategy;
-        this.quartzExecutionHistoryService = quartzExecutionHistoryService;
+        this.quartzService = quartzService;
     }
 
     @GetMapping(path = ApiPaths.QuartzApi.EXECUTION_HISTORY)
@@ -87,7 +88,7 @@ public class QuartzApi {
         } catch (IllegalArgumentException e) {
             throw new BadRequestException("Unknown Quartz execution type: " + type);
         }
-        return quartzExecutionHistoryService.findHistory(
+        return quartzService.getExecutionHistory(
                 InstanceId.of(instanceId), schedulerName, jobName, jobGroup, executionType, page, size);
     }
 
@@ -97,7 +98,7 @@ public class QuartzApi {
             @RequestParam("schedulerName") String schedulerName,
             @RequestParam("jobName") String jobName,
             @RequestParam("jobGroup") String jobGroup) {
-        quartzExecutionHistoryService.deleteHistory(InstanceId.of(instanceId), schedulerName, jobName, jobGroup);
+        quartzService.deleteExecutionHistory(InstanceId.of(instanceId), schedulerName, jobName, jobGroup);
         return ResponseEntity.noContent().build();
     }
 
@@ -109,11 +110,9 @@ public class QuartzApi {
     }
 
     @PostMapping(path = ApiPaths.QuartzApi.JOBS)
-    public ResponseEntity<byte[]> getQuartzJobs(
+    public QuartzJobsResponse getQuartzJobs(
             @PathVariable("instanceId") String instanceId, @RequestBody QuartzJobsRequest request) {
-        HttpPayload payload = HttpPayload.json(jacksonMessageSerializationStrategy.serialize(request));
-        byte[] body = endpointInvoker.invoke(InstanceId.of(instanceId), ActuatorEndpoints.GET_QUARTZ_JOBS, payload);
-        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(body);
+        return quartzService.getQuartzJobs(InstanceId.of(instanceId), request);
     }
 
     @PostMapping(path = ApiPaths.QuartzApi.EXECUTE_JOB)
