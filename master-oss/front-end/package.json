@@ -21,7 +21,7 @@
         "js-yaml": "^4.3.2",
         "fast-uri": "^3.1.9",
         "nanoid": "^3.3.18",
-        "postcss": "^8.5.32",
+        "postcss": "^8.5.34",
         "brace-expansion@1": "1.1.21",
         "brace-expansion@2": "2.1.7",
         "@vitest/mocker": "^4.1.12",
