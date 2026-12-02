@@ -144,7 +144,8 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
             // given.
             Instant startedAt = Instant.parse("2026-11-26T08:00:00Z");
             executionResultRepository.saveAll(List.of(
-                    history("execution-1", startedAt, false), history("execution-2", startedAt.plusSeconds(1), true)));
+                    history("execution-1", startedAt, false, QuartzJobExecutionType.SCHEDULED),
+                    history("execution-2", startedAt.plusSeconds(1), true, QuartzJobExecutionType.SCHEDULED)));
             IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
 
             // when.
@@ -172,6 +173,54 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                     """);
             assertSuccessfulCallback(MasterWebEndpoints.QUARTZ_EXECUTION_HISTORY_READ, viewer.getActor());
         }
+
+        @Test
+        void shouldFilterExecutionsBeforePaginationAndKeepTheJobStatistics() {
+            // given.
+            Instant startedAt = Instant.parse("2026-11-26T08:00:00Z");
+            executionResultRepository.saveAll(List.of(
+                    history("manual-1", startedAt, true, QuartzJobExecutionType.MANUAL),
+                    history("scheduled", startedAt.plusSeconds(1), false, QuartzJobExecutionType.SCHEDULED),
+                    history("manual-2", startedAt.plusSeconds(2), true, QuartzJobExecutionType.MANUAL)));
+            IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
+
+            // when.
+            ResponseEntity<String> response = viewer.getForEntity(
+                    "/api/external/quartz/{instanceId}/history?schedulerName=quartzScheduler&jobName=sample&jobGroup=jobs&type=MANUAL&page=1&size=1",
+                    String.class,
+                    instanceId);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThatJson(response.getBody()).when(IGNORING_EXTRA_FIELDS).isEqualTo("""
+                    {
+                      "summary": {"totalRuns": 3, "failedRuns": 1},
+                      "failuresByErrorType": [{"errorType": "IllegalStateException", "count": 1}],
+                      "totalExecutions": 2,
+                      "page": 1,
+                      "size": 1,
+                      "executions": [{"startedAt": "2026-11-26T08:00:00Z", "success": true, "type": "MANUAL"}]
+                    }
+                    """);
+            assertSuccessfulCallback(MasterWebEndpoints.QUARTZ_EXECUTION_HISTORY_READ, viewer.getActor());
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"INVALID", "manual", ""})
+        void shouldRejectAnUnknownExecutionType(String type) {
+            // given.
+            IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
+
+            // when.
+            ResponseEntity<String> response = viewer.getForEntity(
+                    "/api/external/quartz/{instanceId}/history?schedulerName=quartzScheduler&jobName=sample&jobGroup=jobs&type={type}",
+                    String.class,
+                    instanceId,
+                    type);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        }
     }
 
     @Nested
@@ -180,7 +229,8 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
         @Test
         void shouldDeleteHistory() {
             // given.
-            executionResultRepository.save(history("execution-1", Instant.parse("2026-11-26T08:00:00Z"), true));
+            executionResultRepository.save(history(
+                    "execution-1", Instant.parse("2026-11-26T08:00:00Z"), true, QuartzJobExecutionType.SCHEDULED));
             Authority authority = roleService.findByName("EDITOR").orElseThrow().getEffectiveAuthorities().stream()
                     .filter(value -> value.getName().equals("quartz:write"))
                     .findFirst()
@@ -229,7 +279,8 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                 })
         void shouldRejectMissingJobIdentifiers(String query) {
             // given.
-            QuartzExecutionResult execution = history("execution-1", Instant.parse("2026-11-26T08:00:00Z"), true);
+            QuartzExecutionResult execution = history(
+                    "execution-1", Instant.parse("2026-11-26T08:00:00Z"), true, QuartzJobExecutionType.SCHEDULED);
             executionResultRepository.save(execution);
 
             // when.
@@ -745,7 +796,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                                 Arguments.of(arguments.get()[0], arguments.get()[1], status)));
     }
 
-    private QuartzExecutionResult history(String id, Instant startedAt, boolean success) {
+    private QuartzExecutionResult history(String id, Instant startedAt, boolean success, QuartzJobExecutionType type) {
         return new QuartzExecutionResult(
                 id,
                 "com.axelixlabs",
@@ -762,7 +813,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                 success,
                 success ? null : "IllegalStateException",
                 success ? null : "boom",
-                QuartzJobExecutionType.SCHEDULED);
+                type);
     }
 
     @Override
