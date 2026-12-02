@@ -9,14 +9,14 @@ plugins {
 val jsonUnitAssertJVersion = "2.40.1"
 
 dependencies {
-    testFixturesImplementation("com.github.erosb:json-sKema:0.25.0")
-    testFixturesImplementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.18.3")
+    testFixturesImplementation("com.github.erosb:json-sKema:0.33.0")
+    testFixturesImplementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.23.0")
 
     // Compile: the generated contract classes carry Jackson annotations, which is the only piece
     // of Jackson we allow for these models: the annotations are honored by both Jackson 2 (Spring
     // Boot 2/3 starters) and Jackson 3 (Spring Boot 4 starter), and the compileOnly scope leaks
     // nothing onto the user's classpath.
-    compileOnly("com.fasterxml.jackson.core:jackson-annotations:2.13.5")
+    compileOnly("com.fasterxml.jackson.core:jackson-annotations:2.23")
 
     testImplementation("net.javacrumbs.json-unit:json-unit-assertj:${jsonUnitAssertJVersion}")
 
