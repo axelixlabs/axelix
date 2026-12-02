@@ -32,6 +32,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.InitializingBean;
 
 import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 
 /**
  * Registers with Quartz schedulers and records completed job executions.
@@ -50,10 +51,13 @@ public class AxelixQuartzJobExecutionListener implements JobListener, Initializi
 
     private final List<Scheduler> schedulers;
     private final QuartzExecutionHistory history;
+    private final AxelixQuartzAssembler quartzAssembler;
 
-    public AxelixQuartzJobExecutionListener(List<Scheduler> schedulers, QuartzExecutionHistory history) {
+    public AxelixQuartzJobExecutionListener(
+            List<Scheduler> schedulers, QuartzExecutionHistory history, AxelixQuartzAssembler quartzAssembler) {
         this.schedulers = schedulers;
         this.history = history;
+        this.quartzAssembler = quartzAssembler;
     }
 
     @Override
@@ -83,8 +87,12 @@ public class AxelixQuartzJobExecutionListener implements JobListener, Initializi
         try {
             Scheduler scheduler = context.getScheduler();
             String schedulerName = scheduler.getSchedulerName();
+            int refireCount = context.getRefireCount();
             QuartzJobExecutionHistory execution = new QuartzJobExecutionHistory()
-                    .executionId(context.getFireInstanceId())
+                    .executionId(quartzAssembler.assembleExecutionId(context, refireCount))
+                    .type(QuartzJobExecutionType.fromValue(quartzAssembler
+                            .assembleExecutionType(context, refireCount)
+                            .getValue()))
                     .schedulerName(schedulerName)
                     .jobName(context.getJobDetail().getKey().getName())
                     .jobGroup(context.getJobDetail().getKey().getGroup())

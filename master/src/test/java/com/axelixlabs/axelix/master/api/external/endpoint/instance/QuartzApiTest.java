@@ -44,6 +44,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzCronExpressionValidationRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecuteRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobPauseRequest;
@@ -166,7 +167,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                       "totalExecutions": 2,
                       "page": 0,
                       "size": 1,
-                      "executions": [{"startedAt": "2026-11-26T08:00:01Z", "success": true}]
+                      "executions": [{"startedAt": "2026-11-26T08:00:01Z", "success": true, "type": "SCHEDULED"}]
                     }
                     """);
             assertSuccessfulCallback(MasterWebEndpoints.QUARTZ_EXECUTION_HISTORY_READ, viewer.getActor());
@@ -760,7 +761,8 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                 100,
                 success,
                 success ? null : "IllegalStateException",
-                success ? null : "boom");
+                success ? null : "boom",
+                QuartzJobExecutionType.SCHEDULED);
     }
 
     @Override

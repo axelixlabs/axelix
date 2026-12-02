@@ -199,7 +199,7 @@ components:
       properties:
         executionId:
           type: string
-          description: The Quartz fire instance id of the execution.
+          description: The execution attempt id derived from the Quartz fire instance id.
           x-axelix-introduced-in: 1.4.0
         jobName:
           type: string

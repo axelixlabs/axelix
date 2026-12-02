@@ -60,6 +60,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.test.util.TestSocketUtils;
 
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJob;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecution;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecutionType;
@@ -193,6 +194,12 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                     .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
                     .extracting(QuartzJobExecution::getType)
                     .containsExactly(QuartzJobExecutionType.MANUAL);
+            await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+                assertThat(executionHistory.getExecutions("executionScheduler"))
+                        .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
+                        .extracting(execution -> execution.getType().getValue())
+                        .containsExactlyInAnyOrder("MANUAL");
+            });
         }
 
         @Test
@@ -210,6 +217,16 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                     .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
                     .extracting(QuartzJobExecution::getType)
                     .containsExactly(QuartzJobExecutionType.RETRY);
+            await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+                assertThat(executionHistory.getExecutions("executionScheduler"))
+                        .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
+                        .extracting(execution -> execution.getType().getValue())
+                        .containsExactlyInAnyOrder("MANUAL", "RETRY", "RETRY");
+                assertThat(executionHistory.getExecutions("executionScheduler"))
+                        .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
+                        .extracting(QuartzJobExecutionHistory::getExecutionId)
+                        .doesNotHaveDuplicates();
+            });
         }
 
         @Test
@@ -234,6 +251,12 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                     .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
                     .extracting(QuartzJobExecution::getType)
                     .containsExactly(QuartzJobExecutionType.SCHEDULED);
+            await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+                assertThat(executionHistory.getExecutions("executionScheduler"))
+                        .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
+                        .extracting(execution -> execution.getType().getValue())
+                        .containsExactlyInAnyOrder("SCHEDULED");
+            });
         }
 
         @Test
@@ -251,6 +274,12 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                     .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
                     .extracting(QuartzJobExecution::getType)
                     .containsExactly(QuartzJobExecutionType.UNKNOWN);
+            await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+                assertThat(executionHistory.getExecutions("executionScheduler"))
+                        .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
+                        .extracting(execution -> execution.getType().getValue())
+                        .containsExactlyInAnyOrder("UNKNOWN");
+            });
         }
     }
 

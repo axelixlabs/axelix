@@ -52,6 +52,7 @@ import com.axelixlabs.axelix.common.auth.core.TechUser;
 import com.axelixlabs.axelix.common.auth.service.JwtSigningStrategyFactory;
 import com.axelixlabs.axelix.common.auth.service.tech.TechUserJwtSerializer;
 import com.axelixlabs.axelix.common.contract.metadata.InstanceFeature;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskLaunchType;
 import com.axelixlabs.axelix.common.contract.metadata.TransactionOrigin;
 import com.axelixlabs.axelix.common.domain.insights.GarbageCollector;
@@ -178,7 +179,8 @@ public class InstanceSelfRegistrationInternalApiTest {
                ],
                "quartzExecutionHistory" : [
                  {
-                   "executionId" : "quartz-registration-execution",
+                   "type" : "MANUAL",
+               "executionId" : "quartz-registration-execution",
                    "schedulerName" : "quartzScheduler",
                    "jobName" : "sample",
                    "jobGroup" : "jobs",
@@ -228,6 +230,7 @@ public class InstanceSelfRegistrationInternalApiTest {
            ],
            "quartzExecutionHistory" : [
              {
+               "type" : "MANUAL",
                "executionId" : "quartz-registration-execution",
                "schedulerName" : "quartzScheduler",
                "jobName" : "sample",
@@ -241,6 +244,7 @@ public class InstanceSelfRegistrationInternalApiTest {
                "errorMessage" : "quartz boom"
              },
              {
+               "type" : "MANUAL",
                "executionId" : "quartz-heartbeat-execution",
                "schedulerName" : "quartzScheduler",
                "jobName" : "sample",
@@ -396,6 +400,7 @@ public class InstanceSelfRegistrationInternalApiTest {
                     assertThat(execution.success()).isFalse();
                     assertThat(execution.errorType()).isEqualTo("IllegalStateException");
                     assertThat(execution.errorMessage()).isEqualTo("quartz boom");
+                    assertThat(execution.type()).isEqualTo(QuartzJobExecutionType.MANUAL);
                 });
 
         assertThat(capturingIamWebInterceptor.accessDeniedEndpoint()).isNull();
@@ -609,9 +614,10 @@ public class InstanceSelfRegistrationInternalApiTest {
                         tuple(Instant.parse("2026-09-27T10:01:00.456Z"), ScheduledTaskLaunchType.MANUAL));
 
         assertThat(jdbcAggregateTemplate.findAll(QuartzExecutionResult.class))
-                .extracting(QuartzExecutionResult::startedAt)
+                .extracting(QuartzExecutionResult::startedAt, QuartzExecutionResult::type)
                 .containsExactlyInAnyOrder(
-                        Instant.parse("2026-09-27T10:00:00.123Z"), Instant.parse("2026-09-27T10:02:00.789Z"));
+                        tuple(Instant.parse("2026-09-27T10:00:00.123Z"), QuartzJobExecutionType.MANUAL),
+                        tuple(Instant.parse("2026-09-27T10:02:00.789Z"), QuartzJobExecutionType.MANUAL));
     }
 
     @ParameterizedTest(name = "{0}")

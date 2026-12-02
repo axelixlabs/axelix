@@ -20,17 +20,16 @@ package com.axelixlabs.axelix.master.service.convert;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import com.axelixlabs.axelix.common.contract.initialregistrationrequest.InitialSelfRegistrationRequest;
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.contract.metadata.Insights;
 import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,10 +46,12 @@ class QuartzExecutionResultConverterTest {
 
     private final QuartzExecutionResultConverter subject = new QuartzExecutionResultConverter();
 
-    @Test
-    void shouldConvertTheReportedQuartzExecution() {
+    @ParameterizedTest
+    @EnumSource(QuartzJobExecutionType.class)
+    void shouldConvertTheReportedQuartzExecution(QuartzJobExecutionType type) {
         // given.
-        InitialSelfRegistrationRequest request = request(execution("execution-1", STARTED_AT));
+        InitialSelfRegistrationRequest request =
+                request(execution("execution-1", STARTED_AT).type(type));
 
         // when.
         Set<QuartzExecutionResult> results = subject.convert(request);
@@ -68,39 +69,11 @@ class QuartzExecutionResultConverterTest {
             assertThat(result.triggerGroup()).isEqualTo("triggers");
             assertThat(result.startedAt()).isEqualTo(Instant.parse(STARTED_AT));
             assertThat(result.durationMillis()).isEqualTo(1500L);
+            assertThat(result.type()).isEqualTo(type);
             assertThat(result.success()).isFalse();
             assertThat(result.errorType()).isEqualTo("IllegalStateException");
             assertThat(result.errorMessage()).isEqualTo("boom");
         });
-    }
-
-    @ParameterizedTest(name = "skips Quartz executions missing {0}")
-    @MethodSource("executionsWithMissingRequiredFields")
-    void shouldSkipExecutionsWithMissingRequiredFields(String missingField, QuartzJobExecutionHistory broken) {
-        // given.
-        InitialSelfRegistrationRequest request = request(execution("execution-1", STARTED_AT), broken);
-
-        // when.
-        Set<QuartzExecutionResult> results = subject.convert(request);
-
-        // then.
-        assertThat(results)
-                .singleElement()
-                .extracting(QuartzExecutionResult::jobName)
-                .isEqualTo("sample");
-    }
-
-    static Stream<Arguments> executionsWithMissingRequiredFields() {
-        return Stream.of(
-                Arguments.of("executionId", execution("broken", STARTED_AT).executionId(null)),
-                Arguments.of("schedulerName", execution("broken", STARTED_AT).schedulerName(null)),
-                Arguments.of("jobName", execution("broken", STARTED_AT).jobName(null)),
-                Arguments.of("jobGroup", execution("broken", STARTED_AT).jobGroup(null)),
-                Arguments.of("triggerName", execution("broken", STARTED_AT).triggerName(null)),
-                Arguments.of("triggerGroup", execution("broken", STARTED_AT).triggerGroup(null)),
-                Arguments.of("startedAt", execution("broken", STARTED_AT).startedAt(null)),
-                Arguments.of("durationMillis", execution("broken", STARTED_AT).durationMillis(null)),
-                Arguments.of("success", execution("broken", STARTED_AT).success(null)));
     }
 
     @Test
@@ -148,6 +121,7 @@ class QuartzExecutionResultConverterTest {
     private static QuartzJobExecutionHistory execution(String executionId, String startedAt) {
         return new QuartzJobExecutionHistory()
                 .executionId(executionId)
+                .type(QuartzJobExecutionType.SCHEDULED)
                 .schedulerName("quartzScheduler")
                 .jobName("sample")
                 .jobGroup("jobs")

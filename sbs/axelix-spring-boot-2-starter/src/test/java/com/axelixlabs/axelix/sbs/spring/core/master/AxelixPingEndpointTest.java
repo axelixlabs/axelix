@@ -85,6 +85,7 @@ class AxelixPingEndpointTest {
                         + "  \"scheduledTaskExecutions\" : [ ],\n"
                         + "  \"quartzExecutionHistory\" : [ {\n"
                         + "    \"executionId\" : \"quartz-execution-1\",\n"
+                        + "    \"type\" : \"SCHEDULED\",\n"
                         + "    \"schedulerName\" : \"quartzScheduler\",\n"
                         + "    \"jobName\" : \"testJob\",\n"
                         + "    \"jobGroup\" : \"jobs\",\n"

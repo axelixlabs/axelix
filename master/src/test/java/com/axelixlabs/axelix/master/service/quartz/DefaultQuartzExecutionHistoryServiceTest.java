@@ -28,10 +28,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
 
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse.Execution;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse.Summary;
@@ -98,6 +100,37 @@ class DefaultQuartzExecutionHistoryServiceTest {
     }
 
     @ParameterizedTest
+    @EnumSource(QuartzJobExecutionType.class)
+    void shouldStoreAndReturnExecutionType(QuartzJobExecutionType type) {
+        // given.
+        QuartzExecutionResult execution = new QuartzExecutionResult(
+                "typed-execution",
+                GROUP_ID,
+                ARTIFACT_ID,
+                INSTANCE_ID,
+                "petclinic-1",
+                SCHEDULER_NAME,
+                JOB_NAME,
+                JOB_GROUP,
+                "cron",
+                "triggers",
+                STARTED_AT,
+                100,
+                true,
+                null,
+                null,
+                type);
+        subject.append(Set.of(execution));
+
+        // when.
+        QuartzJobExecutionHistoryResponse result =
+                subject.findHistory(InstanceId.of(INSTANCE_ID), SCHEDULER_NAME, JOB_NAME, JOB_GROUP, 0, 10);
+
+        // then.
+        assertThat(result.executions()).extracting(Execution::type).containsExactly(type);
+    }
+
+    @ParameterizedTest
     @MethodSource("historyDeletionScopes")
     void deleteHistory_shouldOnlyDeleteTheJobsHistoryAcrossApplicationInstances(
             String groupId,
@@ -124,7 +157,8 @@ class DefaultQuartzExecutionHistoryServiceTest {
                 100,
                 true,
                 null,
-                null);
+                null,
+                QuartzJobExecutionType.SCHEDULED);
         repository.saveAll(List.of(execution("target", 0, true), candidate));
 
         // when.
@@ -174,7 +208,8 @@ class DefaultQuartzExecutionHistoryServiceTest {
                         100,
                         true,
                         null,
-                        null)));
+                        null,
+                        QuartzJobExecutionType.SCHEDULED)));
 
         // when.
         QuartzJobExecutionHistoryResponse response =
@@ -296,6 +331,7 @@ class DefaultQuartzExecutionHistoryServiceTest {
                 durationMillis,
                 success,
                 success ? null : "IllegalStateException",
-                success ? null : "boom");
+                success ? null : "boom",
+                QuartzJobExecutionType.SCHEDULED);
     }
 }

@@ -22,6 +22,8 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
+
 /**
  * A page of Quartz job executions across the instances of an application.
  *
@@ -67,5 +69,6 @@ public record QuartzJobExecutionHistoryResponse(
             long durationMillis,
             boolean success,
             @Nullable String errorType,
-            @Nullable String errorMessage) {}
+            @Nullable String errorMessage,
+            QuartzJobExecutionType type) {}
 }

@@ -57,8 +57,10 @@ public class AxelixQuartzEndpointAutoConfiguration {
 
     @Bean
     public AxelixQuartzJobExecutionListener axelixQuartzJobExecutionListener(
-            List<Scheduler> schedulers, QuartzExecutionHistory quartzExecutionHistory) {
-        return new AxelixQuartzJobExecutionListener(schedulers, quartzExecutionHistory);
+            List<Scheduler> schedulers,
+            QuartzExecutionHistory quartzExecutionHistory,
+            AxelixQuartzAssembler quartzAssembler) {
+        return new AxelixQuartzJobExecutionListener(schedulers, quartzExecutionHistory, quartzAssembler);
     }
 
     @Bean

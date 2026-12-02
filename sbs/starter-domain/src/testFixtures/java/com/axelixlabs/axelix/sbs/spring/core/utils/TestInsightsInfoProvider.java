@@ -24,6 +24,7 @@ import com.axelixlabs.axelix.common.contract.metadata.InsightFeature;
 import com.axelixlabs.axelix.common.contract.metadata.Insights;
 import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
 import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskExecution;
 import com.axelixlabs.axelix.common.contract.metadata.TransactionAggregatedProfile;
 import com.axelixlabs.axelix.sbs.spring.core.master.insights.InsightsInfoProvider;
@@ -52,6 +53,7 @@ public final class TestInsightsInfoProvider implements InsightsInfoProvider {
             .scheduledTaskExecutions(List.of())
             .quartzExecutionHistory(List.of(new QuartzJobExecutionHistory()
                     .executionId("quartz-execution-1")
+                    .type(QuartzJobExecutionType.SCHEDULED)
                     .schedulerName("quartzScheduler")
                     .jobName("testJob")
                     .jobGroup("jobs")
