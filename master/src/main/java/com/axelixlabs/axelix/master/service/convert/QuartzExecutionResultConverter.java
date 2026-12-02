@@ -108,26 +108,12 @@ public class QuartzExecutionResultConverter {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
-    @SuppressWarnings("PMD.CyclomaticComplexity")
     private @Nullable QuartzExecutionResult convert(
             QuartzJobExecutionHistory execution,
             String groupId,
             String artifactId,
             String instanceId,
             String instanceName) {
-        if (execution.getExecutionId() == null
-                || execution.getSchedulerName() == null
-                || execution.getJobName() == null
-                || execution.getJobGroup() == null
-                || execution.getTriggerName() == null
-                || execution.getTriggerGroup() == null
-                || execution.getStartedAt() == null
-                || execution.getDurationMillis() == null
-                || execution.getSuccess() == null) {
-            logger.warn("A Quartz execution reported by instance {} misses required fields; skipping it", instanceId);
-            return null;
-        }
-
         Instant startedAt;
         try {
             startedAt = Instant.parse(execution.getStartedAt());
@@ -152,7 +138,8 @@ public class QuartzExecutionResultConverter {
                 execution.getDurationMillis(),
                 execution.getSuccess(),
                 execution.getErrorType(),
-                execution.getErrorMessage());
+                execution.getErrorMessage(),
+                execution.getType());
     }
 
     private static String id(String instanceId, String executionId) {

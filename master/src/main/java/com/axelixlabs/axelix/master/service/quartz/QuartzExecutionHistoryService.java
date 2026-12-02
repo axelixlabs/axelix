@@ -17,10 +17,16 @@
  */
 package com.axelixlabs.axelix.master.service.quartz;
 
+import java.util.Map;
 import java.util.Set;
 
+import org.jspecify.annotations.Nullable;
+
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
+import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
+import com.axelixlabs.axelix.master.domain.QuartzJobIdentity;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
 import com.axelixlabs.axelix.master.service.transport.BadRequestException;
@@ -36,6 +42,18 @@ public interface QuartzExecutionHistoryService {
      * Appends execution results that have not already been recorded.
      */
     void append(Set<QuartzExecutionResult> results);
+
+    /**
+     * Returns execution success rates for the requested jobs across the application's instances.
+     * Jobs without history are absent from the result.
+     *
+     * @param applicationId the application whose history is queried.
+     * @param schedulerName the scheduler name.
+     * @param jobNames the job names to include, across their groups.
+     * @return the success percentages by job name and group.
+     */
+    Map<QuartzJobIdentity, Double> findSuccessRates(
+            ApplicationId applicationId, String schedulerName, Set<String> jobNames);
 
     /**
      * Deletes the job's execution history across all instances of the application.
@@ -56,13 +74,20 @@ public interface QuartzExecutionHistoryService {
      * @param schedulerName the scheduler name.
      * @param jobName the job name.
      * @param jobGroup the job group.
+     * @param type the execution type filter, or null for all types.
      * @param page the zero-based page number.
      * @param size the maximum number of executions on a page.
-     * @return the requested page of job executions and summary statistics.
+     * @return the filtered page of job executions and statistics across all execution types.
      * @throws InstanceNotFoundException if the instance is unknown.
      * @throws BadRequestException if the page is negative or the size is less than one.
      */
     QuartzJobExecutionHistoryResponse findHistory(
-            InstanceId instanceId, String schedulerName, String jobName, String jobGroup, int page, int size)
+            InstanceId instanceId,
+            String schedulerName,
+            String jobName,
+            String jobGroup,
+            @Nullable QuartzJobExecutionType type,
+            int page,
+            int size)
             throws InstanceNotFoundException, BadRequestException;
 }

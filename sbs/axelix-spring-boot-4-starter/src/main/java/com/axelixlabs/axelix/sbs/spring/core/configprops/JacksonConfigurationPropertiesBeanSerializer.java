@@ -49,6 +49,7 @@ import tools.jackson.databind.ser.std.SimpleBeanPropertyFilter;
 import tools.jackson.databind.ser.std.SimpleFilterProvider;
 import tools.jackson.databind.ser.std.ToStringSerializer;
 
+import org.springframework.beans.factory.BeanFactory;
 import org.springframework.boot.context.properties.bind.BindConstructorProvider;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Name;
@@ -70,6 +71,7 @@ import org.springframework.util.unit.DataSize;
  * Original author: Phillip Webb.</p>
  *
  * @author Nikita Kirillov
+ * @author Vitaly Kolesnikov
  */
 final class JacksonConfigurationPropertiesBeanSerializer implements ConfigurationPropertiesBeanSerializer {
 
@@ -187,11 +189,19 @@ final class JacksonConfigurationPropertiesBeanSerializer implements Configuratio
             Bindable<?> bindable = Bindable.of(ClassUtils.getUserClass(beanClass));
             Constructor<?> bindConstructor = BindConstructorProvider.DEFAULT.getBindConstructor(bindable, false);
             for (BeanPropertyWriter writer : beanProperties) {
-                if (isCandidate(beanDesc, writer, bindConstructor)) {
+                if (!isNotSerializable(writer) && isCandidate(beanDesc, writer, bindConstructor)) {
                     result.add(writer);
                 }
             }
             return result;
+        }
+
+        /**
+         * Container references can lead Jackson into Spring's internal object graph,
+         * causing stack overflows or excessive memory use.
+         */
+        private boolean isNotSerializable(BeanPropertyWriter writer) {
+            return BeanFactory.class.isAssignableFrom(writer.getType().getRawClass());
         }
 
         private boolean isCandidate(

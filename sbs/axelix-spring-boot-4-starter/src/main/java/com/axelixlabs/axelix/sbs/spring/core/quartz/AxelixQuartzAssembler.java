@@ -20,11 +20,13 @@ package com.axelixlabs.axelix.sbs.spring.core.quartz;
 import java.time.LocalTime;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 import org.quartz.CalendarIntervalTrigger;
 import org.quartz.CronTrigger;
 import org.quartz.DailyTimeIntervalTrigger;
+import org.quartz.JobDataMap;
 import org.quartz.JobDetail;
 import org.quartz.JobExecutionContext;
 import org.quartz.SchedulerMetaData;
@@ -35,6 +37,7 @@ import org.quartz.impl.triggers.DailyTimeIntervalTriggerImpl;
 
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJob;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecution;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzMisfirePolicy;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzSchedulerMetadata;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTrigger;
@@ -46,6 +49,11 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerType;
  * @author Nikita Kirillov
  */
 public class AxelixQuartzAssembler {
+
+    /**
+     * Identifies executions requested manually through Axelix.
+     */
+    private static final String MANUAL_EXECUTION_MARKER = "axelix.quartz.manualExecution";
 
     public QuartzJob assembleJob(JobDetail job, List<QuartzTrigger> triggers) {
         return new QuartzJob()
@@ -60,14 +68,21 @@ public class AxelixQuartzAssembler {
                 .triggers(triggers);
     }
 
+    public JobDataMap assembleManualExecutionData() {
+        return new JobDataMap(Map.of(MANUAL_EXECUTION_MARKER, "true"));
+    }
+
     public QuartzJobExecution assembleExecution(JobExecutionContext execution) {
+        // Use one refire count so the ID and type describe the same execution attempt.
+        int refireCount = execution.getRefireCount();
         return new QuartzJobExecution()
-                .executionId(execution.getFireInstanceId())
+                .executionId(assembleExecutionId(execution, refireCount))
                 .jobName(execution.getJobDetail().getKey().getName())
                 .jobGroup(execution.getJobDetail().getKey().getGroup())
                 .triggerName(execution.getTrigger().getKey().getName())
                 .triggerGroup(execution.getTrigger().getKey().getGroup())
-                .startedAt(execution.getFireTime().toInstant().toString());
+                .startedAt(execution.getFireTime().toInstant().toString())
+                .type(assembleExecutionType(execution, refireCount));
     }
 
     public QuartzTrigger assembleTrigger(Trigger trigger, Trigger.TriggerState state) {
@@ -124,6 +139,31 @@ public class AxelixQuartzAssembler {
                 .threadPoolSize(metadata.getThreadPoolSize());
     }
 
+    public String assembleExecutionId(JobExecutionContext execution, int refireCount) {
+        // Quartz reuses the fire instance ID on refire; distinguish attempts for history deduplication on Master.
+        return refireCount == 0 ? execution.getFireInstanceId() : execution.getFireInstanceId() + ":" + refireCount;
+    }
+
+    public QuartzJobExecutionType assembleExecutionType(JobExecutionContext execution, int refireCount) {
+        if (refireCount > 0) {
+            return QuartzJobExecutionType.RETRY;
+        }
+        if (execution.isRecovering()) {
+            return QuartzJobExecutionType.RECOVERY;
+        }
+        Trigger trigger = execution.getTrigger();
+        if ("true".equals(trigger.getJobDataMap().get(MANUAL_EXECUTION_MARKER))) {
+            return QuartzJobExecutionType.MANUAL;
+        }
+        if (trigger instanceof CronTrigger
+                || trigger instanceof CalendarIntervalTrigger
+                || trigger instanceof DailyTimeIntervalTrigger
+                || trigger instanceof SimpleTrigger simple && simple.getRepeatCount() != 0) {
+            return QuartzJobExecutionType.SCHEDULED;
+        }
+        return QuartzJobExecutionType.UNKNOWN;
+    }
+
     @SuppressWarnings("PMD.CyclomaticComplexity")
     private QuartzMisfirePolicy assembleMisfirePolicy(Trigger trigger) {
         int instruction = trigger.getMisfireInstruction();
@@ -134,32 +174,27 @@ public class AxelixQuartzAssembler {
             return QuartzMisfirePolicy.SMART_POLICY;
         }
         if (trigger instanceof SimpleTrigger) {
-            switch (instruction) {
-                case SimpleTrigger.MISFIRE_INSTRUCTION_FIRE_NOW:
-                    return QuartzMisfirePolicy.FIRE_NOW;
-                case SimpleTrigger.MISFIRE_INSTRUCTION_RESCHEDULE_NOW_WITH_EXISTING_REPEAT_COUNT:
-                    return QuartzMisfirePolicy.RESCHEDULE_NOW_WITH_EXISTING_REPEAT_COUNT;
-                case SimpleTrigger.MISFIRE_INSTRUCTION_RESCHEDULE_NOW_WITH_REMAINING_REPEAT_COUNT:
-                    return QuartzMisfirePolicy.RESCHEDULE_NOW_WITH_REMAINING_REPEAT_COUNT;
-                case SimpleTrigger.MISFIRE_INSTRUCTION_RESCHEDULE_NEXT_WITH_EXISTING_COUNT:
-                    return QuartzMisfirePolicy.RESCHEDULE_NEXT_WITH_EXISTING_COUNT;
-                case SimpleTrigger.MISFIRE_INSTRUCTION_RESCHEDULE_NEXT_WITH_REMAINING_COUNT:
-                    return QuartzMisfirePolicy.RESCHEDULE_NEXT_WITH_REMAINING_COUNT;
-                default:
-                    return QuartzMisfirePolicy.UNKNOWN;
-            }
+            return switch (instruction) {
+                case SimpleTrigger.MISFIRE_INSTRUCTION_FIRE_NOW -> QuartzMisfirePolicy.FIRE_NOW;
+                case SimpleTrigger.MISFIRE_INSTRUCTION_RESCHEDULE_NOW_WITH_EXISTING_REPEAT_COUNT ->
+                    QuartzMisfirePolicy.RESCHEDULE_NOW_WITH_EXISTING_REPEAT_COUNT;
+                case SimpleTrigger.MISFIRE_INSTRUCTION_RESCHEDULE_NOW_WITH_REMAINING_REPEAT_COUNT ->
+                    QuartzMisfirePolicy.RESCHEDULE_NOW_WITH_REMAINING_REPEAT_COUNT;
+                case SimpleTrigger.MISFIRE_INSTRUCTION_RESCHEDULE_NEXT_WITH_EXISTING_COUNT ->
+                    QuartzMisfirePolicy.RESCHEDULE_NEXT_WITH_EXISTING_COUNT;
+                case SimpleTrigger.MISFIRE_INSTRUCTION_RESCHEDULE_NEXT_WITH_REMAINING_COUNT ->
+                    QuartzMisfirePolicy.RESCHEDULE_NEXT_WITH_REMAINING_COUNT;
+                default -> QuartzMisfirePolicy.UNKNOWN;
+            };
         }
         if (trigger instanceof CronTrigger
                 || trigger instanceof CalendarIntervalTrigger
                 || trigger instanceof DailyTimeIntervalTrigger) {
-            switch (instruction) {
-                case CronTrigger.MISFIRE_INSTRUCTION_FIRE_ONCE_NOW:
-                    return QuartzMisfirePolicy.FIRE_ONCE_NOW;
-                case CronTrigger.MISFIRE_INSTRUCTION_DO_NOTHING:
-                    return QuartzMisfirePolicy.DO_NOTHING;
-                default:
-                    return QuartzMisfirePolicy.UNKNOWN;
-            }
+            return switch (instruction) {
+                case CronTrigger.MISFIRE_INSTRUCTION_FIRE_ONCE_NOW -> QuartzMisfirePolicy.FIRE_ONCE_NOW;
+                case CronTrigger.MISFIRE_INSTRUCTION_DO_NOTHING -> QuartzMisfirePolicy.DO_NOTHING;
+                default -> QuartzMisfirePolicy.UNKNOWN;
+            };
         }
         return QuartzMisfirePolicy.UNKNOWN;
     }

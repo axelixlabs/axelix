@@ -324,10 +324,11 @@ components:
         - startedAt
         - durationMillis
         - success
+        - type
       properties:
         executionId:
           type: string
-          description: The Quartz fire instance id of the execution.
+          description: The execution attempt id derived from the Quartz fire instance id.
           x-axelix-introduced-in: 1.4.0
         schedulerName:
           type: string
@@ -371,6 +372,10 @@ components:
           maxLength: 1000
           description: The exception message, truncated to 1000 characters, or null when unavailable.
           x-axelix-introduced-in: 1.4.0
+        type:
+          description: The execution type; UNKNOWN when the origin cannot be determined.
+          x-axelix-introduced-in: 1.4.0
+          $ref: '#/components/schemas/QuartzJobExecutionType'
     ScheduledTaskExecution:
       x-axelix-produced-by: starter
       x-axelix-introduced-in: 1.3.0
@@ -747,3 +752,14 @@ components:
         - UNIDIRECTIONAL_ONE_TO_MANY
         - ACCESSED_IN_TO_STRING
         - ACCESSED_IN_EQUALS_OR_HASH_CODE
+    QuartzJobExecutionType:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.4.0
+      type: string
+      description: The kind of a Quartz job execution; UNKNOWN when the origin cannot be determined.
+      enum:
+        - SCHEDULED
+        - MANUAL
+        - RECOVERY
+        - RETRY
+        - UNKNOWN

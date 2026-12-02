@@ -20,6 +20,7 @@ package com.axelixlabs.axelix.master.service.quartz;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,11 +31,14 @@ import org.jspecify.annotations.Nullable;
 
 import org.springframework.stereotype.Service;
 
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse.Execution;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse.FailuresByErrorType;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse.Summary;
+import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
+import com.axelixlabs.axelix.master.domain.QuartzJobIdentity;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
 import com.axelixlabs.axelix.master.repository.QuartzExecutionResultRepository;
@@ -73,6 +77,23 @@ public class DefaultQuartzExecutionHistoryService implements QuartzExecutionHist
     }
 
     @Override
+    public Map<QuartzJobIdentity, Double> findSuccessRates(
+            ApplicationId applicationId, String schedulerName, Set<String> jobNames) {
+        if (jobNames.isEmpty()) {
+            return Map.of();
+        }
+        return executionResultRepository
+                .getExecutionStats(applicationId.groupId(), applicationId.artifactId(), schedulerName, jobNames)
+                .stream()
+                .collect(
+                        HashMap::new,
+                        (rates, stats) -> rates.put(
+                                new QuartzJobIdentity(stats.jobName(), stats.jobGroup()),
+                                stats.successful() * 100.0 / stats.total()),
+                        HashMap::putAll);
+    }
+
+    @Override
     public void deleteHistory(InstanceId instanceId, String schedulerName, String jobName, String jobGroup)
             throws InstanceNotFoundException {
         var instance = instanceRegistry.getOrThrow(instanceId);
@@ -86,7 +107,13 @@ public class DefaultQuartzExecutionHistoryService implements QuartzExecutionHist
 
     @Override
     public QuartzJobExecutionHistoryResponse findHistory(
-            InstanceId instanceId, String schedulerName, String jobName, String jobGroup, int page, int size)
+            InstanceId instanceId,
+            String schedulerName,
+            String jobName,
+            String jobGroup,
+            @Nullable QuartzJobExecutionType type,
+            int page,
+            int size)
             throws InstanceNotFoundException, BadRequestException {
         if (page < 0 || size < 1) {
             throw new BadRequestException("The page must be at least 0 and the size at least 1");
@@ -100,15 +127,18 @@ public class DefaultQuartzExecutionHistoryService implements QuartzExecutionHist
                 jobName,
                 jobGroup);
 
-        int from = (int) Math.min((long) page * size, all.size());
-        int to = (int) Math.min((long) from + size, all.size());
+        List<QuartzExecutionResult> filtered = type == null
+                ? all
+                : all.stream().filter(execution -> execution.type() == type).toList();
+        int from = (int) Math.min((long) page * size, filtered.size());
+        int to = (int) Math.min((long) from + size, filtered.size());
         return new QuartzJobExecutionHistoryResponse(
                 summary(all),
                 failuresByErrorType(all),
-                all.subList(from, to).stream()
+                filtered.subList(from, to).stream()
                         .map(DefaultQuartzExecutionHistoryService::execution)
                         .toList(),
-                all.size(),
+                filtered.size(),
                 page,
                 size);
     }
@@ -117,24 +147,27 @@ public class DefaultQuartzExecutionHistoryService implements QuartzExecutionHist
         if (executions.isEmpty()) {
             return null;
         }
-        long failed =
+        long failedCount =
                 executions.stream().filter(execution -> !execution.success()).count();
-        long[] durations = executions.stream()
+        long[] sortedDurationsMillis = executions.stream()
                 .mapToLong(QuartzExecutionResult::durationMillis)
                 .sorted()
                 .toArray();
-        int middle = durations.length / 2;
-        double median =
-                durations.length % 2 == 0 ? durations[middle - 1] / 2.0 + durations[middle] / 2.0 : durations[middle];
+
+        int middleIndex = sortedDurationsMillis.length / 2;
+        double medianDurationMillis = sortedDurationsMillis.length % 2 == 0
+                ? sortedDurationsMillis[middleIndex - 1] / 2.0 + sortedDurationsMillis[middleIndex] / 2.0
+                : sortedDurationsMillis[middleIndex];
+
         return new Summary(
                 executions.get(0).startedAt(),
                 executions.size(),
-                failed,
-                (executions.size() - failed) * 100.0 / executions.size(),
-                Math.round(Arrays.stream(durations).average().orElseThrow()),
-                median,
-                durations[(int) Math.ceil(P95 * durations.length) - 1],
-                durations[durations.length - 1]);
+                failedCount,
+                (executions.size() - failedCount) * 100.0 / executions.size(),
+                Math.round(Arrays.stream(sortedDurationsMillis).average().orElseThrow()),
+                medianDurationMillis,
+                sortedDurationsMillis[(int) Math.ceil(P95 * sortedDurationsMillis.length) - 1],
+                sortedDurationsMillis[sortedDurationsMillis.length - 1]);
     }
 
     private static List<FailuresByErrorType> failuresByErrorType(List<QuartzExecutionResult> executions) {
@@ -170,6 +203,7 @@ public class DefaultQuartzExecutionHistoryService implements QuartzExecutionHist
                 execution.durationMillis(),
                 execution.success(),
                 execution.errorType(),
-                execution.errorMessage());
+                execution.errorMessage(),
+                execution.type());
     }
 }

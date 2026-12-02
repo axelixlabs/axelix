@@ -21,6 +21,7 @@ import java.lang.reflect.Method;
 import java.time.LocalTime;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -28,6 +29,7 @@ import org.jspecify.annotations.Nullable;
 import org.quartz.CalendarIntervalTrigger;
 import org.quartz.CronTrigger;
 import org.quartz.DailyTimeIntervalTrigger;
+import org.quartz.JobDataMap;
 import org.quartz.JobDetail;
 import org.quartz.JobExecutionContext;
 import org.quartz.SchedulerMetaData;
@@ -40,6 +42,7 @@ import org.springframework.util.ReflectionUtils;
 
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJob;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecution;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzMisfirePolicy;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzSchedulerMetadata;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTrigger;
@@ -52,10 +55,15 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerType;
  */
 public class AxelixQuartzAssembler {
 
-    // Alternative method name for applications using a newer scheduler API.
+    // Alternative method name when the user application uses a newer Quartz version.
     private static final String CONCURRENT_EXECUTION_DISALLOWED_METHOD = "isConcurrentExecutionDisallowed";
     // Method name used by the scheduler version managed by Spring Boot 2.
     private static final String LEGACY_CONCURRENT_EXECUTION_DISALLOWED_METHOD = "isConcurrentExectionDisallowed";
+
+    /**
+     * Identifies executions requested manually through Axelix.
+     */
+    private static final String MANUAL_EXECUTION_MARKER = "axelix.quartz.manualExecution";
 
     private static final Method CONCURRENT_EXECUTION_DISALLOWED = resolveConcurrentExecutionDisallowed();
 
@@ -85,14 +93,21 @@ public class AxelixQuartzAssembler {
                 .triggers(triggers);
     }
 
+    public JobDataMap assembleManualExecutionData() {
+        return new JobDataMap(Map.of(MANUAL_EXECUTION_MARKER, "true"));
+    }
+
     public QuartzJobExecution assembleExecution(JobExecutionContext execution) {
+        // Use one refire count so the ID and type describe the same execution attempt.
+        int refireCount = execution.getRefireCount();
         return new QuartzJobExecution()
-                .executionId(execution.getFireInstanceId())
+                .executionId(assembleExecutionId(execution, refireCount))
                 .jobName(execution.getJobDetail().getKey().getName())
                 .jobGroup(execution.getJobDetail().getKey().getGroup())
                 .triggerName(execution.getTrigger().getKey().getName())
                 .triggerGroup(execution.getTrigger().getKey().getGroup())
-                .startedAt(execution.getFireTime().toInstant().toString());
+                .startedAt(execution.getFireTime().toInstant().toString())
+                .type(assembleExecutionType(execution, refireCount));
     }
 
     public QuartzTrigger assembleTrigger(Trigger trigger, Trigger.TriggerState state) {
@@ -155,6 +170,31 @@ public class AxelixQuartzAssembler {
 
     private @Nullable String formatTimestamp(@Nullable Date timestamp) {
         return timestamp != null ? timestamp.toInstant().toString() : null;
+    }
+
+    public String assembleExecutionId(JobExecutionContext execution, int refireCount) {
+        // Quartz reuses the fire instance ID on refire; distinguish attempts for history deduplication on Master.
+        return refireCount == 0 ? execution.getFireInstanceId() : execution.getFireInstanceId() + ":" + refireCount;
+    }
+
+    public QuartzJobExecutionType assembleExecutionType(JobExecutionContext execution, int refireCount) {
+        if (refireCount > 0) {
+            return QuartzJobExecutionType.RETRY;
+        }
+        if (execution.isRecovering()) {
+            return QuartzJobExecutionType.RECOVERY;
+        }
+        Trigger trigger = execution.getTrigger();
+        if ("true".equals(trigger.getJobDataMap().get(MANUAL_EXECUTION_MARKER))) {
+            return QuartzJobExecutionType.MANUAL;
+        }
+        if (trigger instanceof CronTrigger
+                || trigger instanceof CalendarIntervalTrigger
+                || trigger instanceof DailyTimeIntervalTrigger
+                || (trigger instanceof SimpleTrigger && ((SimpleTrigger) trigger).getRepeatCount() != 0)) {
+            return QuartzJobExecutionType.SCHEDULED;
+        }
+        return QuartzJobExecutionType.UNKNOWN;
     }
 
     @SuppressWarnings("PMD.CyclomaticComplexity")

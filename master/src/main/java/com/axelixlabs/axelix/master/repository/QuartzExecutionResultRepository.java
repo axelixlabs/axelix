@@ -106,4 +106,23 @@ public interface QuartzExecutionResultRepository extends ListCrudRepository<Quar
         )
         """)
     int deleteAllButLatest(@Param("maxExecutionsPerJob") int maxExecutionsPerJob);
+
+    /**
+     * @return the execution counts by job name and group across the application's instances.
+     */
+    @Query("""
+        SELECT job_name, job_group, COUNT(*) AS total,
+               COALESCE(SUM(CASE WHEN success THEN 1 ELSE 0 END), 0) AS successful
+        FROM quartz_execution_results
+        WHERE group_id = :groupId AND artifact_id = :artifactId
+          AND scheduler_name = :schedulerName AND job_name IN (:jobNames)
+        GROUP BY job_name, job_group
+        """)
+    List<QuartzJobExecutionStats> getExecutionStats(
+            @Param("groupId") String groupId,
+            @Param("artifactId") String artifactId,
+            @Param("schedulerName") String schedulerName,
+            @Param("jobNames") Collection<String> jobNames);
+
+    record QuartzJobExecutionStats(String jobName, String jobGroup, long total, long successful) {}
 }
