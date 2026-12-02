@@ -24,6 +24,8 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import org.springframework.context.ApplicationContext;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -43,6 +45,20 @@ class ConfigurationPropertiesBeanSerializerTest {
         assertThat(properties).containsEntry("unset", null);
     }
 
+    @ParameterizedTest
+    @MethodSource("serializers")
+    void skipsApplicationContextBeforeReadingIt(ConfigurationPropertiesBeanSerializer serializer) {
+        // given.
+        ContextProperties bean = new ContextProperties();
+
+        // when.
+        Map<String, @Nullable Object> properties = serializer.serialize(bean);
+
+        // then.
+        assertThat(bean.contextRead).isFalse();
+        assertThat(properties).containsEntry("name", "example").doesNotContainKey("applicationContext");
+    }
+
     static Stream<ConfigurationPropertiesBeanSerializer> serializers() {
         return Stream.of(
                 new JacksonConfigurationPropertiesBeanSerializer(),
@@ -50,4 +66,21 @@ class ConfigurationPropertiesBeanSerializerTest {
     }
 
     record TestProperties(@Nullable String unset) {}
+
+    static class ContextProperties {
+        private boolean contextRead;
+
+        public @Nullable ApplicationContext getApplicationContext() {
+            contextRead = true;
+            return null;
+        }
+
+        public void setApplicationContext(ApplicationContext applicationContext) {}
+
+        public String getName() {
+            return "example";
+        }
+
+        public void setName(String name) {}
+    }
 }

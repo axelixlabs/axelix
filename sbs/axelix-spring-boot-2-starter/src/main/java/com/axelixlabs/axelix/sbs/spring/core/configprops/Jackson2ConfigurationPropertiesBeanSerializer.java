@@ -53,6 +53,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.bind.BindConstructorProvider;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Name;
+import org.springframework.context.ApplicationContext;
 import org.springframework.core.DefaultParameterNameDiscoverer;
 import org.springframework.core.ParameterNameDiscoverer;
 import org.springframework.core.annotation.MergedAnnotation;
@@ -194,7 +195,8 @@ final class Jackson2ConfigurationPropertiesBeanSerializer implements Configurati
             Bindable<?> bindable = Bindable.of(ClassUtils.getUserClass(beanClass));
             Constructor<?> bindConstructor = BindConstructorProvider.DEFAULT.getBindConstructor(bindable, false);
             for (BeanPropertyWriter writer : beanProperties) {
-                if (isCandidate(beanDesc, writer, bindConstructor)) {
+                if (!ApplicationContext.class.isAssignableFrom(writer.getType().getRawClass())
+                        && isCandidate(beanDesc, writer, bindConstructor)) {
                     result.add(writer);
                 }
             }
