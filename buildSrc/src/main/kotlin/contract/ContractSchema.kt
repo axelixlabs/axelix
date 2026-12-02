@@ -69,10 +69,7 @@ class ContractSchema private constructor(val name: String, val node: JsonNode, v
      * A greater major passes outright for now: cross-major starters are rejected altogether. That probably
      * will change in the future.
      */
-    fun windowPassed(marker: Version): Boolean =
-        axelixVersion.major > marker.major
-            || (axelixVersion.major == marker.major
-                && axelixVersion.minor - marker.minor >= WINDOW_MINORS)
+    fun windowPassed(marker: Version): Boolean = CompatibilityWindow.hasPassed(axelixVersion, marker)
 
     /**
      * @param location Human-readable label identifying this property in validation error messages.
@@ -98,7 +95,7 @@ class ContractSchema private constructor(val name: String, val node: JsonNode, v
          * The compatibility window is 4 minors including the current one, so an action gated on
          * a marker becomes legal once the current minor is ahead of the marker by this much.
          */
-        const val WINDOW_MINORS = 3
+        const val WINDOW_MINORS = CompatibilityWindow.MINORS
 
         fun parse(document: File, currentAxelixVersion: String): List<ContractSchema> =
             parse(YAMLMapper().readTree(document), currentAxelixVersion)

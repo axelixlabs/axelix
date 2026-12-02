@@ -65,6 +65,7 @@ subprojects {
     apply(plugin = "com.diffplug.spotless")
     apply(plugin = "pmd")
     apply(plugin = "net.ltgt.errorprone")
+    apply(plugin = "deprecation-window")
 
     dependencies {
         errorprone("com.google.errorprone:error_prone_core:2.50.0")
