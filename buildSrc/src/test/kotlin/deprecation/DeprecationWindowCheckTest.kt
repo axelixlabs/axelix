@@ -113,8 +113,32 @@ class DeprecationWindowCheckTest {
     }
 
     @Test // GH-2056
-    fun `a removal deprecation with a blank since has no window to be judged by`() {
+    fun `a removal deprecation with an empty since has no window to be judged by`() {
         assertEquals(emptyList<String>(), check(method("forRemoval = true, since = \"\""), "9.9.0"))
+    }
+
+    @ParameterizedTest // GH-2056
+    @ValueSource(strings = [" ", "   "])
+    fun `a since with only whitespace in it fails`(since: String) {
+        val problems = check(method("forRemoval = true, since = \"$since\""), "1.4.0")
+
+        assertEquals(1, problems.size)
+        assertTrue(problems[0].contains("its 'since' value '$since' is not a valid Axelix version"), problems[0])
+    }
+
+    @Test // GH-2056
+    fun `an attribute name inside a string literal is not taken for an attribute`() {
+        assertEquals(emptyList<String>(), check(method("since = \"forRemoval = true\""), "9.9.0"))
+        assertEquals(emptyList<String>(), check(method("forRemoval = false, since = \"forRemoval = true\""), "9.9.0"))
+        assertEquals(emptyList<String>(), check(method("forRemoval = true, other = \"since = \\\"1.0\\\"\""), "9.9.0"))
+    }
+
+    @Test // GH-2056
+    fun `the since of the attribute is the one that is judged`() {
+        val problems = check(method("other = \"since = \\\"abc\\\"\", forRemoval = true, since = \"1.3\""), "1.6.0")
+
+        assertEquals(1, problems.size)
+        assertTrue(problems[0].contains("has been deprecated for removal since 1.3 "), problems[0])
     }
 
     @Test // GH-2056

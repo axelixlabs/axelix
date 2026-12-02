@@ -28,7 +28,7 @@ import contract.Version
  * the version being built. This check fails for such code that outlived the window, and for a `since` that
  * cannot be understood as an Axelix version.
  *
- * A `forRemoval = true` deprecation without a `since` (or with a blank one, which is what the default of
+ * A `forRemoval = true` deprecation without a `since` (or with an empty one, which is what the default of
  * `since` is) is not a compatibility deprecation: there is no window opened for it, so there is nothing to
  * check it against.
  *
@@ -58,15 +58,16 @@ object DeprecationWindowCheck {
         val scanned = scan(source)
         return DEPRECATED.findAll(scanned.masked).mapNotNull { match ->
             val annotation = annotationAt(scanned, match.range.last + 1)
-            if (!FOR_REMOVAL.containsMatchIn(annotation.arguments) || !SINCE_ATTRIBUTE.containsMatchIn(annotation.arguments)) {
+            val sinceAttribute = SINCE_ATTRIBUTE.find(annotation.maskedArguments)
+            if (!FOR_REMOVAL.containsMatchIn(annotation.maskedArguments) || sinceAttribute == null) {
                 return@mapNotNull null
             }
             val location = "$fileName:${lineOf(source, match.range.first)}: '${declarationAfter(scanned, annotation.end)}'"
-            val since = SINCE_LITERAL.find(annotation.arguments)?.groupValues?.get(1)
+            val since = SINCE_LITERAL.find(annotation.arguments, sinceAttribute.range.first)?.groupValues?.get(1)
                 ?: return@mapNotNull "$location is marked for removal, but its 'since' is not a string literal: " +
                     "the version has to be spelled out for it to be checked"
 
-            if (since.isBlank()) {
+            if (since.isEmpty()) {
                 return@mapNotNull null
             }
             val sinceVersion = parseSince(since)
@@ -94,10 +95,13 @@ object DeprecationWindowCheck {
     private fun annotationAt(scanned: Scanned, afterName: Int): ParsedAnnotation {
         val open = skipWhitespace(scanned.masked, afterName)
         if (open >= scanned.masked.length || scanned.masked[open] != '(') {
-            return ParsedAnnotation("", afterName)
+            return ParsedAnnotation("", "", afterName)
         }
         val close = closingParenthesis(scanned.masked, open)
-        return ParsedAnnotation(scanned.code.substring(open + 1, close), minOf(close + 1, scanned.code.length))
+        return ParsedAnnotation(
+            scanned.code.substring(open + 1, close),
+            scanned.masked.substring(open + 1, close),
+            minOf(close + 1, scanned.code.length))
     }
 
     private fun declarationAfter(scanned: Scanned, from: Int): String {
@@ -218,5 +222,5 @@ object DeprecationWindowCheck {
 
     private class Scanned(val code: String, val masked: String)
 
-    private class ParsedAnnotation(val arguments: String, val end: Int)
+    private class ParsedAnnotation(val arguments: String, val maskedArguments: String, val end: Int)
 }
