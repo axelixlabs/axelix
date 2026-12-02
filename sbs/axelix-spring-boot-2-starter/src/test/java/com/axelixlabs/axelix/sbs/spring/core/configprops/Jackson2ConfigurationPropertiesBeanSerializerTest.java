@@ -23,6 +23,7 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.context.ApplicationContext;
 import org.springframework.util.unit.DataSize;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,6 +48,19 @@ class Jackson2ConfigurationPropertiesBeanSerializerTest {
                 .containsEntry("timeout", "PT5S")
                 .containsEntry("size", "2048B")
                 .doesNotContainKeys("derived", "self", "broken");
+    }
+
+    @Test
+    void skipsApplicationContextBeforeReadingIt() {
+        // given.
+        ContextProperties bean = new ContextProperties();
+
+        // when.
+        Map<String, @Nullable Object> properties = serializer.serialize(bean);
+
+        // then.
+        assertThat(bean.contextRead).isFalse();
+        assertThat(properties).containsEntry("name", "example").doesNotContainKey("applicationContext");
     }
 
     static class SampleProperties {
@@ -83,5 +97,22 @@ class Jackson2ConfigurationPropertiesBeanSerializerTest {
         }
 
         public void setBroken(String broken) {}
+    }
+
+    static class ContextProperties {
+        private boolean contextRead;
+
+        public @Nullable ApplicationContext getApplicationContext() {
+            contextRead = true;
+            return null;
+        }
+
+        public void setApplicationContext(ApplicationContext applicationContext) {}
+
+        public String getName() {
+            return "example";
+        }
+
+        public void setName(String name) {}
     }
 }
