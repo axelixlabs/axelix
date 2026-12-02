@@ -94,7 +94,7 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
 
     @AfterEach
     void cleanUpCurrentJob() throws Exception {
-        executionScheduler.deleteJob(JobKey.jobKey(currentJobName, "current-executions"));
+        executionScheduler.deleteJobs(List.of(JobKey.jobKey(currentJobName, "current-executions")));
     }
 
     @Nested
