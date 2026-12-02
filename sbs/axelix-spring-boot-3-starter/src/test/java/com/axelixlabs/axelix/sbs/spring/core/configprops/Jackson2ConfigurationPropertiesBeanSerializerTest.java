@@ -23,12 +23,19 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.beans.factory.BeanFactory;
 import org.springframework.context.ApplicationContext;
 import org.springframework.util.unit.DataSize;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Tests the observable output of the Jackson 2 configuration properties serializer. */
+/**
+ * Tests the observable output of the Jackson 2 configuration properties serializer.
+ *
+ * @author Nikita Kirillov
+ * @author Mikhail Polivakha
+ * @author Vitaly Kolesnikov
+ */
 class Jackson2ConfigurationPropertiesBeanSerializerTest {
 
     private final ConfigurationPropertiesBeanSerializer serializer =
@@ -51,7 +58,7 @@ class Jackson2ConfigurationPropertiesBeanSerializerTest {
     }
 
     @Test
-    void skipsApplicationContextBeforeReadingIt() {
+    void skipsBeanFactoriesBeforeReadingThem() {
         // given.
         ContextProperties bean = new ContextProperties();
 
@@ -60,7 +67,8 @@ class Jackson2ConfigurationPropertiesBeanSerializerTest {
 
         // then.
         assertThat(bean.contextRead).isFalse();
-        assertThat(properties).containsEntry("name", "example").doesNotContainKey("applicationContext");
+        assertThat(bean.beanFactoryRead).isFalse();
+        assertThat(properties).containsEntry("name", "example").doesNotContainKeys("applicationContext", "beanFactory");
     }
 
     static class SampleProperties {
@@ -101,6 +109,7 @@ class Jackson2ConfigurationPropertiesBeanSerializerTest {
 
     static class ContextProperties {
         private boolean contextRead;
+        private boolean beanFactoryRead;
 
         public @Nullable ApplicationContext getApplicationContext() {
             contextRead = true;
@@ -108,6 +117,13 @@ class Jackson2ConfigurationPropertiesBeanSerializerTest {
         }
 
         public void setApplicationContext(ApplicationContext applicationContext) {}
+
+        public @Nullable BeanFactory getBeanFactory() {
+            beanFactoryRead = true;
+            return null;
+        }
+
+        public void setBeanFactory(BeanFactory beanFactory) {}
 
         public String getName() {
             return "example";
