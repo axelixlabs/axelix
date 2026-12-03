@@ -17,15 +17,13 @@
  */
 package com.axelixlabs.axelix.common.auth.service;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jws;
-import io.jsonwebtoken.JwtException;
+import com.axelixlabs.axelix.common.auth.exception.InvalidJwtTokenException;
 
 /**
- * Strategy interface for verifying and parsing JWT tokens with a specific signing key.
+ * Strategy interface for verifying JWS signatures (RFC 7515) with a specific key.
  *
- * <p>Implementations of this interface are responsible for validating JWT tokens,
- * verifying their digital signatures, and returning the parsed claims if verification succeeds.</p>
+ * <p>Implementations are only responsible for the cryptography, the token itself
+ * is parsed and validated by {@link JwtDecoder}.</p>
  *
  * @since 25.07.2025
  * @author Nikita Kirillov
@@ -33,13 +31,12 @@ import io.jsonwebtoken.JwtException;
 public interface JwtVerificationStrategy {
 
     /**
-     * Verifies and parses a JWT token using the provided signing key.
-     *
-     * @param token the JWT token to verify and parse
-     * @param signingKey the key used to verify the token's signature
-     * @return verified JWT claims in JWS format
-     * @throws JwtException if verification fails (invalid signature, expired token, etc.)
-     * @throws IllegalArgumentException if the token or key is malformed
+     * @param algorithm the JWS {@code alg} header parameter value of the token
+     * @param signingInput the JWS Signing Input, i.e. the ASCII representation of the encoded header
+     *                     and payload joined with a dot
+     * @param signature the signature of the token
+     * @throws InvalidJwtTokenException if the algorithm is not supported, the key is not suitable for it,
+     *         or the signature does not match
      */
-    Jws<Claims> verifyAndParse(String token, String signingKey) throws JwtException;
+    void verify(String algorithm, byte[] signingInput, byte[] signature) throws InvalidJwtTokenException;
 }

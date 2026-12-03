@@ -18,14 +18,10 @@
 package com.axelixlabs.axelix.master.service.auth.oauth;
 
 import java.security.PublicKey;
-import java.text.ParseException;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Set;
 
-import com.nimbusds.jose.JOSEException;
-import com.nimbusds.jose.jwk.JWK;
-import com.nimbusds.jose.jwk.JWKSet;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
@@ -241,34 +237,7 @@ public class DefaultOidcClient implements OidcClient {
             throw new JwtParsingException("JWKS response is empty from " + jwksUri);
         }
 
-        try {
-            JWKSet jwkSet = JWKSet.parse(body);
-            JWK jwk = jwkSet.getKeyByKeyId(keyId);
-
-            if (jwk == null) {
-                throw new JwtParsingException("Public key not found for kid: " + keyId);
-            }
-
-            return buildPublicKey(jwk);
-
-        } catch (ParseException e) {
-            throw new JwtParsingException("Failed to parse JWKS response from " + jwksUri + ": " + e.getMessage(), e);
-        }
-    }
-
-    private PublicKey buildPublicKey(JWK jwk) throws JwtParsingException {
-        try {
-            return switch (jwk.getKeyType().getValue()) {
-                case "RSA" -> jwk.toRSAKey().toPublicKey();
-                case "EC" -> jwk.toECKey().toPublicKey();
-                case "OKP" ->
-                    throw new JwtParsingException(
-                            "EdDSA/OKP keys are not supported yet. Currently supported: RSA, EC.");
-                default -> throw new JwtParsingException("Unsupported key type: " + jwk.getKeyType());
-            };
-        } catch (JOSEException e) {
-            throw new JwtParsingException("Failed to build public key for kid: " + jwk.getKeyID(), e);
-        }
+        return JwkPublicKeys.findByKeyId(body, keyId);
     }
 
     /**

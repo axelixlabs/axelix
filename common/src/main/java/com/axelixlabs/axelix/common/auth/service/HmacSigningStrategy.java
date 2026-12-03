@@ -19,14 +19,9 @@ package com.axelixlabs.axelix.common.auth.service;
 
 import java.nio.charset.StandardCharsets;
 
-import javax.crypto.SecretKey;
+import org.jspecify.annotations.NullMarked;
 
-import io.jsonwebtoken.JwtBuilder;
-import io.jsonwebtoken.security.Keys;
-import io.jsonwebtoken.security.MacAlgorithm;
-import io.jsonwebtoken.security.WeakKeyException;
-
-import com.axelixlabs.axelix.common.auth.exception.JwtTokenGenerationException;
+import com.axelixlabs.axelix.common.auth.core.JwtAlgorithm;
 
 /**
  * {@link JwtSigningStrategy} implementation that signs JWT tokens using HMAC-SHA algorithms.
@@ -34,28 +29,32 @@ import com.axelixlabs.axelix.common.auth.exception.JwtTokenGenerationException;
  * @since 25.07.2025
  * @author Nikita Kirillov
  */
+@NullMarked
 public class HmacSigningStrategy implements JwtSigningStrategy {
 
-    private final MacAlgorithm algorithm;
-    private final int minKeyLength;
+    private final JwtAlgorithm algorithm;
 
-    public HmacSigningStrategy(MacAlgorithm algorithm, int minKeyLength) {
+    private final byte[] key;
+
+    /**
+     * @throws IllegalArgumentException if the key is shorter than the algorithm requires (RFC 7518, Section 3.2)
+     */
+    public HmacSigningStrategy(JwtAlgorithm algorithm, String signingKey) throws IllegalArgumentException {
         this.algorithm = algorithm;
-        this.minKeyLength = minKeyLength;
+        this.key = signingKey.getBytes(StandardCharsets.UTF_8);
+        if (key.length < algorithm.getMinKeyLength()) {
+            throw new IllegalArgumentException("The secret key is too weak for " + algorithm.getAlgorithmName()
+                    + " algorithm. It must be at least " + algorithm.getMinKeyLength() + " bytes.");
+        }
     }
 
     @Override
-    public JwtBuilder signToken(JwtBuilder builder, String signingKey) throws JwtTokenGenerationException {
-        try {
-            SecretKey key = Keys.hmacShaKeyFor(signingKey.getBytes(StandardCharsets.UTF_8));
-            return builder.signWith(key, algorithm);
-        } catch (WeakKeyException e) {
-            throw new JwtTokenGenerationException(
-                    "The secret key is too weak for " + algorithm + " algorithm. " + "It must be at least "
-                            + minKeyLength + " bytes.",
-                    e);
-        } catch (Exception e) {
-            throw new JwtTokenGenerationException("Failed to sign JWT token", e);
-        }
+    public String getAlgorithm() {
+        return algorithm.getAlgorithmName();
+    }
+
+    @Override
+    public byte[] sign(byte[] signingInput) {
+        return Hmac.compute(algorithm, key, signingInput);
     }
 }
