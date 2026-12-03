@@ -183,7 +183,9 @@ object DeprecationWindowCheck {
         return text.length
     }
 
-    private fun lineOf(source: String, index: Int): Int = 1 + source.substring(0, index).count { it == '\n' }
+    // A line break is a LF, a CR or a CRLF, which is a single one.
+    private fun lineOf(source: String, index: Int): Int =
+        1 + (0 until index).count { source[it] == '\n' || (source[it] == '\r' && source.getOrNull(it + 1) != '\n') }
 
     // An annotation in a comment or in a string literal must not be taken for an annotation. The 'code' has the
     // comments blanked, the 'masked' has the contents of the literals blanked as well, so that the parentheses
@@ -206,7 +208,8 @@ object DeprecationWindowCheck {
         while (position < source.length) {
             when {
                 source.startsWith("//", position) -> {
-                    val end = source.indexOf('\n', position).let { if (it < 0) source.length else it }
+                    val end = (position until source.length).firstOrNull { source[it] == '\n' || source[it] == '\r' }
+                        ?: source.length
                     emit(position, end, keepInCode = false)
                     position = end
                 }
@@ -227,7 +230,7 @@ object DeprecationWindowCheck {
                 source[position] == '"' || source[position] == '\'' -> {
                     val quote = source[position]
                     var end = position + 1
-                    while (end < source.length && source[end] != quote && source[end] != '\n') {
+                    while (end < source.length && source[end] != quote && source[end] != '\n' && source[end] != '\r') {
                         end += if (source[end] == '\\') 2 else 1
                     }
                     end = if (end < source.length && source[end] == quote) end + 1 else minOf(end, source.length)

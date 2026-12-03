@@ -186,6 +186,34 @@ class DeprecationWindowCheckTest {
     }
 
     @Test // GH-2056
+    fun `a line comment ends at a CR as well`() {
+        val source = "// header\rclass Sample {\r@Deprecated(forRemoval = true, since = \"1.3\")\rvoid legacy() {}\r}"
+
+        assertEquals(1, check(source, "1.6.0").size)
+    }
+
+    @Test // GH-2056
+    fun `a string literal ends at a CR as well`() {
+        val source = "class Sample {\r'\r@Deprecated(forRemoval = true, since = \"1.3\")\rvoid legacy() {}\r}"
+
+        assertEquals(1, check(source, "1.6.0").size)
+    }
+
+    @Test // GH-2056
+    fun `the line is counted for every kind of a line break`() {
+        val declaration = "@Deprecated(forRemoval = true, since = \"1.3\")\nvoid legacy() {}"
+
+        for (lineBreak in listOf("\n", "\r", "\r\n")) {
+            val source = "class Sample {$lineBreak$lineBreak${declaration.replace("\n", lineBreak)}$lineBreak}"
+
+            val problems = check(source, "1.6.0")
+
+            assertEquals(1, problems.size, "line break: ${lineBreak.length}")
+            assertTrue(problems[0].startsWith("Sample.java:3: "), problems[0])
+        }
+    }
+
+    @Test // GH-2056
     fun `the order of the attributes does not matter`() {
         assertEquals(1, check(method("since = \"1.3\", forRemoval = true"), "1.6.0").size)
         assertEquals(1, check(method("since=\"1.3\",forRemoval=true"), "1.6.0").size)
