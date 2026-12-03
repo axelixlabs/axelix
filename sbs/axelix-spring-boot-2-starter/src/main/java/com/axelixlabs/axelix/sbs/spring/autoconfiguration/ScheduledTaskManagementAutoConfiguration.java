@@ -35,7 +35,6 @@ import com.axelixlabs.axelix.sbs.spring.core.scheduled.IntervalBasedTaskReschedu
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledTaskExecutionHistory;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledTaskService;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledTasksAssembler;
-import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledTasksRegistry;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.TaskRescheduler;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.TaskSchedulerProvider;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.TriggerBasedTaskRescheduler;
@@ -72,16 +71,12 @@ public class ScheduledTaskManagementAutoConfiguration {
     }
 
     @Bean
-    public ScheduledTasksRegistry scheduledTasksRegistry(ObjectProvider<ScheduledTaskHolder> taskHolders) {
-        return new ScheduledTasksRegistry(taskHolders.orderedStream().collect(Collectors.toList()));
-    }
-
-    @Bean
     public ScheduledTaskService scheduledTaskService(
-            ScheduledTasksRegistry scheduledTasksRegistry,
+            ObjectProvider<ScheduledTaskHolder> taskHolders,
             List<TaskRescheduler> taskReschedulers,
             TaskSchedulerProvider taskSchedulerProvider) {
-        return new ScheduledTaskService(scheduledTasksRegistry, taskReschedulers, taskSchedulerProvider);
+        return new ScheduledTaskService(
+                taskHolders.orderedStream().collect(Collectors.toList()), taskReschedulers, taskSchedulerProvider);
     }
 
     @Bean
@@ -106,7 +101,7 @@ public class ScheduledTaskManagementAutoConfiguration {
     }
 
     @Bean
-    public ScheduledTasksAssembler scheduledTasksAssembler(ScheduledTasksRegistry scheduledTasksRegistry) {
-        return new DefaultScheduledTasksAssembler(scheduledTasksRegistry);
+    public ScheduledTasksAssembler scheduledTasksAssembler(ScheduledTaskService service) {
+        return new DefaultScheduledTasksAssembler(service);
     }
 }

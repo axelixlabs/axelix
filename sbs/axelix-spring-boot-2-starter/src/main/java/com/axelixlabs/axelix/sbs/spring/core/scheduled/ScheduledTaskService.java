@@ -18,18 +18,28 @@
 package com.axelixlabs.axelix.sbs.spring.core.scheduled;
 
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.ApplicationContextAware;
+import org.springframework.context.ApplicationListener;
+import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.config.CronTask;
 import org.springframework.scheduling.config.FixedDelayTask;
 import org.springframework.scheduling.config.FixedRateTask;
 import org.springframework.scheduling.config.IntervalTask;
+import org.springframework.scheduling.config.ScheduledTask;
+import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.scheduling.config.Task;
 import org.springframework.scheduling.support.CronTrigger;
 
@@ -47,21 +57,57 @@ import org.springframework.scheduling.support.CronTrigger;
  * @author Vyacheslav Yanin
  * @author Dmitry Mazurov
  */
-public final class ScheduledTaskService implements AutoCloseable {
+public final class ScheduledTaskService
+        implements ApplicationContextAware, ApplicationListener<ContextRefreshedEvent>, AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(ScheduledTaskService.class);
 
-    private final ScheduledTasksRegistry registry;
+    private final Collection<ScheduledTaskHolder> taskHolders;
+    private final Map<String, ScheduledAnnotationRunnable> tasks = new ConcurrentHashMap<>();
     private final List<TaskRescheduler> taskReschedulers;
     private final TaskSchedulerProvider taskSchedulerProvider;
 
+    private @Nullable ApplicationContext applicationContext;
+
     public ScheduledTaskService(
-            ScheduledTasksRegistry registry,
+            Collection<ScheduledTaskHolder> taskHolders,
             List<TaskRescheduler> taskReschedulers,
             TaskSchedulerProvider taskSchedulerProvider) {
-        this.registry = registry;
+        this.taskHolders = taskHolders;
         this.taskReschedulers = taskReschedulers;
         this.taskSchedulerProvider = taskSchedulerProvider;
+    }
+
+    @Override
+    public void setApplicationContext(@NonNull ApplicationContext applicationContext) {
+        this.applicationContext = applicationContext;
+    }
+
+    @Override
+    public void onApplicationEvent(@NonNull ContextRefreshedEvent event) {
+        // The management child can refresh before Spring has scheduled the application's tasks.
+        if (event.getApplicationContext() != applicationContext) {
+            return;
+        }
+
+        for (ScheduledTaskHolder holder : taskHolders) {
+            for (ScheduledTask scheduled : holder.getScheduledTasks()) {
+                ScheduledAnnotationRunnable task = ScheduledAnnotationRunnable.forRunnable(
+                        scheduled.getTask().getRunnable());
+                tasks.computeIfAbsent(task.getId(), id -> {
+                    task.attach(scheduled);
+                    return task;
+                });
+            }
+        }
+    }
+
+    public Collection<ScheduledAnnotationRunnable> getAll() {
+        return List.copyOf(tasks.values());
+    }
+
+    private ScheduledAnnotationRunnable findRequired(String id) {
+        return find(id).orElseThrow(() -> new ScheduledTaskNotFoundException("Task not found: " + id));
     }
 
     /**
@@ -72,7 +118,7 @@ public final class ScheduledTaskService implements AutoCloseable {
      */
     public void enableTask(String taskId) {
         try {
-            ManagedScheduledTask task = registry.findRequired(taskId);
+            ScheduledAnnotationRunnable task = findRequired(taskId);
 
             for (TaskRescheduler taskRescheduler : taskReschedulers) {
                 if (taskRescheduler.supports(task)) {
@@ -90,8 +136,8 @@ public final class ScheduledTaskService implements AutoCloseable {
      *
      * @param taskId the id of the task to find.
      */
-    public Optional<ManagedScheduledTask> find(String taskId) {
-        return registry.find(taskId);
+    public Optional<ScheduledAnnotationRunnable> find(String taskId) {
+        return Optional.ofNullable(tasks.get(taskId));
     }
 
     /**
@@ -104,8 +150,8 @@ public final class ScheduledTaskService implements AutoCloseable {
      */
     public void disableTask(String taskId, boolean force) {
         try {
-            ManagedScheduledTask task = registry.findRequired(taskId);
-            cancelTask(task, force);
+            ScheduledAnnotationRunnable task = findRequired(taskId);
+            task.cancel(force);
             log.info("Disabled scheduled task: {}(force: {})", taskId, force);
         } catch (ScheduledTaskNotFoundException e) {
             log.info("Failed to disable task: {}", taskId, e);
@@ -121,10 +167,10 @@ public final class ScheduledTaskService implements AutoCloseable {
      */
     public void modifyCronExpression(String taskId, String newCronExpression) {
         try {
-            ManagedScheduledTask task = registry.findRequired(taskId);
+            ScheduledAnnotationRunnable task = findRequired(taskId);
 
             CronTask cronTask =
-                    new CronTask(task.getRunnable(), new CronTrigger(newCronExpression, ZoneId.systemDefault()));
+                    new CronTask(task.schedulable(), new CronTrigger(newCronExpression, ZoneId.systemDefault()));
 
             for (TaskRescheduler taskRescheduler : taskReschedulers) {
                 if (taskRescheduler.supports(task)) {
@@ -145,9 +191,9 @@ public final class ScheduledTaskService implements AutoCloseable {
      */
     public void modifyInterval(String taskId, long newInterval) {
         try {
-            ManagedScheduledTask task = registry.findRequired(taskId);
+            ScheduledAnnotationRunnable task = findRequired(taskId);
 
-            IntervalTask updatedTask = recreateIntervalTask(task.getTask(), newInterval);
+            IntervalTask updatedTask = recreateIntervalTask(task.getTask(), task.schedulable(), newInterval);
 
             for (TaskRescheduler taskRescheduler : taskReschedulers) {
                 if (taskRescheduler.supports(task)) {
@@ -168,49 +214,38 @@ public final class ScheduledTaskService implements AutoCloseable {
      */
     public void executeScheduledTask(String taskId) {
         try {
-            ManagedScheduledTask task = registry.findRequired(taskId);
-
-            Runnable runnable = task.getRunnable();
-            if (runnable instanceof ScheduledAnnotationRunnable) {
-                runnable = ((ScheduledAnnotationRunnable) runnable).manual();
-            }
+            ScheduledAnnotationRunnable task = findRequired(taskId);
 
             // The errors are handled by the error handler of the scheduler.
             TaskScheduler scheduler = taskSchedulerProvider.getTaskScheduler();
-            scheduler.schedule(runnable, scheduler.getClock().instant());
+            scheduler.schedule(task.manual().schedulable(), scheduler.getClock().instant());
         } catch (ScheduledTaskNotFoundException e) {
             log.warn("Task '{}' not found, cannot run now", taskId, e);
             throw e;
         }
     }
 
-    private IntervalTask recreateIntervalTask(Task task, long interval) {
+    private IntervalTask recreateIntervalTask(Task task, Runnable runnable, long interval) {
         if (task instanceof FixedDelayTask) {
             FixedDelayTask t = (FixedDelayTask) task;
-            return new FixedDelayTask(t.getRunnable(), interval, t.getInitialDelay());
+            return new FixedDelayTask(runnable, interval, t.getInitialDelay());
         }
         if (task instanceof FixedRateTask) {
             FixedRateTask t = (FixedRateTask) task;
-            return new FixedRateTask(t.getRunnable(), interval, t.getInitialDelay());
+            return new FixedRateTask(runnable, interval, t.getInitialDelay());
         }
         throw new IllegalArgumentException("Unsupported IntervalTask type: " + task.getClass());
     }
 
-    private void cancelTask(ManagedScheduledTask managedTask, boolean force) {
-        ScheduledFuture<?> future = managedTask.getFuture();
-        if (future != null) {
-            boolean cancelled = future.cancel(force);
-            log.debug(
-                    "Cancelled task future: {} (mayInterrupt: {}, success: {})", managedTask.getId(), force, cancelled);
-        } else {
-            log.debug("No future to cancel for task: {}", managedTask.getId());
-        }
-    }
-
     @Override
     public void close() {
-        if (this.registry != null) {
-            this.registry.close();
+        for (ScheduledAnnotationRunnable task : tasks.values()) {
+            try {
+                task.cancel(true);
+            } catch (RuntimeException e) {
+                log.error("Failed to cancel scheduled task {}", task.getId(), e);
+            }
         }
+        tasks.clear();
     }
 }

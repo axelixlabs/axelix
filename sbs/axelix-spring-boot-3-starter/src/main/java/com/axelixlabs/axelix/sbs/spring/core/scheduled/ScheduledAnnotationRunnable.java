@@ -68,6 +68,7 @@ public final class ScheduledAnnotationRunnable implements SchedulingAwareRunnabl
     private final ScheduledTaskLaunchType launchType;
 
     private @Nullable Task task;
+    private @Nullable ScheduledTask originalSchedule;
     private @Nullable ScheduledFuture<?> future;
 
     /**
@@ -145,8 +146,8 @@ public final class ScheduledAnnotationRunnable implements SchedulingAwareRunnabl
 
     void attach(ScheduledTask scheduled) {
         task = scheduled.getTask();
-        // Spring exposes cancellation but no accessor for the original scheduling handle.
-        future = (ScheduledFuture<?>) ReflectionUtils.getField(FUTURE_FIELD, scheduled);
+        // Spring may assign its future after discovery when refresh listeners run asynchronously.
+        originalSchedule = scheduled;
     }
 
     public synchronized Task getTask() {
@@ -154,17 +155,27 @@ public final class ScheduledAnnotationRunnable implements SchedulingAwareRunnabl
     }
 
     public synchronized boolean isEnabled() {
+        ScheduledFuture<?> future = getFuture();
         return future != null && !future.isCancelled();
     }
 
     synchronized void cancel(boolean interrupt) {
+        ScheduledFuture<?> future = getFuture();
         if (future != null) {
             future.cancel(interrupt);
         }
     }
 
+    private @Nullable ScheduledFuture<?> getFuture() {
+        ScheduledTask scheduled = originalSchedule;
+        // Spring exposes cancellation but no accessor for the original scheduling handle.
+        return scheduled != null ? (ScheduledFuture<?>) ReflectionUtils.getField(FUTURE_FIELD, scheduled) : future;
+    }
+
     public synchronized void replaceScheduledState(@Nullable ScheduledFuture<?> future, Task task) {
         cancel(false);
+        // A replacement may have no future when its trigger is exhausted; do not fall back to Spring's handle.
+        this.originalSchedule = null;
         this.future = future;
         this.task = task;
     }
