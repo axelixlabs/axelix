@@ -17,9 +17,7 @@
  */
 package com.axelixlabs.axelix.master.api.internal.endpoint;
 
-import java.time.Instant;
 import java.util.Optional;
-import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,28 +25,17 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import com.axelixlabs.axelix.common.contract.heartbeatv2.HeartBeatMetadataV2;
 import com.axelixlabs.axelix.common.contract.initialregistrationrequest.InitialSelfRegistrationRequest;
-import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.master.api.internal.ApiPaths;
 import com.axelixlabs.axelix.master.api.internal.InternalApiRestController;
-import com.axelixlabs.axelix.master.domain.MemoryUsage;
-import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
-import com.axelixlabs.axelix.master.domain.ScheduledTaskExecutionResult;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
-import com.axelixlabs.axelix.master.service.InstanceFactory;
-import com.axelixlabs.axelix.master.service.convert.QuartzExecutionResultConverter;
-import com.axelixlabs.axelix.master.service.convert.ScheduledTaskExecutionResultConverter;
 import com.axelixlabs.axelix.master.service.discovery.CompatibilityDetectionStrategy;
-import com.axelixlabs.axelix.master.service.ecosystem.DependencyAnalysisService;
-import com.axelixlabs.axelix.master.service.quartz.QuartzExecutionHistoryService;
-import com.axelixlabs.axelix.master.service.scheduled.ScheduledTaskExecutionHistoryService;
-import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
+import com.axelixlabs.axelix.master.service.registration.InstanceSelfRegistrationService;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
 
 /**
@@ -70,45 +57,23 @@ public class InstanceSelfRegistrationInternalApi {
     private static final Logger log = LoggerFactory.getLogger(InstanceSelfRegistrationInternalApi.class);
 
     private final InstanceRegistry instanceRegistry;
-    private final InstanceFactory instanceFactory;
-    private final DatabaseHistoricalApplicationSnapshotService databaseHistoricalApplicationSnapshotService;
-    private final TransactionTemplate transactionTemplate;
     private final CompatibilityDetectionStrategy compatibilityDetectionStrategy;
-    private final ScheduledTaskExecutionResultConverter scheduledTaskExecutionResultConverter;
-    private final ScheduledTaskExecutionHistoryService scheduledTaskExecutionHistoryService;
-    private final QuartzExecutionResultConverter quartzExecutionResultConverter;
-    private final QuartzExecutionHistoryService quartzExecutionHistoryService;
-    private final DependencyAnalysisService dependencyAnalysisService;
+    private final InstanceSelfRegistrationService instanceSelfRegistrationService;
 
     public InstanceSelfRegistrationInternalApi(
             InstanceRegistry instanceRegistry,
-            InstanceFactory instanceFactory,
-            DatabaseHistoricalApplicationSnapshotService databaseHistoricalApplicationSnapshotService,
-            TransactionTemplate transactionTemplate,
             CompatibilityDetectionStrategy compatibilityDetectionStrategy,
-            ScheduledTaskExecutionResultConverter scheduledTaskExecutionResultConverter,
-            ScheduledTaskExecutionHistoryService scheduledTaskExecutionHistoryService,
-            QuartzExecutionResultConverter quartzExecutionResultConverter,
-            QuartzExecutionHistoryService quartzExecutionHistoryService,
-            DependencyAnalysisService dependencyAnalysisService) {
+            InstanceSelfRegistrationService instanceSelfRegistrationService) {
         this.instanceRegistry = instanceRegistry;
-        this.instanceFactory = instanceFactory;
-        this.databaseHistoricalApplicationSnapshotService = databaseHistoricalApplicationSnapshotService;
-        this.transactionTemplate = transactionTemplate;
         this.compatibilityDetectionStrategy = compatibilityDetectionStrategy;
-        this.scheduledTaskExecutionResultConverter = scheduledTaskExecutionResultConverter;
-        this.scheduledTaskExecutionHistoryService = scheduledTaskExecutionHistoryService;
-        this.quartzExecutionResultConverter = quartzExecutionResultConverter;
-        this.quartzExecutionHistoryService = quartzExecutionHistoryService;
-        this.dependencyAnalysisService = dependencyAnalysisService;
+        this.instanceSelfRegistrationService = instanceSelfRegistrationService;
     }
 
     @PostMapping(path = ApiPaths.SelfRegistrationApi.SERVICE_REGISTER)
     public ResponseEntity<Void> registryServiceInstance(@RequestBody InitialSelfRegistrationRequest request) {
         log.debug("Received registration request for {}", request.getInstanceId());
 
-        BasicRegistrationMetadata metadata = request.getBasicRegistrationMetadata();
-        String starterVersion = metadata.getVersion();
+        String starterVersion = request.getBasicRegistrationMetadata().getVersion();
 
         if (!compatibilityDetectionStrategy.isCompatible(starterVersion)) {
             log.warn(
@@ -119,28 +84,7 @@ public class InstanceSelfRegistrationInternalApi {
         }
 
         try {
-            Instance instance = instanceFactory.createInstance(
-                    request.getInstanceId(),
-                    request.getInstanceName(),
-                    request.getDeploymentAt(),
-                    Instant.now(),
-                    request.getInstanceActuatorUrl(),
-                    metadata);
-
-            Set<ScheduledTaskExecutionResult> scheduledTaskExecutionResults =
-                    scheduledTaskExecutionResultConverter.convert(request);
-            Set<QuartzExecutionResult> quartzExecutionResults = quartzExecutionResultConverter.convert(request);
-
-            transactionTemplate.executeWithoutResult(_ -> {
-                instanceRegistry.register(instance);
-                databaseHistoricalApplicationSnapshotService.reloadCurrentState(metadata);
-                scheduledTaskExecutionHistoryService.append(scheduledTaskExecutionResults);
-                quartzExecutionHistoryService.append(quartzExecutionResults);
-                if (metadata.getSbom() != null) {
-                    dependencyAnalysisService.store(instance, metadata.getSbom());
-                }
-            });
-
+            instanceSelfRegistrationService.register(request);
             return ResponseEntity.noContent().build();
         } catch (IllegalArgumentException iae) {
             log.warn("Unable to process self-registration request from '{}'", request.getInstanceName(), iae);
@@ -174,24 +118,7 @@ public class InstanceSelfRegistrationInternalApi {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
 
-        Instance.InstanceStatus status =
-                Instance.InstanceStatus.fromHealthStatus(heartBeatMetadataV2.getHealthStatus());
-        Set<ScheduledTaskExecutionResult> scheduledTaskExecutionResults =
-                scheduledTaskExecutionResultConverter.convert(instance.get(), heartBeatMetadataV2);
-        Set<QuartzExecutionResult> quartzExecutionResults =
-                quartzExecutionResultConverter.convert(instance.get(), heartBeatMetadataV2);
-
-        transactionTemplate.executeWithoutResult(_ -> {
-            instanceRegistry.refreshFromHeartbeat(
-                    instanceId,
-                    status,
-                    new MemoryUsage(heartBeatMetadataV2.getMemoryDetails().getHeap()));
-            databaseHistoricalApplicationSnapshotService.reloadTransactions(
-                    instance.get().applicationId(), heartBeatMetadataV2.getTransactions());
-            scheduledTaskExecutionHistoryService.append(scheduledTaskExecutionResults);
-            quartzExecutionHistoryService.append(quartzExecutionResults);
-        });
-
+        instanceSelfRegistrationService.acceptHeartbeat(instance.get(), heartBeatMetadataV2);
         return ResponseEntity.noContent().build();
     }
 
