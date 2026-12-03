@@ -18,6 +18,8 @@
 package deprecation
 
 import contract.Version
+import java.nio.file.Path
+import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -30,6 +32,9 @@ import org.junit.jupiter.params.provider.ValueSource
  * @author Chandra Sekhar Reddy
  */
 class DeprecationWindowCheckTest {
+
+    @TempDir
+    lateinit var root: Path
 
     @Test // GH-2056
     fun `code deprecated in the last allowed minor passes`() {
@@ -47,7 +52,7 @@ class DeprecationWindowCheckTest {
 
         assertEquals(
             listOf(
-                "Sample.java:2: 'public void legacy()' has been deprecated for removal since 1.3 and the "
+                "Sample.java:2: code has been deprecated for removal since 1.3 and the "
                     + "compatibility window has passed for the version being built (1.7.0): remove it"),
             problems)
     }
@@ -91,7 +96,7 @@ class DeprecationWindowCheckTest {
 
         assertEquals(
             listOf(
-                "Sample.java:2: 'public void legacy()' is marked for removal, but its 'since' value '$since' is not "
+                "Sample.java:2: code is marked for removal, but its 'since' value '$since' is not "
                     + "a valid Axelix version: expected 'major.minor' or 'major.minor.patch', for example '1.3'"),
             problems)
     }
@@ -102,7 +107,7 @@ class DeprecationWindowCheckTest {
 
         assertEquals(
             listOf(
-                "Sample.java:2: 'public void legacy()' is marked for removal, but its 'since' is not a string "
+                "Sample.java:2: code is marked for removal, but its 'since' is not a string "
                     + "literal: the version has to be spelled out for it to be checked"),
             problems)
     }
@@ -143,7 +148,7 @@ class DeprecationWindowCheckTest {
 
         assertEquals(
             listOf(
-                "Sample.java:2: 'public void legacy()' has a 'forRemoval' that is not a boolean literal: the value "
+                "Sample.java:2: @Deprecated has a 'forRemoval' that is not a boolean literal: the value "
                     + "has to be spelled out for it to be checked"),
             problems)
     }
@@ -160,7 +165,7 @@ class DeprecationWindowCheckTest {
 
         assertEquals(
             listOf(
-                "Sample.java:2: 'public void legacy()' is marked for removal, but its 'since' is not a string "
+                "Sample.java:2: code is marked for removal, but its 'since' is not a string "
                     + "literal: the version has to be spelled out for it to be checked"),
             problems)
     }
@@ -193,10 +198,11 @@ class DeprecationWindowCheckTest {
     }
 
     @Test // GH-2056
-    fun `a string literal ends at a CR as well`() {
-        val source = "class Sample {\r'\r@Deprecated(forRemoval = true, since = \"1.3\")\rvoid legacy() {}\r}"
+    fun `invalid Java source produces a parser diagnostic`() {
+        val problems = check("class Sample {", "1.7.0")
 
-        assertEquals(1, check(source, "1.7.0").size)
+        assertEquals(1, problems.size)
+        assertTrue(problems.single().contains("Sample.java:1:"))
     }
 
     @Test // GH-2056
@@ -247,7 +253,7 @@ class DeprecationWindowCheckTest {
         val problems = check(source, "1.7.0")
 
         assertEquals(1, problems.size)
-        assertTrue(problems[0].startsWith("Sample.java:2: 'public void legacy()' "), problems[0])
+        assertTrue(problems[0].startsWith("Sample.java:2: "), problems[0])
     }
 
     @Test // GH-2056
@@ -275,7 +281,7 @@ class DeprecationWindowCheckTest {
     }
 
     @Test // GH-2056
-    fun `the declaration is identified`() {
+    fun `annotations on different declaration kinds are reported at their source lines`() {
         val source = """
             @Deprecated(forRemoval = true, since = "1.0")
             public class Sample {
@@ -306,12 +312,12 @@ class DeprecationWindowCheckTest {
 
         assertEquals(
             listOf(
-                "Sample.java:1: 'public class Sample'",
-                "Sample.java:4: 'private int count'",
-                "Sample.java:7: 'public <T> Map<String, T> find(String key, int limit)'",
-                "Sample.java:14: 'Sample()'",
-                "Sample.java:19: 'OLD'"),
-            problems.map { problem -> problem.substringBefore(" has been deprecated") })
+                "Sample.java:1",
+                "Sample.java:4",
+                "Sample.java:7",
+                "Sample.java:14",
+                "Sample.java:19"),
+            problems.map { problem -> problem.substringBefore(": ") })
     }
 
     @Test // GH-2056
@@ -336,13 +342,16 @@ class DeprecationWindowCheckTest {
         val problems = check(source, "1.5.0")
 
         assertEquals(
-            listOf("Sample.java:3: 'public void first()'", "Sample.java:11: 'public void second()'"),
-            problems.map { problem -> problem.substringBefore(" has been deprecated") })
+            listOf("Sample.java:3", "Sample.java:11"),
+            problems.map { problem -> problem.substringBefore(": ") })
     }
 
     private fun method(arguments: String): String =
         "public class Sample {\n    @Deprecated($arguments)\n    public void legacy() {\n    }\n}\n"
 
-    private fun check(source: String, currentVersion: String): List<String> =
-        DeprecationWindowCheck.check("Sample.java", source, Version.parse(currentVersion)!!)
+    private fun check(source: String, currentVersion: String): List<String> {
+        val file = root.resolve("Sample.java")
+        file.toFile().writeText(source)
+        return DeprecationWindowCheck.check(listOf(file), root, Version.parse(currentVersion)!!)
+    }
 }

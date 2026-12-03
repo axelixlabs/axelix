@@ -55,19 +55,15 @@ abstract class DeprecationWindowCheckTask : DefaultTask() {
                 "The project version '${axelixVersion.get()}' is not of the expected x.y.z[-QUALIFIER] form")
         val root = rootDirectory.get().asFile.toPath()
 
-        val problems = sources.files
+        val files = sources.files
             .filter { file -> file.isFile && file.name.endsWith(".java") }
             .sortedBy { file -> file.path }
-            .flatMap { file ->
-                val fileName = runCatching { root.relativize(file.toPath()).toString() }
-                    .getOrDefault(file.path)
-                    .replace('\\', '/')
-                DeprecationWindowCheck.check(fileName, file.readText(), currentVersion)
-            }
+            .map { it.toPath() }
+        val problems = DeprecationWindowCheck.check(files, root, currentVersion)
 
         if (problems.isNotEmpty()) {
             throw GradleException(
-                "Code that is deprecated for removal outlived the compatibility window:\n"
+                "Deprecation window check failed:\n"
                     + problems.joinToString("\n") { problem -> " - $problem" })
         }
     }

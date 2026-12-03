@@ -21,8 +21,6 @@ plugins {
     java
 }
 
-val buildDirectory = layout.buildDirectory.get().asFile.toPath()
-
 val checkDeprecationWindow = tasks.register<DeprecationWindowCheckTask>("checkDeprecationWindow") {
     group = "verification"
     description = "Fails when code deprecated for removal outlived the backward-compatibility window"
@@ -33,11 +31,12 @@ val checkDeprecationWindow = tasks.register<DeprecationWindowCheckTask>("checkDe
 
 // Every source set, including the ones that are only added later, e.g. the test fixtures
 sourceSets.configureEach {
+    val buildDirectory = layout.buildDirectory.get().asFile
     checkDeprecationWindow.configure {
         // The generated sources are not ours to maintain, i.e. openapi-generated pojos end up in the build directory,
         // and we do not need to inspect them since they do not contain @Deprecated annotations with metadta to check,
         // they have their own checks by the sibling 'contracts' plugin.
-        sources.from(allJava.matching { exclude { element -> element.file.toPath().startsWith(buildDirectory) } })
+        sources.from(allJava.matching { exclude { element -> element.file.toPath().startsWith(buildDirectory.toPath()) } })
     }
 }
 
