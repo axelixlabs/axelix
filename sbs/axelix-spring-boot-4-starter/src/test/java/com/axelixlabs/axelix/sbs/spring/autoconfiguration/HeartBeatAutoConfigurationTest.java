@@ -25,9 +25,10 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 
-import com.axelixlabs.axelix.common.auth.core.JwtAlgorithm;
+import com.axelixlabs.axelix.common.auth.core.JwtDefaults;
 import com.axelixlabs.axelix.common.auth.service.tech.DefaultTechUserJwtSerializer;
 import com.axelixlabs.axelix.common.auth.service.tech.TechUserJwtSerializer;
+import com.axelixlabs.axelix.sbs.spring.core.auth.Jackson3JwtJsonCodec;
 import com.axelixlabs.axelix.sbs.spring.core.config.HeartBeatConfigurationProperties;
 import com.axelixlabs.axelix.sbs.spring.core.master.BasicRegistrationMetadataAssembler;
 import com.axelixlabs.axelix.sbs.spring.core.master.HealthDetectionFunction;
@@ -132,7 +133,8 @@ class HeartBeatAutoConfigurationTest {
 
         @Bean
         public TechUserJwtSerializer techUserJwtSerializer() {
-            return new DefaultTechUserJwtSerializer(JwtAlgorithm.HMAC512, "secret");
+            return new DefaultTechUserJwtSerializer(
+                    JwtDefaults.DEFAULT_ALGORITHM, JwtDefaults.DEFAULT_SIGNING_KEY, new Jackson3JwtJsonCodec());
         }
     }
 
