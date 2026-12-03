@@ -25,17 +25,15 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.Jws;
-import io.jsonwebtoken.JwtException;
-import io.jsonwebtoken.lang.Assert;
+import org.springframework.util.Assert;
 
 import com.axelixlabs.axelix.common.auth.core.JwtAlgorithm;
 import com.axelixlabs.axelix.common.auth.exception.ExpiredJwtTokenException;
 import com.axelixlabs.axelix.common.auth.exception.InvalidJwtTokenException;
 import com.axelixlabs.axelix.common.auth.exception.JwtParsingException;
-import com.axelixlabs.axelix.common.auth.service.JwtVerificationStrategy;
+import com.axelixlabs.axelix.common.auth.service.JwtClaims;
+import com.axelixlabs.axelix.common.auth.service.JwtDecoder;
+import com.axelixlabs.axelix.common.auth.service.JwtJsonCodec;
 import com.axelixlabs.axelix.common.auth.service.JwtVerificationStrategyFactory;
 import com.axelixlabs.axelix.master.domain.auth.Authority;
 import com.axelixlabs.axelix.master.domain.auth.DefaultRole;
@@ -53,18 +51,17 @@ import com.axelixlabs.axelix.master.service.auth.AuthoritiesService;
  */
 public class DefaultUserJwtDecoderService implements UserJwtDecoderService {
 
-    private final JwtVerificationStrategy verificationStrategy;
+    private final JwtDecoder jwtDecoder;
     private final AuthoritiesService authoritiesService;
-    private final String signingKey;
 
     public DefaultUserJwtDecoderService(
-            AuthoritiesService authoritiesService, JwtAlgorithm algorithm, String signingKey) {
+            AuthoritiesService authoritiesService, JwtAlgorithm algorithm, String signingKey, JwtJsonCodec jsonCodec) {
         Assert.notNull(algorithm, "The jwt signing algorithm is not specified, although it is required");
         Assert.notNull(signingKey, "The jwt signing key is not specified, although it is required");
 
         this.authoritiesService = authoritiesService;
-        this.verificationStrategy = JwtVerificationStrategyFactory.createVerificationStrategy(algorithm);
-        this.signingKey = Objects.requireNonNull(signingKey);
+        this.jwtDecoder = new JwtDecoder(
+                JwtVerificationStrategyFactory.createVerificationStrategy(algorithm, signingKey), jsonCodec);
     }
 
     @Override
@@ -72,30 +69,29 @@ public class DefaultUserJwtDecoderService implements UserJwtDecoderService {
             throws ExpiredJwtTokenException, InvalidJwtTokenException, JwtParsingException {
 
         try {
-            Claims claims = parseClaims(token).getPayload();
-            return new PasswordlessUser(extractUserId(claims), claims.getSubject(), extractRoles(claims));
+            JwtClaims claims = jwtDecoder.decode(token);
+            return new PasswordlessUser(extractUserId(claims), extractUsername(claims), extractRoles(claims));
         } catch (JwtParsingException e) {
             throw new JwtParsingException(e);
-        } catch (ExpiredJwtException e) {
-            throw new ExpiredJwtTokenException("JWT token has expired", e);
-        } catch (JwtException e) {
-            throw new InvalidJwtTokenException("JWT token is invalid or tampered", e);
+        } catch (ExpiredJwtTokenException | InvalidJwtTokenException e) {
+            throw e;
         } catch (Exception e) {
             throw new JwtParsingException("Unexpected error while decoding JWT token", e);
         }
     }
 
-    private Jws<Claims> parseClaims(String token) {
-        return verificationStrategy.verifyAndParse(token, signingKey);
-    }
-
-    private String extractUserId(Claims claims) {
+    private String extractUserId(JwtClaims claims) {
         return Optional.ofNullable(claims.get(TokenClaim.USER_ID.getEncoding(), String.class))
                 .orElseThrow(() -> new JwtParsingException(String.format(
                         "'%s' claim is required in the incoming JWT token", TokenClaim.USER_ID.getEncoding())));
     }
 
-    private Set<Role> extractRoles(Claims claims) {
+    private String extractUsername(JwtClaims claims) {
+        return Optional.ofNullable(claims.getSubject())
+                .orElseThrow(() -> new JwtParsingException("'sub' claim is required in the incoming JWT token"));
+    }
+
+    private Set<Role> extractRoles(JwtClaims claims) {
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> rolesClaim = claims.get(TokenClaim.ROLES.getEncoding(), List.class);
 

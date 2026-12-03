@@ -20,25 +20,20 @@ package com.axelixlabs.axelix.master.service.auth.oauth;
 import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import java.security.PrivateKey;
+import java.security.spec.ECGenParameterSpec;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
-import com.nimbusds.jose.JOSEException;
-import com.nimbusds.jose.jwk.Curve;
-import com.nimbusds.jose.jwk.ECKey;
-import com.nimbusds.jose.jwk.JWKSet;
-import com.nimbusds.jose.jwk.RSAKey;
-import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
-import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
-import io.jsonwebtoken.JwtBuilder;
-import io.jsonwebtoken.Jwts;
 import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
@@ -60,6 +55,7 @@ import com.axelixlabs.axelix.common.auth.core.AuthenticationSchemes;
 import com.axelixlabs.axelix.common.auth.exception.ExpiredJwtTokenException;
 import com.axelixlabs.axelix.common.auth.exception.InvalidJwtTokenException;
 import com.axelixlabs.axelix.common.auth.exception.JwtParsingException;
+import com.axelixlabs.axelix.common.testfixtures.JwtTestTokens;
 import com.axelixlabs.axelix.master.autoconfiguration.auth.properties.OAuth2Properties;
 import com.axelixlabs.axelix.master.exception.auth.OidcMetadataUnavailableException;
 import com.axelixlabs.axelix.master.exception.auth.OidcTokenExchangeException;
@@ -87,8 +83,8 @@ class DefaultOidcClientTest {
     private static final String AUTH_CODE = "test-code";
 
     private static MockWebServer mockWebServer;
-    private static RSAKey rsaKey;
-    private static ECKey ecKey;
+    private static KeyPair rsaKey;
+    private static KeyPair ecKey;
 
     private OidcClient oidcClient;
 
@@ -97,8 +93,8 @@ class DefaultOidcClientTest {
         mockWebServer = new MockWebServer();
         mockWebServer.start();
 
-        rsaKey = new RSAKeyGenerator(2048).keyID(RSA_KEY_ID).generate();
-        ecKey = new ECKeyGenerator(Curve.P_256).keyID(EC_KEY_ID).generate();
+        rsaKey = generateRsaKeyPair();
+        ecKey = generateEcKeyPair();
     }
 
     @AfterAll
@@ -197,7 +193,7 @@ class DefaultOidcClientTest {
         @Test
         void shouldExtractUsernameFromTokenSignedWithRsaKey() throws Exception {
             setupJwksDispatcher();
-            String token = buildIdToken(RSA_KEY_ID, rsaKey.toPrivateKey(), "preferred-user", null);
+            String token = buildIdToken(RSA_KEY_ID, rsaKey.getPrivate(), "preferred-user", null);
 
             ValidatedOidcIdentity result = oidcClient.validateIdToken(token);
 
@@ -206,9 +202,41 @@ class DefaultOidcClientTest {
         }
 
         @Test
+        void shouldExposeNumericDatesAsLongAndAudienceAsSetToValidators() throws Exception {
+            // given.
+            setupJwksDispatcher();
+            long issuedAt = Instant.now().getEpochSecond();
+            String token = JwtTestTokens.builder()
+                    .keyId(RSA_KEY_ID)
+                    .subject("user")
+                    .issuer(mockWebServer.url("").toString())
+                    .audience(CLIENT_ID)
+                    .claim("iat", issuedAt)
+                    .claim("exp", issuedAt + 3600)
+                    .claim("groups", List.of("admins"))
+                    .claim("address", Map.of("country", "NL"))
+                    .claim("age", 42)
+                    .claim("email_verified", true)
+                    .signWith(rsaKey.getPrivate());
+
+            // when.
+            ValidatedOidcIdentity result = oidcClient.validateIdToken(token);
+
+            // then.
+            assertThat(result.claims())
+                    .containsEntry("iat", issuedAt)
+                    .containsEntry("exp", issuedAt + 3600)
+                    .containsEntry("aud", Set.of(CLIENT_ID))
+                    .containsEntry("groups", List.of("admins"))
+                    .containsEntry("address", Map.of("country", "NL"))
+                    .containsEntry("age", 42)
+                    .containsEntry("email_verified", true);
+        }
+
+        @Test
         void shouldExtractUsernameFromTokenSignedWithEcKey() throws Exception {
             setupJwksDispatcher();
-            String token = buildIdToken(EC_KEY_ID, ecKey.toPrivateKey(), "ec-user", null);
+            String token = buildIdToken(EC_KEY_ID, ecKey.getPrivate(), "ec-user", null);
 
             String result = oidcClient.validateIdToken(token).username();
 
@@ -219,7 +247,7 @@ class DefaultOidcClientTest {
         void shouldFallbackToSubjectWhenNoPreferredUsername() throws Exception {
             setupJwksDispatcher();
             String subject = UUID.randomUUID().toString();
-            String token = buildIdToken(RSA_KEY_ID, rsaKey.toPrivateKey(), null, subject);
+            String token = buildIdToken(RSA_KEY_ID, rsaKey.getPrivate(), null, subject);
 
             String result = oidcClient.validateIdToken(token).username();
 
@@ -238,8 +266,8 @@ class DefaultOidcClientTest {
         void shouldThrowWhenSignatureValidationFails() throws Exception {
             // given.
             setupJwksDispatcher();
-            RSAKey differentRsaKey = new RSAKeyGenerator(2048).keyID(RSA_KEY_ID).generate();
-            String token = buildIdToken(RSA_KEY_ID, differentRsaKey.toPrivateKey(), "user", null);
+            KeyPair differentRsaKey = generateRsaKeyPair();
+            String token = buildIdToken(RSA_KEY_ID, differentRsaKey.getPrivate(), "user", null);
 
             // when/then.
             assertThatThrownBy(() -> oidcClient.validateIdToken(token)).isInstanceOf(InvalidJwtTokenException.class);
@@ -249,14 +277,19 @@ class DefaultOidcClientTest {
         void shouldThrowWhenKeyNotFoundInJwks() throws Exception {
             // given.
             setupJwksDispatcher();
-            String token = buildIdToken("unknown-key-id", rsaKey.toPrivateKey(), "user", null);
+            String token = buildIdToken("unknown-key-id", rsaKey.getPrivate(), "user", null);
 
             // when/then.
             assertThatThrownBy(() -> oidcClient.validateIdToken(token)).isInstanceOf(JwtParsingException.class);
         }
 
         private void setupJwksDispatcher() {
-            String jwksJson = new ObjectMapper().writeValueAsString(new JWKSet(List.of(rsaKey, ecKey)).toJSONObject());
+            String jwksJson = new ObjectMapper()
+                    .writeValueAsString(Map.of(
+                            "keys",
+                            List.of(
+                                    JwtTestTokens.jwk(rsaKey.getPublic(), RSA_KEY_ID),
+                                    JwtTestTokens.jwk(ecKey.getPublic(), EC_KEY_ID))));
 
             mockWebServer.setDispatcher(new Dispatcher() {
                 @Override
@@ -274,43 +307,33 @@ class DefaultOidcClientTest {
             String baseUrl = mockWebServer.url("").toString();
             Instant now = Instant.now();
 
-            JwtBuilder builder = Jwts.builder()
-                    .header()
+            JwtTestTokens.Builder builder = JwtTestTokens.builder()
                     .keyId(keyId)
-                    .and()
                     .subject(subject != null ? subject : UUID.randomUUID().toString())
                     .issuer(baseUrl)
-                    .audience()
-                    .add(CLIENT_ID)
-                    .and()
+                    .audience(CLIENT_ID)
                     .issuedAt(Date.from(now))
-                    .expiration(Date.from(now.plus(Duration.ofHours(1))))
-                    .signWith(privateKey);
+                    .expiration(Date.from(now.plus(Duration.ofHours(1))));
 
             if (preferredUsername != null) {
                 builder.claim("preferred_username", preferredUsername);
             }
 
-            return builder.compact();
+            return builder.signWith(privateKey);
         }
 
-        private String buildExpiredToken() throws JOSEException {
+        private String buildExpiredToken() {
             String baseUrl = mockWebServer.url("").toString();
             Instant past = Instant.now().minus(Duration.ofHours(2));
 
-            return Jwts.builder()
-                    .header()
+            return JwtTestTokens.builder()
                     .keyId(RSA_KEY_ID)
-                    .and()
                     .subject("user")
                     .issuer(baseUrl)
-                    .audience()
-                    .add(CLIENT_ID)
-                    .and()
+                    .audience(CLIENT_ID)
                     .issuedAt(Date.from(past))
                     .expiration(Date.from(past.plus(Duration.ofMinutes(1))))
-                    .signWith(rsaKey.toPrivateKey())
-                    .compact();
+                    .signWith(rsaKey.getPrivate());
         }
     }
 
@@ -398,5 +421,17 @@ class DefaultOidcClientTest {
                     URLDecoder.decode(kv[0], StandardCharsets.UTF_8), URLDecoder.decode(kv[1], StandardCharsets.UTF_8));
         }
         return params;
+    }
+
+    private static KeyPair generateRsaKeyPair() throws Exception {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+        generator.initialize(2048);
+        return generator.generateKeyPair();
+    }
+
+    private static KeyPair generateEcKeyPair() throws Exception {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
+        generator.initialize(new ECGenParameterSpec("secp256r1"));
+        return generator.generateKeyPair();
     }
 }

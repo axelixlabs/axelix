@@ -16,7 +16,6 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import Dependencies.jspecifyVersion
-import Dependencies.jsonwebtokenVersion
 
 plugins {
     id("java-library")
@@ -31,15 +30,4 @@ dependencies {
     // these annotations at runtime: the actuator endpoints there rely on org.springframework.lang.Nullable.
     compileOnly("org.jspecify:jspecify:${jspecifyVersion}")
     testImplementation("org.jspecify:jspecify:${jspecifyVersion}")
-
-    // Api
-    api("io.jsonwebtoken:jjwt-api:${jsonwebtokenVersion}")
-
-    // Runtime
-    runtimeOnly("io.jsonwebtoken:jjwt-impl:${jsonwebtokenVersion}")
-    runtimeOnly("io.jsonwebtoken:jjwt-jackson:${jsonwebtokenVersion}")
-
-    // Test
-    testRuntimeOnly("io.jsonwebtoken:jjwt-impl:${jsonwebtokenVersion}")
-    testRuntimeOnly("io.jsonwebtoken:jjwt-jackson:${jsonwebtokenVersion}")
 }

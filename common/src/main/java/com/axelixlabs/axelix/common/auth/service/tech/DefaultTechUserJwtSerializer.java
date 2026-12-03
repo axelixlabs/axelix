@@ -20,14 +20,13 @@ package com.axelixlabs.axelix.common.auth.service.tech;
 import java.time.Duration;
 import java.time.Instant;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import io.jsonwebtoken.Jwts;
 import org.jspecify.annotations.NullMarked;
 
 import com.axelixlabs.axelix.common.auth.core.JwtAlgorithm;
 import com.axelixlabs.axelix.common.auth.core.TechUser;
 import com.axelixlabs.axelix.common.auth.exception.JwtTokenGenerationException;
-import com.axelixlabs.axelix.common.auth.service.JwtSigningStrategy;
+import com.axelixlabs.axelix.common.auth.service.JwtEncoder;
+import com.axelixlabs.axelix.common.auth.service.JwtJsonCodec;
 import com.axelixlabs.axelix.common.auth.service.JwtSigningStrategyFactory;
 import com.axelixlabs.axelix.common.contract.jwt.TechUserJwtToken;
 
@@ -45,15 +44,11 @@ public class DefaultTechUserJwtSerializer implements TechUserJwtSerializer {
      */
     private static final Duration LIFESPAN = Duration.ofMinutes(1);
 
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private final JwtEncoder jwtEncoder;
 
-    private final JwtSigningStrategy signingStrategy;
-
-    private final String signingKey;
-
-    public DefaultTechUserJwtSerializer(JwtAlgorithm algorithm, String signingKey) {
-        this.signingStrategy = JwtSigningStrategyFactory.createSigningStrategy(algorithm);
-        this.signingKey = signingKey;
+    public DefaultTechUserJwtSerializer(JwtAlgorithm algorithm, String signingKey, JwtJsonCodec jsonCodec) {
+        this.jwtEncoder =
+                new JwtEncoder(JwtSigningStrategyFactory.createSigningStrategy(algorithm, signingKey), jsonCodec);
     }
 
     @Override
@@ -62,9 +57,7 @@ public class DefaultTechUserJwtSerializer implements TechUserJwtSerializer {
             Instant now = Instant.now();
             TechUserJwtToken token = new TechUserJwtToken(
                     techUser.getId(), now.getEpochSecond(), now.plus(LIFESPAN).getEpochSecond());
-            return signingStrategy
-                    .signToken(Jwts.builder().content(OBJECT_MAPPER.writeValueAsBytes(token)), signingKey)
-                    .compact();
+            return jwtEncoder.encode(token);
         } catch (JwtTokenGenerationException e) {
             throw e;
         } catch (Exception e) {
