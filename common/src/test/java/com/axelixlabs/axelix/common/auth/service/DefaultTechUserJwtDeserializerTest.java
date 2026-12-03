@@ -17,12 +17,9 @@
  */
 package com.axelixlabs.axelix.common.auth.service;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
 
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -37,6 +34,7 @@ import com.axelixlabs.axelix.common.auth.service.tech.DefaultTechUserJwtDeserial
 import com.axelixlabs.axelix.common.auth.service.tech.DefaultTechUserJwtSerializer;
 import com.axelixlabs.axelix.common.auth.service.tech.TechUserJwtDeserializer;
 import com.axelixlabs.axelix.common.auth.service.tech.TechUserJwtSerializer;
+import com.axelixlabs.axelix.common.testfixtures.JwtTestTokens;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -51,7 +49,7 @@ class DefaultTechUserJwtDeserializerTest {
     private static final String SIGNING_KEY = "79912c6adb2a4f6c78a859807b072ce2a2c1140ac578f324cca983db22868b14";
 
     private final TechUserJwtSerializer serializer =
-            new DefaultTechUserJwtSerializer(JwtAlgorithm.HMAC256, SIGNING_KEY);
+            new DefaultTechUserJwtSerializer(JwtAlgorithm.HMAC256, SIGNING_KEY, new Jackson2JwtJsonCodec());
 
     private final TechUserJwtDeserializer deserializer =
             new DefaultTechUserJwtDeserializer(JwtAlgorithm.HMAC256, SIGNING_KEY);
@@ -72,12 +70,11 @@ class DefaultTechUserJwtDeserializerTest {
     @Test
     void shouldDeserializeLegacyStarterToken() {
         // given.
-        String token = Jwts.builder()
+        String token = JwtTestTokens.builder()
                 .subject("AXELIX.STARTER")
                 .issuedAt(Date.from(Instant.now()))
                 .expiration(Date.from(Instant.now().plusSeconds(300)))
-                .signWith(Keys.hmacShaKeyFor(SIGNING_KEY.getBytes(StandardCharsets.UTF_8)), Jwts.SIG.HS256)
-                .compact();
+                .signWith(SIGNING_KEY, "HS256");
 
         // when.
         TechUser deserialized = deserializer.deserialize(token);
@@ -92,12 +89,11 @@ class DefaultTechUserJwtDeserializerTest {
         // given.
         String otherKey =
                 "bfa30eb1f16c07ba0a6a19a60f7c4bc02e1e10670411ae7a2f206b2bfe8801e2bb40741469d95fbbf4c86ae4b4a68437";
-        String token = Jwts.builder()
+        String token = JwtTestTokens.builder()
                 .subject(subject)
                 .issuedAt(Date.from(Instant.now()))
                 .expiration(Date.from(Instant.now().plusSeconds(300)))
-                .signWith(Keys.hmacShaKeyFor(otherKey.getBytes(StandardCharsets.UTF_8)), Jwts.SIG.HS256)
-                .compact();
+                .signWith(otherKey, "HS256");
 
         // when / then.
         assertThatThrownBy(() -> deserializer.deserialize(token)).isInstanceOf(InvalidJwtTokenException.class);
@@ -106,12 +102,11 @@ class DefaultTechUserJwtDeserializerTest {
     @Test
     void shouldRejectUnknownTechnicalUserSubject() {
         // given.
-        String token = Jwts.builder()
+        String token = JwtTestTokens.builder()
                 .subject("UNKNOWN")
                 .issuedAt(Date.from(Instant.now()))
                 .expiration(Date.from(Instant.now().plusSeconds(300)))
-                .signWith(Keys.hmacShaKeyFor(SIGNING_KEY.getBytes(StandardCharsets.UTF_8)), Jwts.SIG.HS256)
-                .compact();
+                .signWith(SIGNING_KEY, "HS256");
 
         // when / then.
         assertThatThrownBy(() -> deserializer.deserialize(token)).isInstanceOf(JwtParsingException.class);
@@ -121,11 +116,10 @@ class DefaultTechUserJwtDeserializerTest {
     @ValueSource(strings = {"AXELIX.MASTER", "AXELX.MANAGED_SERVICE", "AXELIX.STARTER"})
     void shouldRejectMissingIssuedAtClaim(String subject) {
         // given.
-        String token = Jwts.builder()
+        String token = JwtTestTokens.builder()
                 .subject(subject)
                 .expiration(Date.from(Instant.now().plusSeconds(300)))
-                .signWith(Keys.hmacShaKeyFor(SIGNING_KEY.getBytes(StandardCharsets.UTF_8)), Jwts.SIG.HS256)
-                .compact();
+                .signWith(SIGNING_KEY, "HS256");
 
         // when / then.
         assertThatThrownBy(() -> deserializer.deserialize(token)).isInstanceOf(JwtParsingException.class);
@@ -135,11 +129,10 @@ class DefaultTechUserJwtDeserializerTest {
     @ValueSource(strings = {"AXELIX.MASTER", "AXELX.MANAGED_SERVICE", "AXELIX.STARTER"})
     void shouldRejectMissingExpirationClaim(String subject) {
         // given.
-        String token = Jwts.builder()
+        String token = JwtTestTokens.builder()
                 .subject(subject)
                 .issuedAt(Date.from(Instant.now()))
-                .signWith(Keys.hmacShaKeyFor(SIGNING_KEY.getBytes(StandardCharsets.UTF_8)), Jwts.SIG.HS256)
-                .compact();
+                .signWith(SIGNING_KEY, "HS256");
 
         // when / then.
         assertThatThrownBy(() -> deserializer.deserialize(token)).isInstanceOf(JwtParsingException.class);
@@ -149,10 +142,7 @@ class DefaultTechUserJwtDeserializerTest {
     @ValueSource(strings = {"AXELIX.MASTER", "AXELX.MANAGED_SERVICE", "AXELIX.STARTER"})
     void shouldRejectMissingLifetimeClaims(String subject) {
         // given.
-        String token = Jwts.builder()
-                .subject(subject)
-                .signWith(Keys.hmacShaKeyFor(SIGNING_KEY.getBytes(StandardCharsets.UTF_8)), Jwts.SIG.HS256)
-                .compact();
+        String token = JwtTestTokens.builder().subject(subject).signWith(SIGNING_KEY, "HS256");
 
         // when / then.
         assertThatThrownBy(() -> deserializer.deserialize(token)).isInstanceOf(JwtParsingException.class);
@@ -163,12 +153,11 @@ class DefaultTechUserJwtDeserializerTest {
     void shouldRejectExpiredToken(String subject) {
         // given.
         Instant now = Instant.now();
-        String token = Jwts.builder()
+        String token = JwtTestTokens.builder()
                 .subject(subject)
                 .issuedAt(Date.from(now.minusSeconds(120)))
                 .expiration(Date.from(now.minusSeconds(60)))
-                .signWith(Keys.hmacShaKeyFor(SIGNING_KEY.getBytes(StandardCharsets.UTF_8)), Jwts.SIG.HS256)
-                .compact();
+                .signWith(SIGNING_KEY, "HS256");
 
         // when / then.
         assertThatThrownBy(() -> deserializer.deserialize(token)).isInstanceOf(ExpiredJwtTokenException.class);
