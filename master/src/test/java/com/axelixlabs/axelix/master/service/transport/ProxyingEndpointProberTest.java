@@ -23,7 +23,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 
-import io.jsonwebtoken.Claims;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
@@ -39,10 +38,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.axelixlabs.axelix.common.auth.core.TechUser;
-import com.axelixlabs.axelix.common.auth.service.HmacVerificationStrategy;
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.domain.http.DefaultHttpPayload;
 import com.axelixlabs.axelix.common.domain.http.HttpHeader;
+import com.axelixlabs.axelix.common.testfixtures.JwtTestTokens;
 import com.axelixlabs.axelix.master.autoconfiguration.auth.properties.JwtProperties;
 import com.axelixlabs.axelix.master.domain.ActuatorEndpoints;
 import com.axelixlabs.axelix.master.domain.auth.DefaultSecurityContext;
@@ -138,9 +137,7 @@ class ProxyingEndpointProberTest {
         assertThat(token).isNotEqualTo(callerToken);
         assertThat(claims(token).getSubject()).isEqualTo(caller.getUsername());
         assertThat(claims(token).get("uid")).isEqualTo(caller.getId());
-        assertThat(Duration.between(
-                        claims(token).getIssuedAt().toInstant(),
-                        claims(token).getExpiration().toInstant()))
+        assertThat(Duration.between(claims(token).getIssuedAt(), claims(token).getExpiration()))
                 .isEqualTo(Duration.ofMinutes(5));
         assertThat(new String(response, java.nio.charset.StandardCharsets.UTF_8))
                 .isEqualTo("legacy-response");
@@ -164,9 +161,7 @@ class ProxyingEndpointProberTest {
         String token = request.getHeader("Authorization").substring("Bearer ".length());
         assertThat(claims(token).getSubject()).isEqualTo(TechUser.MASTER.getId());
         assertThat(claims(token)).containsOnlyKeys("sub", "iat", "exp");
-        assertThat(Duration.between(
-                        claims(token).getIssuedAt().toInstant(),
-                        claims(token).getExpiration().toInstant()))
+        assertThat(Duration.between(claims(token).getIssuedAt(), claims(token).getExpiration()))
                 .isEqualTo(Duration.ofMinutes(1));
     }
 
@@ -229,10 +224,8 @@ class ProxyingEndpointProberTest {
         assertThat(server.getRequestCount()).isEqualTo(1);
     }
 
-    private Claims claims(String token) {
-        return new HmacVerificationStrategy()
-                .verifyAndParse(token, jwtProperties.signingKey())
-                .getPayload();
+    private JwtTestTokens.Claims claims(String token) {
+        return JwtTestTokens.verifiedClaims(token, jwtProperties.signingKey());
     }
 
     private Instance instance(String version) {

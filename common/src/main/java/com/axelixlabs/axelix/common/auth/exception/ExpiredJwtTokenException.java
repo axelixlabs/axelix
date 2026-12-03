@@ -28,4 +28,8 @@ public class ExpiredJwtTokenException extends JwtProcessingException {
     public ExpiredJwtTokenException(final String message, final Throwable cause) {
         super(message, cause);
     }
+
+    public ExpiredJwtTokenException(final String message) {
+        super(message);
+    }
 }
