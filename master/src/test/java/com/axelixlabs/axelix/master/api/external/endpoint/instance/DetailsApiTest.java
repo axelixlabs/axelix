@@ -148,7 +148,7 @@ public class DetailsApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -289,7 +289,7 @@ public class DetailsApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnJSONDetailsResponse() {
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/details/{instanceId}", activeInstanceId)
                 .exchange()
@@ -305,7 +305,7 @@ public class DetailsApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnJSONDetailsResponseWithoutPlugin() {
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/details/{instanceId}", instanceWithoutPluginId)
                 .exchange()
@@ -327,7 +327,7 @@ public class DetailsApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         registry.register(TestInstanceFactory.create(instanceId));
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/details/{instanceId}", instanceId)
@@ -343,7 +343,7 @@ public class DetailsApiTest extends AbstractProtectedEndpointTest {
         String instanceId = UUID.randomUUID().toString();
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/details/{instanceId}", instanceId)

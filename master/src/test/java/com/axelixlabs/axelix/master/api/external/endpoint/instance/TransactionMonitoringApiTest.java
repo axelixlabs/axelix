@@ -108,7 +108,7 @@ class TransactionMonitoringApiTest extends AbstractProtectedEndpointTest {
     private static final String artifactId = "petclinic";
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -148,7 +148,7 @@ class TransactionMonitoringApiTest extends AbstractProtectedEndpointTest {
         historicalApplicationSnapshotService.reloadCurrentState(metadata);
 
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/transaction-monitoring/{instanceId}", activeInstanceId)
                 .exchange()
@@ -170,7 +170,7 @@ class TransactionMonitoringApiTest extends AbstractProtectedEndpointTest {
         historicalApplicationSnapshotService.reloadCurrentState(TestMetadataFactory.create(groupId, artifactId));
 
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/transaction-monitoring/{instanceId}", activeInstanceId)
                 .exchange()
@@ -189,7 +189,7 @@ class TransactionMonitoringApiTest extends AbstractProtectedEndpointTest {
         registry.register(TestInstanceFactory.create(activeInstanceId));
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/transaction-monitoring/{instanceId}", activeInstanceId)
@@ -205,7 +205,7 @@ class TransactionMonitoringApiTest extends AbstractProtectedEndpointTest {
         String instanceId = UUID.randomUUID().toString();
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/transaction-monitoring/{instanceId}", instanceId)

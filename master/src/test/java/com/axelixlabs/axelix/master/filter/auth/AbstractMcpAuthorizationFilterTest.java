@@ -130,7 +130,7 @@ abstract class AbstractMcpAuthorizationFilterTest {
     }
 
     @BeforeEach
-    void setUpRestTemplate() {
+    void setUpRestClient() {
         capturingIamMcpInterceptor.reset();
         instanceRepository.deleteAll();
         List<String> ids = userRepository.findAll().stream().map(UserEntity::id).toList();

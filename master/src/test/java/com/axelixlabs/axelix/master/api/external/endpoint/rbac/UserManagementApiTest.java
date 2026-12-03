@@ -61,7 +61,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
     private static final String USERS_UPDATE_PATH = "/api/external/users-management/update";
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private UserRepository userRepository;
@@ -97,7 +97,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restClient.asUsersFeedEditor();
 
         EntityExchangeResult<Void> response = superAdmin
                 .method(HttpMethod.POST)
@@ -141,7 +141,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.POST)
                 .uri(USERS_CREATE_PATH)
@@ -168,7 +168,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.POST)
                 .uri(USERS_CREATE_PATH)
@@ -195,7 +195,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.POST)
                 .uri(USERS_CREATE_PATH)
@@ -222,7 +222,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.POST)
                 .uri(USERS_CREATE_PATH)
@@ -249,7 +249,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.POST)
                 .uri(USERS_CREATE_PATH)
@@ -278,7 +278,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.POST)
                 .uri(USERS_CREATE_PATH)
@@ -308,7 +308,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.POST)
                 .uri(USERS_CREATE_PATH)
@@ -335,7 +335,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restClient.asUsersFeedEditor();
 
         EntityExchangeResult<Void> response = superAdmin
                 .method(HttpMethod.DELETE)
@@ -366,7 +366,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(first.id(), second.id(), third.id());
 
         // when.
-        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restClient.asUsersFeedEditor();
 
         EntityExchangeResult<Void> response = superAdmin
                 .method(HttpMethod.DELETE)
@@ -397,7 +397,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.DELETE)
                 .uri(USERS_DELETE_PATH)
@@ -423,7 +423,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.DELETE)
                 .uri(USERS_DELETE_PATH)
@@ -447,7 +447,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.DELETE)
                 .uri(USERS_DELETE_PATH)
@@ -479,7 +479,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restClient.asUsersFeedEditor();
 
         EntityExchangeResult<Void> response = superAdmin
                 .method(HttpMethod.PUT)
@@ -521,7 +521,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id(), newUsername);
 
         // when.
-        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restClient.asUsersFeedEditor();
 
         EntityExchangeResult<Void> response = superAdmin
                 .method(HttpMethod.PUT)
@@ -560,7 +560,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(bob.id());
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.PUT)
                 .uri(USERS_UPDATE_PATH)
@@ -595,7 +595,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(bob.id());
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.PUT)
                 .uri(USERS_UPDATE_PATH)
@@ -626,7 +626,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.PUT)
                 .uri(USERS_UPDATE_PATH)
@@ -652,7 +652,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.POST)
                 .uri(USERS_CREATE_PATH)
@@ -680,7 +680,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.PUT)
                 .uri(USERS_UPDATE_PATH)
@@ -708,7 +708,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.PUT)
                 .uri(USERS_UPDATE_PATH)
@@ -735,7 +735,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.PUT)
                 .uri(USERS_UPDATE_PATH)
@@ -762,7 +762,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restClient.asUsersFeedEditor();
 
         EntityExchangeResult<Void> response = superAdmin
                 .method(HttpMethod.PUT)
@@ -795,7 +795,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(first.id(), second.id());
 
         // when.
-        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restClient.asUsersFeedEditor();
 
         EntityExchangeResult<Void> response = superAdmin
                 .method(HttpMethod.PUT)
@@ -828,7 +828,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(first.id(), second.id());
 
         // when.
-        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restClient.asUsersFeedEditor();
 
         EntityExchangeResult<Void> response = superAdmin
                 .method(HttpMethod.PUT)
@@ -859,7 +859,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        IdentityAwareRestTestClient superAdmin = restTemplate.asUsersFeedEditor();
+        IdentityAwareRestTestClient superAdmin = restClient.asUsersFeedEditor();
 
         EntityExchangeResult<Void> response = superAdmin
                 .method(HttpMethod.PUT)
@@ -889,7 +889,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.PUT)
                 .uri(USERS_STATUS_PATH)
@@ -916,7 +916,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.PUT)
                 .uri(USERS_STATUS_PATH)
@@ -943,7 +943,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.PUT)
                 .uri(USERS_STATUS_PATH)
@@ -968,7 +968,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.PUT)
                 .uri(USERS_STATUS_PATH)
@@ -994,7 +994,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.PUT)
                 .uri(USERS_STATUS_PATH)
@@ -1022,7 +1022,7 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(user.id());
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asUsersFeedEditor()
                 .method(HttpMethod.PUT)
                 .uri(USERS_STATUS_PATH)

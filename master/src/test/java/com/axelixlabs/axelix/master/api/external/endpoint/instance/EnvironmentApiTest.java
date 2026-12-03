@@ -173,7 +173,7 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -318,7 +318,7 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
         });
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/env/feed/{instanceId}", activeInstanceId)
@@ -336,7 +336,7 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnJSONEnvironmentFeed() {
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/env/feed/{instanceId}", activeInstanceId)
                 .exchange()
@@ -356,7 +356,7 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
         registry.register(TestInstanceFactory.create(instanceId));
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/env/feed/{instanceId}", instanceId)
@@ -372,7 +372,7 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
         String instanceId = "unregistered-env-instance";
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/env/feed/{instanceId}", instanceId)

@@ -151,7 +151,7 @@ class BeansApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -282,7 +282,7 @@ class BeansApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnJSONBeansFeed() {
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
 
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/beans/feed/{instanceId}", activeInstanceId)
@@ -303,7 +303,7 @@ class BeansApiTest extends AbstractProtectedEndpointTest {
         registry.register(TestInstanceFactory.create(instanceId));
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/beans/feed/{instanceId}", instanceId)
@@ -319,7 +319,7 @@ class BeansApiTest extends AbstractProtectedEndpointTest {
         String instanceId = UUID.randomUUID().toString();
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/beans/feed/{instanceId}", instanceId)

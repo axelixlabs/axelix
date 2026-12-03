@@ -77,7 +77,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
     private final AtomicInteger failingLoggerUpdateStatusCode = new AtomicInteger(500);
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -154,7 +154,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(activeInstanceId, siblingInstanceId), "logger.name", null, "DEBUG");
 
             // when.
-            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+            IdentityAwareRestTestClient viewer = restClient.asViewer();
             EntityExchangeResult<String> response = viewer.post()
                     .uri("/api/external/loggers/logger")
                     .body(requestBody)
@@ -179,7 +179,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(failingInstanceId, activeInstanceId), "logger.name", null, "DEBUG");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/logger")
@@ -204,7 +204,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     new LogLevelLoggerBulkChangeRequest(List.of(instanceId), "logger.name", null, "DEBUG");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/logger")
@@ -228,7 +228,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             requestBody.put("configuredLevel", "DEBUG");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/logger")
@@ -248,7 +248,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(activeInstanceId, activeInstanceId), "logger.name", null, "DEBUG");
 
             // when.
-            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+            IdentityAwareRestTestClient viewer = restClient.asViewer();
             EntityExchangeResult<String> response = viewer.post()
                     .uri("/api/external/loggers/logger")
                     .body(requestBody)
@@ -274,7 +274,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             requestBody.put("configuredLevel", configuredLevel);
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/logger")
@@ -299,7 +299,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             requestBody.put("configuredLevel", "DEBUG");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/logger")
@@ -320,7 +320,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     Map.of("instanceIds", List.of("", " "), "loggerName", "logger.name", "configuredLevel", "DEBUG");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/logger")
@@ -340,7 +340,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of("unknown-logger-instance", siblingInstanceId), "logger.name", null, "DEBUG");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/logger")
@@ -362,7 +362,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(activeInstanceId, anotherApplicationInstanceId), "logger.name", null, "DEBUG");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/logger")
@@ -387,7 +387,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(activeInstanceId, siblingInstanceId), "groupName", "INFO");
 
             // when.
-            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+            IdentityAwareRestTestClient viewer = restClient.asViewer();
             EntityExchangeResult<String> response = viewer.post()
                     .uri("/api/external/loggers/group")
                     .body(requestBody)
@@ -412,7 +412,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(failingInstanceId, activeInstanceId), "groupName", "INFO");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/group")
@@ -436,7 +436,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of("unregistered-loggers-group-instance"), "groupName", "INFO");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/group")
@@ -456,7 +456,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(activeInstanceId, anotherApplicationInstanceId), "groupName", "INFO");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/group")
@@ -481,7 +481,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             requestBody.put("configuredLevel", "INFO");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/group")
@@ -506,7 +506,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             requestBody.put("configuredLevel", "INFO");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/group")
@@ -528,7 +528,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             // given.
             LogLevelLoggerBulkResetRequest requestBody =
                     new LogLevelLoggerBulkResetRequest(List.of(activeInstanceId), "reset.logger.name");
-            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+            IdentityAwareRestTestClient viewer = restClient.asViewer();
 
             // when.
             EntityExchangeResult<String> response = viewer.post()
@@ -550,7 +550,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             // given.
             LogLevelLoggerBulkResetRequest requestBody = new LogLevelLoggerBulkResetRequest(
                     List.of(activeInstanceId, siblingInstanceId), "reset.logger.name");
-            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+            IdentityAwareRestTestClient viewer = restClient.asViewer();
 
             // when.
             EntityExchangeResult<String> response = viewer.post()
@@ -577,7 +577,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(failingInstanceId, siblingInstanceId), "reset.logger.name");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/logger/reset")
@@ -601,7 +601,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of("unknown-logger-instance", siblingInstanceId), "reset.logger.name");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/logger/reset")
@@ -623,7 +623,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     List.of(activeInstanceId, anotherApplicationInstanceId), "reset.logger.name");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/logger/reset")
@@ -647,7 +647,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             requestBody.put("loggerName", "reset.logger.name");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/logger/reset")
@@ -668,7 +668,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
                     Map.of("instanceIds", List.of("", " "), "loggerName", "reset.logger.name");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/logger/reset")
@@ -692,7 +692,7 @@ public class LoggersApiManagementLoggingLevelTest extends AbstractProtectedEndpo
             requestBody.put("loggerName", loggerName);
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/loggers/logger/reset")

@@ -147,7 +147,7 @@ public class ConfigPropsApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -266,7 +266,7 @@ public class ConfigPropsApiTest extends AbstractProtectedEndpointTest {
         });
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/configprops/feed/{instanceId}", activeInstanceId)
@@ -284,7 +284,7 @@ public class ConfigPropsApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnJSONConfigPropsFeed() {
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/configprops/feed/{instanceId}", activeInstanceId)
                 .exchange()
@@ -307,7 +307,7 @@ public class ConfigPropsApiTest extends AbstractProtectedEndpointTest {
 
         registry.register(TestInstanceFactory.create(instanceId));
 
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/configprops/feed/{instanceId}", instanceId)
@@ -323,7 +323,7 @@ public class ConfigPropsApiTest extends AbstractProtectedEndpointTest {
         // when.
         String instanceId = UUID.randomUUID().toString();
 
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/configprops/feed/{instanceId}", instanceId)

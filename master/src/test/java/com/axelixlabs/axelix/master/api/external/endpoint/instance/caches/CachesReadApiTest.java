@@ -107,7 +107,7 @@ public class CachesReadApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -223,7 +223,7 @@ public class CachesReadApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnJSONAllCachesResponse() {
         // when
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/caches/{instanceId}", activeInstanceId)
                 .exchange()
@@ -251,7 +251,7 @@ public class CachesReadApiTest extends AbstractProtectedEndpointTest {
         """.formatted(requestedCacheName, requestedCacheManagerName);
 
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri(
                         "/api/external/caches/{instanceId}/cache/{cacheName}?cacheManager=" + requestedCacheManagerName,
@@ -277,7 +277,7 @@ public class CachesReadApiTest extends AbstractProtectedEndpointTest {
             """;
 
         // when
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<CachesFeed> response = viewer.get()
                 .uri("/api/external/caches/{instanceId}", activeInstanceIdEmptyCaches)
                 .exchange()
@@ -297,7 +297,7 @@ public class CachesReadApiTest extends AbstractProtectedEndpointTest {
         registry.register(TestInstanceFactory.create(instanceId));
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/caches/{instanceId}", instanceId)
@@ -313,7 +313,7 @@ public class CachesReadApiTest extends AbstractProtectedEndpointTest {
         String instanceId = "unregistered-caches-instance";
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/caches/{instanceId}", instanceId)
@@ -332,7 +332,7 @@ public class CachesReadApiTest extends AbstractProtectedEndpointTest {
         String cacheName = "cities";
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asViewer()
                 .get()
                 .uri(
@@ -352,7 +352,7 @@ public class CachesReadApiTest extends AbstractProtectedEndpointTest {
         String cacheName = "cities";
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri(

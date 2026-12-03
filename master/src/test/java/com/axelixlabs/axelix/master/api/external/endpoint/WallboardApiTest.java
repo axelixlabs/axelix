@@ -54,7 +54,7 @@ public class WallboardApiTest extends AbstractProtectedEndpointTest {
     private static final String SIBLINGS_URL = "/api/external/applications/siblings/{instanceId}";
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -135,7 +135,7 @@ public class WallboardApiTest extends AbstractProtectedEndpointTest {
                     """.formatted(instance1Id, instance2Id);
 
             // when.
-            var viewer = restTemplate.asViewer();
+            var viewer = restClient.asViewer();
             EntityExchangeResult<String> response =
                     viewer.get().uri(GRID_URL).exchange().returnResult(String.class);
 
@@ -159,7 +159,7 @@ public class WallboardApiTest extends AbstractProtectedEndpointTest {
             try {
                 // when.
                 EntityExchangeResult<String> response =
-                        restTemplate.asViewer().get().uri(GRID_URL).exchange().returnResult(String.class);
+                        restClient.asViewer().get().uri(GRID_URL).exchange().returnResult(String.class);
 
                 // then.
                 assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
@@ -186,7 +186,7 @@ public class WallboardApiTest extends AbstractProtectedEndpointTest {
                     """;
 
             // when.
-            var viewer = restTemplate.asViewer();
+            var viewer = restClient.asViewer();
             EntityExchangeResult<String> response =
                     viewer.get().uri(GRID_URL).exchange().returnResult(String.class);
 
@@ -217,7 +217,7 @@ public class WallboardApiTest extends AbstractProtectedEndpointTest {
             registry.register(TestInstanceFactory.create("other-1", "com.axelixlabs", "other-app"));
 
             // when.
-            var viewer = restTemplate.asViewer();
+            var viewer = restClient.asViewer();
             EntityExchangeResult<String> response =
                     viewer.get().uri(SIBLINGS_URL, "petclinic-1").exchange().returnResult(String.class);
 
@@ -240,7 +240,7 @@ public class WallboardApiTest extends AbstractProtectedEndpointTest {
             registry.register(TestInstanceFactory.create("other-1", "com.axelixlabs", "other-app"));
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .get()
                     .uri(SIBLINGS_URL, "petclinic-1")
@@ -257,7 +257,7 @@ public class WallboardApiTest extends AbstractProtectedEndpointTest {
         @Test
         void shouldRejectUnknownInstance() {
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .get()
                     .uri(SIBLINGS_URL, "unknown-instance")

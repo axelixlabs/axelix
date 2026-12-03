@@ -38,7 +38,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.http.HttpStatus;
@@ -274,11 +273,8 @@ public class InstanceSelfRegistrationInternalApiTest {
      }
     """.formatted(TEST_INSTANCE_ID);
 
-    @LocalServerPort
-    private int port;
-
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry instanceRegistry;
@@ -307,7 +303,7 @@ public class InstanceSelfRegistrationInternalApiTest {
         String request = JSON_REQUEST.replace("1.4.0-SNAPSHOT", starterVersion);
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .withoutToken()
                 .post()
                 .uri("/api/internal/service/register")
@@ -416,7 +412,7 @@ public class InstanceSelfRegistrationInternalApiTest {
                 JSON_REQUEST.replace("\"groupId\" : \"org.springframework.samples\"", "\"groupId\" : \"\"");
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
                 .post()
                 .uri("/api/internal/service/register")
@@ -447,7 +443,7 @@ public class InstanceSelfRegistrationInternalApiTest {
                 JSON_REQUEST.replace("\"version\" : \"1.4.0-SNAPSHOT\"", "\"version\" : \"1.99.0\"");
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
                 .post()
                 .uri("/api/internal/service/register")
@@ -471,7 +467,7 @@ public class InstanceSelfRegistrationInternalApiTest {
                 "\"detectedFeatures\" : [ \"caches\", \"entities-map\", \"quartz\" ],\n\"insights\" : {");
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
                 .post()
                 .uri("/api/internal/service/register")
@@ -496,7 +492,7 @@ public class InstanceSelfRegistrationInternalApiTest {
                 "org.springframework.samples:petclinic:3.5.0-SNAPSHOT", "org.slf4j:slf4j-api:2.0.9");
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
                 .post()
                 .uri("/api/internal/service/register")
@@ -520,7 +516,7 @@ public class InstanceSelfRegistrationInternalApiTest {
     @Test
     void shouldSkipSbomAndStillRegisterWhenSbomIsMalformed() {
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
                 .post()
                 .uri("/api/internal/service/register")
@@ -542,7 +538,7 @@ public class InstanceSelfRegistrationInternalApiTest {
         String request = JSON_REQUEST.replace("1.4.0-SNAPSHOT", starterVersion);
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .withoutToken()
                 .post()
                 .uri("/api/internal/service/register")
@@ -590,7 +586,7 @@ public class InstanceSelfRegistrationInternalApiTest {
     @Test
     void shouldRefreshInstanceOnHeartbeatV2() {
         // given.
-        restTemplate
+        restClient
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
                 .post()
                 .uri("/api/internal/service/register")
@@ -600,7 +596,7 @@ public class InstanceSelfRegistrationInternalApiTest {
                 .returnResult(Void.class);
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
                 .post()
                 .uri("/api/internal/service/heartbeat/v2")
@@ -655,7 +651,7 @@ public class InstanceSelfRegistrationInternalApiTest {
     @MethodSource("heartbeatsWithMissingRequiredFields")
     void shouldReturnBadRequestOnHeartbeatWithMissingRequiredField(String missingField, String heartbeat) {
         // given.
-        restTemplate
+        restClient
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
                 .post()
                 .uri("/api/internal/service/register")
@@ -669,7 +665,7 @@ public class InstanceSelfRegistrationInternalApiTest {
                 .latestHeartBeat();
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
                 .post()
                 .uri("/api/internal/service/heartbeat/v2")
@@ -709,7 +705,7 @@ public class InstanceSelfRegistrationInternalApiTest {
         instanceRegistry.register(TestInstanceFactory.withStarterVersion(TEST_INSTANCE_ID, "9.0.0"));
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
                 .post()
                 .uri("/api/internal/service/heartbeat/v2")
@@ -728,7 +724,7 @@ public class InstanceSelfRegistrationInternalApiTest {
     @Test
     void shouldReturnConflictOnHeartbeatOfUnknownInstance() {
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
                 .post()
                 .uri("/api/internal/service/heartbeat/v2")
@@ -750,7 +746,7 @@ public class InstanceSelfRegistrationInternalApiTest {
         // when.
         EntityExchangeResult<Void> response = restTestClient
                 .post()
-                .uri(URI.create("http://localhost:" + port + prefix + "internal/service/register"))
+                .uri(URI.create(prefix + "internal/service/register"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(JSON_REQUEST)
                 .exchange()
@@ -773,7 +769,7 @@ public class InstanceSelfRegistrationInternalApiTest {
         // when.
         EntityExchangeResult<Void> response = restTestClient
                 .post()
-                .uri(URI.create("http://localhost:" + port + prefix + "internal/service/heartbeat/v2"))
+                .uri(URI.create(prefix + "internal/service/heartbeat/v2"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(JSON_HEARTBEAT_V2)
                 .exchange()
@@ -820,7 +816,7 @@ public class InstanceSelfRegistrationInternalApiTest {
                 .replace("\"insights\" : {", "\"detectedFeatures\" : [ ],\n\"insights\" : {");
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
                 .post()
                 .uri("/api/internal/service/register")

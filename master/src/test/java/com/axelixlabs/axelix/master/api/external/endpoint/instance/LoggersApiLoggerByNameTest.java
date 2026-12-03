@@ -63,7 +63,7 @@ public class LoggersApiLoggerByNameTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -137,7 +137,7 @@ public class LoggersApiLoggerByNameTest extends AbstractProtectedEndpointTest {
         String loggerName = "com.example";
 
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/loggers/{instanceId}/logger/{loggerName}", activeInstanceId, loggerName)
                 .exchange()
@@ -163,7 +163,7 @@ public class LoggersApiLoggerByNameTest extends AbstractProtectedEndpointTest {
         String loggerName = "org.springframework.web";
 
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/loggers/{instanceId}/logger/{loggerName}", activeInstanceId, loggerName)
                 .exchange()
@@ -185,7 +185,7 @@ public class LoggersApiLoggerByNameTest extends AbstractProtectedEndpointTest {
         registry.register(TestInstanceFactory.create(instanceId));
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/loggers/{instanceId}/logger/{loggerName}", instanceId, loggerName)
@@ -202,7 +202,7 @@ public class LoggersApiLoggerByNameTest extends AbstractProtectedEndpointTest {
         String loggerName = "com.example";
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/loggers/{instanceId}/logger/{loggerName}", instanceId, loggerName)

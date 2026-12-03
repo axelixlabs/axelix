@@ -146,7 +146,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -269,7 +269,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
         scheduledTasksFeed("{\"target\":\"" + taskId + "\"}");
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/scheduled-tasks/{instanceId}", activeInstanceId)
@@ -291,7 +291,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 + methodName + "\"}");
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/scheduled-tasks/{instanceId}", activeInstanceId)
@@ -342,7 +342,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnJSONScheduledTasksResponse() {
         // when.
-        var viewer = restTemplate.asViewer();
+        var viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/scheduled-tasks/{instanceId}", activeInstanceId)
                 .exchange()
@@ -395,7 +395,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 execution("other-app", activeInstanceId, taskId, startedAt.plusSeconds(4), 500, null, null)));
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/scheduled-tasks/{instanceId}/history?taskId={taskId}", activeInstanceId, taskId)
@@ -460,7 +460,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                         "boom")));
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/scheduled-tasks/{instanceId}", activeInstanceId)
@@ -505,7 +505,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 execution("other-app", activeInstanceId, taskId, startedAt.plusSeconds(4), 500, null, null)));
 
         // when.
-        var viewer = restTemplate.asViewer();
+        var viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri(
                         "/api/external/scheduled-tasks/{instanceId}/history?taskId={taskId}&page=1&size=2",
@@ -570,7 +570,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
     @CsvSource({"-1, 30", "0, 0"})
     void shouldReturnBadRequestForOutOfBoundsPageOnGetExecutionHistory(int page, int size) {
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri(
@@ -588,7 +588,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnBadRequestForUnregisteredInstanceOnGetExecutionHistory() {
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri(
@@ -632,7 +632,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 .trigger("org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.fixedRateTask");
 
         // when.
-        var editor = restTemplate.asEditor();
+        var editor = restClient.asEditor();
         EntityExchangeResult<String> body = editor.post()
                 .uri("/api/external/scheduled-tasks/{instanceId}" + scheduledTaskStatus, activeInstanceId)
                 .body(requestBody)
@@ -656,7 +656,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 .cronExpression("*/5 * * * * *");
 
         // when.
-        var editor = restTemplate.asEditor();
+        var editor = restClient.asEditor();
         EntityExchangeResult<Void> response = editor.post()
                 .uri("/api/external/scheduled-tasks/{instanceId}/modify/cron-expression", activeInstanceId)
                 .body(requestBody)
@@ -674,7 +674,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
         var requestBody = new ScheduledTaskCronExpressionValidationRequest("*/5 * * * * *");
 
         // when.
-        var editor = restTemplate.asEditor();
+        var editor = restClient.asEditor();
         EntityExchangeResult<ScheduledTaskCronExpressionValidationResponse> response = editor.post()
                 .uri("/api/external/scheduled-tasks/validate-cron-expression")
                 .body(requestBody)
@@ -695,7 +695,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
         var requestBody = new ScheduledTaskCronExpressionValidationRequest(invalidCronExpression);
 
         // when.
-        var editor = restTemplate.asEditor();
+        var editor = restClient.asEditor();
         EntityExchangeResult<ScheduledTaskCronExpressionValidationResponse> response = editor.post()
                 .uri("/api/external/scheduled-tasks/validate-cron-expression")
                 .body(requestBody)
@@ -727,7 +727,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
             """.formatted(ApiErrorCodes.INVALID_CRON_EXPRESSION.getErrorCode());
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/scheduled-tasks/{instanceId}/modify/cron-expression", activeInstanceId)
@@ -749,7 +749,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 .interval(555555L);
 
         // when.
-        var editor = restTemplate.asEditor();
+        var editor = restClient.asEditor();
         EntityExchangeResult<Void> response = editor.post()
                 .uri("/api/external/scheduled-tasks/{instanceId}/modify/interval", activeInstanceId)
                 .body(requestBody)
@@ -768,7 +768,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 .trigger("org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.fixedRateTask");
 
         // when.
-        var editor = restTemplate.asEditor();
+        var editor = restClient.asEditor();
         EntityExchangeResult<Void> response = editor.post()
                 .uri("/api/external/scheduled-tasks/{instanceId}/execute", activeInstanceId)
                 .body(requestBody)
@@ -787,7 +787,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
         registry.register(TestInstanceFactory.create(instanceId));
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/scheduled-tasks/{instanceId}", instanceId)
@@ -803,7 +803,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
         String instanceId = "unregistered-axelix-scheduled-tasks-instance";
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/scheduled-tasks/{instanceId}", instanceId)
@@ -825,7 +825,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         registry.register(TestInstanceFactory.create(instanceId));
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/scheduled-tasks/{instanceId}" + scheduledTaskStatus, instanceId)
@@ -846,7 +846,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 .trigger("org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.fixedRateTask");
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/scheduled-tasks/{instanceId}" + scheduledTaskStatus, instanceId)
@@ -869,7 +869,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         registry.register(TestInstanceFactory.create(instanceId));
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/scheduled-tasks/{instanceId}/modify/cron-expression", instanceId)
@@ -889,7 +889,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 .cronExpression("*/5 * * * * *");
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/scheduled-tasks/{instanceId}/modify/cron-expression", instanceId)
@@ -912,7 +912,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         registry.register(TestInstanceFactory.create(instanceId));
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/scheduled-tasks/{instanceId}/modify/interval", instanceId)
@@ -932,7 +932,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 .interval(555555L);
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/scheduled-tasks/{instanceId}/modify/interval", instanceId)
@@ -954,7 +954,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         registry.register(TestInstanceFactory.create(instanceId));
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/scheduled-tasks/{instanceId}/modify/interval", instanceId)
@@ -973,7 +973,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 .trigger("org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.fixedRateTask");
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/scheduled-tasks/{instanceId}/modify/interval", instanceId)

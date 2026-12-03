@@ -70,7 +70,7 @@ class StateExportApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -372,7 +372,7 @@ class StateExportApiTest extends AbstractProtectedEndpointTest {
 
         registry.register(TestInstanceFactory.create(instanceId));
 
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .withRole(TestRoles.ADMIN)
                 .post()
                 .uri("/api/external/export-state/{instanceId}", instanceId)
@@ -388,7 +388,7 @@ class StateExportApiTest extends AbstractProtectedEndpointTest {
     void shouldReturnNotFoundForUnregisteredInstance() {
         String unknownInstanceId = UUID.randomUUID().toString();
 
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .withRole(TestRoles.ADMIN)
                 .post()
                 .uri("/api/external/export-state/{instanceId}", unknownInstanceId)
@@ -403,7 +403,7 @@ class StateExportApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldRejectHeapDumpExportForViewer() {
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .withRole(TestRoles.VIEWER)
                 .post()
                 .uri("/api/external/export-state/{instanceId}", activeInstanceId)
@@ -419,7 +419,7 @@ class StateExportApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldRejectHeapDumpExportForEditor() {
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .withRole(TestRoles.EDITOR)
                 .post()
                 .uri("/api/external/export-state/{instanceId}", activeInstanceId)
@@ -442,7 +442,7 @@ class StateExportApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        EntityExchangeResult<byte[]> response = restTemplate
+        EntityExchangeResult<byte[]> response = restClient
                 .asViewer()
                 .post()
                 .uri("/api/external/export-state/{instanceId}", activeInstanceId)
@@ -466,7 +466,7 @@ class StateExportApiTest extends AbstractProtectedEndpointTest {
         registry.register(
                 TestInstanceFactory.create(activeInstanceId, mockWebServer.url(activeInstanceId) + "/actuator"));
 
-        var viewer = restTemplate.withRole(TestRoles.ADMIN);
+        var viewer = restClient.withRole(TestRoles.ADMIN);
         EntityExchangeResult<byte[]> response = viewer.post()
                 .uri("/api/external/export-state/{instanceId}", activeInstanceId)
                 .contentType(MediaType.APPLICATION_JSON)

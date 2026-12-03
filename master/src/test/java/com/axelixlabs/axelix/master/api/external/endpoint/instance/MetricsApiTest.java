@@ -117,7 +117,7 @@ public class MetricsApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -218,7 +218,7 @@ public class MetricsApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnJSONMetricsGroupResponse() {
         // when.
-        var viewer = restTemplate.asViewer();
+        var viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/metrics/{instanceId}", activeInstanceId)
                 .exchange()
@@ -238,7 +238,7 @@ public class MetricsApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         registry.register(TestInstanceFactory.create(instanceId));
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/metrics/{instanceId}", instanceId)
@@ -254,7 +254,7 @@ public class MetricsApiTest extends AbstractProtectedEndpointTest {
         String instanceId = UUID.randomUUID().toString();
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/metrics/{instanceId}", instanceId)

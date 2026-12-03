@@ -62,7 +62,7 @@ public class LoggersApiGroupByNameTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -136,7 +136,7 @@ public class LoggersApiGroupByNameTest extends AbstractProtectedEndpointTest {
         String groupName = "test";
 
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/loggers/{instanceId}/group/{groupName}", activeInstanceId, groupName)
                 .exchange()
@@ -162,7 +162,7 @@ public class LoggersApiGroupByNameTest extends AbstractProtectedEndpointTest {
         String groupName = "web";
 
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/loggers/{instanceId}/group/{groupName}", activeInstanceId, groupName)
                 .exchange()
@@ -184,7 +184,7 @@ public class LoggersApiGroupByNameTest extends AbstractProtectedEndpointTest {
         registry.register(TestInstanceFactory.create(instanceId));
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/loggers/{instanceId}/group/{groupName}", instanceId, groupName)
@@ -201,7 +201,7 @@ public class LoggersApiGroupByNameTest extends AbstractProtectedEndpointTest {
         String groupName = "test";
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/loggers/{instanceId}/group/{groupName}", instanceId, groupName)
