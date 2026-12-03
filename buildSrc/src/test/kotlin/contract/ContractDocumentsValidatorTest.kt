@@ -182,7 +182,7 @@ class ContractDocumentsValidatorTest {
         expectProblem(
             "stateless/RequiredHonoursTheWindow/premature-required.yaml",
             "the property 'LoggersReply.effectiveLevel' cannot be 'required' yet: starters older "
-                + "than 1.2.0 do not send it and only leave the compatibility window in 1.5")
+                + "than 1.2.0 do not send it. The property can become required in 1.6")
     }
 
     @Test
@@ -190,12 +190,12 @@ class ContractDocumentsValidatorTest {
         expectProblem(
             "stateless/RequiredHonoursTheWindow/premature-required-in-discriminator-subtype.yaml",
             "the property 'Dog.barkVolume' cannot be 'required' yet: starters older "
-                + "than 1.2.0 do not send it and only leave the compatibility window in 1.5")
+                + "than 1.2.0 do not send it. The property can become required in 1.6")
     }
 
     @Test
     fun `a late required property of a starter-produced payload passes once the window elapsed`() {
-        ContractDocumentsValidator.validate(document("stateless/RequiredHonoursTheWindow/required-after-window.yaml"), "1.5.0-SNAPSHOT")
+        ContractDocumentsValidator.validate(document("stateless/RequiredHonoursTheWindow/required-after-window.yaml"), "1.6.0-SNAPSHOT")
     }
 
     @Test
@@ -234,7 +234,7 @@ class ContractDocumentsValidatorTest {
             "stateless/DeprecatedIsRemovedAfterTheWindow/overdue-deprecation.yaml",
             "the property 'LogLevelChangeRequest.ttlSeconds' was deprecated in 1.1.0 and the "
                 + "compatibility window has passed: remove it from the contract",
-            currentVersion = "1.4.0-SNAPSHOT")
+            currentVersion = "1.5.0-SNAPSHOT")
     }
 
     private fun expectProblem(

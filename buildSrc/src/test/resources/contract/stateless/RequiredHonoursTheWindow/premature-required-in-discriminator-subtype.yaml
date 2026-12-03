@@ -33,5 +33,5 @@ components:
             barkVolume:
               type: integer
               # INVALID: added in the release currently being built (1.2.0-SNAPSHOT), so starters
-              # 1.0-1.1 within the window do not send it, it cannot be 'required' until 1.5.
+              # 1.0-1.1 within the window do not send it, it cannot be 'required' until 1.6.
               x-axelix-introduced-in: 1.2.0
