@@ -13,7 +13,6 @@ val springAiVersion = "2.0.0"
 
 // Not Managed by Spring BOM
 val sqliteVersion = "3.53.2.1"
-val nimbusJoseJwt = "10.9.1"
 val jmesPathVersion = "0.6.0"
 val instancioVersion = "5.6.0"
 val jsonUnitAssertJVersion = "2.40.1"
@@ -74,7 +73,6 @@ dependencies {
     api("org.slf4j:slf4j-api")
     api("com.github.ben-manes.caffeine:caffeine")
     implementation("org.springframework:spring-context-support")
-    implementation("com.nimbusds:nimbus-jose-jwt:${nimbusJoseJwt}")
 
     // TODO:
     //  This library is archived, and it only supports Jackson 2.x

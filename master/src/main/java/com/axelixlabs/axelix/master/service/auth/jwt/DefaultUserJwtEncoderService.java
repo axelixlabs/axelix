@@ -22,14 +22,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import io.jsonwebtoken.JwtBuilder;
-import io.jsonwebtoken.Jwts;
 import org.jspecify.annotations.NullMarked;
 
 import com.axelixlabs.axelix.common.auth.core.JwtAlgorithm;
 import com.axelixlabs.axelix.common.auth.exception.JwtTokenGenerationException;
-import com.axelixlabs.axelix.common.auth.service.JwtSigningStrategy;
+import com.axelixlabs.axelix.common.auth.service.JwtEncoder;
+import com.axelixlabs.axelix.common.auth.service.JwtJsonCodec;
 import com.axelixlabs.axelix.common.auth.service.JwtSigningStrategyFactory;
 import com.axelixlabs.axelix.common.contract.jwt.AxelixJwtToken;
 import com.axelixlabs.axelix.common.contract.jwt.JwtRole;
@@ -48,18 +46,17 @@ import com.axelixlabs.axelix.master.domain.auth.User;
 @NullMarked
 public class DefaultUserJwtEncoderService implements UserJwtEncoderService {
 
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
-
-    private final JwtSigningStrategy signingStrategy;
-
-    private final String signingKey;
+    private final JwtEncoder jwtEncoder;
 
     private final Duration lifespan;
 
     public DefaultUserJwtEncoderService(
-            final JwtAlgorithm algorithm, final String signingKey, final Duration lifespan) {
-        this.signingStrategy = JwtSigningStrategyFactory.createSigningStrategy(algorithm);
-        this.signingKey = signingKey;
+            final JwtAlgorithm algorithm,
+            final String signingKey,
+            final Duration lifespan,
+            final JwtJsonCodec jsonCodec) {
+        this.jwtEncoder =
+                new JwtEncoder(JwtSigningStrategyFactory.createSigningStrategy(algorithm, signingKey), jsonCodec);
         this.lifespan = lifespan;
     }
 
@@ -87,9 +84,7 @@ public class DefaultUserJwtEncoderService implements UserJwtEncoderService {
         try {
             Instant now = Instant.now();
             token.iat(now.getEpochSecond()).exp(now.plus(lifespan).getEpochSecond());
-            JwtBuilder builder = Jwts.builder().content(OBJECT_MAPPER.writeValueAsBytes(token));
-
-            return signingStrategy.signToken(builder, signingKey).compact();
+            return jwtEncoder.encode(token);
         } catch (JwtTokenGenerationException e) {
             throw e;
         } catch (Exception e) {

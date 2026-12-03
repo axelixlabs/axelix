@@ -32,12 +32,12 @@ public class JwtVerificationStrategyFactory {
 
     private JwtVerificationStrategyFactory() {}
 
-    public static JwtVerificationStrategy createVerificationStrategy(JwtAlgorithm algorithm) {
+    public static JwtVerificationStrategy createVerificationStrategy(JwtAlgorithm algorithm, String signingKey) {
         switch (algorithm) {
             case HMAC256:
             case HMAC384:
             case HMAC512:
-                return new HmacVerificationStrategy();
+                return new HmacVerificationStrategy(signingKey);
             default:
                 throw new IllegalArgumentException("Unsupported algorithm: " + algorithm);
         }

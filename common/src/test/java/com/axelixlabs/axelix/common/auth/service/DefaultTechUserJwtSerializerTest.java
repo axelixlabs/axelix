@@ -17,27 +17,22 @@
  */
 package com.axelixlabs.axelix.common.auth.service;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jws;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import com.axelixlabs.axelix.common.auth.core.JwtAlgorithm;
 import com.axelixlabs.axelix.common.auth.core.TechUser;
-import com.axelixlabs.axelix.common.auth.exception.JwtTokenGenerationException;
 import com.axelixlabs.axelix.common.auth.service.tech.DefaultTechUserJwtSerializer;
 import com.axelixlabs.axelix.common.auth.service.tech.TechUserJwtSerializer;
 import com.axelixlabs.axelix.common.contract.jwt.TechUserJwtToken;
+import com.axelixlabs.axelix.common.testfixtures.JwtTestTokens;
 
 import static com.axelixlabs.axelix.common.testfixtures.JwtSchemaAssertions.assertJwtPayloadMatchesSchema;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -53,7 +48,7 @@ class DefaultTechUserJwtSerializerTest {
     private static final String SIGNING_KEY = "79912c6adb2a4f6c78a859807b072ce2a2c1140ac578f324cca983db22868b14";
 
     private final TechUserJwtSerializer serializer =
-            new DefaultTechUserJwtSerializer(JwtAlgorithm.HMAC256, SIGNING_KEY);
+            new DefaultTechUserJwtSerializer(JwtAlgorithm.HMAC256, SIGNING_KEY, new Jackson2JwtJsonCodec());
 
     @ParameterizedTest
     @EnumSource(TechUser.class)
@@ -66,11 +61,7 @@ class DefaultTechUserJwtSerializerTest {
 
         // then.
         assertJwtPayloadMatchesSchema(token, "TechUserJwtToken");
-        Jws<Claims> claims = Jwts.parser()
-                .verifyWith(Keys.hmacShaKeyFor(SIGNING_KEY.getBytes(StandardCharsets.UTF_8)))
-                .build()
-                .parseSignedClaims(token);
-        assertThat(claims.getPayload()).containsOnlyKeys("sub", "iat", "exp");
+        assertThat(JwtTestTokens.verifiedClaims(token, SIGNING_KEY)).containsOnlyKeys("sub", "iat", "exp");
         TechUserJwtToken payload = new ObjectMapper()
                 .readValue(Base64.getUrlDecoder().decode(token.split("\\.")[1]), TechUserJwtToken.class);
         assertThat(payload.getSub()).isEqualTo(techUser.getId());
@@ -80,12 +71,10 @@ class DefaultTechUserJwtSerializerTest {
     }
 
     @Test
-    void shouldFailWhenTokenCannotBeSigned() {
-        // given.
-        TechUserJwtSerializer invalidSerializer = new DefaultTechUserJwtSerializer(JwtAlgorithm.HMAC256, "shortKey");
-
+    void shouldRejectWeakSigningKeyOnCreation() {
         // when / then.
-        assertThatThrownBy(() -> invalidSerializer.serialize(TechUser.MASTER))
-                .isInstanceOf(JwtTokenGenerationException.class);
+        assertThatThrownBy(() ->
+                        new DefaultTechUserJwtSerializer(JwtAlgorithm.HMAC256, "shortKey", new Jackson2JwtJsonCodec()))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }
