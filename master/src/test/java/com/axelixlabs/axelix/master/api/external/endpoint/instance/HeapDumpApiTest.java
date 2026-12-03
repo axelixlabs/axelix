@@ -67,7 +67,7 @@ class HeapDumpApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -114,7 +114,7 @@ class HeapDumpApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnHeapDumpAsAttachment() {
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.withRole(TestRoles.ADMIN);
+        IdentityAwareRestTestClient viewer = restClient.withRole(TestRoles.ADMIN);
 
         EntityExchangeResult<byte[]> response = viewer.get()
                 .uri("/api/external/heapdump/{instanceId}", activeInstanceId)
@@ -141,7 +141,7 @@ class HeapDumpApiTest extends AbstractProtectedEndpointTest {
         registry.register(TestInstanceFactory.create(instanceId));
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .withRole(TestRoles.ADMIN)
                 .get()
                 .uri("/api/external/heapdump/{instanceId}", instanceId)
@@ -157,7 +157,7 @@ class HeapDumpApiTest extends AbstractProtectedEndpointTest {
         String instanceId = UUID.randomUUID().toString();
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .withRole(TestRoles.ADMIN)
                 .get()
                 .uri("/api/external/heapdump/{instanceId}", instanceId)

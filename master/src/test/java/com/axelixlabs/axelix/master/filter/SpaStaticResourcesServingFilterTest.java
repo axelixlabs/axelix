@@ -47,14 +47,14 @@ class SpaStaticResourcesServingFilterTest {
     private static final String SPA_DIST = "spa-dist";
 
     @Autowired
-    private RestTestClientBuilder restTemplateBuilder;
+    private RestTestClientBuilder restClient;
 
     @Test
     void servesExistingAsset() throws Exception {
         String expected =
                 StreamUtils.copyToString(new ClassPathResource(SPA_DIST + "/assets/main.js").getInputStream(), UTF_8);
 
-        RestTestClient rest = restTemplateBuilder.asViewer();
+        RestTestClient rest = restClient.asViewer();
         EntityExchangeResult<String> response =
                 rest.get().uri("/assets/main.js").exchange().returnResult(String.class);
 
@@ -69,7 +69,7 @@ class SpaStaticResourcesServingFilterTest {
         String expected =
                 StreamUtils.copyToString(new ClassPathResource(SPA_DIST + "/assets/style.css").getInputStream(), UTF_8);
 
-        RestTestClient rest = restTemplateBuilder.asViewer();
+        RestTestClient rest = restClient.asViewer();
         EntityExchangeResult<String> response =
                 rest.get().uri("/assets/style.css").exchange().returnResult(String.class);
 
@@ -84,7 +84,7 @@ class SpaStaticResourcesServingFilterTest {
         String expected =
                 StreamUtils.copyToString(new ClassPathResource(SPA_DIST + "/index.html").getInputStream(), UTF_8);
 
-        RestTestClient rest = restTemplateBuilder.asViewer();
+        RestTestClient rest = restClient.asViewer();
         EntityExchangeResult<String> response =
                 rest.get().uri(contextPath).exchange().returnResult(String.class);
 

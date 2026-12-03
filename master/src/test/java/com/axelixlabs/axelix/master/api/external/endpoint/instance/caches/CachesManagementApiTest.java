@@ -74,7 +74,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
     private final AtomicInteger failingCacheOperationStatusCode = new AtomicInteger(500);
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -139,7 +139,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         // given.
         CacheBulkStatusChangeRequest requestBody =
                 new CacheBulkStatusChangeRequest(List.of(activeInstanceId, siblingInstanceId), "manager", "orders");
-        IdentityAwareRestTestClient editor = restTemplate.asEditor();
+        IdentityAwareRestTestClient editor = restClient.asEditor();
 
         // when.
         EntityExchangeResult<String> response = editor.post()
@@ -165,7 +165,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         // given.
         CacheBulkStatusChangeRequest requestBody =
                 new CacheBulkStatusChangeRequest(List.of(activeInstanceId), "manager", "orders");
-        IdentityAwareRestTestClient editor = restTemplate.asEditor();
+        IdentityAwareRestTestClient editor = restClient.asEditor();
 
         // when.
         EntityExchangeResult<String> response = editor.post()
@@ -190,7 +190,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         // given.
         CacheBulkStatusChangeRequest requestBody = new CacheBulkStatusChangeRequest(
                 List.of("", " ", activeInstanceId, activeInstanceId, siblingInstanceId), "manager", "orders");
-        IdentityAwareRestTestClient editor = restTemplate.asEditor();
+        IdentityAwareRestTestClient editor = restClient.asEditor();
 
         // when.
         EntityExchangeResult<String> response = editor.post()
@@ -219,7 +219,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
                 new CacheBulkStatusChangeRequest(List.of(failingInstanceId, siblingInstanceId), "manager", "orders");
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/caches/cache/enable")
@@ -245,7 +245,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
                 new CacheBulkStatusChangeRequest(List.of(failingInstanceId, siblingInstanceId), "manager", "orders");
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/caches/cache/disable")
@@ -270,7 +270,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
                 List.of("unknown-cache-instance", siblingInstanceId), "manager", "orders");
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/caches/cache/" + operation)
@@ -295,7 +295,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
                 List.of(activeInstanceId, anotherApplicationInstanceId), "manager", "orders");
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/caches/cache/" + operation)
@@ -320,7 +320,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         requestBody.put("cacheName", "orders");
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/caches/cache/" + operation)
@@ -344,7 +344,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         requestBody.put("cacheName", "orders");
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/caches/cache/" + operation)
@@ -368,7 +368,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         requestBody.put("cacheName", "orders");
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/caches/cache/" + operation)
@@ -392,7 +392,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         requestBody.put("cacheName", "orders");
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/caches/cache/" + operation)
@@ -416,7 +416,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         requestBody.put("cacheName", "orders");
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/caches/cache/" + operation)
@@ -440,7 +440,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         requestBody.put("cacheName", null);
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/caches/cache/" + operation)
@@ -464,7 +464,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         requestBody.put("cacheName", "");
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/caches/cache/" + operation)
@@ -488,7 +488,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
         requestBody.put("cacheName", " ");
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/caches/cache/" + operation)
@@ -509,7 +509,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
                 new CacheBulkStatusChangeRequest(List.of(activeInstanceId), "unknownManager", "orders");
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/caches/cache/" + operation)
@@ -532,7 +532,7 @@ class CachesManagementApiTest extends AbstractProtectedEndpointTest {
                 new CacheBulkStatusChangeRequest(List.of(activeInstanceId), "manager", "unknownCache");
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/caches/cache/" + operation)

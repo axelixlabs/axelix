@@ -119,7 +119,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
             """;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -159,7 +159,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
             executionResultRepository.saveAll(List.of(
                     history("execution-1", startedAt, false, QuartzJobExecutionType.SCHEDULED, "jobs"),
                     history("execution-2", startedAt.plusSeconds(1), true, QuartzJobExecutionType.SCHEDULED, "jobs")));
-            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+            IdentityAwareRestTestClient viewer = restClient.asViewer();
 
             // when.
             EntityExchangeResult<String> response = viewer.get()
@@ -199,7 +199,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                     history("manual-1", startedAt, true, QuartzJobExecutionType.MANUAL, "jobs"),
                     history("scheduled", startedAt.plusSeconds(1), false, QuartzJobExecutionType.SCHEDULED, "jobs"),
                     history("manual-2", startedAt.plusSeconds(2), true, QuartzJobExecutionType.MANUAL, "jobs")));
-            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+            IdentityAwareRestTestClient viewer = restClient.asViewer();
 
             // when.
             EntityExchangeResult<String> response = viewer.get()
@@ -230,7 +230,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
         @ValueSource(strings = {"INVALID", "manual", ""})
         void shouldRejectAnUnknownExecutionType(String type) {
             // given.
-            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+            IdentityAwareRestTestClient viewer = restClient.asViewer();
 
             // when.
             EntityExchangeResult<String> response = viewer.get()
@@ -262,8 +262,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                     .filter(value -> value.getName().equals("quartz:write"))
                     .findFirst()
                     .orElseThrow();
-            IdentityAwareRestTestClient editor =
-                    restTemplate.withRole(new DefaultRole("QUARTZ_ONLY", Set.of(authority)));
+            IdentityAwareRestTestClient editor = restClient.withRole(new DefaultRole("QUARTZ_ONLY", Set.of(authority)));
 
             // when.
             EntityExchangeResult<Void> response = editor.delete()
@@ -283,7 +282,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
         @Test
         void shouldRejectAnUnknownInstance() {
             // when.
-            EntityExchangeResult<Void> response = restTemplate
+            EntityExchangeResult<Void> response = restClient
                     .asEditor()
                     .delete()
                     .uri(
@@ -315,7 +314,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
             executionResultRepository.save(execution);
 
             // when.
-            EntityExchangeResult<Void> response = restTemplate
+            EntityExchangeResult<Void> response = restClient
                     .asEditor()
                     .delete()
                     .uri("/api/external/quartz/{instanceId}/history?" + query, instanceId)
@@ -336,7 +335,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
         void shouldReturnSchedulers(String body) throws InterruptedException {
             // given.
             server.enqueue(new MockResponse().setBody(body).addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE));
-            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+            IdentityAwareRestTestClient viewer = restClient.asViewer();
 
             // when.
             EntityExchangeResult<String> response = viewer.get()
@@ -362,7 +361,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
             server.enqueue(new MockResponse().setResponseCode(status));
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .get()
                     .uri("/api/external/quartz/{instanceId}", instanceId)
@@ -395,7 +394,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                             QuartzJobExecutionType.SCHEDULED,
                             "successful-group")));
             server.enqueue(new MockResponse().setBody(body).addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE));
-            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+            IdentityAwareRestTestClient viewer = restClient.asViewer();
 
             // when.
             EntityExchangeResult<String> response = viewer.post()
@@ -427,7 +426,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
             server.enqueue(new MockResponse().setResponseCode(status));
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/quartz/{instanceId}/jobs", instanceId)
@@ -452,7 +451,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                     new MockResponse().setBody(responseBody).addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE));
             QuartzCronExpressionValidationRequest payload =
                     new QuartzCronExpressionValidationRequest().cronExpression("0 0 12 * * ? 2027");
-            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+            IdentityAwareRestTestClient viewer = restClient.asViewer();
 
             // when.
             EntityExchangeResult<String> response = viewer.post()
@@ -484,7 +483,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
             // given.
             QuartzSimpleTriggerIntervalValidationRequest payload =
                     new QuartzSimpleTriggerIntervalValidationRequest(interval);
-            IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+            IdentityAwareRestTestClient viewer = restClient.asViewer();
 
             // when.
             EntityExchangeResult<QuartzSimpleTriggerIntervalValidationResponse> response = viewer.post()
@@ -508,7 +507,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                     new QuartzSimpleTriggerIntervalValidationRequest(interval);
 
             // when.
-            EntityExchangeResult<QuartzSimpleTriggerIntervalValidationResponse> response = restTemplate
+            EntityExchangeResult<QuartzSimpleTriggerIntervalValidationResponse> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/quartz/validateSimpleTriggerInterval")
@@ -529,7 +528,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                     new QuartzSimpleTriggerIntervalValidationRequest(null);
 
             // when.
-            EntityExchangeResult<Void> response = restTemplate
+            EntityExchangeResult<Void> response = restClient
                     .asViewer()
                     .post()
                     .uri("/api/external/quartz/validateSimpleTriggerInterval")
@@ -554,7 +553,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                     .schedulerName("quartzScheduler")
                     .jobName("sample name")
                     .jobGroup("sample group");
-            IdentityAwareRestTestClient editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restClient.asEditor();
 
             // when.
             EntityExchangeResult<Void> response = editor.post()
@@ -587,7 +586,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                     .schedulerName("quartzScheduler")
                     .jobName("sample name")
                     .jobGroup("sample group");
-            IdentityAwareRestTestClient editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restClient.asEditor();
 
             // when.
             EntityExchangeResult<Void> response = editor.post()
@@ -620,7 +619,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                     .schedulerName("quartzScheduler")
                     .jobName("sample name")
                     .jobGroup("sample group");
-            IdentityAwareRestTestClient editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restClient.asEditor();
 
             // when.
             EntityExchangeResult<Void> response = editor.post()
@@ -653,7 +652,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                     .schedulerName("quartzScheduler")
                     .triggerName("sample name")
                     .triggerGroup("sample group");
-            IdentityAwareRestTestClient editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restClient.asEditor();
 
             // when.
             EntityExchangeResult<Void> response = editor.post()
@@ -686,7 +685,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                     .schedulerName("quartzScheduler")
                     .triggerName("sample name")
                     .triggerGroup("sample group");
-            IdentityAwareRestTestClient editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restClient.asEditor();
 
             // when.
             EntityExchangeResult<Void> response = editor.post()
@@ -715,7 +714,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
         String unknownInstanceId = UUID.randomUUID().toString();
 
         // when.
-        var spec = restTemplate.asEditor().method(method).uri("/api/external" + path, unknownInstanceId);
+        var spec = restClient.asEditor().method(method).uri("/api/external" + path, unknownInstanceId);
         if (payload != null) {
             spec.body(payload);
         }
@@ -733,7 +732,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
         server.shutdown();
 
         // when.
-        var spec = restTemplate.asEditor().method(method).uri("/api/external" + path, instanceId);
+        var spec = restClient.asEditor().method(method).uri("/api/external" + path, instanceId);
         if (payload != null) {
             spec.body(payload);
         }
@@ -750,7 +749,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
         server.enqueue(new MockResponse().setResponseCode(status));
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external" + path, instanceId)
@@ -771,7 +770,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                 .filter(value -> value.getName().equals("quartz:write"))
                 .findFirst()
                 .orElseThrow();
-        IdentityAwareRestTestClient editor = restTemplate.withRole(new DefaultRole("QUARTZ_ONLY", Set.of(authority)));
+        IdentityAwareRestTestClient editor = restClient.withRole(new DefaultRole("QUARTZ_ONLY", Set.of(authority)));
         server.enqueue(new MockResponse().setResponseCode(204));
 
         // when.
@@ -794,8 +793,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                 .filter(value -> value.getName().equals("scheduled-tasks:write"))
                 .findFirst()
                 .orElseThrow();
-        IdentityAwareRestTestClient editor =
-                restTemplate.withRole(new DefaultRole("SCHEDULED_ONLY", Set.of(authority)));
+        IdentityAwareRestTestClient editor = restClient.withRole(new DefaultRole("SCHEDULED_ONLY", Set.of(authority)));
 
         // when.
         EntityExchangeResult<Void> response = editor.post()

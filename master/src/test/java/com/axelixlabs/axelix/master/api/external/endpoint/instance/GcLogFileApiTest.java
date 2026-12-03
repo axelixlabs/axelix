@@ -85,7 +85,7 @@ class GcLogFileApiTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -140,7 +140,7 @@ class GcLogFileApiTest {
 
     @Test
     void shouldReturnGcLogFileAsPlainText() {
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/garbage-collector/logs/{instanceId}/file", activeInstanceId)
@@ -154,7 +154,7 @@ class GcLogFileApiTest {
 
     @Test
     void shouldReturnStatusGcLogging() {
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/garbage-collector/logs/{instanceId}/status", activeInstanceId)
@@ -168,7 +168,7 @@ class GcLogFileApiTest {
 
     @Test
     void shouldTriggerGc() {
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/garbage-collector/{instanceId}/trigger", activeInstanceId)
@@ -181,7 +181,7 @@ class GcLogFileApiTest {
     @Test
     void shouldEnableGcLogging() {
         GcLogEnableRequest requestBody = new GcLogEnableRequest().level("info");
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/garbage-collector/logs/{instanceId}/enable", activeInstanceId)
@@ -194,7 +194,7 @@ class GcLogFileApiTest {
 
     @Test
     void shouldDisableGcLogging() {
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asEditor()
                 .post()
                 .uri("/api/external/garbage-collector/logs/{instanceId}/disable", activeInstanceId)
@@ -211,7 +211,7 @@ class GcLogFileApiTest {
 
         registry.register(TestInstanceFactory.create(instanceId));
 
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/garbage-collector/logs/{instanceId}/file", instanceId)
@@ -225,7 +225,7 @@ class GcLogFileApiTest {
     void shouldReturnBadRequestForUnregisteredInstance() {
         String instanceId = UUID.randomUUID().toString();
 
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/garbage-collector/logs/{instanceId}/file", instanceId)

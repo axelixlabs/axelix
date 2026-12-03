@@ -77,7 +77,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
     private final AtomicInteger failingCacheOperationStatusCode = new AtomicInteger(500);
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -144,7 +144,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             // given.
             CachesBulkClearRequest requestBody =
                     new CachesBulkClearRequest(List.of(activeInstanceId, siblingInstanceId));
-            IdentityAwareRestTestClient editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restClient.asEditor();
 
             // when.
             EntityExchangeResult<String> response = editor.method(HttpMethod.DELETE)
@@ -166,7 +166,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
         void shouldClearOnSingleInstance() {
             // given.
             CachesBulkClearRequest requestBody = new CachesBulkClearRequest(List.of(activeInstanceId));
-            IdentityAwareRestTestClient editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restClient.asEditor();
 
             // when.
             EntityExchangeResult<String> response = editor.method(HttpMethod.DELETE)
@@ -187,7 +187,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             // given.
             CachesBulkClearRequest requestBody =
                     new CachesBulkClearRequest(List.of("", " ", activeInstanceId, activeInstanceId, siblingInstanceId));
-            IdentityAwareRestTestClient editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restClient.asEditor();
 
             // when.
             EntityExchangeResult<String> response = editor.method(HttpMethod.DELETE)
@@ -214,7 +214,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
                     new CachesBulkClearRequest(List.of(failingInstanceId, siblingInstanceId));
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asEditor()
                     .method(HttpMethod.DELETE)
                     .uri("/api/external/caches/clear")
@@ -238,7 +238,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
                     new CachesBulkClearRequest(List.of("unknown-cache-instance", siblingInstanceId));
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asEditor()
                     .method(HttpMethod.DELETE)
                     .uri("/api/external/caches/clear")
@@ -260,7 +260,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
                     new CachesBulkClearRequest(List.of(activeInstanceId, anotherApplicationInstanceId));
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asEditor()
                     .method(HttpMethod.DELETE)
                     .uri("/api/external/caches/clear")
@@ -282,7 +282,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             requestBody.put("instanceIds", instanceIds);
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asEditor()
                     .method(HttpMethod.DELETE)
                     .uri("/api/external/caches/clear")
@@ -304,7 +304,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             // given.
             CacheBulkClearRequest requestBody =
                     new CacheBulkClearRequest(List.of(activeInstanceId, siblingInstanceId), "manager", "orders");
-            IdentityAwareRestTestClient editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restClient.asEditor();
 
             // when.
             EntityExchangeResult<String> response = editor.method(HttpMethod.DELETE)
@@ -327,7 +327,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             // given.
             CacheBulkClearRequest requestBody =
                     new CacheBulkClearRequest(List.of(activeInstanceId), "manager", "orders");
-            IdentityAwareRestTestClient editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restClient.asEditor();
 
             // when.
             EntityExchangeResult<String> response = editor.method(HttpMethod.DELETE)
@@ -348,7 +348,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             // given.
             CacheBulkClearRequest requestBody = new CacheBulkClearRequest(
                     List.of("", " ", activeInstanceId, activeInstanceId, siblingInstanceId), "manager", "orders");
-            IdentityAwareRestTestClient editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restClient.asEditor();
 
             // when.
             EntityExchangeResult<String> response = editor.method(HttpMethod.DELETE)
@@ -375,7 +375,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
                     new CacheBulkClearRequest(List.of(failingInstanceId, siblingInstanceId), "manager", "orders");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asEditor()
                     .method(HttpMethod.DELETE)
                     .uri("/api/external/caches/cache/clear")
@@ -399,7 +399,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
                     List.of("unknown-cache-instance", siblingInstanceId), "manager", "orders");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asEditor()
                     .method(HttpMethod.DELETE)
                     .uri("/api/external/caches/cache/clear")
@@ -422,7 +422,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
                     List.of(activeInstanceId, anotherApplicationInstanceId), "manager", "orders");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asEditor()
                     .method(HttpMethod.DELETE)
                     .uri("/api/external/caches/cache/clear")
@@ -446,7 +446,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             requestBody.put("cacheName", "orders");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asEditor()
                     .method(HttpMethod.DELETE)
                     .uri("/api/external/caches/cache/clear")
@@ -470,7 +470,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             requestBody.put("cacheName", "orders");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asEditor()
                     .method(HttpMethod.DELETE)
                     .uri("/api/external/caches/cache/clear")
@@ -494,7 +494,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             requestBody.put("cacheName", value);
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asEditor()
                     .method(HttpMethod.DELETE)
                     .uri("/api/external/caches/cache/clear")
@@ -514,7 +514,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
                     new CacheBulkClearRequest(List.of(activeInstanceId), "unknownManager", "orders");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asEditor()
                     .method(HttpMethod.DELETE)
                     .uri("/api/external/caches/cache/clear")
@@ -536,7 +536,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
                     new CacheBulkClearRequest(List.of(activeInstanceId), "manager", "unknownCache");
 
             // when.
-            EntityExchangeResult<String> response = restTemplate
+            EntityExchangeResult<String> response = restClient
                     .asEditor()
                     .method(HttpMethod.DELETE)
                     .uri("/api/external/caches/cache/clear")

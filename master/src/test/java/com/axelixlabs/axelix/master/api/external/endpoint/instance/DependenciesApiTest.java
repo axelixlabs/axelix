@@ -150,7 +150,7 @@ class DependenciesApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -205,7 +205,7 @@ class DependenciesApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnTheDependencyAnalysis() {
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
 
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/dependencies/{instanceId}", instanceWithSbom)
@@ -225,7 +225,7 @@ class DependenciesApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnNotFoundWhenTheInstanceServesNoSbom() {
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/dependencies/{instanceId}", instanceWithoutSbom)
@@ -242,7 +242,7 @@ class DependenciesApiTest extends AbstractProtectedEndpointTest {
         String instanceId = UUID.randomUUID().toString();
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/dependencies/{instanceId}", instanceId)
@@ -256,7 +256,7 @@ class DependenciesApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldDownloadRawSbom() {
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
 
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/dependencies/{instanceId}/download", instanceWithSbom)
@@ -282,7 +282,7 @@ class DependenciesApiTest extends AbstractProtectedEndpointTest {
         dependencyAnalysisService.store(instance, sbom);
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/dependencies/{instanceId}/download", instanceWithoutSbom)
@@ -297,7 +297,7 @@ class DependenciesApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnNotFoundWhenDownloadingSbomAndInstanceServesNone() {
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/dependencies/{instanceId}/download", instanceWithoutSbom)
@@ -314,7 +314,7 @@ class DependenciesApiTest extends AbstractProtectedEndpointTest {
         String instanceId = UUID.randomUUID().toString();
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/dependencies/{instanceId}/download", instanceId)

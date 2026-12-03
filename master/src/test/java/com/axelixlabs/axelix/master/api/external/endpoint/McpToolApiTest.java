@@ -47,7 +47,7 @@ import static net.javacrumbs.jsonunit.core.Option.IGNORING_EXTRA_ARRAY_ITEMS;
 public class McpToolApiTest extends AbstractProtectedEndpointTest {
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     // language=json
     private static final String EXPECTED_MCP_TOOLS_FEED = """
@@ -236,7 +236,7 @@ public class McpToolApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnMcpToolsFeed() {
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
 
         EntityExchangeResult<String> response =
                 viewer.get().uri("/api/external/mcp/tools-feed").exchange().returnResult(String.class);

@@ -83,7 +83,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
     private static final String instance3Id = UUID.randomUUID().toString();
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -166,7 +166,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         scheduler.refresh();
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/dashboard/persistence")
                 .exchange()
@@ -197,7 +197,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         scheduler.refresh();
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/dashboard/spring-portfolio")
                 .exchange()
@@ -223,7 +223,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
         historicalApplicationSnapshotService.reloadCurrentStateBulk(List.of(
                 metadata("com.example", "service-b", GarbageCollector.G1),
                 metadata("com.example", "service-a", GarbageCollector.G1)));
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
 
         // when.
         EntityExchangeResult<String> response = viewer.get()
@@ -253,7 +253,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         scheduler.refresh();
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response =
                 viewer.get().uri("/api/external/dashboard/languages").exchange().returnResult(String.class);
 
@@ -299,7 +299,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         scheduler.refresh();
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/dashboard/dependencies")
                 .exchange()
@@ -334,7 +334,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
     void shouldReturnEmptyDependenciesDashboardWhenNothingRecorded() {
         // when.
         scheduler.refresh();
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/dashboard/dependencies")
@@ -371,7 +371,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         scheduler.refresh();
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/dashboard/dependencies")
@@ -404,7 +404,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
                 CycloneDxDocuments.of("com.example:service-c:1.0.0", "com.example.platform:platform-commons:1.10.0"));
 
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/dashboard/dependencies/libraries")
                 .exchange()
@@ -466,14 +466,14 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
                         "ch.qos.logback:logback-classic:1.5.18"));
 
         // when.
-        EntityExchangeResult<String> byStatusAndEcosystem = restTemplate
+        EntityExchangeResult<String> byStatusAndEcosystem = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/dashboard/dependencies/libraries"
                         + "?status=MAINTENANCE&status=SUNSET&ecosystem=OBSERVABILITY&page=1&size=2")
                 .exchange()
                 .returnResult(String.class);
-        EntityExchangeResult<String> bySearch = restTemplate
+        EntityExchangeResult<String> bySearch = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/dashboard/dependencies/libraries?search=LOGBACK")
@@ -499,7 +499,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldRejectAnInvalidPageOfUsedLibraries() {
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/dashboard/dependencies/libraries?size=0")

@@ -101,7 +101,7 @@ class ShortPollingInstanceDiscoverySchedulerTest {
     private KubernetesDiscoveryStubs stubs;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRepository instanceRepository;
@@ -604,7 +604,7 @@ class ShortPollingInstanceDiscoverySchedulerTest {
          }
         """;
 
-        restTemplate
+        restClient
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
                 .post()
                 .uri("/api/internal/service/register")
@@ -664,7 +664,7 @@ class ShortPollingInstanceDiscoverySchedulerTest {
          }
         """;
 
-        restTemplate
+        restClient
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
                 .post()
                 .uri("/api/internal/service/register")

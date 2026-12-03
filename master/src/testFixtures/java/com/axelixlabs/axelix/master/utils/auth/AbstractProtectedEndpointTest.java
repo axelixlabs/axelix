@@ -57,7 +57,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 public abstract class AbstractProtectedEndpointTest {
 
     @Autowired
-    private RestTestClientBuilder restTestClientBuilder;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private CapturingIamWebInterceptor capturingIamWebInterceptor;
@@ -79,7 +79,7 @@ public abstract class AbstractProtectedEndpointTest {
         for (TestableMasterWebEndpoint endpointUnderTest : endpointsUnderTest()) {
 
             EntityExchangeResult<Void> response = scenario.getModifier()
-                    .apply(restTestClientBuilder)
+                    .apply(restClient)
                     .method(HttpMethod.valueOf(
                             endpointUnderTest.target().method().name()))
                     .uri(endpointUnderTest.url())
@@ -102,7 +102,7 @@ public abstract class AbstractProtectedEndpointTest {
 
         for (TestableMasterWebEndpoint endpointUnderTest : authorityProtected) {
 
-            EntityExchangeResult<Void> response = restTestClientBuilder
+            EntityExchangeResult<Void> response = restClient
                     .withRole(roleWithoutRequiredAuthority())
                     .method(HttpMethod.valueOf(
                             endpointUnderTest.target().method().name()))

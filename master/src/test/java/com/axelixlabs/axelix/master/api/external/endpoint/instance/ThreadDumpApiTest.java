@@ -156,7 +156,7 @@ class ThreadDumpApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -290,7 +290,7 @@ class ThreadDumpApiTest extends AbstractProtectedEndpointTest {
 
     @Test
     void shouldReturnJSONThreadDumpFeed() {
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
 
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/thread-dump/{instanceId}", activeInstanceId)
@@ -311,7 +311,7 @@ class ThreadDumpApiTest extends AbstractProtectedEndpointTest {
         registry.register(TestInstanceFactory.create(instanceId));
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/thread-dump/{instanceId}", instanceId)
@@ -326,7 +326,7 @@ class ThreadDumpApiTest extends AbstractProtectedEndpointTest {
     void shouldReturnBadRequestForUnregisteredInstance() {
         String instanceId = UUID.randomUUID().toString();
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/thread-dump/{instanceId}", instanceId)
@@ -341,7 +341,7 @@ class ThreadDumpApiTest extends AbstractProtectedEndpointTest {
     @MethodSource("managementCachesContentionMonitoring")
     void shouldEnableOrDisableContentionMonitoring(String contentionMonitoringStatus) throws InterruptedException {
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
 
         EntityExchangeResult<Void> response = viewer.post()
                 .uri(
@@ -367,7 +367,7 @@ class ThreadDumpApiTest extends AbstractProtectedEndpointTest {
         String instanceId = UUID.randomUUID().toString();
         registry.register(TestInstanceFactory.create(instanceId));
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .post()
                 .uri(
@@ -388,7 +388,7 @@ class ThreadDumpApiTest extends AbstractProtectedEndpointTest {
         String instanceId = UUID.randomUUID().toString();
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .post()
                 .uri(

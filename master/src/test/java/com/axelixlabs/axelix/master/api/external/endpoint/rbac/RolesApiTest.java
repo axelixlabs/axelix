@@ -60,7 +60,7 @@ class RolesApiTest extends AbstractProtectedEndpointTest {
     private static final String ROLES_FEED_PATH = "/api/external/roles/feed";
 
     @Autowired
-    private RestTestClientBuilder restTemplateBuilder;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private UserRepository userRepository;
@@ -107,7 +107,7 @@ class RolesApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        IdentityAwareRestTestClient rolesViewer = restTemplateBuilder.asUsersFeedViewer();
+        IdentityAwareRestTestClient rolesViewer = restClient.asUsersFeedViewer();
         EntityExchangeResult<String> response =
                 rolesViewer.get().uri(ROLES_FEED_PATH).exchange().returnResult(String.class);
 

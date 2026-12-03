@@ -60,7 +60,7 @@ class UpgradesApiTest extends AbstractProtectedEndpointTest {
     private static final String IMPACT_URL = "/api/external/upgrades/impact?targetVersion=1.6";
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private JdbcAggregateTemplate jdbcAggregateTemplate;
@@ -89,7 +89,7 @@ class UpgradesApiTest extends AbstractProtectedEndpointTest {
         jdbcAggregateTemplate.insertAll(List.of(snapshot("app-a", today, "1.1.2"), snapshot("app-b", today, "1.2.1")));
 
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response =
                 viewer.get().uri("/api/external/upgrades").exchange().returnResult(String.class);
 
@@ -139,7 +139,7 @@ class UpgradesApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnEmptyUpgradesWhenNoServiceHasBeenSeen() {
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response =
                 viewer.get().uri("/api/external/upgrades").exchange().returnResult(String.class);
 
@@ -168,7 +168,7 @@ class UpgradesApiTest extends AbstractProtectedEndpointTest {
         jdbcAggregateTemplate.insertAll(List.of(snapshot("app-a", today, "1.2.1"), snapshot("app-b", today, "1.5.0")));
 
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response =
                 viewer.get().uri(IMPACT_URL).exchange().returnResult(String.class);
 
@@ -186,7 +186,7 @@ class UpgradesApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnBadRequestForInvalidTargetVersion() {
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/upgrades/impact?targetVersion=not-a-version")
@@ -200,7 +200,7 @@ class UpgradesApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnBadRequestForTargetVersionWithPatchSegment() {
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/upgrades/impact?targetVersion=1.6.0")

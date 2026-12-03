@@ -122,7 +122,7 @@ public class LoggersApiAllLoggersTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -216,7 +216,7 @@ public class LoggersApiAllLoggersTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnJSONAllLoggers() {
         // when
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
 
         EntityExchangeResult<String> response = viewer.get()
                 .uri("/api/external/loggers/{instanceId}", activeInstanceId)
@@ -237,7 +237,7 @@ public class LoggersApiAllLoggersTest extends AbstractProtectedEndpointTest {
         registry.register(TestInstanceFactory.create(instanceId));
 
         // when.
-        EntityExchangeResult<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/loggers/{instanceId}", instanceId)
@@ -253,7 +253,7 @@ public class LoggersApiAllLoggersTest extends AbstractProtectedEndpointTest {
         String instanceId = UUID.randomUUID().toString();
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri("/api/external/loggers/{instanceId}", instanceId)

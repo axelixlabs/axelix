@@ -63,7 +63,7 @@ class InstanceProfileApiTest extends AbstractProtectedEndpointTest {
     private final Set<InstanceId> registered = new HashSet<>();
 
     @Autowired
-    private RestTestClientBuilder restTemplate;
+    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
@@ -82,7 +82,7 @@ class InstanceProfileApiTest extends AbstractProtectedEndpointTest {
         register("1.4.0", new DetectedFeatures(EnumSet.of(feature)));
 
         // when.
-        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
         EntityExchangeResult<String> response =
                 viewer.get().uri(PROFILE_PATH, instanceId).exchange().returnResult(String.class);
 
@@ -105,7 +105,7 @@ class InstanceProfileApiTest extends AbstractProtectedEndpointTest {
         String instanceId = register("1.3.0", new DetectedFeatures(EnumSet.noneOf(InstanceFeature.class)));
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri(PROFILE_PATH, instanceId)
@@ -123,7 +123,7 @@ class InstanceProfileApiTest extends AbstractProtectedEndpointTest {
         String instanceId = register("1.2.0", null);
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri(PROFILE_PATH, instanceId)
@@ -143,7 +143,7 @@ class InstanceProfileApiTest extends AbstractProtectedEndpointTest {
         String instanceId = register("1.1.0", null);
 
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri(PROFILE_PATH, instanceId)
@@ -160,7 +160,7 @@ class InstanceProfileApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnBadRequestForAnUnknownInstance() {
         // when.
-        EntityExchangeResult<String> response = restTemplate
+        EntityExchangeResult<String> response = restClient
                 .asViewer()
                 .get()
                 .uri(PROFILE_PATH, UUID.randomUUID())
