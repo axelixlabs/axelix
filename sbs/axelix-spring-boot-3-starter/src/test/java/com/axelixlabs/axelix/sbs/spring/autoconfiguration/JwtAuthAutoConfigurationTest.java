@@ -53,7 +53,7 @@ class JwtAuthAutoConfigurationTest {
             .withPropertyValues(
                     "axelix.sbs.auth.jwt",
                     "axelix.sbs.auth.jwt.algorithm=HMAC512",
-                    "axelix.sbs.auth.jwt.signing-key=secret")
+                    "axelix.sbs.auth.jwt.signing-key=" + JwtDefaults.DEFAULT_SIGNING_KEY)
             .withConfiguration(AutoConfigurations.of(JwtAuthAutoConfiguration.class));
 
     private final WebApplicationContextRunner webContextRunner = new WebApplicationContextRunner()
@@ -109,7 +109,7 @@ class JwtAuthAutoConfigurationTest {
                 .withPropertyValues(
                         "axelix.sbs.auth.jwt",
                         "axelix.sbs.auth.jwt.algorithm=RSA512",
-                        "axelix.sbs.auth.jwt.signing-key=secret")
+                        "axelix.sbs.auth.jwt.signing-key=" + JwtDefaults.DEFAULT_SIGNING_KEY)
                 .withConfiguration(AutoConfigurations.of(JwtAuthAutoConfiguration.class))
                 .run(context -> {
                     assertThat(context).hasFailed();

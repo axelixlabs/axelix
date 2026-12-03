@@ -22,7 +22,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.stream.Stream;
 
-import io.jsonwebtoken.Jwts;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,9 +50,9 @@ import org.springframework.test.context.TestPropertySource;
 
 import com.axelixlabs.axelix.common.auth.core.AuthenticationSchemes;
 import com.axelixlabs.axelix.common.auth.core.TechUser;
-import com.axelixlabs.axelix.common.auth.service.JwtSigningStrategyFactory;
 import com.axelixlabs.axelix.common.auth.service.tech.TechUserJwtSerializer;
 import com.axelixlabs.axelix.common.contract.beans.BeansFeed;
+import com.axelixlabs.axelix.common.testfixtures.JwtTestTokens;
 import com.axelixlabs.axelix.sbs.spring.core.IgnoreTestContextArchitecture;
 import com.axelixlabs.axelix.sbs.spring.core.auth.JwtAuthorizationFilterTest.JwtAuthorizationFilterTestConfiguration;
 import com.axelixlabs.axelix.sbs.spring.core.beans.AxelixBeansEndpoint;
@@ -160,15 +159,13 @@ class JwtAuthorizationFilterTest {
     @Test
     void shouldRejectExpiredMasterToken() {
         // given.
-        String token = JwtSigningStrategyFactory.createSigningStrategy(
-                        authProperties.getJwt().getAlgorithm())
-                .signToken(
-                        Jwts.builder()
-                                .subject(TechUser.MASTER.getId())
-                                .issuedAt(Date.from(Instant.now().minusSeconds(120)))
-                                .expiration(Date.from(Instant.now().minusSeconds(60))),
-                        authProperties.getJwt().getSigningKey())
-                .compact();
+        String token = JwtTestTokens.builder()
+                .subject(TechUser.MASTER.getId())
+                .issuedAt(Date.from(Instant.now().minusSeconds(120)))
+                .expiration(Date.from(Instant.now().minusSeconds(60)))
+                .signWith(
+                        authProperties.getJwt().getSigningKey(),
+                        authProperties.getJwt().getAlgorithm().getAlgorithmName());
 
         // when.
         ResponseEntity<String> response =
@@ -205,17 +202,15 @@ class JwtAuthorizationFilterTest {
     @Test
     void shouldRejectHumanUserToken() {
         // given.
-        String token = JwtSigningStrategyFactory.createSigningStrategy(
-                        authProperties.getJwt().getAlgorithm())
-                .signToken(
-                        Jwts.builder()
-                                .subject(USER_NAME)
-                                .claim("uid", "human-user")
-                                .claim("roles", List.of())
-                                .issuedAt(Date.from(Instant.now()))
-                                .expiration(Date.from(Instant.now().plusSeconds(60))),
-                        authProperties.getJwt().getSigningKey())
-                .compact();
+        String token = JwtTestTokens.builder()
+                .subject(USER_NAME)
+                .claim("uid", "human-user")
+                .claim("roles", List.of())
+                .issuedAt(Date.from(Instant.now()))
+                .expiration(Date.from(Instant.now().plusSeconds(60)))
+                .signWith(
+                        authProperties.getJwt().getSigningKey(),
+                        authProperties.getJwt().getAlgorithm().getAlgorithmName());
 
         // when.
         ResponseEntity<String> response =
