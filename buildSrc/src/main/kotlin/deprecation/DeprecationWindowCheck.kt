@@ -28,9 +28,9 @@ import contract.Version
  * the version being built. This check fails for such code that outlived the window, and for a `since` that
  * cannot be understood as an Axelix version.
  *
- * A `forRemoval = true` deprecation without a `since` (or with an empty one, which is what the default of
- * `since` is) is not a compatibility deprecation: there is no window opened for it, so there is nothing to
- * check it against.
+ * A `forRemoval = true` deprecation without a `since` is not a compatibility deprecation: there is no window
+ * opened for it, so there is nothing to check it against. An empty `since` is not the same as a missing one: it
+ * is spelled out, and it is not a version, so it fails like any other `since` that is not a version.
  *
  * @author Chandra Sekhar Reddy
  */
@@ -69,10 +69,6 @@ object DeprecationWindowCheck {
             val since = STRING_LITERAL.matchEntire(sinceAttribute.value)?.groupValues?.get(1)
                 ?: return@mapNotNull "$location is marked for removal, but its 'since' is not a string literal: " +
                     "the version has to be spelled out for it to be checked"
-
-            if (since.isEmpty()) {
-                return@mapNotNull null
-            }
             val sinceVersion = parseSince(since)
                 ?: return@mapNotNull "$location is marked for removal, but its 'since' value '$since' is not a valid " +
                     "Axelix version: expected 'major.minor' or 'major.minor.patch', for example '1.3'"

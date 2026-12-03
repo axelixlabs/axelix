@@ -112,14 +112,9 @@ class DeprecationWindowCheckTest {
         assertEquals(emptyList<String>(), check(method("forRemoval = true"), "9.9.0"))
     }
 
-    @Test // GH-2056
-    fun `a removal deprecation with an empty since has no window to be judged by`() {
-        assertEquals(emptyList<String>(), check(method("forRemoval = true, since = \"\""), "9.9.0"))
-    }
-
     @ParameterizedTest // GH-2056
-    @ValueSource(strings = [" ", "   "])
-    fun `a since with only whitespace in it fails`(since: String) {
+    @ValueSource(strings = ["", " ", "   "])
+    fun `a blank since fails`(since: String) {
         val problems = check(method("forRemoval = true, since = \"$since\""), "1.4.0")
 
         assertEquals(1, problems.size)
