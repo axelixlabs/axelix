@@ -40,8 +40,6 @@ import org.springframework.cloud.client.discovery.DiscoveryClient;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -66,8 +64,8 @@ import com.axelixlabs.axelix.master.domain.instance.InstanceSbom;
 import com.axelixlabs.axelix.master.repository.InstanceRepository;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
 import com.axelixlabs.axelix.master.utils.CycloneDxDocuments;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestMetadataFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -103,7 +101,7 @@ class ShortPollingInstanceDiscoverySchedulerTest {
     private KubernetesDiscoveryStubs stubs;
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRepository instanceRepository;
@@ -608,8 +606,12 @@ class ShortPollingInstanceDiscoverySchedulerTest {
 
         restTemplate
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
-                .postForEntity(
-                        "/api/internal/service/register", defaultJsonEntity(selfRegistrationRequest), Void.class);
+                .post()
+                .uri("/api/internal/service/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(selfRegistrationRequest)
+                .exchange()
+                .returnResult(Void.class);
 
         assertThat(instanceRegistry.getAll()).hasSize(1);
 
@@ -664,8 +666,12 @@ class ShortPollingInstanceDiscoverySchedulerTest {
 
         restTemplate
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
-                .postForEntity(
-                        "/api/internal/service/register", defaultJsonEntity(selfRegistrationRequest), Void.class);
+                .post()
+                .uri("/api/internal/service/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(selfRegistrationRequest)
+                .exchange()
+                .returnResult(Void.class);
 
         String serviceId = "test-service";
         String instanceId = UUID.randomUUID().toString();
@@ -739,12 +745,6 @@ class ShortPollingInstanceDiscoverySchedulerTest {
 
         // then.
         assertThat(instanceRegistry.getAll()).isEmpty();
-    }
-
-    private <T> HttpEntity<T> defaultJsonEntity(T request) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        return new HttpEntity<>(request, headers);
     }
 
     @Test

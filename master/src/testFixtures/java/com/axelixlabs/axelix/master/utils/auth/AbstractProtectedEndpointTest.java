@@ -33,14 +33,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.master.domain.auth.DefaultRole;
 import com.axelixlabs.axelix.master.domain.auth.Role;
 import com.axelixlabs.axelix.master.domain.auth.User;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoint;
 import com.axelixlabs.axelix.master.utils.CapturingIamWebInterceptor;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -57,7 +57,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 public abstract class AbstractProtectedEndpointTest {
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTestClientBuilder;
 
     @Autowired
     private CapturingIamWebInterceptor capturingIamWebInterceptor;
@@ -78,18 +78,17 @@ public abstract class AbstractProtectedEndpointTest {
     void shouldRejectRequestWithInvalidToken(InvalidAuthScenario scenario) {
         for (TestableMasterWebEndpoint endpointUnderTest : endpointsUnderTest()) {
 
-            ResponseEntity<Void> response = scenario.getModifier()
-                    .apply(restTemplate)
-                    .exchange(
-                            endpointUnderTest.url(),
-                            HttpMethod.valueOf(
-                                    endpointUnderTest.target().method().name()),
-                            null,
-                            Void.class);
+            EntityExchangeResult<Void> response = scenario.getModifier()
+                    .apply(restTestClientBuilder)
+                    .method(HttpMethod.valueOf(
+                            endpointUnderTest.target().method().name()))
+                    .uri(endpointUnderTest.url())
+                    .exchange()
+                    .returnResult(Void.class);
 
             assertAuthenticationFailure(endpointUnderTest.target());
 
-            assertThat(response.getStatusCode().value()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
+            assertThat(response.getStatus().value()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
         }
     }
 
@@ -103,17 +102,16 @@ public abstract class AbstractProtectedEndpointTest {
 
         for (TestableMasterWebEndpoint endpointUnderTest : authorityProtected) {
 
-            ResponseEntity<Void> response = restTemplate
+            EntityExchangeResult<Void> response = restTestClientBuilder
                     .withRole(roleWithoutRequiredAuthority())
-                    .exchange(
-                            endpointUnderTest.url(),
-                            HttpMethod.valueOf(
-                                    endpointUnderTest.target().method().name()),
-                            null,
-                            Void.class);
+                    .method(HttpMethod.valueOf(
+                            endpointUnderTest.target().method().name()))
+                    .uri(endpointUnderTest.url())
+                    .exchange()
+                    .returnResult(Void.class);
 
             assertAccessDenied(endpointUnderTest.target());
-            assertThat(response.getStatusCode().value()).isEqualTo(HttpStatus.FORBIDDEN.value());
+            assertThat(response.getStatus().value()).isEqualTo(HttpStatus.FORBIDDEN.value());
         }
     }
 

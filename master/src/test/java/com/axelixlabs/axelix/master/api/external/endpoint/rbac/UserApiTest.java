@@ -17,7 +17,9 @@
  */
 package com.axelixlabs.axelix.master.api.external.endpoint.rbac;
 
+import java.net.CookieManager;
 import java.net.URI;
+import java.net.http.HttpClient;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -29,18 +31,16 @@ import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.http.client.HttpCookieHandling;
-import org.springframework.boot.restclient.RestTemplateBuilder;
-import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.axelixlabs.axelix.master.api.external.request.LoginRequest;
 import com.axelixlabs.axelix.master.api.external.response.CurrentUserResponse;
@@ -58,8 +58,8 @@ import com.axelixlabs.axelix.master.service.auth.jwt.UserJwtEncoderService;
 import com.axelixlabs.axelix.master.service.state.auth.UserService;
 import com.axelixlabs.axelix.master.testfixtures.TestRoles;
 import com.axelixlabs.axelix.master.testfixtures.UserUtils;
-import com.axelixlabs.axelix.master.utils.IdentityAwareTestRestTemplate;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
+import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
@@ -88,10 +88,13 @@ class UserApiTest extends AbstractProtectedEndpointTest {
     private static final String USER_PROFILE_PATH = "/api/external/users/{userId}/profile";
     private static final String ROLE_USER_COUNTS_PATH = "/api/external/users/role-counts";
 
-    private TestRestTemplate restTemplate;
+    @LocalServerPort
+    private int port;
+
+    private RestTestClient restTemplate;
 
     @Autowired
-    private TestRestTemplateBuilder restTemplateBuilder;
+    private RestTestClientBuilder restTemplateBuilder;
 
     @Autowired
     private JwtProperties jwtProperties;
@@ -119,31 +122,32 @@ class UserApiTest extends AbstractProtectedEndpointTest {
 
     @BeforeEach
     void createRestTemplate(@LocalServerPort int port) {
-        restTemplate = new TestRestTemplate(new RestTemplateBuilder()
-                .baseUri("http://localhost:" + port)
-                .cookieHandling(HttpCookieHandling.ENABLE));
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(
+                HttpClient.newBuilder().cookieHandler(new CookieManager()).build());
+        restTemplate = RestTestClient.bindToServer(requestFactory)
+                .baseUrl("http://localhost:" + port)
+                .build();
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"/api/external/users/login", "/api;/external/users/login", "/%61pi/external/users/login"})
     void shouldLoginAsSuperAdmin(String path) {
         // given.
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-
         LoginRequest loginRequest = new LoginRequest("admin", "admin");
 
         // when.
-        ResponseEntity<String> response = restTemplate.exchange(
-                URI.create(restTemplate.getRootUri() + path),
-                HttpMethod.POST,
-                defaultEntity(loginRequest),
-                String.class);
+        EntityExchangeResult<String> response = restTemplate
+                .method(HttpMethod.POST)
+                .uri(URI.create("http://localhost:" + port + path))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(objectMapper.writeValueAsString(loginRequest))
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
 
-        String cookieHeader = response.getHeaders().getFirst(HttpHeaders.SET_COOKIE);
+        String cookieHeader = response.getResponseHeaders().getFirst(HttpHeaders.SET_COOKIE);
         assertThat(cookieHeader).isNotNull();
         assertThat(cookieHeader).contains(CookieProperties.AUTH_COOKIE_NAME);
         assertThat(cookieHeader)
@@ -158,11 +162,16 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         LoginRequest loginRequest = new LoginRequest("admin", "wrongpassword");
 
         // when.
-        ResponseEntity<String> response = restTemplate.exchange(
-                "/api/external/users/login", HttpMethod.POST, defaultEntity(loginRequest), String.class);
+        EntityExchangeResult<String> response = restTemplate
+                .method(HttpMethod.POST)
+                .uri("/api/external/users/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(objectMapper.writeValueAsString(loginRequest))
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertAuthCookiesExpired(response);
         assertAuthenticationFailure(MasterWebEndpoints.LOCAL_LOGIN);
     }
@@ -178,12 +187,17 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         LoginRequest loginRequest = new LoginRequest(username, password);
 
         // when.
-        ResponseEntity<String> response = restTemplate.exchange(
-                "/api/external/users/login", HttpMethod.POST, defaultEntity(loginRequest), String.class);
+        EntityExchangeResult<String> response = restTemplate
+                .method(HttpMethod.POST)
+                .uri("/api/external/users/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(objectMapper.writeValueAsString(loginRequest))
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().get(HttpHeaders.SET_COOKIE)).hasSize(2);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().get(HttpHeaders.SET_COOKIE)).hasSize(2);
 
         UserEntity updated = userRepository.findById(user.id()).orElseThrow();
         assertThat(updated.lastLoginAt()).isNotNull();
@@ -198,11 +212,16 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         LoginRequest loginRequest = new LoginRequest("db-user", "wrong-password");
 
         // when.
-        ResponseEntity<String> response = restTemplate.exchange(
-                "/api/external/users/login", HttpMethod.POST, defaultEntity(loginRequest), String.class);
+        EntityExchangeResult<String> response = restTemplate
+                .method(HttpMethod.POST)
+                .uri("/api/external/users/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(objectMapper.writeValueAsString(loginRequest))
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertAuthCookiesExpired(response);
         assertAuthenticationFailure(MasterWebEndpoints.LOCAL_LOGIN);
     }
@@ -216,13 +235,18 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         LoginRequest loginRequest = new LoginRequest("db-user", "db-password");
 
         // when.
-        ResponseEntity<String> response = restTemplate.exchange(
-                "/api/external/users/login", HttpMethod.POST, defaultEntity(loginRequest), String.class);
+        EntityExchangeResult<String> response = restTemplate
+                .method(HttpMethod.POST)
+                .uri("/api/external/users/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(objectMapper.writeValueAsString(loginRequest))
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(response.getBody()).contains("USER_SUSPENDED");
-        assertThat(response.getHeaders().get(HttpHeaders.SET_COOKIE)).isNullOrEmpty();
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(response.getResponseBody()).contains("USER_SUSPENDED");
+        assertThat(response.getResponseHeaders().get(HttpHeaders.SET_COOKIE)).isNullOrEmpty();
         assertThat(userRepository.findById(user.id()).orElseThrow().lastLoginAt())
                 .isNull();
         assertAccessDenied(MasterWebEndpoints.LOCAL_LOGIN);
@@ -242,12 +266,17 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         LoginRequest loginRequest = new LoginRequest(username, password);
 
         // when.
-        ResponseEntity<String> response = restTemplate.exchange(
-                "/api/external/users/login", HttpMethod.POST, defaultEntity(loginRequest), String.class);
+        EntityExchangeResult<String> response = restTemplate
+                .method(HttpMethod.POST)
+                .uri("/api/external/users/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(objectMapper.writeValueAsString(loginRequest))
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().get(HttpHeaders.SET_COOKIE)).hasSize(2);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().get(HttpHeaders.SET_COOKIE)).hasSize(2);
         assertThat(userRepository.findById(user.id()).orElseThrow().lastLoginAt())
                 .isNotNull();
         assertSuccessfulCallback(MasterWebEndpoints.LOCAL_LOGIN, UserUtils.withPassword(username, password, Set.of()));
@@ -258,25 +287,24 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         PasswordlessUser actor = UserUtils.passwordless("someUser", Set.of());
         String token = userJwtEncoderService.generateToken(actor);
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.add(HttpHeaders.COOKIE, CookieProperties.AUTH_COOKIE_NAME + "=" + token);
-
-        HttpEntity<Void> logoutEntity = new HttpEntity<>(headers);
-
         // when.
-        ResponseEntity<String> logoutResponse =
-                restTemplate.exchange("/api/external/users/logout", HttpMethod.POST, logoutEntity, String.class);
+        EntityExchangeResult<String> logoutResponse = restTemplate
+                .method(HttpMethod.POST)
+                .uri("/api/external/users/logout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.COOKIE, CookieProperties.AUTH_COOKIE_NAME + "=" + token)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(logoutResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(logoutResponse.getStatus()).isEqualTo(HttpStatus.OK);
 
-        assertThat(logoutResponse.getHeaders().get(HttpHeaders.SET_COOKIE))
+        assertThat(logoutResponse.getResponseHeaders().get(HttpHeaders.SET_COOKIE))
                 .hasSize(2)
                 .allSatisfy(cookieHeader -> {
                     assertThat(cookieHeader.toLowerCase()).contains("max-age=0");
                 });
-        assertThat(logoutResponse.getHeaders().get(HttpHeaders.SET_COOKIE))
+        assertThat(logoutResponse.getResponseHeaders().get(HttpHeaders.SET_COOKIE))
                 .anySatisfy(cookieHeader -> assertThat(cookieHeader).contains(CookieProperties.AUTH_COOKIE_NAME))
                 .anySatisfy(
                         cookieHeader -> assertThat(cookieHeader).contains(CookieProperties.AUTHORITIES_COOKIE_NAME));
@@ -285,35 +313,36 @@ class UserApiTest extends AbstractProtectedEndpointTest {
 
     @Test
     void shouldReturn401OnLogoutWithoutCookie() {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        HttpEntity<Void> logoutEntity = new HttpEntity<>(headers);
-
         // when.
-        ResponseEntity<String> logoutResponse =
-                restTemplate.exchange("/api/external/users/logout", HttpMethod.POST, logoutEntity, String.class);
+        EntityExchangeResult<String> logoutResponse = restTemplate
+                .method(HttpMethod.POST)
+                .uri("/api/external/users/logout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(logoutResponse.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(logoutResponse.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertAuthenticationFailure(MasterWebEndpoints.LOGOUT);
     }
 
     @Test
     void shouldExpireAuthoritiesCookieWhenAuthCookieIsMissing() {
-        HttpHeaders headers = new HttpHeaders();
-        headers.add(HttpHeaders.COOKIE, CookieProperties.AUTHORITIES_COOKIE_NAME + "=W1VTRVJTX1JFQURd");
-
         // when.
-        ResponseEntity<String> response =
-                restTemplate.exchange(USERS_FEED_PATH, HttpMethod.GET, new HttpEntity<>(headers), String.class);
+        EntityExchangeResult<String> response = restTemplate
+                .method(HttpMethod.GET)
+                .uri(USERS_FEED_PATH)
+                .header(HttpHeaders.COOKIE, CookieProperties.AUTHORITIES_COOKIE_NAME + "=W1VTRVJTX1JFQURd")
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertAuthCookiesExpired(response);
     }
 
-    private static void assertAuthCookiesExpired(ResponseEntity<String> response) {
-        assertThat(response.getHeaders().get(HttpHeaders.SET_COOKIE))
+    private static void assertAuthCookiesExpired(EntityExchangeResult<String> response) {
+        assertThat(response.getResponseHeaders().get(HttpHeaders.SET_COOKIE))
                 .containsExactlyInAnyOrder(
                         CookieProperties.AUTH_COOKIE_NAME
                                 + "=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Strict",
@@ -359,14 +388,15 @@ class UserApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(alice.id(), bob.id());
 
         // when.
-        IdentityAwareTestRestTemplate superAdmin = restTemplateBuilder.asUsersFeedViewer();
-        ResponseEntity<String> response = superAdmin.getForEntity(USERS_FEED_PATH, String.class);
+        IdentityAwareRestTestClient superAdmin = restTemplateBuilder.asUsersFeedViewer();
+        EntityExchangeResult<String> response =
+                superAdmin.get().uri(USERS_FEED_PATH).exchange().returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(expectedFeed);
-        assertThat(response.getBody()).doesNotContain("password");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(expectedFeed);
+        assertThat(response.getResponseBody()).doesNotContain("password");
         assertSuccessfulCallback(MasterWebEndpoints.USERS_READ, superAdmin.getActor());
     }
 
@@ -377,11 +407,11 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         loginAs("alice", "secret");
 
         // when.
-        var response = restTemplate.getForEntity(CURRENT_USER_PATH, CurrentUserResponse.class);
+        var response = restTemplate.get().uri(CURRENT_USER_PATH).exchange().returnResult(CurrentUserResponse.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        var profile = response.getBody();
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        var profile = response.getResponseBody();
         assertThat(profile.username()).isEqualTo("alice");
         assertThat(profile.firstName()).isEqualTo("Alice");
         assertThat(profile.lastName()).isEqualTo("Smith");
@@ -394,11 +424,11 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         loginAs("admin", "admin");
 
         // when.
-        var response = restTemplate.getForEntity(CURRENT_USER_PATH, CurrentUserResponse.class);
+        var response = restTemplate.get().uri(CURRENT_USER_PATH).exchange().returnResult(CurrentUserResponse.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        var profile = response.getBody();
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        var profile = response.getResponseBody();
         assertThat(profile.username()).isEqualTo("admin");
         assertThat(profile.firstName()).isNull();
         assertThat(profile.lastName()).isNull();
@@ -428,23 +458,24 @@ class UserApiTest extends AbstractProtectedEndpointTest {
                 """.formatted(alice.id());
 
         // when.
-        IdentityAwareTestRestTemplate superAdmin = restTemplateBuilder.asUsersFeedViewer();
-        ResponseEntity<String> response = superAdmin.getForEntity(USER_PROFILE_PATH, String.class, alice.id());
+        IdentityAwareRestTestClient superAdmin = restTemplateBuilder.asUsersFeedViewer();
+        EntityExchangeResult<String> response =
+                superAdmin.get().uri(USER_PROFILE_PATH, alice.id()).exchange().returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).node("user").isEqualTo(expectedUser);
-        assertThatJson(response.getBody()).node("roles").isArray().isNotEmpty();
-        assertThatJson(response.getBody())
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).node("user").isEqualTo(expectedUser);
+        assertThatJson(response.getResponseBody()).node("roles").isArray().isNotEmpty();
+        assertThatJson(response.getResponseBody())
                 .node("authorities.effectiveAuthorities")
                 .isArray()
                 .isNotEmpty();
-        assertThatJson(response.getBody())
+        assertThatJson(response.getResponseBody())
                 .node("authorities.ungrantedAuthorities")
                 .isArray()
                 .hasSize(2);
-        assertThat(response.getBody()).doesNotContain("password");
+        assertThat(response.getResponseBody()).doesNotContain("password");
         assertSuccessfulCallback(MasterWebEndpoints.USER_PROFILE, superAdmin.getActor());
     }
 
@@ -454,23 +485,28 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         String unknownUserId = UUID.randomUUID().toString();
 
         // when.
-        ResponseEntity<String> response =
-                restTemplateBuilder.asUsersFeedViewer().getForEntity(USER_PROFILE_PATH, String.class, unknownUserId);
+        EntityExchangeResult<String> response = restTemplateBuilder
+                .asUsersFeedViewer()
+                .get()
+                .uri(USER_PROFILE_PATH, unknownUserId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test
     void shouldReturnEmptyUsersFeed() {
         // when.
-        IdentityAwareTestRestTemplate superAdmin = restTemplateBuilder.asUsersFeedViewer();
-        ResponseEntity<String> response = superAdmin.getForEntity(USERS_FEED_PATH, String.class);
+        IdentityAwareRestTestClient superAdmin = restTemplateBuilder.asUsersFeedViewer();
+        EntityExchangeResult<String> response =
+                superAdmin.get().uri(USERS_FEED_PATH).exchange().returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).isEqualTo("[]");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).isEqualTo("[]");
         assertSuccessfulCallback(MasterWebEndpoints.USERS_READ, superAdmin.getActor());
     }
 
@@ -491,13 +527,14 @@ class UserApiTest extends AbstractProtectedEndpointTest {
                 """;
 
         // when.
-        IdentityAwareTestRestTemplate viewer = restTemplateBuilder.asUsersFeedViewer();
-        ResponseEntity<String> response = viewer.getForEntity(ROLE_USER_COUNTS_PATH, String.class);
+        IdentityAwareRestTestClient viewer = restTemplateBuilder.asUsersFeedViewer();
+        EntityExchangeResult<String> response =
+                viewer.get().uri(ROLE_USER_COUNTS_PATH).exchange().returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).isEqualTo(expectedCounts);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).isEqualTo(expectedCounts);
         assertSuccessfulCallback(MasterWebEndpoints.USERS_READ_ROLE_COUNTS, viewer.getActor());
     }
 
@@ -507,26 +544,26 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         String username = "authority-feed-" + UUID.randomUUID();
         userService.createLocal(username, null, null, null, "password", Set.of("EDITOR"));
         String userId = userRepository.findByUsername(username).orElseThrow().id();
-        IdentityAwareTestRestTemplate viewer = restTemplateBuilder.asUsersFeedViewer();
+        IdentityAwareRestTestClient viewer = restTemplateBuilder.asUsersFeedViewer();
 
         try {
             // when.
-            ResponseEntity<UserProfileResponse> response =
-                    viewer.getForEntity(USER_PROFILE_PATH, UserProfileResponse.class, userId);
+            EntityExchangeResult<UserProfileResponse> response =
+                    viewer.get().uri(USER_PROFILE_PATH, userId).exchange().returnResult(UserProfileResponse.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-            assertThat(response.getBody().user().id()).isEqualTo(userId);
-            assertThat(response.getBody().roles())
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+            assertThat(response.getResponseBody().user().id()).isEqualTo(userId);
+            assertThat(response.getResponseBody().roles())
                     .extracting(RoleProfileResponse::name)
                     .contains("ADMIN", "EDITOR", "VIEWER");
-            assertThat(response.getBody().authorities().effectiveAuthorities())
+            assertThat(response.getResponseBody().authorities().effectiveAuthorities())
                     .extracting(UserAuthoritiesResponse.AuthorityProfileResponse::codename)
                     .isSorted()
                     .containsExactly(
                             "caches:clear", "caches:toggle", "gc:manage", "quartz:write", "scheduled-tasks:write");
-            assertThat(response.getBody().authorities().ungrantedAuthorities())
+            assertThat(response.getResponseBody().authorities().ungrantedAuthorities())
                     .extracting(UserAuthoritiesResponse.AuthorityProfileResponse::codename)
                     .isSorted()
                     .containsExactly(
@@ -551,14 +588,12 @@ class UserApiTest extends AbstractProtectedEndpointTest {
     }
 
     private void loginAs(String username, String password) {
-        restTemplate.postForEntity(
-                "/api/external/users/login", defaultEntity(new LoginRequest(username, password)), Void.class);
-    }
-
-    private HttpEntity<String> defaultEntity(LoginRequest loginRequest) {
-        String requestBody = objectMapper.writeValueAsString(loginRequest);
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        return new HttpEntity<>(requestBody, headers);
+        restTemplate
+                .post()
+                .uri("/api/external/users/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(objectMapper.writeValueAsString(new LoginRequest(username, password)))
+                .exchange()
+                .returnResult(Void.class);
     }
 }

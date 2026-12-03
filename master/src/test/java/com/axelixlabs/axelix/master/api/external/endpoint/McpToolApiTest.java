@@ -23,11 +23,11 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
-import com.axelixlabs.axelix.master.utils.IdentityAwareTestRestTemplate;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
+import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static com.axelixlabs.axelix.master.autoconfiguration.mcp.McpAutoConfiguration.MCP_CONFIGURATION_PROPERTIES_PREFIX;
@@ -47,7 +47,7 @@ import static net.javacrumbs.jsonunit.core.Option.IGNORING_EXTRA_ARRAY_ITEMS;
 public class McpToolApiTest extends AbstractProtectedEndpointTest {
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     // language=json
     private static final String EXPECTED_MCP_TOOLS_FEED = """
@@ -236,12 +236,13 @@ public class McpToolApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnMcpToolsFeed() {
         // when.
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
 
-        ResponseEntity<String> response = viewer.getForEntity("/api/external/mcp/tools-feed", String.class);
+        EntityExchangeResult<String> response =
+                viewer.get().uri("/api/external/mcp/tools-feed").exchange().returnResult(String.class);
 
         // then.
-        assertThatJson(response.getBody())
+        assertThatJson(response.getResponseBody())
                 .when(IGNORING_EXTRA_ARRAY_ITEMS)
                 .when(IGNORING_ARRAY_ORDER)
                 .isEqualTo(EXPECTED_MCP_TOOLS_FEED);

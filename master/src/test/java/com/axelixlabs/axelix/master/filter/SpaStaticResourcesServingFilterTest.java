@@ -22,15 +22,15 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.util.StreamUtils;
 
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,19 +47,21 @@ class SpaStaticResourcesServingFilterTest {
     private static final String SPA_DIST = "spa-dist";
 
     @Autowired
-    private TestRestTemplateBuilder restTemplateBuilder;
+    private RestTestClientBuilder restTemplateBuilder;
 
     @Test
     void servesExistingAsset() throws Exception {
         String expected =
                 StreamUtils.copyToString(new ClassPathResource(SPA_DIST + "/assets/main.js").getInputStream(), UTF_8);
 
-        TestRestTemplate rest = restTemplateBuilder.asViewer();
-        ResponseEntity<String> response = rest.getForEntity("/assets/main.js", String.class);
+        RestTestClient rest = restTemplateBuilder.asViewer();
+        EntityExchangeResult<String> response =
+                rest.get().uri("/assets/main.js").exchange().returnResult(String.class);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isEqualTo(expected);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.parseMediaType("text/javascript"));
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseBody()).isEqualTo(expected);
+        assertThat(response.getResponseHeaders().getContentType())
+                .isEqualTo(MediaType.parseMediaType("text/javascript"));
     }
 
     @Test
@@ -67,12 +69,13 @@ class SpaStaticResourcesServingFilterTest {
         String expected =
                 StreamUtils.copyToString(new ClassPathResource(SPA_DIST + "/assets/style.css").getInputStream(), UTF_8);
 
-        TestRestTemplate rest = restTemplateBuilder.asViewer();
-        ResponseEntity<String> response = rest.getForEntity("/assets/style.css", String.class);
+        RestTestClient rest = restTemplateBuilder.asViewer();
+        EntityExchangeResult<String> response =
+                rest.get().uri("/assets/style.css").exchange().returnResult(String.class);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isEqualTo(expected);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.parseMediaType("text/css"));
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseBody()).isEqualTo(expected);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.parseMediaType("text/css"));
     }
 
     @ParameterizedTest
@@ -81,11 +84,12 @@ class SpaStaticResourcesServingFilterTest {
         String expected =
                 StreamUtils.copyToString(new ClassPathResource(SPA_DIST + "/index.html").getInputStream(), UTF_8);
 
-        TestRestTemplate rest = restTemplateBuilder.asViewer();
-        ResponseEntity<String> response = rest.getForEntity(contextPath, String.class);
+        RestTestClient rest = restTemplateBuilder.asViewer();
+        EntityExchangeResult<String> response =
+                rest.get().uri(contextPath).exchange().returnResult(String.class);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isEqualTo(expected);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.parseMediaType("text/html"));
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseBody()).isEqualTo(expected);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.parseMediaType("text/html"));
     }
 }

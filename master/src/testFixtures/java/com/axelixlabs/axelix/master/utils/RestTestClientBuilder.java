@@ -20,12 +20,11 @@ package com.axelixlabs.axelix.master.utils;
 import java.time.Duration;
 import java.util.Set;
 
-import org.springframework.boot.restclient.RestTemplateBuilder;
-import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.web.server.servlet.context.ServletWebServerInitializedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.axelixlabs.axelix.common.auth.core.AuthenticationSchemes;
 import com.axelixlabs.axelix.common.auth.core.TechUser;
@@ -44,20 +43,12 @@ import com.axelixlabs.axelix.master.testfixtures.UserUtils;
 /**
  * Configuration for the tests that cover the HTTP API side.
  *
- * TODO:
- *  I would like to do it via extending the {@link TestRestTemplate}, really, honestly,
- *  I do. It would really hide the complexity of injecting the cookie and minimize the
- *  changes in our codebase. I understand that.
- *  But creating a delegate for the TestRestTemplate is such a pain in the ass, and I
- *  really hope that Brain Goetz would hear my cry about delegates being a native feature
- *  of Java similarly to what is currently done in Kotlin. Man, I miss it so much...
- *
  * @author Mikhail Polivakha
  * @author Sergey Cherkasov
  * @author Nikita Kirillov
  */
 @Component
-public class TestRestTemplateBuilder {
+public class RestTestClientBuilder {
 
     private static final String HOST = "http://localhost:";
 
@@ -75,7 +66,7 @@ public class TestRestTemplateBuilder {
         this.testTomcatServerPort = event.getWebServer().getPort();
     }
 
-    public TestRestTemplateBuilder(
+    public RestTestClientBuilder(
             JwtProperties jwtProperties,
             UserJwtEncoderService defaultUserJwtEncoderService,
             TechUserJwtSerializer techUserJwtSerializer) {
@@ -85,23 +76,23 @@ public class TestRestTemplateBuilder {
                 new DefaultUserJwtEncoderService(jwtProperties.algorithm(), jwtProperties.signingKey(), Duration.ZERO);
     }
 
-    public IdentityAwareTestRestTemplate asViewer() {
+    public IdentityAwareRestTestClient asViewer() {
         return withRole(TestRoles.VIEWER);
     }
 
-    public IdentityAwareTestRestTemplate asEditor() {
+    public IdentityAwareRestTestClient asEditor() {
         return withRole(TestRoles.EDITOR);
     }
 
-    public IdentityAwareTestRestTemplate asUsersFeedViewer() {
+    public IdentityAwareRestTestClient asUsersFeedViewer() {
         return withRole(new DefaultRole("USERS_FEED_VIEWER", Set.of(TestAuthorities.USERS_VIEW)));
     }
 
-    public IdentityAwareTestRestTemplate asUsersFeedEditor() {
+    public IdentityAwareRestTestClient asUsersFeedEditor() {
         return withRole(new DefaultRole("USERS_FEED_EDITOR", Set.of(TestAuthorities.USERS_MANAGEMENT)));
     }
 
-    public IdentityAwareTestRestTemplate withRole(Role role) {
+    public IdentityAwareRestTestClient withRole(Role role) {
         User user = UserUtils.fromRoles(role);
 
         String token = defaultUserJwtEncoderService.generateToken(user);
@@ -109,12 +100,12 @@ public class TestRestTemplateBuilder {
         return buildWithToken(user, token);
     }
 
-    public TestRestTemplate withTechUserTokenInAuthorizationHeader(TechUser techUser) {
+    public RestTestClient withTechUserTokenInAuthorizationHeader(TechUser techUser) {
         return buildWithTokenInAuthorizationHeader(techUserJwtSerializer.serialize(techUser));
     }
 
     // START: Bad token auth scenarios
-    public TestRestTemplate withExpiredToken() {
+    public RestTestClient withExpiredToken() {
         User user = UserUtils.fromRoles();
 
         String expiredToken = expiredUserJwtEncoderService.generateToken(user);
@@ -122,48 +113,47 @@ public class TestRestTemplateBuilder {
         return buildWithToken(user, expiredToken);
     }
 
-    public TestRestTemplate withMalformedToken() {
+    public RestTestClient withMalformedToken() {
         String malformedToken = "malformed token";
 
         return buildWithToken(malformedToken);
     }
 
-    public TestRestTemplate withExpiredTokenInAuthHeader() {
+    public RestTestClient withExpiredTokenInAuthHeader() {
         String expiredToken = generateExpiredToken();
 
         return buildWithTokenInAuthorizationHeader(expiredToken);
     }
 
-    public TestRestTemplate withMalformedTokenInAuthHeader() {
+    public RestTestClient withMalformedTokenInAuthHeader() {
         String malformedToken = "malformed token";
 
         return buildWithTokenInAuthorizationHeader(malformedToken);
     }
 
-    public TestRestTemplate withoutToken() {
-        return new TestRestTemplate(new RestTemplateBuilder().baseUri(HOST + testTomcatServerPort));
+    public RestTestClient withoutToken() {
+        return baseClientBuilder().build();
     }
     // END: Bad token auth scenarios
 
-    private IdentityAwareTestRestTemplate buildWithToken(User user, String token) {
-        return new IdentityAwareTestRestTemplate(
-                user,
-                new RestTemplateBuilder()
-                        .baseUri(HOST + testTomcatServerPort)
-                        .defaultHeader(
-                                HttpHeaders.COOKIE, "%s=%s".formatted(CookieProperties.AUTH_COOKIE_NAME, token)));
+    private IdentityAwareRestTestClient buildWithToken(User user, String token) {
+        return new IdentityAwareRestTestClient(user, buildWithToken(token));
     }
 
-    private TestRestTemplate buildWithToken(String token) {
-        return new TestRestTemplate(new RestTemplateBuilder()
-                .baseUri(HOST + testTomcatServerPort)
-                .defaultHeader(HttpHeaders.COOKIE, "%s=%s".formatted(CookieProperties.AUTH_COOKIE_NAME, token)));
+    private RestTestClient buildWithToken(String token) {
+        return baseClientBuilder()
+                .defaultHeader(HttpHeaders.COOKIE, "%s=%s".formatted(CookieProperties.AUTH_COOKIE_NAME, token))
+                .build();
     }
 
-    private TestRestTemplate buildWithTokenInAuthorizationHeader(String token) {
-        return new TestRestTemplate(new RestTemplateBuilder()
-                .baseUri(HOST + testTomcatServerPort)
-                .defaultHeader(HttpHeaders.AUTHORIZATION, AuthenticationSchemes.BEARER.prefix() + token));
+    private RestTestClient buildWithTokenInAuthorizationHeader(String token) {
+        return baseClientBuilder()
+                .defaultHeader(HttpHeaders.AUTHORIZATION, AuthenticationSchemes.BEARER.prefix() + token)
+                .build();
+    }
+
+    private RestTestClient.Builder<?> baseClientBuilder() {
+        return RestTestClient.bindToServer().baseUrl(HOST + testTomcatServerPort);
     }
 
     private String generateExpiredToken() {

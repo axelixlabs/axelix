@@ -36,14 +36,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
-import com.axelixlabs.axelix.master.utils.IdentityAwareTestRestTemplate;
+import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static com.axelixlabs.axelix.master.utils.ContentType.ACTUATOR_RESPONSE_CONTENT_TYPE;
@@ -63,7 +63,7 @@ public class LoggersApiLoggerByNameTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRegistry registry;
@@ -137,15 +137,17 @@ public class LoggersApiLoggerByNameTest extends AbstractProtectedEndpointTest {
         String loggerName = "com.example";
 
         // when.
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-        ResponseEntity<String> response = viewer.getForEntity(
-                "/api/external/loggers/{instanceId}/logger/{loggerName}", String.class, activeInstanceId, loggerName);
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        EntityExchangeResult<String> response = viewer.get()
+                .uri("/api/external/loggers/{instanceId}/logger/{loggerName}", activeInstanceId, loggerName)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
 
-        String body = response.getBody();
+        String body = response.getResponseBody();
         assertThatJson(body).when(IGNORING_ARRAY_ORDER).isEqualTo(expectedJson);
         assertSuccessfulCallback(MasterWebEndpoints.LOGGER_READ_ONE, viewer.getActor());
     }
@@ -161,14 +163,16 @@ public class LoggersApiLoggerByNameTest extends AbstractProtectedEndpointTest {
         String loggerName = "org.springframework.web";
 
         // when.
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-        ResponseEntity<String> response = viewer.getForEntity(
-                "/api/external/loggers/{instanceId}/logger/{loggerName}", String.class, activeInstanceId, loggerName);
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        EntityExchangeResult<String> response = viewer.get()
+                .uri("/api/external/loggers/{instanceId}/logger/{loggerName}", activeInstanceId, loggerName)
+                .exchange()
+                .returnResult(String.class);
 
         // then
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(expectedJson);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(expectedJson);
         assertSuccessfulCallback(MasterWebEndpoints.LOGGER_READ_ONE, viewer.getActor());
     }
 
@@ -181,13 +185,15 @@ public class LoggersApiLoggerByNameTest extends AbstractProtectedEndpointTest {
         registry.register(TestInstanceFactory.create(instanceId));
 
         // when.
-        ResponseEntity<?> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asViewer()
-                .getForEntity(
-                        "/api/external/loggers/{instanceId}/logger/{loggerName}", Void.class, instanceId, loggerName);
+                .get()
+                .uri("/api/external/loggers/{instanceId}/logger/{loggerName}", instanceId, loggerName)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @Test
@@ -196,13 +202,15 @@ public class LoggersApiLoggerByNameTest extends AbstractProtectedEndpointTest {
         String loggerName = "com.example";
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity(
-                        "/api/external/loggers/{instanceId}/logger/{loggerName}", String.class, instanceId, loggerName);
+                .get()
+                .uri("/api/external/loggers/{instanceId}/logger/{loggerName}", instanceId, loggerName)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Override

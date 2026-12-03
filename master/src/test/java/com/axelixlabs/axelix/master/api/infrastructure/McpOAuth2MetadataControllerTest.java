@@ -20,11 +20,11 @@ package com.axelixlabs.axelix.master.api.infrastructure;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 import static com.axelixlabs.axelix.master.autoconfiguration.mcp.McpAutoConfiguration.MCP_CONFIGURATION_PROPERTIES_PREFIX;
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
@@ -44,7 +44,7 @@ import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
             "axelix.master.auth.options.oauth2.client-secret=test-secret",
             "axelix.master.auth.options.oauth2.base-url=http://localhost:8080"
         })
-@AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 class McpOAuth2MetadataControllerTest {
 
     private static final String EXPECTED_JSON =
@@ -58,13 +58,16 @@ class McpOAuth2MetadataControllerTest {
    """;
 
     @Autowired
-    private TestRestTemplate restTemplate;
+    private RestTestClient restTestClient;
 
     @Test
     void shouldReturnOAuthProtectedResource() {
-        ResponseEntity<String> response = restTemplate.getForEntity(
-                "/api/external/mcp-oauth2/.well-known/oauth-protected-resource", String.class);
+        EntityExchangeResult<String> response = restTestClient
+                .get()
+                .uri("/api/external/mcp-oauth2/.well-known/oauth-protected-resource")
+                .exchange()
+                .returnResult(String.class);
 
-        assertThatJson(response.getBody()).isEqualTo(EXPECTED_JSON);
+        assertThatJson(response.getResponseBody()).isEqualTo(EXPECTED_JSON);
     }
 }

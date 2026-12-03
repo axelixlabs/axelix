@@ -41,14 +41,14 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
-import com.axelixlabs.axelix.master.utils.IdentityAwareTestRestTemplate;
+import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static com.axelixlabs.axelix.master.utils.ContentType.ACTUATOR_RESPONSE_CONTENT_TYPE;
@@ -156,7 +156,7 @@ class ThreadDumpApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRegistry registry;
@@ -290,15 +290,17 @@ class ThreadDumpApiTest extends AbstractProtectedEndpointTest {
 
     @Test
     void shouldReturnJSONThreadDumpFeed() {
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
 
-        ResponseEntity<String> response =
-                viewer.getForEntity("/api/external/thread-dump/{instanceId}", String.class, activeInstanceId);
+        EntityExchangeResult<String> response = viewer.get()
+                .uri("/api/external/thread-dump/{instanceId}", activeInstanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(EXPECTED_THREAD_DUMP_JSON);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(EXPECTED_THREAD_DUMP_JSON);
         assertSuccessfulCallback(MasterWebEndpoints.THREAD_DUMP_READ, viewer.getActor());
     }
 
@@ -309,40 +311,48 @@ class ThreadDumpApiTest extends AbstractProtectedEndpointTest {
         registry.register(TestInstanceFactory.create(instanceId));
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/thread-dump/{instanceId}", String.class, instanceId);
+                .get()
+                .uri("/api/external/thread-dump/{instanceId}", instanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @Test
     void shouldReturnBadRequestForUnregisteredInstance() {
         String instanceId = UUID.randomUUID().toString();
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/thread-dump/{instanceId}", String.class, instanceId);
+                .get()
+                .uri("/api/external/thread-dump/{instanceId}", instanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @ParameterizedTest
     @MethodSource("managementCachesContentionMonitoring")
     void shouldEnableOrDisableContentionMonitoring(String contentionMonitoringStatus) throws InterruptedException {
         // when.
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
 
-        ResponseEntity<Void> response = viewer.postForEntity(
-                "/api/external/thread-dump/{instanceId}/thread-contention-monitoring" + contentionMonitoringStatus,
-                null,
-                Void.class,
-                Map.of("instanceId", activeInstanceId));
+        EntityExchangeResult<Void> response = viewer.post()
+                .uri(
+                        "/api/external/thread-dump/{instanceId}/thread-contention-monitoring"
+                                + contentionMonitoringStatus,
+                        Map.of("instanceId", activeInstanceId))
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
         assertSuccessfulCallback(
                 contentionMonitoringStatus.equals("/enable")
                         ? MasterWebEndpoints.THREAD_DUMP_ENABLE_CONTENTION
@@ -357,17 +367,18 @@ class ThreadDumpApiTest extends AbstractProtectedEndpointTest {
         String instanceId = UUID.randomUUID().toString();
         registry.register(TestInstanceFactory.create(instanceId));
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .postForEntity(
+                .post()
+                .uri(
                         "/api/external/thread-dump/{instanceId}/thread-contention-monitoring"
                                 + contentionMonitoringStatus,
-                        null,
-                        String.class,
-                        Map.of("instanceId", instanceId));
+                        Map.of("instanceId", instanceId))
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @ParameterizedTest
@@ -377,17 +388,18 @@ class ThreadDumpApiTest extends AbstractProtectedEndpointTest {
         String instanceId = UUID.randomUUID().toString();
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .postForEntity(
+                .post()
+                .uri(
                         "/api/external/thread-dump/{instanceId}/thread-contention-monitoring"
                                 + contentionMonitoringStatus,
-                        null,
-                        String.class,
-                        Map.of("instanceId", instanceId));
+                        Map.of("instanceId", instanceId))
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     private static Stream<Arguments> managementCachesContentionMonitoring() {

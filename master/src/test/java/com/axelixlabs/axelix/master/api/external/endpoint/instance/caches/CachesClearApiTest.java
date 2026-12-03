@@ -42,19 +42,18 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.master.api.external.request.caches.CacheBulkClearRequest;
 import com.axelixlabs.axelix.master.api.external.request.caches.CachesBulkClearRequest;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
-import com.axelixlabs.axelix.master.utils.IdentityAwareTestRestTemplate;
+import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -78,7 +77,7 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
     private final AtomicInteger failingCacheOperationStatusCode = new AtomicInteger(500);
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRegistry registry;
@@ -145,14 +144,17 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             // given.
             CachesBulkClearRequest requestBody =
                     new CachesBulkClearRequest(List.of(activeInstanceId, siblingInstanceId));
-            IdentityAwareTestRestTemplate editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restTemplate.asEditor();
 
             // when.
-            ResponseEntity<String> response = editor.exchange(
-                    "/api/external/caches/clear", HttpMethod.DELETE, new HttpEntity<>(requestBody), String.class);
+            EntityExchangeResult<String> response = editor.method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder(
                             "/" + activeInstanceId + "/actuator/axelix-caches/clear",
@@ -164,14 +166,17 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
         void shouldClearOnSingleInstance() {
             // given.
             CachesBulkClearRequest requestBody = new CachesBulkClearRequest(List.of(activeInstanceId));
-            IdentityAwareTestRestTemplate editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restTemplate.asEditor();
 
             // when.
-            ResponseEntity<String> response = editor.exchange(
-                    "/api/external/caches/clear", HttpMethod.DELETE, new HttpEntity<>(requestBody), String.class);
+            EntityExchangeResult<String> response = editor.method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder("/" + activeInstanceId + "/actuator/axelix-caches/clear");
             assertSuccessfulCallback(MasterWebEndpoints.CACHES_CLEAR_ALL, editor.getActor());
@@ -182,14 +187,17 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             // given.
             CachesBulkClearRequest requestBody =
                     new CachesBulkClearRequest(List.of("", " ", activeInstanceId, activeInstanceId, siblingInstanceId));
-            IdentityAwareTestRestTemplate editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restTemplate.asEditor();
 
             // when.
-            ResponseEntity<String> response = editor.exchange(
-                    "/api/external/caches/clear", HttpMethod.DELETE, new HttpEntity<>(requestBody), String.class);
+            EntityExchangeResult<String> response = editor.method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder(
                             "/" + activeInstanceId + "/actuator/axelix-caches/clear",
@@ -206,17 +214,17 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
                     new CachesBulkClearRequest(List.of(failingInstanceId, siblingInstanceId));
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asEditor()
-                    .exchange(
-                            "/api/external/caches/clear",
-                            HttpMethod.DELETE,
-                            new HttpEntity<>(requestBody),
-                            String.class);
+                    .method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("PARTIALLY_UPDATED");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("PARTIALLY_UPDATED");
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder(
                             "/" + failingInstanceId + "/actuator/axelix-caches/clear",
@@ -230,17 +238,17 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
                     new CachesBulkClearRequest(List.of("unknown-cache-instance", siblingInstanceId));
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asEditor()
-                    .exchange(
-                            "/api/external/caches/clear",
-                            HttpMethod.DELETE,
-                            new HttpEntity<>(requestBody),
-                            String.class);
+                    .method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("PARTIALLY_UPDATED");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("PARTIALLY_UPDATED");
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder("/" + siblingInstanceId + "/actuator/axelix-caches/clear");
         }
@@ -252,17 +260,17 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
                     new CachesBulkClearRequest(List.of(activeInstanceId, anotherApplicationInstanceId));
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asEditor()
-                    .exchange(
-                            "/api/external/caches/clear",
-                            HttpMethod.DELETE,
-                            new HttpEntity<>(requestBody),
-                            String.class);
+                    .method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("BAD_REQUEST");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("BAD_REQUEST");
             assertThat(invokedPaths).isEmpty();
         }
 
@@ -274,16 +282,16 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             requestBody.put("instanceIds", instanceIds);
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asEditor()
-                    .exchange(
-                            "/api/external/caches/clear",
-                            HttpMethod.DELETE,
-                            new HttpEntity<>(requestBody),
-                            String.class);
+                    .method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(invokedPaths).isEmpty();
         }
     }
@@ -296,14 +304,17 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             // given.
             CacheBulkClearRequest requestBody =
                     new CacheBulkClearRequest(List.of(activeInstanceId, siblingInstanceId), "manager", "orders");
-            IdentityAwareTestRestTemplate editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restTemplate.asEditor();
 
             // when.
-            ResponseEntity<String> response = editor.exchange(
-                    "/api/external/caches/cache/clear", HttpMethod.DELETE, new HttpEntity<>(requestBody), String.class);
+            EntityExchangeResult<String> response = editor.method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/cache/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder(
                             "/" + activeInstanceId + "/actuator/axelix-caches/manager/orders/clear",
@@ -316,14 +327,17 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             // given.
             CacheBulkClearRequest requestBody =
                     new CacheBulkClearRequest(List.of(activeInstanceId), "manager", "orders");
-            IdentityAwareTestRestTemplate editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restTemplate.asEditor();
 
             // when.
-            ResponseEntity<String> response = editor.exchange(
-                    "/api/external/caches/cache/clear", HttpMethod.DELETE, new HttpEntity<>(requestBody), String.class);
+            EntityExchangeResult<String> response = editor.method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/cache/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder("/" + activeInstanceId + "/actuator/axelix-caches/manager/orders/clear");
             assertSuccessfulCallback(MasterWebEndpoints.CACHE_CLEAR_ONE, editor.getActor());
@@ -334,14 +348,17 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             // given.
             CacheBulkClearRequest requestBody = new CacheBulkClearRequest(
                     List.of("", " ", activeInstanceId, activeInstanceId, siblingInstanceId), "manager", "orders");
-            IdentityAwareTestRestTemplate editor = restTemplate.asEditor();
+            IdentityAwareRestTestClient editor = restTemplate.asEditor();
 
             // when.
-            ResponseEntity<String> response = editor.exchange(
-                    "/api/external/caches/cache/clear", HttpMethod.DELETE, new HttpEntity<>(requestBody), String.class);
+            EntityExchangeResult<String> response = editor.method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/cache/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder(
                             "/" + activeInstanceId + "/actuator/axelix-caches/manager/orders/clear",
@@ -358,17 +375,17 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
                     new CacheBulkClearRequest(List.of(failingInstanceId, siblingInstanceId), "manager", "orders");
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asEditor()
-                    .exchange(
-                            "/api/external/caches/cache/clear",
-                            HttpMethod.DELETE,
-                            new HttpEntity<>(requestBody),
-                            String.class);
+                    .method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/cache/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("PARTIALLY_UPDATED");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("PARTIALLY_UPDATED");
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder(
                             "/" + failingInstanceId + "/actuator/axelix-caches/manager/orders/clear",
@@ -382,17 +399,17 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
                     List.of("unknown-cache-instance", siblingInstanceId), "manager", "orders");
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asEditor()
-                    .exchange(
-                            "/api/external/caches/cache/clear",
-                            HttpMethod.DELETE,
-                            new HttpEntity<>(requestBody),
-                            String.class);
+                    .method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/cache/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("PARTIALLY_UPDATED");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("PARTIALLY_UPDATED");
             assertThat(invokedPaths)
                     .containsExactlyInAnyOrder(
                             "/" + siblingInstanceId + "/actuator/axelix-caches/manager/orders/clear");
@@ -405,17 +422,17 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
                     List.of(activeInstanceId, anotherApplicationInstanceId), "manager", "orders");
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asEditor()
-                    .exchange(
-                            "/api/external/caches/cache/clear",
-                            HttpMethod.DELETE,
-                            new HttpEntity<>(requestBody),
-                            String.class);
+                    .method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/cache/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("BAD_REQUEST");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("BAD_REQUEST");
             assertThat(invokedPaths).isEmpty();
         }
 
@@ -429,16 +446,16 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             requestBody.put("cacheName", "orders");
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asEditor()
-                    .exchange(
-                            "/api/external/caches/cache/clear",
-                            HttpMethod.DELETE,
-                            new HttpEntity<>(requestBody),
-                            String.class);
+                    .method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/cache/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(invokedPaths).isEmpty();
         }
 
@@ -453,16 +470,16 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             requestBody.put("cacheName", "orders");
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asEditor()
-                    .exchange(
-                            "/api/external/caches/cache/clear",
-                            HttpMethod.DELETE,
-                            new HttpEntity<>(requestBody),
-                            String.class);
+                    .method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/cache/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(invokedPaths).isEmpty();
         }
 
@@ -477,16 +494,16 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
             requestBody.put("cacheName", value);
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asEditor()
-                    .exchange(
-                            "/api/external/caches/cache/clear",
-                            HttpMethod.DELETE,
-                            new HttpEntity<>(requestBody),
-                            String.class);
+                    .method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/cache/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(invokedPaths).isEmpty();
         }
 
@@ -497,17 +514,17 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
                     new CacheBulkClearRequest(List.of(activeInstanceId), "unknownManager", "orders");
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asEditor()
-                    .exchange(
-                            "/api/external/caches/cache/clear",
-                            HttpMethod.DELETE,
-                            new HttpEntity<>(requestBody),
-                            String.class);
+                    .method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/cache/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("PARTIALLY_UPDATED");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("PARTIALLY_UPDATED");
             assertThat(invokedPaths)
                     .containsExactly("/" + activeInstanceId + "/actuator/axelix-caches/unknownManager/orders/clear");
         }
@@ -519,17 +536,17 @@ class CachesClearApiTest extends AbstractProtectedEndpointTest {
                     new CacheBulkClearRequest(List.of(activeInstanceId), "manager", "unknownCache");
 
             // when.
-            ResponseEntity<String> response = restTemplate
+            EntityExchangeResult<String> response = restTemplate
                     .asEditor()
-                    .exchange(
-                            "/api/external/caches/cache/clear",
-                            HttpMethod.DELETE,
-                            new HttpEntity<>(requestBody),
-                            String.class);
+                    .method(HttpMethod.DELETE)
+                    .uri("/api/external/caches/cache/clear")
+                    .body(requestBody)
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("PARTIALLY_UPDATED");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("PARTIALLY_UPDATED");
             assertThat(invokedPaths)
                     .containsExactly("/" + activeInstanceId + "/actuator/axelix-caches/manager/unknownCache/clear");
         }

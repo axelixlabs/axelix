@@ -44,7 +44,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskLaunchType;
 import com.axelixlabs.axelix.common.contract.scheduledtask.ScheduledTaskCronExpressionModifyRequest;
@@ -59,8 +59,8 @@ import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.repository.ScheduledTaskExecutionResultRepository;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static com.axelixlabs.axelix.master.utils.ContentType.ACTUATOR_RESPONSE_CONTENT_TYPE;
@@ -146,7 +146,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRegistry registry;
@@ -269,15 +269,18 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
         scheduledTasksFeed("{\"target\":\"" + taskId + "\"}");
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/scheduled-tasks/{instanceId}", String.class, activeInstanceId);
+                .get()
+                .uri("/api/external/scheduled-tasks/{instanceId}", activeInstanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThatJson(response.getBody()).inPath("cron[0].className").isEqualTo(className);
-        assertThatJson(response.getBody()).inPath("cron[0].methodName").isEqualTo(methodName);
-        assertThatJson(response.getBody()).inPath("cron[0].taskId").isEqualTo(taskId);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThatJson(response.getResponseBody()).inPath("cron[0].className").isEqualTo(className);
+        assertThatJson(response.getResponseBody()).inPath("cron[0].methodName").isEqualTo(methodName);
+        assertThatJson(response.getResponseBody()).inPath("cron[0].taskId").isEqualTo(taskId);
     }
 
     @ParameterizedTest
@@ -288,14 +291,17 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 + methodName + "\"}");
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/scheduled-tasks/{instanceId}", String.class, activeInstanceId);
+                .get()
+                .uri("/api/external/scheduled-tasks/{instanceId}", activeInstanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThatJson(response.getBody()).inPath("cron[0].className").isEqualTo(className);
-        assertThatJson(response.getBody()).inPath("cron[0].methodName").isEqualTo(methodName);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThatJson(response.getResponseBody()).inPath("cron[0].className").isEqualTo(className);
+        assertThatJson(response.getResponseBody()).inPath("cron[0].methodName").isEqualTo(methodName);
     }
 
     private static Stream<Arguments> infersMissingMetadata() {
@@ -337,13 +343,15 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
     void shouldReturnJSONScheduledTasksResponse() {
         // when.
         var viewer = restTemplate.asViewer();
-        ResponseEntity<String> response =
-                viewer.getForEntity("/api/external/scheduled-tasks/{instanceId}", String.class, activeInstanceId);
+        EntityExchangeResult<String> response = viewer.get()
+                .uri("/api/external/scheduled-tasks/{instanceId}", activeInstanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(EXPECTED_MASTER_RESPONSE);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(EXPECTED_MASTER_RESPONSE);
         assertSuccessfulCallback(MasterWebEndpoints.SCHEDULED_TASKS_READ, viewer.getActor());
     }
 
@@ -387,18 +395,17 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 execution("other-app", activeInstanceId, taskId, startedAt.plusSeconds(4), 500, null, null)));
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity(
-                        "/api/external/scheduled-tasks/{instanceId}/history?taskId={taskId}",
-                        String.class,
-                        activeInstanceId,
-                        taskId);
+                .get()
+                .uri("/api/external/scheduled-tasks/{instanceId}/history?taskId={taskId}", activeInstanceId, taskId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
         // language=json
-        assertThatJson(response.getBody()).when(IGNORING_EXTRA_FIELDS).isEqualTo("""
+        assertThatJson(response.getResponseBody()).when(IGNORING_EXTRA_FIELDS).isEqualTo("""
             {
               "summary": {
                 "lastRunAt": "2026-11-01T10:00:03Z",
@@ -453,14 +460,21 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                         "boom")));
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/scheduled-tasks/{instanceId}", String.class, activeInstanceId);
+                .get()
+                .uri("/api/external/scheduled-tasks/{instanceId}", activeInstanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThatJson(response.getBody()).inPath("fixedRate[0].successRate").isEqualTo(50.0);
-        assertThatJson(response.getBody()).inPath("fixedDelay[0].successRate").isNull();
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThatJson(response.getResponseBody())
+                .inPath("fixedRate[0].successRate")
+                .isEqualTo(50.0);
+        assertThatJson(response.getResponseBody())
+                .inPath("fixedDelay[0].successRate")
+                .isNull();
     }
 
     @Test
@@ -492,16 +506,18 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         var viewer = restTemplate.asViewer();
-        ResponseEntity<String> response = viewer.getForEntity(
-                "/api/external/scheduled-tasks/{instanceId}/history?taskId={taskId}&page=1&size=2",
-                String.class,
-                activeInstanceId,
-                taskId);
+        EntityExchangeResult<String> response = viewer.get()
+                .uri(
+                        "/api/external/scheduled-tasks/{instanceId}/history?taskId={taskId}&page=1&size=2",
+                        activeInstanceId,
+                        taskId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
         // language=json
-        assertThatJson(response.getBody()).isEqualTo("""
+        assertThatJson(response.getResponseBody()).isEqualTo("""
             {
               "summary": {
                 "lastRunAt": "2026-11-01T10:00:03Z",
@@ -554,31 +570,35 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
     @CsvSource({"-1, 30", "0, 0"})
     void shouldReturnBadRequestForOutOfBoundsPageOnGetExecutionHistory(int page, int size) {
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity(
+                .get()
+                .uri(
                         "/api/external/scheduled-tasks/{instanceId}/history?taskId=task&page={page}&size={size}",
-                        String.class,
                         activeInstanceId,
                         page,
-                        size);
+                        size)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
     void shouldReturnBadRequestForUnregisteredInstanceOnGetExecutionHistory() {
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity(
+                .get()
+                .uri(
                         "/api/external/scheduled-tasks/{instanceId}/history?taskId=task",
-                        String.class,
-                        "unregistered-axelix-scheduled-tasks-instance");
+                        "unregistered-axelix-scheduled-tasks-instance")
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     // the execution succeeded when it has no error type
@@ -613,14 +633,14 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         var editor = restTemplate.asEditor();
-        ResponseEntity<String> body = editor.postForEntity(
-                "/api/external/scheduled-tasks/{instanceId}" + scheduledTaskStatus,
-                requestBody,
-                String.class,
-                activeInstanceId);
+        EntityExchangeResult<String> body = editor.post()
+                .uri("/api/external/scheduled-tasks/{instanceId}" + scheduledTaskStatus, activeInstanceId)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(body.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(body.getStatus()).isEqualTo(HttpStatus.OK);
         assertSuccessfulCallback(
                 scheduledTaskStatus.equals("/enable")
                         ? MasterWebEndpoints.SCHEDULED_TASK_ENABLE
@@ -637,14 +657,14 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         var editor = restTemplate.asEditor();
-        ResponseEntity<Void> response = editor.postForEntity(
-                "/api/external/scheduled-tasks/{instanceId}/modify/cron-expression",
-                requestBody,
-                Void.class,
-                activeInstanceId);
+        EntityExchangeResult<Void> response = editor.post()
+                .uri("/api/external/scheduled-tasks/{instanceId}/modify/cron-expression", activeInstanceId)
+                .body(requestBody)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertSuccessfulCallback(MasterWebEndpoints.SCHEDULED_TASK_MODIFY_CRON, editor.getActor());
     }
 
@@ -655,15 +675,16 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         var editor = restTemplate.asEditor();
-        ResponseEntity<ScheduledTaskCronExpressionValidationResponse> response = editor.postForEntity(
-                "/api/external/scheduled-tasks/validate-cron-expression",
-                requestBody,
-                ScheduledTaskCronExpressionValidationResponse.class);
+        EntityExchangeResult<ScheduledTaskCronExpressionValidationResponse> response = editor.post()
+                .uri("/api/external/scheduled-tasks/validate-cron-expression")
+                .body(requestBody)
+                .exchange()
+                .returnResult(ScheduledTaskCronExpressionValidationResponse.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().valid()).isTrue();
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseBody()).isNotNull();
+        assertThat(response.getResponseBody().valid()).isTrue();
         assertSuccessfulCallback(MasterWebEndpoints.SCHEDULED_TASK_VALIDATE_CRON, editor.getActor());
     }
 
@@ -675,15 +696,16 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         var editor = restTemplate.asEditor();
-        ResponseEntity<ScheduledTaskCronExpressionValidationResponse> response = editor.postForEntity(
-                "/api/external/scheduled-tasks/validate-cron-expression",
-                requestBody,
-                ScheduledTaskCronExpressionValidationResponse.class);
+        EntityExchangeResult<ScheduledTaskCronExpressionValidationResponse> response = editor.post()
+                .uri("/api/external/scheduled-tasks/validate-cron-expression")
+                .body(requestBody)
+                .exchange()
+                .returnResult(ScheduledTaskCronExpressionValidationResponse.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().valid()).isFalse();
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseBody()).isNotNull();
+        assertThat(response.getResponseBody().valid()).isFalse();
         assertSuccessfulCallback(MasterWebEndpoints.SCHEDULED_TASK_VALIDATE_CRON, editor.getActor());
     }
 
@@ -705,18 +727,18 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
             """.formatted(ApiErrorCodes.INVALID_CRON_EXPRESSION.getErrorCode());
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asEditor()
-                .postForEntity(
-                        "/api/external/scheduled-tasks/{instanceId}/modify/cron-expression",
-                        requestBody,
-                        String.class,
-                        activeInstanceId);
+                .post()
+                .uri("/api/external/scheduled-tasks/{instanceId}/modify/cron-expression", activeInstanceId)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).isNotNull();
-        assertThatJson(response.getBody()).isEqualTo(expectedResponse);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getResponseBody()).isNotNull();
+        assertThatJson(response.getResponseBody()).isEqualTo(expectedResponse);
     }
 
     @Test
@@ -728,14 +750,14 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         var editor = restTemplate.asEditor();
-        ResponseEntity<Void> response = editor.postForEntity(
-                "/api/external/scheduled-tasks/{instanceId}/modify/interval",
-                requestBody,
-                Void.class,
-                activeInstanceId);
+        EntityExchangeResult<Void> response = editor.post()
+                .uri("/api/external/scheduled-tasks/{instanceId}/modify/interval", activeInstanceId)
+                .body(requestBody)
+                .exchange()
+                .returnResult(Void.class);
 
         // then
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertSuccessfulCallback(MasterWebEndpoints.SCHEDULED_TASK_MODIFY_INTERVAL, editor.getActor());
     }
 
@@ -747,11 +769,14 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         var editor = restTemplate.asEditor();
-        ResponseEntity<Void> response = editor.postForEntity(
-                "/api/external/scheduled-tasks/{instanceId}/execute", requestBody, Void.class, activeInstanceId);
+        EntityExchangeResult<Void> response = editor.post()
+                .uri("/api/external/scheduled-tasks/{instanceId}/execute", activeInstanceId)
+                .body(requestBody)
+                .exchange()
+                .returnResult(Void.class);
 
         // then
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertSuccessfulCallback(MasterWebEndpoints.SCHEDULED_TASK_EXECUTE, editor.getActor());
     }
 
@@ -762,12 +787,15 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
         registry.register(TestInstanceFactory.create(instanceId));
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/scheduled-tasks/{instanceId}", String.class, instanceId);
+                .get()
+                .uri("/api/external/scheduled-tasks/{instanceId}", instanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @Test
@@ -775,12 +803,15 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
         String instanceId = "unregistered-axelix-scheduled-tasks-instance";
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/scheduled-tasks/{instanceId}", String.class, instanceId);
+                .get()
+                .uri("/api/external/scheduled-tasks/{instanceId}", instanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @ParameterizedTest
@@ -794,16 +825,16 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         registry.register(TestInstanceFactory.create(instanceId));
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asEditor()
-                .postForEntity(
-                        "/api/external/scheduled-tasks/{instanceId}" + scheduledTaskStatus,
-                        requestBody,
-                        String.class,
-                        instanceId);
+                .post()
+                .uri("/api/external/scheduled-tasks/{instanceId}" + scheduledTaskStatus, instanceId)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @ParameterizedTest
@@ -815,16 +846,16 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 .trigger("org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.fixedRateTask");
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asEditor()
-                .postForEntity(
-                        "/api/external/scheduled-tasks/{instanceId}" + scheduledTaskStatus,
-                        requestBody,
-                        String.class,
-                        instanceId);
+                .post()
+                .uri("/api/external/scheduled-tasks/{instanceId}" + scheduledTaskStatus, instanceId)
+                .body(requestBody)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -838,16 +869,16 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         registry.register(TestInstanceFactory.create(instanceId));
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asEditor()
-                .postForEntity(
-                        "/api/external/scheduled-tasks/{instanceId}/modify/cron-expression",
-                        requestBody,
-                        Void.class,
-                        instanceId);
+                .post()
+                .uri("/api/external/scheduled-tasks/{instanceId}/modify/cron-expression", instanceId)
+                .body(requestBody)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @Test
@@ -858,16 +889,16 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 .cronExpression("*/5 * * * * *");
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asEditor()
-                .postForEntity(
-                        "/api/external/scheduled-tasks/{instanceId}/modify/cron-expression",
-                        requestBody,
-                        Void.class,
-                        instanceId);
+                .post()
+                .uri("/api/external/scheduled-tasks/{instanceId}/modify/cron-expression", instanceId)
+                .body(requestBody)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -881,16 +912,16 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         registry.register(TestInstanceFactory.create(instanceId));
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asEditor()
-                .postForEntity(
-                        "/api/external/scheduled-tasks/{instanceId}/modify/interval",
-                        requestBody,
-                        Void.class,
-                        instanceId);
+                .post()
+                .uri("/api/external/scheduled-tasks/{instanceId}/modify/interval", instanceId)
+                .body(requestBody)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @Test
@@ -901,16 +932,16 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 .interval(555555L);
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asEditor()
-                .postForEntity(
-                        "/api/external/scheduled-tasks/{instanceId}/modify/interval",
-                        requestBody,
-                        Void.class,
-                        instanceId);
+                .post()
+                .uri("/api/external/scheduled-tasks/{instanceId}/modify/interval", instanceId)
+                .body(requestBody)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -923,16 +954,16 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
         // when.
         registry.register(TestInstanceFactory.create(instanceId));
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asEditor()
-                .postForEntity(
-                        "/api/external/scheduled-tasks/{instanceId}/modify/interval",
-                        requestBody,
-                        Void.class,
-                        instanceId);
+                .post()
+                .uri("/api/external/scheduled-tasks/{instanceId}/modify/interval", instanceId)
+                .body(requestBody)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @Test
@@ -942,16 +973,16 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                 .trigger("org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.fixedRateTask");
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asEditor()
-                .postForEntity(
-                        "/api/external/scheduled-tasks/{instanceId}/modify/interval",
-                        requestBody,
-                        Void.class,
-                        instanceId);
+                .post()
+                .uri("/api/external/scheduled-tasks/{instanceId}/modify/interval", instanceId)
+                .body(requestBody)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     private static Stream<Arguments> managementScheduledTask() {

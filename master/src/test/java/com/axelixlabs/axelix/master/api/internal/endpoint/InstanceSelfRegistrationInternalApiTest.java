@@ -37,16 +37,14 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.axelixlabs.axelix.common.auth.core.TechUser;
 import com.axelixlabs.axelix.common.auth.service.JwtSigningStrategyFactory;
@@ -71,8 +69,8 @@ import com.axelixlabs.axelix.master.domain.instance.InstanceSbom;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
 import com.axelixlabs.axelix.master.utils.CapturingIamWebInterceptor;
 import com.axelixlabs.axelix.master.utils.CycloneDxDocuments;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -280,7 +278,7 @@ public class InstanceSelfRegistrationInternalApiTest {
     private int port;
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRegistry instanceRegistry;
@@ -306,18 +304,21 @@ public class InstanceSelfRegistrationInternalApiTest {
     @MethodSource("registrationTokens")
     void shouldRegisterServiceInstance(String format, String starterVersion, String token) {
         // given.
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.setBearerAuth(token);
         String request = JSON_REQUEST.replace("1.4.0-SNAPSHOT", starterVersion);
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .withoutToken()
-                .postForEntity("/api/internal/service/register", new HttpEntity<>(request, headers), Void.class);
+                .post()
+                .uri("/api/internal/service/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .headers(headers -> headers.setBearerAuth(token))
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isNotNull().isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isNotNull().isEqualTo(HttpStatus.NO_CONTENT);
 
         // and then.
         Optional<Instance> registeredInstance = instanceRegistry.get(InstanceId.of(TEST_INSTANCE_ID));
@@ -415,13 +416,17 @@ public class InstanceSelfRegistrationInternalApiTest {
                 JSON_REQUEST.replace("\"groupId\" : \"org.springframework.samples\"", "\"groupId\" : \"\"");
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
-                .postForEntity(
-                        "/api/internal/service/register", defaultJsonEntity(requestWithEmptyGroupId), Void.class);
+                .post()
+                .uri("/api/internal/service/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(requestWithEmptyGroupId)
+                .exchange()
+                .returnResult(Void.class);
 
         // then. the instance is accepted and identified by its artifactId alone.
-        assertThat(response.getStatusCode()).isNotNull().isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isNotNull().isEqualTo(HttpStatus.NO_CONTENT);
 
         Optional<Instance> registeredInstance = instanceRegistry.get(InstanceId.of(TEST_INSTANCE_ID));
         assertThat(registeredInstance)
@@ -442,15 +447,17 @@ public class InstanceSelfRegistrationInternalApiTest {
                 JSON_REQUEST.replace("\"version\" : \"1.4.0-SNAPSHOT\"", "\"version\" : \"1.99.0\"");
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
-                .postForEntity(
-                        "/api/internal/service/register",
-                        defaultJsonEntity(requestWithIncompatibleStarter),
-                        Void.class);
+                .post()
+                .uri("/api/internal/service/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(requestWithIncompatibleStarter)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.CONFLICT);
 
         // and then.
         assertThat(instanceRegistry.get(InstanceId.of(TEST_INSTANCE_ID))).isEmpty();
@@ -464,13 +471,17 @@ public class InstanceSelfRegistrationInternalApiTest {
                 "\"detectedFeatures\" : [ \"caches\", \"entities-map\", \"quartz\" ],\n\"insights\" : {");
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
-                .postForEntity(
-                        "/api/internal/service/register", defaultJsonEntity(requestWithDetectedFeatures), Void.class);
+                .post()
+                .uri("/api/internal/service/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(requestWithDetectedFeatures)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(instanceRegistry.get(InstanceId.of(TEST_INSTANCE_ID)))
                 .get()
                 .extracting(Instance::detectedFeatures)
@@ -485,12 +496,17 @@ public class InstanceSelfRegistrationInternalApiTest {
                 "org.springframework.samples:petclinic:3.5.0-SNAPSHOT", "org.slf4j:slf4j-api:2.0.9");
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
-                .postForEntity("/api/internal/service/register", defaultJsonEntity(requestWithSbom(sbom)), Void.class);
+                .post()
+                .uri("/api/internal/service/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(requestWithSbom(sbom))
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(jdbcAggregateTemplate.findAll(ApplicationDependencies.class))
                 .singleElement()
                 .extracting(ApplicationDependencies::sbom)
@@ -504,15 +520,17 @@ public class InstanceSelfRegistrationInternalApiTest {
     @Test
     void shouldSkipSbomAndStillRegisterWhenSbomIsMalformed() {
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
-                .postForEntity(
-                        "/api/internal/service/register",
-                        defaultJsonEntity(requestWithSbom("{ \"bomFormat\": \"CycloneDX\"")),
-                        Void.class);
+                .post()
+                .uri("/api/internal/service/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(requestWithSbom("{ \"bomFormat\": \"CycloneDX\""))
+                .exchange()
+                .returnResult(Void.class);
 
         // then. the SBOM is optional, so a broken one never costs the instance its registration.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(instanceRegistry.get(InstanceId.of(TEST_INSTANCE_ID))).isPresent();
         assertThat(jdbcAggregateTemplate.findAll(ApplicationDependencies.class)).isEmpty();
     }
@@ -521,18 +539,21 @@ public class InstanceSelfRegistrationInternalApiTest {
     @MethodSource("registrationTokens")
     void shouldRefreshExistingInstanceOnRegistration(String format, String starterVersion, String token) {
         // given. Older starters use repeated registration as their heartbeat.
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.setBearerAuth(token);
         String request = JSON_REQUEST.replace("1.4.0-SNAPSHOT", starterVersion);
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .withoutToken()
-                .postForEntity("/api/internal/service/register", new HttpEntity<>(request, headers), Void.class);
+                .post()
+                .uri("/api/internal/service/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .headers(headers -> headers.setBearerAuth(token))
+                .body(request)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(instanceRegistry.get(InstanceId.of(TEST_INSTANCE_ID))).get().satisfies(instance -> {
             assertThat(instance.starterVersion()).isEqualTo(starterVersion);
             assertThat(instance.memoryUsage().heap()).isEqualTo(12000.0);
@@ -571,15 +592,25 @@ public class InstanceSelfRegistrationInternalApiTest {
         // given.
         restTemplate
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
-                .postForEntity("/api/internal/service/register", defaultJsonEntity(JSON_REQUEST), Void.class);
+                .post()
+                .uri("/api/internal/service/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(JSON_REQUEST)
+                .exchange()
+                .returnResult(Void.class);
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
-                .postForEntity("/api/internal/service/heartbeat/v2", defaultJsonEntity(JSON_HEARTBEAT_V2), Void.class);
+                .post()
+                .uri("/api/internal/service/heartbeat/v2")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(JSON_HEARTBEAT_V2)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
 
         // and then.
         assertThat(instanceRegistry.get(InstanceId.of(TEST_INSTANCE_ID))).get().satisfies(instance -> {
@@ -626,19 +657,29 @@ public class InstanceSelfRegistrationInternalApiTest {
         // given.
         restTemplate
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
-                .postForEntity("/api/internal/service/register", defaultJsonEntity(JSON_REQUEST), Void.class);
+                .post()
+                .uri("/api/internal/service/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(JSON_REQUEST)
+                .exchange()
+                .returnResult(Void.class);
         Instant registeredHeartBeat = instanceRegistry
                 .get(InstanceId.of(TEST_INSTANCE_ID))
                 .orElseThrow()
                 .latestHeartBeat();
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
-                .postForEntity("/api/internal/service/heartbeat/v2", defaultJsonEntity(heartbeat), Void.class);
+                .post()
+                .uri("/api/internal/service/heartbeat/v2")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(heartbeat)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
 
         // and then.
         assertThat(instanceRegistry.get(InstanceId.of(TEST_INSTANCE_ID))).get().satisfies(instance -> {
@@ -668,12 +709,17 @@ public class InstanceSelfRegistrationInternalApiTest {
         instanceRegistry.register(TestInstanceFactory.withStarterVersion(TEST_INSTANCE_ID, "9.0.0"));
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
-                .postForEntity("/api/internal/service/heartbeat/v2", defaultJsonEntity(JSON_HEARTBEAT_V2), Void.class);
+                .post()
+                .uri("/api/internal/service/heartbeat/v2")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(JSON_HEARTBEAT_V2)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.CONFLICT);
 
         // and then.
         assertThat(instanceRegistry.get(InstanceId.of(TEST_INSTANCE_ID))).isEmpty();
@@ -682,12 +728,17 @@ public class InstanceSelfRegistrationInternalApiTest {
     @Test
     void shouldReturnConflictOnHeartbeatOfUnknownInstance() {
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
-                .postForEntity("/api/internal/service/heartbeat/v2", defaultJsonEntity(JSON_HEARTBEAT_V2), Void.class);
+                .post()
+                .uri("/api/internal/service/heartbeat/v2")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(JSON_HEARTBEAT_V2)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.CONFLICT);
 
         // and then.
         assertThat(instanceRegistry.get(InstanceId.of(TEST_INSTANCE_ID))).isEmpty();
@@ -695,15 +746,18 @@ public class InstanceSelfRegistrationInternalApiTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidTokens")
-    void shouldReturnUnauthorized(String scenario, TestRestTemplate testRestTemplate, String prefix) {
+    void shouldReturnUnauthorized(String scenario, RestTestClient restTestClient, String prefix) {
         // when.
-        ResponseEntity<Void> response = testRestTemplate.postForEntity(
-                URI.create("http://localhost:" + port + prefix + "internal/service/register"),
-                defaultJsonEntity(JSON_REQUEST),
-                Void.class);
+        EntityExchangeResult<Void> response = restTestClient
+                .post()
+                .uri(URI.create("http://localhost:" + port + prefix + "internal/service/register"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(JSON_REQUEST)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
 
         // and then.
         Optional<Instance> registeredInstance = instanceRegistry.get(InstanceId.of(TEST_INSTANCE_ID));
@@ -715,21 +769,24 @@ public class InstanceSelfRegistrationInternalApiTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidTokens")
-    void shouldReturnUnauthorizedOnHeartbeat(String scenario, TestRestTemplate testRestTemplate, String prefix) {
+    void shouldReturnUnauthorizedOnHeartbeat(String scenario, RestTestClient restTestClient, String prefix) {
         // when.
-        ResponseEntity<Void> response = testRestTemplate.postForEntity(
-                URI.create("http://localhost:" + port + prefix + "internal/service/heartbeat/v2"),
-                defaultJsonEntity(JSON_HEARTBEAT_V2),
-                Void.class);
+        EntityExchangeResult<Void> response = restTestClient
+                .post()
+                .uri(URI.create("http://localhost:" + port + prefix + "internal/service/heartbeat/v2"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(JSON_HEARTBEAT_V2)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
-    private static List<Arguments> invalidTokens(@Autowired TestRestTemplateBuilder builder) {
-        TestRestTemplate withoutToken = builder.withoutToken();
-        TestRestTemplate expiredToken = builder.withExpiredTokenInAuthHeader();
-        TestRestTemplate malformedToken = builder.withMalformedTokenInAuthHeader();
+    private static List<Arguments> invalidTokens(@Autowired RestTestClientBuilder builder) {
+        RestTestClient withoutToken = builder.withoutToken();
+        RestTestClient expiredToken = builder.withExpiredTokenInAuthHeader();
+        RestTestClient malformedToken = builder.withMalformedTokenInAuthHeader();
 
         return List.of(
                 Arguments.of("without token /api/", withoutToken, "/api/"),
@@ -763,21 +820,20 @@ public class InstanceSelfRegistrationInternalApiTest {
                 .replace("\"insights\" : {", "\"detectedFeatures\" : [ ],\n\"insights\" : {");
 
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .withTechUserTokenInAuthorizationHeader(TechUser.MANAGED_SERVICE)
-                .postForEntity("/api/internal/service/register", defaultJsonEntity(requestWithNoFeatures), Void.class);
+                .post()
+                .uri("/api/internal/service/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(requestWithNoFeatures)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(instanceRegistry.get(InstanceId.of(TEST_INSTANCE_ID)))
                 .get()
                 .extracting(Instance::detectedFeatures)
                 .isEqualTo(new DetectedFeatures(EnumSet.noneOf(InstanceFeature.class)));
-    }
-
-    private <T> HttpEntity<T> defaultJsonEntity(T request) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        return new HttpEntity<>(request, headers);
     }
 }

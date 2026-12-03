@@ -24,13 +24,13 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.axelixlabs.axelix.master.exception.auth.OidcMetadataUnavailableException;
 import com.axelixlabs.axelix.master.service.auth.oauth.OidcMetadataProvider;
@@ -48,7 +48,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SettingsApiTest {
 
     @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-    @AutoConfigureTestRestTemplate
+    @AutoConfigureRestTestClient
     @TestPropertySource(
             properties = {
                 "axelix.master.auth.options.local.enabled=true",
@@ -59,17 +59,21 @@ class SettingsApiTest {
     @Nested
     class WhenLocalEnabled {
 
-        // The TestRestTemplateBuilder is intentionally not used here, since we do not require any auth to access
+        // The RestTestClientBuilder is intentionally not used here, since we do not require any auth to access
         // settings API.
         @Autowired
-        private TestRestTemplate restTemplate;
+        private RestTestClient restTestClient;
 
         @Test
         void shouldReturnLocalLoginSettings() {
 
-            ResponseEntity<String> response = restTemplate.getForEntity("/api/external/settings", String.class);
+            EntityExchangeResult<String> response = restTestClient
+                    .get()
+                    .uri("/api/external/settings")
+                    .exchange()
+                    .returnResult(String.class);
 
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
             // language=json
             String EXPECTED_JSON = """
                 {
@@ -98,12 +102,14 @@ class SettingsApiTest {
                   }
                 }
                 """;
-            assertThatJson(response.getBody()).when(Option.IGNORING_ARRAY_ORDER).isEqualTo(EXPECTED_JSON);
+            assertThatJson(response.getResponseBody())
+                    .when(Option.IGNORING_ARRAY_ORDER)
+                    .isEqualTo(EXPECTED_JSON);
         }
     }
 
     @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-    @AutoConfigureTestRestTemplate
+    @AutoConfigureRestTestClient
     @TestPropertySource(
             properties = {
                 "axelix.master.auth.options.oauth2.enabled=true",
@@ -150,10 +156,10 @@ class SettingsApiTest {
             }
             """;
 
-        // The TestRestTemplateBuilder is intentionally not used here, since we do not require any auth to access
+        // The RestTestClientBuilder is intentionally not used here, since we do not require any auth to access
         // settings API.
         @Autowired
-        private TestRestTemplate restTemplate;
+        private RestTestClient restTestClient;
 
         @MockitoBean
         private OidcMetadataProvider oidcMetadataProvider;
@@ -166,15 +172,21 @@ class SettingsApiTest {
 
         @Test
         void shouldReturnOAuth2Settings() {
-            ResponseEntity<String> response = restTemplate.getForEntity("/api/external/settings", String.class);
+            EntityExchangeResult<String> response = restTestClient
+                    .get()
+                    .uri("/api/external/settings")
+                    .exchange()
+                    .returnResult(String.class);
 
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThatJson(response.getBody()).when(Option.IGNORING_ARRAY_ORDER).isEqualTo(EXPECTED_JSON);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+            assertThatJson(response.getResponseBody())
+                    .when(Option.IGNORING_ARRAY_ORDER)
+                    .isEqualTo(EXPECTED_JSON);
         }
     }
 
     @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-    @AutoConfigureTestRestTemplate
+    @AutoConfigureRestTestClient
     @TestPropertySource(
             properties = {
                 "axelix.master.auth.options.local.enabled=true",
@@ -228,7 +240,7 @@ class SettingsApiTest {
                 """;
 
         @Autowired
-        private TestRestTemplate restTemplate;
+        private RestTestClient restTestClient;
 
         @MockitoBean
         private OidcMetadataProvider oidcMetadataProvider;
@@ -241,15 +253,19 @@ class SettingsApiTest {
 
         @Test
         void shouldReturnBothProviders() {
-            ResponseEntity<String> response = restTemplate.getForEntity("/api/external/settings", String.class);
+            EntityExchangeResult<String> response = restTestClient
+                    .get()
+                    .uri("/api/external/settings")
+                    .exchange()
+                    .returnResult(String.class);
 
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThatJson(response.getBody()).isEqualTo(EXPECTED_JSON);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+            assertThatJson(response.getResponseBody()).isEqualTo(EXPECTED_JSON);
         }
     }
 
     @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-    @AutoConfigureTestRestTemplate
+    @AutoConfigureRestTestClient
     @TestPropertySource(
             properties = {
                 "axelix.master.auth.options.local.enabled=true",
@@ -296,7 +312,7 @@ class SettingsApiTest {
                 """;
 
         @Autowired
-        private TestRestTemplate restTemplate;
+        private RestTestClient restTestClient;
 
         @MockitoBean
         private OidcMetadataProvider oidcMetadataProvider;
@@ -309,10 +325,16 @@ class SettingsApiTest {
 
         @Test
         void shouldOmitOidcAndReturnOtherProviders() {
-            ResponseEntity<String> response = restTemplate.getForEntity("/api/external/settings", String.class);
+            EntityExchangeResult<String> response = restTestClient
+                    .get()
+                    .uri("/api/external/settings")
+                    .exchange()
+                    .returnResult(String.class);
 
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThatJson(response.getBody()).when(Option.IGNORING_ARRAY_ORDER).isEqualTo(EXPECTED_JSON);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+            assertThatJson(response.getResponseBody())
+                    .when(Option.IGNORING_ARRAY_ORDER)
+                    .isEqualTo(EXPECTED_JSON);
         }
     }
 }

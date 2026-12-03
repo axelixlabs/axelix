@@ -31,7 +31,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.common.contract.metadata.InstanceFeature;
 import com.axelixlabs.axelix.master.api.error.handle.ApiErrorCodes;
@@ -41,9 +41,9 @@ import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
-import com.axelixlabs.axelix.master.utils.IdentityAwareTestRestTemplate;
+import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
@@ -63,7 +63,7 @@ class InstanceProfileApiTest extends AbstractProtectedEndpointTest {
     private final Set<InstanceId> registered = new HashSet<>();
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRegistry registry;
@@ -82,17 +82,20 @@ class InstanceProfileApiTest extends AbstractProtectedEndpointTest {
         register("1.4.0", new DetectedFeatures(EnumSet.of(feature)));
 
         // when.
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-        ResponseEntity<String> response = viewer.getForEntity(PROFILE_PATH, String.class, instanceId);
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        EntityExchangeResult<String> response =
+                viewer.get().uri(PROFILE_PATH, instanceId).exchange().returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).node("instance.instanceId").isEqualTo(instanceId);
-        assertThatJson(response.getBody()).node("instance.commitShaShort").isEqualTo("df027cf");
-        assertThatJson(response.getBody()).node("instance.status").isEqualTo("UP");
-        assertThatJson(response.getBody()).node("siblingsCount").isEqualTo(2);
-        assertThatJson(response.getBody()).node("features").isArray().containsExactly(feature.getValue());
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).node("instance.instanceId").isEqualTo(instanceId);
+        assertThatJson(response.getResponseBody())
+                .node("instance.commitShaShort")
+                .isEqualTo("df027cf");
+        assertThatJson(response.getResponseBody()).node("instance.status").isEqualTo("UP");
+        assertThatJson(response.getResponseBody()).node("siblingsCount").isEqualTo(2);
+        assertThatJson(response.getResponseBody()).node("features").isArray().containsExactly(feature.getValue());
         assertSuccessfulCallback(MasterWebEndpoints.INSTANCE_PROFILE_READ, viewer.getActor());
     }
 
@@ -102,11 +105,16 @@ class InstanceProfileApiTest extends AbstractProtectedEndpointTest {
         String instanceId = register("1.3.0", new DetectedFeatures(EnumSet.noneOf(InstanceFeature.class)));
 
         // when.
-        ResponseEntity<String> response = restTemplate.asViewer().getForEntity(PROFILE_PATH, String.class, instanceId);
+        EntityExchangeResult<String> response = restTemplate
+                .asViewer()
+                .get()
+                .uri(PROFILE_PATH, instanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThatJson(response.getBody()).node("siblingsCount").isEqualTo(0);
-        assertThatJson(response.getBody()).node("features").isArray().isEmpty();
+        assertThatJson(response.getResponseBody()).node("siblingsCount").isEqualTo(0);
+        assertThatJson(response.getResponseBody()).node("features").isArray().isEmpty();
     }
 
     @Test
@@ -115,10 +123,15 @@ class InstanceProfileApiTest extends AbstractProtectedEndpointTest {
         String instanceId = register("1.2.0", null);
 
         // when.
-        ResponseEntity<String> response = restTemplate.asViewer().getForEntity(PROFILE_PATH, String.class, instanceId);
+        EntityExchangeResult<String> response = restTemplate
+                .asViewer()
+                .get()
+                .uri(PROFILE_PATH, instanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThatJson(response.getBody())
+        assertThatJson(response.getResponseBody())
                 .node("features")
                 .isArray()
                 .containsExactly("caches", "scheduled-tasks", "entities-map", "transactions", "dependency-analysis");
@@ -130,10 +143,15 @@ class InstanceProfileApiTest extends AbstractProtectedEndpointTest {
         String instanceId = register("1.1.0", null);
 
         // when.
-        ResponseEntity<String> response = restTemplate.asViewer().getForEntity(PROFILE_PATH, String.class, instanceId);
+        EntityExchangeResult<String> response = restTemplate
+                .asViewer()
+                .get()
+                .uri(PROFILE_PATH, instanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThatJson(response.getBody())
+        assertThatJson(response.getResponseBody())
                 .node("features")
                 .isArray()
                 .containsExactly("caches", "scheduled-tasks", "entities-map", "transactions");
@@ -142,12 +160,16 @@ class InstanceProfileApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnBadRequestForAnUnknownInstance() {
         // when.
-        ResponseEntity<String> response =
-                restTemplate.asViewer().getForEntity(PROFILE_PATH, String.class, UUID.randomUUID());
+        EntityExchangeResult<String> response = restTemplate
+                .asViewer()
+                .get()
+                .uri(PROFILE_PATH, UUID.randomUUID())
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).contains(ApiErrorCodes.INSTANCE_NOT_FOUND.getErrorCode());
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getResponseBody()).contains(ApiErrorCodes.INSTANCE_NOT_FOUND.getErrorCode());
     }
 
     @Override

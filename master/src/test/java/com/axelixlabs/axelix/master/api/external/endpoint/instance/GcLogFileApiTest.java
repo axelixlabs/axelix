@@ -34,16 +34,15 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.common.contract.gclog.GcLogEnableRequest;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -86,7 +85,7 @@ class GcLogFileApiTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRegistry registry;
@@ -141,65 +140,68 @@ class GcLogFileApiTest {
 
     @Test
     void shouldReturnGcLogFileAsPlainText() {
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/garbage-collector/logs/{instanceId}/file", String.class, activeInstanceId);
+                .get()
+                .uri("/api/external/garbage-collector/logs/{instanceId}/file", activeInstanceId)
+                .exchange()
+                .returnResult(String.class);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.TEXT_PLAIN);
-        assertThat(response.getBody()).contains(GC_LOG_FILE_CONTENT);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.TEXT_PLAIN);
+        assertThat(response.getResponseBody()).contains(GC_LOG_FILE_CONTENT);
     }
 
     @Test
     void shouldReturnStatusGcLogging() {
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity(
-                        "/api/external/garbage-collector/logs/{instanceId}/status", String.class, activeInstanceId);
+                .get()
+                .uri("/api/external/garbage-collector/logs/{instanceId}/status", activeInstanceId)
+                .exchange()
+                .returnResult(String.class);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).isEqualTo(GC_LOG_STATUS_RESPONSE);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).isEqualTo(GC_LOG_STATUS_RESPONSE);
     }
 
     @Test
     void shouldTriggerGc() {
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asEditor()
-                .postForEntity(
-                        "/api/external/garbage-collector/{instanceId}/trigger",
-                        HttpEntity.EMPTY,
-                        Void.class,
-                        activeInstanceId);
+                .post()
+                .uri("/api/external/garbage-collector/{instanceId}/trigger", activeInstanceId)
+                .exchange()
+                .returnResult(Void.class);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
     }
 
     @Test
     void shouldEnableGcLogging() {
         GcLogEnableRequest requestBody = new GcLogEnableRequest().level("info");
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asEditor()
-                .postForEntity(
-                        "/api/external/garbage-collector/logs/{instanceId}/enable",
-                        requestBody,
-                        Void.class,
-                        activeInstanceId);
+                .post()
+                .uri("/api/external/garbage-collector/logs/{instanceId}/enable", activeInstanceId)
+                .body(requestBody)
+                .exchange()
+                .returnResult(Void.class);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
     }
 
     @Test
     void shouldDisableGcLogging() {
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asEditor()
-                .postForEntity(
-                        "/api/external/garbage-collector/logs/{instanceId}/disable",
-                        HttpEntity.EMPTY,
-                        Void.class,
-                        activeInstanceId);
+                .post()
+                .uri("/api/external/garbage-collector/logs/{instanceId}/disable", activeInstanceId)
+                .exchange()
+                .returnResult(Void.class);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
     }
 
     @Test
@@ -209,21 +211,27 @@ class GcLogFileApiTest {
 
         registry.register(TestInstanceFactory.create(instanceId));
 
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/garbage-collector/logs/{instanceId}/file", String.class, instanceId);
+                .get()
+                .uri("/api/external/garbage-collector/logs/{instanceId}/file", instanceId)
+                .exchange()
+                .returnResult(String.class);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @Test
     void shouldReturnBadRequestForUnregisteredInstance() {
         String instanceId = UUID.randomUUID().toString();
 
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity("/api/external/garbage-collector/logs/{instanceId}/file", String.class, instanceId);
+                .get()
+                .uri("/api/external/garbage-collector/logs/{instanceId}/file", instanceId)
+                .exchange()
+                .returnResult(String.class);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 }

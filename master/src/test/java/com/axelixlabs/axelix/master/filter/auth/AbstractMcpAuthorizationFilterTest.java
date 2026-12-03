@@ -43,18 +43,17 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.ai.mcp.server.common.autoconfigure.properties.McpServerStreamableHttpProperties;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.restclient.RestTemplateBuilder;
-import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.axelixlabs.axelix.master.autoconfiguration.mcp.McpAutoConfiguration;
 import com.axelixlabs.axelix.master.domain.iam.UserEntity;
@@ -102,7 +101,7 @@ abstract class AbstractMcpAuthorizationFilterTest {
     @LocalServerPort
     protected int port;
 
-    protected TestRestTemplate restTemplate;
+    protected RestTestClient restTestClient;
 
     @Autowired
     protected InstanceRepository instanceRepository;
@@ -139,7 +138,9 @@ abstract class AbstractMcpAuthorizationFilterTest {
         if (!ids.isEmpty()) {
             userService.deleteByIds(ids);
         }
-        this.restTemplate = new TestRestTemplate(new RestTemplateBuilder().baseUri("http://localhost:" + port));
+        this.restTestClient = RestTestClient.bindToServer()
+                .baseUrl("http://localhost:" + port)
+                .build();
     }
 
     @AfterEach
@@ -202,14 +203,11 @@ abstract class AbstractMcpAuthorizationFilterTest {
 
             // and.
             headers.set(HttpHeaders.AUTHORIZATION, "Basic " + basicCredentials(username, password));
-            String mcpSessionId = initializeMcpSession(restTemplate, headers, mcpProperties);
+            String mcpSessionId = initializeMcpSession(restTestClient, headers, mcpProperties);
             headers.set(MCP_SESSION_ID_HEADER, mcpSessionId);
 
             // when.
-            ResponseEntity<String> response = restTemplate.postForEntity(
-                    mcpProperties.getMcpEndpoint(),
-                    new HttpEntity<>(buildToolsCallRequest(activeInstanceId), headers),
-                    String.class);
+            EntityExchangeResult<String> response = postMcp(buildToolsCallRequest(activeInstanceId), headers);
 
             // then.
             assertSuccessfulToolCallResponse(response);
@@ -232,14 +230,11 @@ abstract class AbstractMcpAuthorizationFilterTest {
             registerInstanceForBeansTool(activeInstanceId);
             HttpHeaders headers = commonMcpHeaders();
             headers.set(HttpHeaders.AUTHORIZATION, "Basic " + basicCredentials(username, password));
-            String mcpSessionId = initializeMcpSession(restTemplate, headers, mcpProperties);
+            String mcpSessionId = initializeMcpSession(restTestClient, headers, mcpProperties);
             headers.set(MCP_SESSION_ID_HEADER, mcpSessionId);
 
             // when.
-            ResponseEntity<String> response = restTemplate.postForEntity(
-                    mcpProperties.getMcpEndpoint(),
-                    new HttpEntity<>(buildToolsCallRequest(activeInstanceId), headers),
-                    String.class);
+            EntityExchangeResult<String> response = postMcp(buildToolsCallRequest(activeInstanceId), headers);
 
             // then.
             assertSuccessfulToolCallResponse(response);
@@ -253,11 +248,10 @@ abstract class AbstractMcpAuthorizationFilterTest {
             HttpHeaders headers = commonMcpHeaders();
 
             // when.
-            ResponseEntity<String> response = restTemplate.postForEntity(
-                    mcpProperties.getMcpEndpoint(), new HttpEntity<>(request, headers), String.class);
+            EntityExchangeResult<String> response = postMcp(request, headers);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
             assertAuthenticationFailure(expectedEndpoint);
         }
 
@@ -269,11 +263,10 @@ abstract class AbstractMcpAuthorizationFilterTest {
             headers.set(HttpHeaders.AUTHORIZATION, "Basic " + basicCredentials("admin", "wrong-password"));
 
             // when.
-            ResponseEntity<String> response = restTemplate.postForEntity(
-                    mcpProperties.getMcpEndpoint(), new HttpEntity<>(request, headers), String.class);
+            EntityExchangeResult<String> response = postMcp(request, headers);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
         }
 
         @Test
@@ -289,13 +282,11 @@ abstract class AbstractMcpAuthorizationFilterTest {
             headers.set(HttpHeaders.AUTHORIZATION, "Basic " + basicCredentials(username, password));
 
             // when.
-            ResponseEntity<String> response = restTemplate.postForEntity(
-                    mcpProperties.getMcpEndpoint(),
-                    new HttpEntity<>(buildToolsCallRequest(activeInstanceId, "clearAllCaches"), headers),
-                    String.class);
+            EntityExchangeResult<String> response =
+                    postMcp(buildToolsCallRequest(activeInstanceId, "clearAllCaches"), headers);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
         }
 
         @Test
@@ -310,8 +301,7 @@ abstract class AbstractMcpAuthorizationFilterTest {
             headers.set(HttpHeaders.AUTHORIZATION, "Basic " + basicCredentials(username, password));
 
             // when.
-            ResponseEntity<String> response = restTemplate.postForEntity(
-                    mcpProperties.getMcpEndpoint(), new HttpEntity<>(buildInitializeRequest(), headers), String.class);
+            EntityExchangeResult<String> response = postMcp(buildInitializeRequest(), headers);
 
             // then.
             assertSuccessfulInitializeResponse(response);
@@ -336,15 +326,16 @@ abstract class AbstractMcpAuthorizationFilterTest {
             HttpHeaders headers = commonMcpHeaders();
 
             // when.
-            ResponseEntity<String> response = restTemplate.exchange(
-                    mcpProperties.getMcpEndpoint(),
-                    org.springframework.http.HttpMethod.valueOf(method),
-                    new HttpEntity<>(headers),
-                    String.class);
+            EntityExchangeResult<String> response = restTestClient
+                    .method(HttpMethod.valueOf(method))
+                    .uri(mcpProperties.getMcpEndpoint())
+                    .headers(h -> h.addAll(headers))
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-            assertThat(response.getHeaders().getFirst(McpAuthorizationFilter.WWW_AUTHENTICATE_OAUTH2_HEADER))
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(response.getResponseHeaders().getFirst(McpAuthorizationFilter.WWW_AUTHENTICATE_OAUTH2_HEADER))
                     .isEqualTo(
                             "Bearer resource_metadata=\"http://localhost:8080/api/external/mcp-oauth2/.well-known/oauth-protected-resource\"");
         }
@@ -359,12 +350,11 @@ abstract class AbstractMcpAuthorizationFilterTest {
             headers.set(HttpHeaders.AUTHORIZATION, authorization);
 
             // when.
-            ResponseEntity<String> response = restTemplate.postForEntity(
-                    mcpProperties.getMcpEndpoint(), new HttpEntity<>(" ", headers), String.class);
+            EntityExchangeResult<String> response = postMcp(" ", headers);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-            assertThat(response.getHeaders().getFirst(McpAuthorizationFilter.WWW_AUTHENTICATE_OAUTH2_HEADER))
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(response.getResponseHeaders().getFirst(McpAuthorizationFilter.WWW_AUTHENTICATE_OAUTH2_HEADER))
                     .isEqualTo(
                             "Bearer resource_metadata=\"http://localhost:8080/api/external/mcp-oauth2/.well-known/oauth-protected-resource\"");
         }
@@ -404,14 +394,11 @@ abstract class AbstractMcpAuthorizationFilterTest {
             when(userInfoJsonAccessor.extractRole(userInfoJson)).thenReturn(TestRoles.VIEWER);
             when(userInfoJsonAccessor.extractSubject(userInfoJson)).thenReturn(OIDC_SUBJECT);
             HttpHeaders headers = bearerAuthHeaders(token);
-            String mcpSessionId = initializeMcpSession(restTemplate, headers, mcpProperties);
+            String mcpSessionId = initializeMcpSession(restTestClient, headers, mcpProperties);
             headers.set(MCP_SESSION_ID_HEADER, mcpSessionId);
 
             // when.
-            ResponseEntity<String> response = restTemplate.postForEntity(
-                    mcpProperties.getMcpEndpoint(),
-                    new HttpEntity<>(buildToolsCallRequest(activeInstanceId), headers),
-                    String.class);
+            EntityExchangeResult<String> response = postMcp(buildToolsCallRequest(activeInstanceId), headers);
 
             // then.
             assertSuccessfulToolCallResponse(response);
@@ -432,8 +419,7 @@ abstract class AbstractMcpAuthorizationFilterTest {
             HttpHeaders headers = bearerAuthHeaders(token);
 
             // when.
-            ResponseEntity<String> response = restTemplate.postForEntity(
-                    mcpProperties.getMcpEndpoint(), new HttpEntity<>(buildInitializeRequest(), headers), String.class);
+            EntityExchangeResult<String> response = postMcp(buildInitializeRequest(), headers);
 
             // then.
             assertSuccessfulInitializeResponse(response);
@@ -446,12 +432,11 @@ abstract class AbstractMcpAuthorizationFilterTest {
             HttpHeaders headers = commonMcpHeaders();
 
             // when.
-            ResponseEntity<String> response = restTemplate.postForEntity(
-                    mcpProperties.getMcpEndpoint(), new HttpEntity<>(request, headers), String.class);
+            EntityExchangeResult<String> response = postMcp(request, headers);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-            assertThat(response.getHeaders().get(McpAuthorizationFilter.WWW_AUTHENTICATE_OAUTH2_HEADER))
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(response.getResponseHeaders().get(McpAuthorizationFilter.WWW_AUTHENTICATE_OAUTH2_HEADER))
                     .hasSize(1)
                     .first()
                     .isEqualTo(
@@ -468,12 +453,11 @@ abstract class AbstractMcpAuthorizationFilterTest {
             HttpHeaders headers = bearerAuthHeaders(token);
 
             // when.
-            ResponseEntity<String> response = restTemplate.postForEntity(
-                    mcpProperties.getMcpEndpoint(), new HttpEntity<>(request, headers), String.class);
+            EntityExchangeResult<String> response = postMcp(request, headers);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-            assertThat(response.getHeaders().get(McpAuthorizationFilter.WWW_AUTHENTICATE_OAUTH2_HEADER))
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(response.getResponseHeaders().get(McpAuthorizationFilter.WWW_AUTHENTICATE_OAUTH2_HEADER))
                     .hasSize(1)
                     .first()
                     .isEqualTo(
@@ -494,13 +478,11 @@ abstract class AbstractMcpAuthorizationFilterTest {
             HttpHeaders headers = bearerAuthHeaders(token);
 
             // when.
-            ResponseEntity<String> response = restTemplate.postForEntity(
-                    mcpProperties.getMcpEndpoint(),
-                    new HttpEntity<>(buildToolsCallRequest(activeInstanceId, "clearAllCaches"), headers),
-                    String.class);
+            EntityExchangeResult<String> response =
+                    postMcp(buildToolsCallRequest(activeInstanceId, "clearAllCaches"), headers);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
         }
 
         private HttpHeaders bearerAuthHeaders(String token) {
@@ -510,8 +492,18 @@ abstract class AbstractMcpAuthorizationFilterTest {
         }
     }
 
-    static void assertSuccessfulInitializeResponse(ResponseEntity<String> response) {
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    protected EntityExchangeResult<String> postMcp(String body, HttpHeaders headers) {
+        return restTestClient
+                .post()
+                .uri(mcpProperties.getMcpEndpoint())
+                .headers(h -> h.addAll(headers))
+                .body(body)
+                .exchange()
+                .returnResult(String.class);
+    }
+
+    static void assertSuccessfulInitializeResponse(EntityExchangeResult<String> response) {
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
         assertThatJson(
                         // language=json
                         """
@@ -541,7 +533,7 @@ abstract class AbstractMcpAuthorizationFilterTest {
                   }
                 }
                 """.formatted(MCP_PROTOCOL_VERSION))
-                .isEqualTo(response.getBody());
+                .isEqualTo(response.getResponseBody());
     }
 
     void assertSuccessfulLogin(McpEndpoint mcpEndpoint, String userId) {
@@ -557,10 +549,10 @@ abstract class AbstractMcpAuthorizationFilterTest {
         assertThat(capturingIamMcpInterceptor.successfulEndpoint()).isNull();
     }
 
-    static void assertSuccessfulToolCallResponse(ResponseEntity<String> response) {
-        String sseData = parseSseData(response.getBody());
+    static void assertSuccessfulToolCallResponse(EntityExchangeResult<String> response) {
+        String sseData = parseSseData(response.getResponseBody());
 
-        assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(response.getStatus().is2xxSuccessful()).isTrue();
         assertThatJson(sseData)
                 .isEqualTo(
                         // language=json
@@ -588,20 +580,23 @@ abstract class AbstractMcpAuthorizationFilterTest {
     }
 
     private static String initializeMcpSession(
-            TestRestTemplate restTemplate, HttpHeaders authHeaders, McpServerStreamableHttpProperties mcpProperties) {
+            RestTestClient restTestClient, HttpHeaders authHeaders, McpServerStreamableHttpProperties mcpProperties) {
         HttpHeaders initializeHeaders = commonMcpHeaders();
         initializeHeaders.set(HttpHeaders.AUTHORIZATION, authHeaders.getFirst(HttpHeaders.AUTHORIZATION));
 
         String initializeRequestBody = buildInitializeRequest();
 
-        ResponseEntity<String> initializeResponse = restTemplate.postForEntity(
-                mcpProperties.getMcpEndpoint(),
-                new HttpEntity<>(initializeRequestBody, initializeHeaders),
-                String.class);
+        EntityExchangeResult<String> initializeResponse = restTestClient
+                .post()
+                .uri(mcpProperties.getMcpEndpoint())
+                .headers(h -> h.addAll(initializeHeaders))
+                .body(initializeRequestBody)
+                .exchange()
+                .returnResult(String.class);
 
-        assertThat(initializeResponse.getStatusCode().value()).isEqualTo(HttpStatus.OK.value());
+        assertThat(initializeResponse.getStatus().value()).isEqualTo(HttpStatus.OK.value());
 
-        String mcpSessionId = initializeResponse.getHeaders().getFirst(MCP_SESSION_ID_HEADER);
+        String mcpSessionId = initializeResponse.getResponseHeaders().getFirst(MCP_SESSION_ID_HEADER);
         assertThat(mcpSessionId).isNotBlank();
         return mcpSessionId;
     }

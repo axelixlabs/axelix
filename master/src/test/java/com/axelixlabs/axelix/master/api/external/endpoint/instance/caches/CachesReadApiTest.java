@@ -36,15 +36,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.common.contract.caches.CachesFeed;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
-import com.axelixlabs.axelix.master.utils.IdentityAwareTestRestTemplate;
+import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static com.axelixlabs.axelix.master.utils.ContentType.ACTUATOR_RESPONSE_CONTENT_TYPE;
@@ -107,7 +107,7 @@ public class CachesReadApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRegistry registry;
@@ -223,14 +223,16 @@ public class CachesReadApiTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturnJSONAllCachesResponse() {
         // when
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-        ResponseEntity<String> response =
-                viewer.getForEntity("/api/external/caches/{instanceId}", String.class, activeInstanceId);
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        EntityExchangeResult<String> response = viewer.get()
+                .uri("/api/external/caches/{instanceId}", activeInstanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(EXPECTED_ALL_CACHES_JSON);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(EXPECTED_ALL_CACHES_JSON);
         assertSuccessfulCallback(MasterWebEndpoints.CACHES_READ, viewer.getActor());
     }
 
@@ -249,17 +251,19 @@ public class CachesReadApiTest extends AbstractProtectedEndpointTest {
         """.formatted(requestedCacheName, requestedCacheManagerName);
 
         // when.
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-        ResponseEntity<String> response = viewer.getForEntity(
-                "/api/external/caches/{instanceId}/cache/{cacheName}?cacheManager=" + requestedCacheManagerName,
-                String.class,
-                activeInstanceId,
-                requestedCacheName);
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        EntityExchangeResult<String> response = viewer.get()
+                .uri(
+                        "/api/external/caches/{instanceId}/cache/{cacheName}?cacheManager=" + requestedCacheManagerName,
+                        activeInstanceId,
+                        requestedCacheName)
+                .exchange()
+                .returnResult(String.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(expectedResponseFromMaster);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(expectedResponseFromMaster);
         assertSuccessfulCallback(MasterWebEndpoints.CACHE_READ_ONE, viewer.getActor());
     }
 
@@ -273,14 +277,16 @@ public class CachesReadApiTest extends AbstractProtectedEndpointTest {
             """;
 
         // when
-        IdentityAwareTestRestTemplate viewer = restTemplate.asViewer();
-        ResponseEntity<CachesFeed> response =
-                viewer.getForEntity("/api/external/caches/{instanceId}", CachesFeed.class, activeInstanceIdEmptyCaches);
+        IdentityAwareRestTestClient viewer = restTemplate.asViewer();
+        EntityExchangeResult<CachesFeed> response = viewer.get()
+                .uri("/api/external/caches/{instanceId}", activeInstanceIdEmptyCaches)
+                .exchange()
+                .returnResult(CachesFeed.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(expectedEmptyCaches);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThatJson(response.getResponseBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(expectedEmptyCaches);
         assertSuccessfulCallback(MasterWebEndpoints.CACHES_READ, viewer.getActor());
     }
 
@@ -291,11 +297,15 @@ public class CachesReadApiTest extends AbstractProtectedEndpointTest {
         registry.register(TestInstanceFactory.create(instanceId));
 
         // when.
-        ResponseEntity<?> response =
-                restTemplate.asViewer().getForEntity("/api/external/caches/{instanceId}", Void.class, instanceId);
+        EntityExchangeResult<Void> response = restTemplate
+                .asViewer()
+                .get()
+                .uri("/api/external/caches/{instanceId}", instanceId)
+                .exchange()
+                .returnResult(Void.class);
 
         // then
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @Test
@@ -303,11 +313,15 @@ public class CachesReadApiTest extends AbstractProtectedEndpointTest {
         String instanceId = "unregistered-caches-instance";
 
         // when.
-        ResponseEntity<String> response =
-                restTemplate.asViewer().getForEntity("/api/external/caches/{instanceId}", String.class, instanceId);
+        EntityExchangeResult<String> response = restTemplate
+                .asViewer()
+                .get()
+                .uri("/api/external/caches/{instanceId}", instanceId)
+                .exchange()
+                .returnResult(String.class);
 
         // then
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -318,16 +332,18 @@ public class CachesReadApiTest extends AbstractProtectedEndpointTest {
         String cacheName = "cities";
 
         // when.
-        ResponseEntity<?> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .asViewer()
-                .getForEntity(
+                .get()
+                .uri(
                         "/api/external/caches/{instanceId}/cache/{cacheName}?cacheManager=cacheManager",
-                        Void.class,
                         instanceId,
-                        cacheName);
+                        cacheName)
+                .exchange()
+                .returnResult(Void.class);
 
         // then
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @Test
@@ -336,16 +352,18 @@ public class CachesReadApiTest extends AbstractProtectedEndpointTest {
         String cacheName = "cities";
 
         // when.
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .asViewer()
-                .getForEntity(
+                .get()
+                .uri(
                         "/api/external/caches/{instanceId}/cache/{cacheName}?cacheManager=cacheManager",
-                        String.class,
                         instanceId,
-                        cacheName);
+                        cacheName)
+                .exchange()
+                .returnResult(String.class);
 
         // then
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Override

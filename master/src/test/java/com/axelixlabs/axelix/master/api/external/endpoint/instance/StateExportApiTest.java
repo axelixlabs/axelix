@@ -39,19 +39,18 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.convention.TestBean;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.master.service.HeapDumpCustomizer;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
 import com.axelixlabs.axelix.master.testfixtures.TestRoles;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static com.axelixlabs.axelix.master.utils.ContentType.ACTUATOR_RESPONSE_CONTENT_TYPE;
@@ -71,7 +70,7 @@ class StateExportApiTest extends AbstractProtectedEndpointTest {
     private static MockWebServer mockWebServer;
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRegistry registry;
@@ -373,74 +372,64 @@ class StateExportApiTest extends AbstractProtectedEndpointTest {
 
         registry.register(TestInstanceFactory.create(instanceId));
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
-
-        ResponseEntity<?> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .withRole(TestRoles.ADMIN)
-                .postForEntity(
-                        "/api/external/export-state/{instanceId}",
-                        new HttpEntity<>(HTTP_REQUEST_BODY, headers),
-                        Void.class,
-                        instanceId);
+                .post()
+                .uri("/api/external/export-state/{instanceId}", instanceId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(HTTP_REQUEST_BODY)
+                .exchange()
+                .returnResult(Void.class);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @Test
     void shouldReturnNotFoundForUnregisteredInstance() {
         String unknownInstanceId = UUID.randomUUID().toString();
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
-
-        ResponseEntity<String> response = restTemplate
+        EntityExchangeResult<String> response = restTemplate
                 .withRole(TestRoles.ADMIN)
-                .postForEntity(
-                        "/api/external/export-state/{instanceId}",
-                        new HttpEntity<>(HTTP_REQUEST_BODY, headers),
-                        String.class,
-                        unknownInstanceId);
+                .post()
+                .uri("/api/external/export-state/{instanceId}", unknownInstanceId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(HTTP_REQUEST_BODY)
+                .exchange()
+                .returnResult(String.class);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
     void shouldRejectHeapDumpExportForViewer() {
-        // given.
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .withRole(TestRoles.VIEWER)
-                .postForEntity(
-                        "/api/external/export-state/{instanceId}",
-                        new HttpEntity<>(HTTP_REQUEST_BODY, headers),
-                        Void.class,
-                        activeInstanceId);
+                .post()
+                .uri("/api/external/export-state/{instanceId}", activeInstanceId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(HTTP_REQUEST_BODY)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
     }
 
     @Test
     void shouldRejectHeapDumpExportForEditor() {
-        // given.
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-
         // when.
-        ResponseEntity<Void> response = restTemplate
+        EntityExchangeResult<Void> response = restTemplate
                 .withRole(TestRoles.EDITOR)
-                .postForEntity(
-                        "/api/external/export-state/{instanceId}",
-                        new HttpEntity<>(HTTP_REQUEST_BODY, headers),
-                        Void.class,
-                        activeInstanceId);
+                .post()
+                .uri("/api/external/export-state/{instanceId}", activeInstanceId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(HTTP_REQUEST_BODY)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
     }
 
     @Test
@@ -448,23 +437,22 @@ class StateExportApiTest extends AbstractProtectedEndpointTest {
         // given.
         registry.register(
                 TestInstanceFactory.create(activeInstanceId, mockWebServer.url(activeInstanceId) + "/actuator"));
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
         String request = """
                 {"components": [{"component": "BEANS"}]}
                 """;
 
         // when.
-        ResponseEntity<byte[]> response = restTemplate
+        EntityExchangeResult<byte[]> response = restTemplate
                 .asViewer()
-                .postForEntity(
-                        "/api/external/export-state/{instanceId}",
-                        new HttpEntity<>(request, headers),
-                        byte[].class,
-                        activeInstanceId);
+                .post()
+                .uri("/api/external/export-state/{instanceId}", activeInstanceId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange()
+                .returnResult(byte[].class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
     }
 
     @Override
@@ -478,21 +466,21 @@ class StateExportApiTest extends AbstractProtectedEndpointTest {
         registry.register(
                 TestInstanceFactory.create(activeInstanceId, mockWebServer.url(activeInstanceId) + "/actuator"));
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
-
         var viewer = restTemplate.withRole(TestRoles.ADMIN);
-        ResponseEntity<byte[]> response = viewer.postForEntity(
-                "/api/external/export-state/{instanceId}",
-                new HttpEntity<>(HTTP_REQUEST_BODY, headers),
-                byte[].class,
-                activeInstanceId);
+        EntityExchangeResult<byte[]> response = viewer.post()
+                .uri("/api/external/export-state/{instanceId}", activeInstanceId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(HTTP_REQUEST_BODY)
+                .exchange()
+                .returnResult(byte[].class);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.parseMediaType("application/zip"));
-        assertThat(response.getHeaders().getContentDisposition().getFilename()).endsWith(".zip");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseHeaders().getContentType())
+                .isEqualTo(MediaType.parseMediaType("application/zip"));
+        assertThat(response.getResponseHeaders().getContentDisposition().getFilename())
+                .endsWith(".zip");
 
-        byte[] zipData = response.getBody();
+        byte[] zipData = response.getResponseBody();
         assertThat(zipData).isNotEmpty();
 
         assertZipArchiveContent(zipData);

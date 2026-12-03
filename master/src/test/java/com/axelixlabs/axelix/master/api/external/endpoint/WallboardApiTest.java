@@ -28,15 +28,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
+import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
-import com.axelixlabs.axelix.master.utils.TestRestTemplateBuilder;
 import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
@@ -54,7 +54,7 @@ public class WallboardApiTest extends AbstractProtectedEndpointTest {
     private static final String SIBLINGS_URL = "/api/external/applications/siblings/{instanceId}";
 
     @Autowired
-    private TestRestTemplateBuilder restTemplate;
+    private RestTestClientBuilder restTemplate;
 
     @Autowired
     private InstanceRegistry registry;
@@ -136,12 +136,15 @@ public class WallboardApiTest extends AbstractProtectedEndpointTest {
 
             // when.
             var viewer = restTemplate.asViewer();
-            ResponseEntity<String> response = viewer.getForEntity(GRID_URL, String.class);
+            EntityExchangeResult<String> response =
+                    viewer.get().uri(GRID_URL).exchange().returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-            assertThatJson(response.getBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(expectedJson);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+            assertThatJson(response.getResponseBody())
+                    .when(IGNORING_ARRAY_ORDER)
+                    .isEqualTo(expectedJson);
             assertSuccessfulCallback(MasterWebEndpoints.INSTANCES_READ, viewer.getActor());
         }
 
@@ -155,11 +158,12 @@ public class WallboardApiTest extends AbstractProtectedEndpointTest {
 
             try {
                 // when.
-                ResponseEntity<String> response = restTemplate.asViewer().getForEntity(GRID_URL, String.class);
+                EntityExchangeResult<String> response =
+                        restTemplate.asViewer().get().uri(GRID_URL).exchange().returnResult(String.class);
 
                 // then.
-                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-                assertThatJson(response.getBody())
+                assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+                assertThatJson(response.getResponseBody())
                         .inPath("$.instances[*].name")
                         .isEqualTo("[\"app-one\", \"app-two\", \"beta-service\", \"Zeta-service\"]");
             } finally {
@@ -183,12 +187,13 @@ public class WallboardApiTest extends AbstractProtectedEndpointTest {
 
             // when.
             var viewer = restTemplate.asViewer();
-            ResponseEntity<String> response = viewer.getForEntity(GRID_URL, String.class);
+            EntityExchangeResult<String> response =
+                    viewer.get().uri(GRID_URL).exchange().returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-            assertThatJson(response.getBody()).isEqualTo(expectedJson);
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+            assertThatJson(response.getResponseBody()).isEqualTo(expectedJson);
             assertSuccessfulCallback(MasterWebEndpoints.INSTANCES_READ, viewer.getActor());
         }
     }
@@ -213,15 +218,16 @@ public class WallboardApiTest extends AbstractProtectedEndpointTest {
 
             // when.
             var viewer = restTemplate.asViewer();
-            ResponseEntity<String> response = viewer.getForEntity(SIBLINGS_URL, String.class, "petclinic-1");
+            EntityExchangeResult<String> response =
+                    viewer.get().uri(SIBLINGS_URL, "petclinic-1").exchange().returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-            assertThatJson(response.getBody())
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+            assertThatJson(response.getResponseBody())
                     .inPath("$.instances[*].instanceId")
                     .isEqualTo("[\"petclinic-2\", \"petclinic-1\"]");
-            assertThatJson(response.getBody())
+            assertThatJson(response.getResponseBody())
                     .inPath("$.instances[*].name")
                     .isEqualTo("[\"Petclinic-a\", \"petclinic-b\"]");
             assertSuccessfulCallback(MasterWebEndpoints.INSTANCE_SIBLINGS_READ, viewer.getActor());
@@ -234,12 +240,16 @@ public class WallboardApiTest extends AbstractProtectedEndpointTest {
             registry.register(TestInstanceFactory.create("other-1", "com.axelixlabs", "other-app"));
 
             // when.
-            ResponseEntity<String> response =
-                    restTemplate.asViewer().getForEntity(SIBLINGS_URL, String.class, "petclinic-1");
+            EntityExchangeResult<String> response = restTemplate
+                    .asViewer()
+                    .get()
+                    .uri(SIBLINGS_URL, "petclinic-1")
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThatJson(response.getBody())
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+            assertThatJson(response.getResponseBody())
                     .inPath("$.instances[*].instanceId")
                     .isEqualTo("[\"petclinic-1\"]");
         }
@@ -247,12 +257,16 @@ public class WallboardApiTest extends AbstractProtectedEndpointTest {
         @Test
         void shouldRejectUnknownInstance() {
             // when.
-            ResponseEntity<String> response =
-                    restTemplate.asViewer().getForEntity(SIBLINGS_URL, String.class, "unknown-instance");
+            EntityExchangeResult<String> response = restTemplate
+                    .asViewer()
+                    .get()
+                    .uri(SIBLINGS_URL, "unknown-instance")
+                    .exchange()
+                    .returnResult(String.class);
 
             // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(response.getBody()).contains("INSTANCE_NOT_FOUND");
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getResponseBody()).contains("INSTANCE_NOT_FOUND");
         }
 
         private Instance petclinicInstance(String id, String name) {

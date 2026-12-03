@@ -17,6 +17,7 @@
  */
 package com.axelixlabs.axelix.master.api.infrastructure;
 
+import java.net.http.HttpClient;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -29,17 +30,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.http.client.HttpRedirects;
-import org.springframework.boot.restclient.RestTemplateBuilder;
-import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.axelixlabs.axelix.common.auth.exception.InvalidJwtTokenException;
 import com.axelixlabs.axelix.master.autoconfiguration.auth.properties.OAuth2Properties;
@@ -100,7 +100,7 @@ class OAuth2CallbackControllerTest extends AbstractProtectedEndpointTest {
     @LocalServerPort
     private int port;
 
-    private TestRestTemplate restTemplate;
+    private RestTestClient restTestClient;
 
     @MockitoBean
     private OidcClient oidcClient;
@@ -128,7 +128,12 @@ class OAuth2CallbackControllerTest extends AbstractProtectedEndpointTest {
 
     @BeforeEach
     void prepare() {
-        restTemplate = new TestRestTemplate(new RestTemplateBuilder().redirects(HttpRedirects.DONT_FOLLOW));
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
+                .followRedirects(HttpClient.Redirect.NEVER)
+                .build());
+        restTestClient = RestTestClient.bindToServer(requestFactory)
+                .baseUrl("http://localhost:" + port)
+                .build();
         List<String> ids = userRepository.findAll().stream().map(UserEntity::id).toList();
 
         if (!ids.isEmpty()) {
@@ -174,16 +179,19 @@ class OAuth2CallbackControllerTest extends AbstractProtectedEndpointTest {
         Instant beforeLogin = Instant.now();
 
         // when.
-        ResponseEntity<Void> response = restTemplate.getForEntity(
-                "http://localhost:" + port + "/api/external/oauth2/callback?code=" + CODE, Void.class);
+        EntityExchangeResult<Void> response = restTestClient
+                .get()
+                .uri("/api/external/oauth2/callback?code=" + CODE)
+                .exchange()
+                .returnResult(Void.class);
 
         Instant afterLogin = Instant.now();
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FOUND);
-        assertThat(response.getHeaders().getLocation()).hasToString("/wallboard");
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.FOUND);
+        assertThat(response.getResponseHeaders().getLocation()).hasToString("/wallboard");
 
-        List<String> cookies = response.getHeaders().get(HttpHeaders.SET_COOKIE);
+        List<String> cookies = response.getResponseHeaders().get(HttpHeaders.SET_COOKIE);
 
         String authTokenCookie = findCookie(cookies, "auth_token");
         String authoritiesCookie = findCookie(cookies, "authorities");
@@ -259,13 +267,16 @@ class OAuth2CallbackControllerTest extends AbstractProtectedEndpointTest {
         Instant beforeLogin = Instant.now();
 
         // when.
-        ResponseEntity<Void> response = restTemplate.getForEntity(
-                "http://localhost:" + port + "/api/external/oauth2/callback?code=" + CODE, Void.class);
+        EntityExchangeResult<Void> response = restTestClient
+                .get()
+                .uri("/api/external/oauth2/callback?code=" + CODE)
+                .exchange()
+                .returnResult(Void.class);
         Instant afterLogin = Instant.now();
 
         // then.
         UserEntity updated = userRepository.findByUsername(username).orElseThrow();
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FOUND);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.FOUND);
         assertThat(updated.firstName()).isEqualTo("Original");
         assertThat(updated.lastName()).isEqualTo("Name");
         assertThat(updated.email()).isEqualTo(updatedEmail);
@@ -298,11 +309,14 @@ class OAuth2CallbackControllerTest extends AbstractProtectedEndpointTest {
         when(userInfoJsonAccessor.extractRole(userInfoJson)).thenReturn(TestRoles.EDITOR);
 
         // when.
-        ResponseEntity<Void> response = restTemplate.getForEntity(
-                "http://localhost:" + port + "/api/external/oauth2/callback?code=" + CODE, Void.class);
+        EntityExchangeResult<Void> response = restTestClient
+                .get()
+                .uri("/api/external/oauth2/callback?code=" + CODE)
+                .exchange()
+                .returnResult(Void.class);
 
         // then: the same row is reused - only the username changed, no duplicate is created.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FOUND);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.FOUND);
         assertThat(userRepository.findAll()).singleElement().satisfies(user -> {
             assertThat(user.id()).isEqualTo(original.id());
             assertThat(user.username()).isEqualTo(newUsername);
@@ -325,12 +339,15 @@ class OAuth2CallbackControllerTest extends AbstractProtectedEndpointTest {
         when(userInfoJsonAccessor.extractRole(userInfoJson)).thenReturn(TestRoles.EDITOR);
 
         // when.
-        ResponseEntity<Void> response = restTemplate.getForEntity(
-                "http://localhost:" + port + "/api/external/oauth2/callback?code=" + CODE, Void.class);
+        EntityExchangeResult<Void> response = restTestClient
+                .get()
+                .uri("/api/external/oauth2/callback?code=" + CODE)
+                .exchange()
+                .returnResult(Void.class);
 
         Optional<UserEntity> userInDb = userRepository.findByUsername(username);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(userInDb).isPresent().hasValueSatisfying(userEntity -> {
             assertThat(userEntity.userOrigin()).isEqualTo(UserOrigin.LOCAL);
             assertThat(userService.findRoleNamesByUserId(userEntity.id())).containsOnly("ADMIN");
@@ -340,10 +357,13 @@ class OAuth2CallbackControllerTest extends AbstractProtectedEndpointTest {
     @Test
     void shouldReturn400WhenCodeParamMissing() {
         // when.
-        ResponseEntity<Void> response =
-                restTemplate.getForEntity("http://localhost:" + port + "/api/external/oauth2/callback", Void.class);
+        EntityExchangeResult<Void> response = restTestClient
+                .get()
+                .uri("/api/external/oauth2/callback")
+                .exchange()
+                .returnResult(Void.class);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -351,11 +371,14 @@ class OAuth2CallbackControllerTest extends AbstractProtectedEndpointTest {
         when(oidcClient.exchangeCodeForTokens(CODE)).thenThrow(new OidcTokenExchangeException("exchange failed"));
 
         // when.
-        ResponseEntity<Void> response = restTemplate.getForEntity(
-                "http://localhost:" + port + "/api/external/oauth2/callback?code=" + CODE, Void.class);
+        EntityExchangeResult<Void> response = restTestClient
+                .get()
+                .uri("/api/external/oauth2/callback?code=" + CODE)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
@@ -364,11 +387,14 @@ class OAuth2CallbackControllerTest extends AbstractProtectedEndpointTest {
         when(oidcClient.validateIdToken(ID_TOKEN)).thenThrow(new InvalidJwtTokenException("invalid token"));
 
         // when.
-        ResponseEntity<Void> response = restTemplate.getForEntity(
-                "http://localhost:" + port + "/api/external/oauth2/callback?code=" + CODE, Void.class);
+        EntityExchangeResult<Void> response = restTestClient
+                .get()
+                .uri("/api/external/oauth2/callback?code=" + CODE)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
@@ -382,12 +408,15 @@ class OAuth2CallbackControllerTest extends AbstractProtectedEndpointTest {
                 .validate(Map.of());
 
         // when.
-        ResponseEntity<Void> response = restTemplate.getForEntity(
-                "http://localhost:" + port + "/api/external/oauth2/callback?code=" + CODE, Void.class);
+        EntityExchangeResult<Void> response = restTestClient
+                .get()
+                .uri("/api/external/oauth2/callback?code=" + CODE)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        assertThat(response.getHeaders().get(HttpHeaders.SET_COOKIE))
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getResponseHeaders().get(HttpHeaders.SET_COOKIE))
                 .allSatisfy(
                         cookieHeader -> assertThat(cookieHeader.toLowerCase()).contains("max-age=0"));
         assertThat(userRepository.findByUsername(username)).isEmpty();
@@ -402,11 +431,14 @@ class OAuth2CallbackControllerTest extends AbstractProtectedEndpointTest {
                 .thenThrow(new OidcMetadataUnavailableException("metadata unavailable"));
 
         // when.
-        ResponseEntity<Void> response = restTemplate.getForEntity(
-                "http://localhost:" + port + "/api/external/oauth2/callback?code=" + CODE, Void.class);
+        EntityExchangeResult<Void> response = restTestClient
+                .get()
+                .uri("/api/external/oauth2/callback?code=" + CODE)
+                .exchange()
+                .returnResult(Void.class);
 
         // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_GATEWAY);
     }
 
     private static @NonNull String findCookie(List<String> cookies, String s) {
