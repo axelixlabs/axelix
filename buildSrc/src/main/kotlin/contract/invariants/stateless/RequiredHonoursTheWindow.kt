@@ -44,8 +44,8 @@ object RequiredHonoursTheWindow : StatelessContractInvariant {
                 !CompatibilityWindow.hasPassed(schema.axelixVersion, introduced)
             ) {
                 ("${property.location} cannot be 'required' yet: starters older than $introduced "
-                    + "do not send it and only leave the compatibility window in "
-                    + "${introduced.major}.${introduced.minor + CompatibilityWindow.MINORS}")
+                    + "do not send it. The property can become required in "
+                    + "${introduced.major}.${introduced.minor + CompatibilityWindow.MINORS + 1}")
             } else {
                 null
             }

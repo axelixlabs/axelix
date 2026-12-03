@@ -31,7 +31,7 @@ class PropertyRemovalMustFollowDeprecationTest {
 
     companion object {
         private const val WITHIN_WINDOW_VERSION = "1.2.0-SNAPSHOT"
-        private const val AFTER_WINDOW_VERSION = "1.4.0-SNAPSHOT"
+        private const val AFTER_WINDOW_VERSION = "1.5.0-SNAPSHOT"
         private const val RELEASED_VERSION = "1.1.0"
     }
 

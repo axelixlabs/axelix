@@ -4,7 +4,7 @@ info:
   version: ""
 components:
   schemas:
-    # deprecatedMaster was deprecated in 1.1.0; at 1.4.0 its compatibility window has passed, so the
+    # deprecatedMaster was deprecated in 1.1.0; at 1.5.0 its compatibility window has passed, so the
     # master-produced property may finally be removed from the contract
     LogLevelChangeRequest:
       x-axelix-produced-by: master

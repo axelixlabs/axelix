@@ -18,6 +18,6 @@ components:
           type: integer
           format: int64
           x-axelix-introduced-in: 1.0.0
-          # INVALID against 1.4.0-SNAPSHOT: deprecated in 1.1.0, the window passed in 1.4 —
+          # INVALID against 1.5.0-SNAPSHOT: deprecated in 1.1.0, the window passed in 1.5 —
           # the property must be removed from the contract, keeping it is forbidden.
           x-axelix-deprecated-in: 1.1.0

@@ -32,8 +32,8 @@ class CompatibilityWindowTest {
         val since = Version(1, 3, 0)
 
         assertEquals(false, CompatibilityWindow.hasPassed(Version(1, 3, 0), since))
-        assertEquals(false, CompatibilityWindow.hasPassed(Version(1, 5, 7), since))
-        assertEquals(true, CompatibilityWindow.hasPassed(Version(1, 6, 0), since))
+        assertEquals(false, CompatibilityWindow.hasPassed(Version(1, 6, 7), since))
+        assertEquals(true, CompatibilityWindow.hasPassed(Version(1, 7, 0), since))
     }
 
     @Test // GH-2056

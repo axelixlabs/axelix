@@ -17,6 +17,6 @@ components:
           x-axelix-introduced-in: 1.0.0
         effectiveLevel:
           type: string
-          # Introduced in 1.2.0 and validated against 1.5.0-SNAPSHOT: every starter within the
-          # compatibility window (1.2-1.5) sends it, so 'required' is legal by now.
+          # Introduced in 1.2.0 and validated against 1.6.0-SNAPSHOT: every starter within the
+          # compatibility window (1.3-1.6) sends it, so 'required' is legal by now.
           x-axelix-introduced-in: 1.2.0

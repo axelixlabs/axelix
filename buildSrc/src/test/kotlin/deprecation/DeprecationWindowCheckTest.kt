@@ -33,7 +33,7 @@ class DeprecationWindowCheckTest {
 
     @Test // GH-2056
     fun `code deprecated in the last allowed minor passes`() {
-        assertEquals(emptyList<String>(), check(method("forRemoval = true, since = \"1.3\""), "1.5.0"))
+        assertEquals(emptyList<String>(), check(method("forRemoval = true, since = \"1.3\""), "1.6.0"))
     }
 
     @Test // GH-2056
@@ -43,35 +43,35 @@ class DeprecationWindowCheckTest {
 
     @Test // GH-2056
     fun `code retained in the first failing minor fails`() {
-        val problems = check(method("forRemoval = true, since = \"1.3\""), "1.6.0")
+        val problems = check(method("forRemoval = true, since = \"1.3\""), "1.7.0")
 
         assertEquals(
             listOf(
                 "Sample.java:2: 'public void legacy()' has been deprecated for removal since 1.3 and the "
-                    + "compatibility window has passed for the version being built (1.6.0): remove it"),
+                    + "compatibility window has passed for the version being built (1.7.0): remove it"),
             problems)
     }
 
     @Test // GH-2056
     fun `a snapshot of the first failing minor fails`() {
-        assertEquals(1, check(method("forRemoval = true, since = \"1.3\""), "1.6.0-SNAPSHOT").size)
+        assertEquals(1, check(method("forRemoval = true, since = \"1.3\""), "1.7.0-SNAPSHOT").size)
     }
 
     @Test // GH-2056
     fun `a snapshot of the last allowed minor passes`() {
-        assertEquals(emptyList<String>(), check(method("forRemoval = true, since = \"1.3\""), "1.5.0-SNAPSHOT"))
+        assertEquals(emptyList<String>(), check(method("forRemoval = true, since = \"1.3\""), "1.6.0-SNAPSHOT"))
     }
 
     @Test // GH-2056
     fun `a patch release is judged by its minor`() {
-        assertEquals(emptyList<String>(), check(method("forRemoval = true, since = \"1.3\""), "1.5.9"))
-        assertEquals(1, check(method("forRemoval = true, since = \"1.3\""), "1.6.3").size)
+        assertEquals(emptyList<String>(), check(method("forRemoval = true, since = \"1.3\""), "1.6.9"))
+        assertEquals(1, check(method("forRemoval = true, since = \"1.3\""), "1.7.3").size)
     }
 
     @Test // GH-2056
     fun `a version with the patch is understood`() {
-        assertEquals(emptyList<String>(), check(method("forRemoval = true, since = \"1.3.0\""), "1.5.0"))
-        assertEquals(1, check(method("forRemoval = true, since = \"1.3.0\""), "1.6.0").size)
+        assertEquals(emptyList<String>(), check(method("forRemoval = true, since = \"1.3.0\""), "1.6.0"))
+        assertEquals(1, check(method("forRemoval = true, since = \"1.3.0\""), "1.7.0").size)
     }
 
     @Test // GH-2056
@@ -130,7 +130,7 @@ class DeprecationWindowCheckTest {
 
     @Test // GH-2056
     fun `the since of the attribute is the one that is judged`() {
-        val problems = check(method("other = \"since = \\\"abc\\\"\", forRemoval = true, since = \"1.3\""), "1.6.0")
+        val problems = check(method("other = \"since = \\\"abc\\\"\", forRemoval = true, since = \"1.3\""), "1.7.0")
 
         assertEquals(1, problems.size)
         assertTrue(problems[0].contains("has been deprecated for removal since 1.3 "), problems[0])
@@ -167,9 +167,9 @@ class DeprecationWindowCheckTest {
 
     @Test // GH-2056
     fun `a comma inside a literal or a nested expression does not split the attributes`() {
-        assertEquals(1, check(method("other = \"a, b\", forRemoval = true, since = \"1.3\""), "1.6.0").size)
-        assertEquals(1, check(method("other = {1, 2}, forRemoval = true, since = \"1.3\""), "1.6.0").size)
-        assertEquals(1, check(method("other = f(1, 2), forRemoval = true, since = \"1.3\""), "1.6.0").size)
+        assertEquals(1, check(method("other = \"a, b\", forRemoval = true, since = \"1.3\""), "1.7.0").size)
+        assertEquals(1, check(method("other = {1, 2}, forRemoval = true, since = \"1.3\""), "1.7.0").size)
+        assertEquals(1, check(method("other = f(1, 2), forRemoval = true, since = \"1.3\""), "1.7.0").size)
     }
 
     @Test // GH-2056
@@ -189,14 +189,14 @@ class DeprecationWindowCheckTest {
     fun `a line comment ends at a CR as well`() {
         val source = "// header\rclass Sample {\r@Deprecated(forRemoval = true, since = \"1.3\")\rvoid legacy() {}\r}"
 
-        assertEquals(1, check(source, "1.6.0").size)
+        assertEquals(1, check(source, "1.7.0").size)
     }
 
     @Test // GH-2056
     fun `a string literal ends at a CR as well`() {
         val source = "class Sample {\r'\r@Deprecated(forRemoval = true, since = \"1.3\")\rvoid legacy() {}\r}"
 
-        assertEquals(1, check(source, "1.6.0").size)
+        assertEquals(1, check(source, "1.7.0").size)
     }
 
     @Test // GH-2056
@@ -206,7 +206,7 @@ class DeprecationWindowCheckTest {
         for (lineBreak in listOf("\n", "\r", "\r\n")) {
             val source = "class Sample {$lineBreak$lineBreak${declaration.replace("\n", lineBreak)}$lineBreak}"
 
-            val problems = check(source, "1.6.0")
+            val problems = check(source, "1.7.0")
 
             assertEquals(1, problems.size, "line break: ${lineBreak.length}")
             assertTrue(problems[0].startsWith("Sample.java:3: "), problems[0])
@@ -215,8 +215,8 @@ class DeprecationWindowCheckTest {
 
     @Test // GH-2056
     fun `the order of the attributes does not matter`() {
-        assertEquals(1, check(method("since = \"1.3\", forRemoval = true"), "1.6.0").size)
-        assertEquals(1, check(method("since=\"1.3\",forRemoval=true"), "1.6.0").size)
+        assertEquals(1, check(method("since = \"1.3\", forRemoval = true"), "1.7.0").size)
+        assertEquals(1, check(method("since=\"1.3\",forRemoval=true"), "1.7.0").size)
     }
 
     @Test // GH-2056
@@ -229,7 +229,7 @@ class DeprecationWindowCheckTest {
             }
         """.trimIndent()
 
-        assertEquals(1, check(source, "1.6.0").size)
+        assertEquals(1, check(source, "1.7.0").size)
     }
 
     @Test // GH-2056
@@ -244,7 +244,7 @@ class DeprecationWindowCheckTest {
             }
         """.trimIndent()
 
-        val problems = check(source, "1.6.0")
+        val problems = check(source, "1.7.0")
 
         assertEquals(1, problems.size)
         assertTrue(problems[0].startsWith("Sample.java:2: 'public void legacy()' "), problems[0])

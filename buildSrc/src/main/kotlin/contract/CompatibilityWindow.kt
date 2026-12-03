@@ -26,10 +26,7 @@ package contract
  */
 object CompatibilityWindow {
 
-    /**
-     * The compatibility window is 4 minors including the current one, so an action gated on
-     * a marker becomes legal once the current minor is ahead of the marker by this much.
-     */
+    /** Number of subsequent minor releases covered by the window after the marker release. */
     const val MINORS = 3
 
     /**
@@ -42,5 +39,5 @@ object CompatibilityWindow {
     fun hasPassed(current: Version, since: Version): Boolean =
         current.major > since.major
             || (current.major == since.major
-                && current.minor - since.minor >= MINORS)
+                && current.minor - since.minor > MINORS)
 }
