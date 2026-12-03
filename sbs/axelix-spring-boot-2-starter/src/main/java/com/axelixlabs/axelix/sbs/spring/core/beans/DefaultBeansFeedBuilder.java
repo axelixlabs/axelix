@@ -45,6 +45,7 @@ import com.axelixlabs.axelix.sbs.spring.core.utils.StringUtils;
  * Class that is capable to assemble the {@link BeansFeed}.
  *
  * @author Mikhail Polivakha
+ * @author Vitaly Kolesnikov
  */
 public class DefaultBeansFeedBuilder implements BeansFeedBuilder {
 
@@ -80,9 +81,8 @@ public class DefaultBeansFeedBuilder implements BeansFeedBuilder {
                     List<BeanDependency> enrichedDependencies = resolveDependencies(
                             beanDescriptor.getDependencies(), configPropsBeanMap, metaInfo.getBeanSource());
 
-                    Class<?> clazz = beanDescriptor.getType();
-                    String beanType =
-                            BeanNameUtils.resolveBeanTypeName(clazz, metaInfo.getBeanSource(), clazz.isSynthetic());
+                    String beanType = BeanNameUtils.resolveBeanTypeName(
+                            beanDescriptor.getType(), metaInfo.getBeanSource(), Class::isSynthetic);
 
                     boolean isConfigPropsBean = configPropsBeanMap.containsKey(beanName);
 

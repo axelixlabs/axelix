@@ -47,6 +47,7 @@ import com.axelixlabs.axelix.sbs.spring.core.utils.StringUtils;
  * @author Mikhail Polivakha
  * @author Nikita Kirillov
  * @author Sergey Cherkasov
+ * @author Vitaly Kolesnikov
  */
 public class DefaultBeansFeedBuilder implements BeansFeedBuilder {
 
@@ -81,9 +82,8 @@ public class DefaultBeansFeedBuilder implements BeansFeedBuilder {
                     List<BeanDependency> enrichedDependencies = resolveDependencies(
                             beanDescriptor.getDependencies(), configPropsBeanMap, metaInfo.getBeanSource());
 
-                    Class<?> clazz = beanDescriptor.getType();
-                    String beanType =
-                            BeanNameUtils.resolveBeanTypeName(clazz, metaInfo.getBeanSource(), clazz.isHidden());
+                    String beanType = BeanNameUtils.resolveBeanTypeName(
+                            beanDescriptor.getType(), metaInfo.getBeanSource(), Class::isHidden);
 
                     boolean isConfigPropsBean = configPropsBeanMap.containsKey(beanName);
 
