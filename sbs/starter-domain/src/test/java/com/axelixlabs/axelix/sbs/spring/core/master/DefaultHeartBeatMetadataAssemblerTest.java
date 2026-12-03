@@ -45,7 +45,7 @@ import com.axelixlabs.axelix.common.contract.heartbeatv2.HeartBeatMetadataV2;
 import com.axelixlabs.axelix.common.contract.initialregistrationrequest.InitialSelfRegistrationRequest;
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.contract.metadata.HealthStatus;
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionResult;
 import com.axelixlabs.axelix.common.domain.version.AxelixVersionDiscoverer;
 import com.axelixlabs.axelix.sbs.spring.core.config.HeartBeatConfigurationProperties;
 import com.axelixlabs.axelix.sbs.spring.core.master.insights.DefaultInsightsInfoProvider;
@@ -305,7 +305,7 @@ class DefaultHeartBeatMetadataAssemblerTest {
     @Test
     void shouldReportQuartzExecutionHistory() {
         // given.
-        QuartzJobExecutionHistory execution = new QuartzJobExecutionHistory()
+        QuartzJobExecutionResult execution = new QuartzJobExecutionResult()
                 .executionId("execution-1")
                 .schedulerName("quartzScheduler")
                 .jobName("job")

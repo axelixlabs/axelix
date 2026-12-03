@@ -28,7 +28,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import com.axelixlabs.axelix.common.contract.initialregistrationrequest.InitialSelfRegistrationRequest;
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.contract.metadata.Insights;
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionResult;
 import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
 
@@ -108,7 +108,7 @@ class QuartzExecutionResultConverterTest {
                         first.stream().map(QuartzExecutionResult::id).toList());
     }
 
-    private static InitialSelfRegistrationRequest request(QuartzJobExecutionHistory... executions) {
+    private static InitialSelfRegistrationRequest request(QuartzJobExecutionResult... executions) {
         return new InitialSelfRegistrationRequest()
                 .instanceId(INSTANCE_ID)
                 .instanceName("petclinic-1")
@@ -118,8 +118,8 @@ class QuartzExecutionResultConverterTest {
                         .insights(new Insights().quartzExecutionHistory(List.of(executions))));
     }
 
-    private static QuartzJobExecutionHistory execution(String executionId, String startedAt) {
-        return new QuartzJobExecutionHistory()
+    private static QuartzJobExecutionResult execution(String executionId, String startedAt) {
+        return new QuartzJobExecutionResult()
                 .executionId(executionId)
                 .type(QuartzJobExecutionType.SCHEDULED)
                 .schedulerName("quartzScheduler")

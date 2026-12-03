@@ -19,8 +19,8 @@ package com.axelixlabs.axelix.sbs.spring.core.quartz;
 
 import org.jspecify.annotations.Nullable;
 
-import com.axelixlabs.axelix.common.contract.quartz.ServiceQuartzJobs;
-import com.axelixlabs.axelix.common.contract.quartz.ServiceQuartzSchedulers;
+import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzJobs;
+import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzSchedulers;
 
 /**
  * Provides Quartz schedulers and jobs.
@@ -32,7 +32,7 @@ public interface AxelixQuartzService {
     /**
      * @return metadata of available schedulers; schedulers whose metadata cannot be retrieved are skipped.
      */
-    ServiceQuartzSchedulers getQuartzSchedulers();
+    InstanceQuartzSchedulers getQuartzSchedulers();
 
     /**
      * @param schedulerName the scheduler name.
@@ -40,7 +40,7 @@ public interface AxelixQuartzService {
      * @throws QuartzAccessException if the metadata cannot be retrieved.
      */
     @Nullable
-    ServiceQuartzJobs getQuartzJobs(String schedulerName);
+    InstanceQuartzJobs getQuartzJobs(String schedulerName);
 
     /**
      * Requests an immediate job execution without changing its stored data or schedule.

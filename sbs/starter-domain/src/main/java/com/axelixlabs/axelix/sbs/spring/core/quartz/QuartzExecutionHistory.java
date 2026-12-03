@@ -23,7 +23,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionResult;
 import com.axelixlabs.axelix.sbs.spring.core.SlidingWindow;
 
 /**
@@ -38,10 +38,10 @@ public class QuartzExecutionHistory {
      */
     private static final int HISTORY_MAX_SIZE = 10;
 
-    private final Map<String, Map<JobIdentity, SlidingWindow<QuartzJobExecutionHistory>>> history =
+    private final Map<String, Map<JobIdentity, SlidingWindow<QuartzJobExecutionResult>>> history =
             new ConcurrentHashMap<>();
 
-    public void record(String schedulerName, QuartzJobExecutionHistory execution) {
+    public void record(String schedulerName, QuartzJobExecutionResult execution) {
         JobIdentity jobIdentity = new JobIdentity(execution.getJobName(), execution.getJobGroup());
         history.computeIfAbsent(schedulerName, ignored -> new ConcurrentHashMap<>())
                 .computeIfAbsent(jobIdentity, ignored -> new SlidingWindow<>(HISTORY_MAX_SIZE))
@@ -51,7 +51,7 @@ public class QuartzExecutionHistory {
     /**
      * @return the latest completed executions observed for the given scheduler.
      */
-    public List<QuartzJobExecutionHistory> getExecutions(String schedulerName) {
+    public List<QuartzJobExecutionResult> getExecutions(String schedulerName) {
         return history.getOrDefault(schedulerName, Map.of()).values().stream()
                 .flatMap(window -> window.get().stream())
                 .collect(Collectors.toUnmodifiableList());
@@ -60,7 +60,7 @@ public class QuartzExecutionHistory {
     /**
      * @return the latest completed executions observed by all schedulers.
      */
-    public List<QuartzJobExecutionHistory> getExecutions() {
+    public List<QuartzJobExecutionResult> getExecutions() {
         return history.values().stream()
                 .flatMap(schedulerHistory -> schedulerHistory.values().stream())
                 .flatMap(window -> window.get().stream())

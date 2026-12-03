@@ -34,7 +34,7 @@ import com.axelixlabs.axelix.common.contract.metadata.Insights;
 import com.axelixlabs.axelix.common.contract.metadata.JpaEntities;
 import com.axelixlabs.axelix.common.contract.metadata.LazyLoadingTarget;
 import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionResult;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskExecution;
 import com.axelixlabs.axelix.common.contract.metadata.TransactionAggregatedProfile;
 import com.axelixlabs.axelix.common.contract.metadata.TransactionOrigin;
@@ -131,7 +131,7 @@ public class DefaultInsightsInfoProvider implements InsightsInfoProvider {
     }
 
     @Override
-    public List<QuartzJobExecutionHistory> getQuartzExecutionHistory() {
+    public List<QuartzJobExecutionResult> getQuartzExecutionHistory() {
         return quartzExecutionHistory != null ? quartzExecutionHistory.getExecutions() : List.of();
     }
 

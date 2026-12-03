@@ -53,7 +53,7 @@ import com.axelixlabs.axelix.common.contract.heartbeatv2.HeartBeatMetadataV2;
 import com.axelixlabs.axelix.common.contract.initialregistrationrequest.InitialSelfRegistrationRequest;
 import com.axelixlabs.axelix.common.contract.metadata.HealthStatus;
 import com.axelixlabs.axelix.common.contract.metadata.Insights;
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionResult;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskExecution;
 import com.axelixlabs.axelix.common.contract.metadata.TransactionAggregatedProfile;
 import com.axelixlabs.axelix.common.domain.version.AxelixVersionDiscoverer;
@@ -204,7 +204,7 @@ class HeartBeatServiceTest {
                 }
 
                 @Override
-                public List<QuartzJobExecutionHistory> getQuartzExecutionHistory() {
+                public List<QuartzJobExecutionResult> getQuartzExecutionHistory() {
                     return quartzExecutionHistory.getExecutions();
                 }
             };
@@ -339,8 +339,8 @@ class HeartBeatServiceTest {
                 .success(true);
     }
 
-    private static QuartzJobExecutionHistory quartzJobExecution(String executionId) {
-        return new QuartzJobExecutionHistory()
+    private static QuartzJobExecutionResult quartzJobExecution(String executionId) {
+        return new QuartzJobExecutionResult()
                 .executionId(executionId)
                 .schedulerName("quartzScheduler")
                 .jobName("testJob")

@@ -25,6 +25,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
+import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzJobs;
+import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzSchedulers;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzCronExpressionValidationRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzCronExpressionValidationResponse;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecuteRequest;
@@ -33,8 +35,6 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzJobResumeRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobsRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerResumeRequest;
-import com.axelixlabs.axelix.common.contract.quartz.ServiceQuartzJobs;
-import com.axelixlabs.axelix.common.contract.quartz.ServiceQuartzSchedulers;
 
 /**
  * Custom Actuator endpoint that provides Quartz schedulers and jobs.
@@ -51,7 +51,7 @@ public class AxelixQuartzEndpoint {
     }
 
     @GetMapping
-    public ServiceQuartzSchedulers getQuartzSchedulers() {
+    public InstanceQuartzSchedulers getQuartzSchedulers() {
         return quartzService.getQuartzSchedulers();
     }
 
@@ -66,11 +66,11 @@ public class AxelixQuartzEndpoint {
     }
 
     @PostMapping("/jobs")
-    public ResponseEntity<ServiceQuartzJobs> getQuartzJobs(@RequestBody QuartzJobsRequest request) {
+    public ResponseEntity<InstanceQuartzJobs> getQuartzJobs(@RequestBody QuartzJobsRequest request) {
         if (request.getSchedulerName() == null) {
             return ResponseEntity.badRequest().build();
         }
-        ServiceQuartzJobs jobs = quartzService.getQuartzJobs(request.getSchedulerName());
+        InstanceQuartzJobs jobs = quartzService.getQuartzJobs(request.getSchedulerName());
         return jobs == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(jobs);
     }
 

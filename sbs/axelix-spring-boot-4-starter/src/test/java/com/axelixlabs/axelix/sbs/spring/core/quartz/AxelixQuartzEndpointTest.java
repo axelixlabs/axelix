@@ -42,6 +42,8 @@ import org.quartz.simpl.SimpleThreadPool;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzJobs;
+import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzSchedulers;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzCronExpressionValidationRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzCronExpressionValidationResponse;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJob;
@@ -55,8 +57,6 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzTrigger;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerResumeRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerType;
-import com.axelixlabs.axelix.common.contract.quartz.ServiceQuartzJobs;
-import com.axelixlabs.axelix.common.contract.quartz.ServiceQuartzSchedulers;
 import com.axelixlabs.axelix.common.domain.http.HttpMethod;
 import com.axelixlabs.axelix.sbs.spring.core.utils.auth.ProtectedEndpointTests;
 
@@ -80,8 +80,8 @@ class AxelixQuartzEndpointTest extends AbstractQuartzSharedContextTest {
             List<String> apiSchedulerNames = List.of("startedScheduler", "standbyScheduler");
 
             // when.
-            ResponseEntity<ServiceQuartzSchedulers> response =
-                    restTemplate.asMaster().getForEntity("/actuator/axelix-quartz", ServiceQuartzSchedulers.class);
+            ResponseEntity<InstanceQuartzSchedulers> response =
+                    restTemplate.asMaster().getForEntity("/actuator/axelix-quartz", InstanceQuartzSchedulers.class);
 
             // then.
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -133,12 +133,12 @@ class AxelixQuartzEndpointTest extends AbstractQuartzSharedContextTest {
             List<? extends Trigger> expected = standbyScheduler.getTriggersOfJob(JobKey.jobKey("job", "jobs"));
 
             // when.
-            ResponseEntity<ServiceQuartzJobs> response = restTemplate
+            ResponseEntity<InstanceQuartzJobs> response = restTemplate
                     .asMaster()
                     .postForEntity(
                             "/actuator/axelix-quartz/jobs",
                             new QuartzJobsRequest().schedulerName("standbyScheduler"),
-                            ServiceQuartzJobs.class);
+                            InstanceQuartzJobs.class);
 
             // then.
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -237,12 +237,12 @@ class AxelixQuartzEndpointTest extends AbstractQuartzSharedContextTest {
         @Test
         void shouldReturnEmptyJobsForSchedulerWithoutJobs() {
             // when.
-            ResponseEntity<ServiceQuartzJobs> response = restTemplate
+            ResponseEntity<InstanceQuartzJobs> response = restTemplate
                     .asMaster()
                     .postForEntity(
                             "/actuator/axelix-quartz/jobs",
                             new QuartzJobsRequest().schedulerName("startedScheduler"),
-                            ServiceQuartzJobs.class);
+                            InstanceQuartzJobs.class);
 
             // then.
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);

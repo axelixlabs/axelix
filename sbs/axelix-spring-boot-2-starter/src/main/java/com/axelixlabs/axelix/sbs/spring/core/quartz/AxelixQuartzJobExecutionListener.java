@@ -31,7 +31,7 @@ import org.slf4j.LoggerFactory;
 
 import org.springframework.beans.factory.InitializingBean;
 
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionResult;
 import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 
 /**
@@ -88,7 +88,7 @@ public class AxelixQuartzJobExecutionListener implements JobListener, Initializi
             Scheduler scheduler = context.getScheduler();
             String schedulerName = scheduler.getSchedulerName();
             int refireCount = context.getRefireCount();
-            QuartzJobExecutionHistory execution = new QuartzJobExecutionHistory()
+            QuartzJobExecutionResult execution = new QuartzJobExecutionResult()
                     .executionId(quartzAssembler.assembleExecutionId(context, refireCount))
                     .type(QuartzJobExecutionType.fromValue(quartzAssembler
                             .assembleExecutionType(context, refireCount)

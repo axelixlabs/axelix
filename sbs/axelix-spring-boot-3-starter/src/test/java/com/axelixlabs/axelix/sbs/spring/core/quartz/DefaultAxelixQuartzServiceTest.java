@@ -60,14 +60,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.test.util.TestSocketUtils;
 
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionResult;
+import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzJobs;
+import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzSchedulers;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJob;
-import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecution;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzJobCurrentExecution;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzMisfirePolicy;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzSchedulerMetadata;
-import com.axelixlabs.axelix.common.contract.quartz.ServiceQuartzJobs;
-import com.axelixlabs.axelix.common.contract.quartz.ServiceQuartzSchedulers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -90,7 +90,7 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
     private Scheduler executionScheduler;
 
     private final String currentJobName = "current-execution-" + UUID.randomUUID();
-    private final CompletableFuture<ServiceQuartzJobs> executionSnapshot = new CompletableFuture<>();
+    private final CompletableFuture<InstanceQuartzJobs> executionSnapshot = new CompletableFuture<>();
 
     @AfterEach
     void cleanUpCurrentJob() throws Exception {
@@ -160,7 +160,7 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                 AxelixQuartzService service = new DefaultAxelixQuartzService(schedulers, new AxelixQuartzAssembler());
 
                 // when.
-                ServiceQuartzSchedulers result = service.getQuartzSchedulers();
+                InstanceQuartzSchedulers result = service.getQuartzSchedulers();
 
                 // then.
                 if (allUnavailable) {
@@ -187,12 +187,12 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
 
             // when.
             quartzService.executeQuartzJob("executionScheduler", currentJobName, "current-executions");
-            ServiceQuartzJobs result = executionSnapshot.get(10, TimeUnit.SECONDS);
+            InstanceQuartzJobs result = executionSnapshot.get(10, TimeUnit.SECONDS);
 
             // then.
             assertThat(result.getExecutions())
                     .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
-                    .extracting(QuartzJobExecution::getType)
+                    .extracting(QuartzJobCurrentExecution::getType)
                     .containsExactly(QuartzJobExecutionType.MANUAL);
             await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
                 assertThat(executionHistory.getExecutions("executionScheduler"))
@@ -210,12 +210,12 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
 
             // when.
             quartzService.executeQuartzJob("executionScheduler", currentJobName, "current-executions");
-            ServiceQuartzJobs result = executionSnapshot.get(10, TimeUnit.SECONDS);
+            InstanceQuartzJobs result = executionSnapshot.get(10, TimeUnit.SECONDS);
 
             // then.
             assertThat(result.getExecutions())
                     .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
-                    .extracting(QuartzJobExecution::getType)
+                    .extracting(QuartzJobCurrentExecution::getType)
                     .containsExactly(QuartzJobExecutionType.RETRY);
             await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
                 assertThat(executionHistory.getExecutions("executionScheduler"))
@@ -224,7 +224,7 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                         .containsExactlyInAnyOrder("MANUAL", "RETRY", "RETRY");
                 assertThat(executionHistory.getExecutions("executionScheduler"))
                         .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
-                        .extracting(QuartzJobExecutionHistory::getExecutionId)
+                        .extracting(QuartzJobExecutionResult::getExecutionId)
                         .doesNotHaveDuplicates();
             });
         }
@@ -244,12 +244,12 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                                     .withIntervalInHours(1)
                                     .repeatForever())
                             .build());
-            ServiceQuartzJobs result = executionSnapshot.get(10, TimeUnit.SECONDS);
+            InstanceQuartzJobs result = executionSnapshot.get(10, TimeUnit.SECONDS);
 
             // then.
             assertThat(result.getExecutions())
                     .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
-                    .extracting(QuartzJobExecution::getType)
+                    .extracting(QuartzJobCurrentExecution::getType)
                     .containsExactly(QuartzJobExecutionType.SCHEDULED);
             await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
                 assertThat(executionHistory.getExecutions("executionScheduler"))
@@ -267,12 +267,12 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
 
             // when.
             executionScheduler.triggerJob(job.getKey());
-            ServiceQuartzJobs result = executionSnapshot.get(10, TimeUnit.SECONDS);
+            InstanceQuartzJobs result = executionSnapshot.get(10, TimeUnit.SECONDS);
 
             // then.
             assertThat(result.getExecutions())
                     .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
-                    .extracting(QuartzJobExecution::getType)
+                    .extracting(QuartzJobCurrentExecution::getType)
                     .containsExactly(QuartzJobExecutionType.UNKNOWN);
             await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
                 assertThat(executionHistory.getExecutions("executionScheduler"))
@@ -302,7 +302,7 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                     .isTrue();
 
             // when.
-            ServiceQuartzJobs result = executionSnapshot.get(10, TimeUnit.SECONDS);
+            InstanceQuartzJobs result = executionSnapshot.get(10, TimeUnit.SECONDS);
 
             // then.
             assertThat(result.getJobs())
@@ -342,7 +342,7 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                             .build());
             try {
                 // when.
-                ServiceQuartzJobs result = quartzService.getQuartzJobs("standbyScheduler");
+                InstanceQuartzJobs result = quartzService.getQuartzJobs("standbyScheduler");
 
                 // then.
                 assertThat(result.getJobs())
@@ -374,7 +374,7 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
             standbyScheduler.scheduleJob(job, trigger);
             try {
                 // when.
-                ServiceQuartzJobs result = quartzService.getQuartzJobs("standbyScheduler");
+                InstanceQuartzJobs result = quartzService.getQuartzJobs("standbyScheduler");
 
                 // then.
                 assertThat(result.getJobs())
@@ -401,7 +401,7 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
             standbyScheduler.addJob(job, false);
             try {
                 // when.
-                ServiceQuartzJobs result = quartzService.getQuartzJobs("standbyScheduler");
+                InstanceQuartzJobs result = quartzService.getQuartzJobs("standbyScheduler");
 
                 // then.
                 assertThat(result.getJobs())
@@ -426,7 +426,7 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                         List.of(unavailable, standbyScheduler), new AxelixQuartzAssembler());
 
                 // when.
-                ServiceQuartzJobs result = service.getQuartzJobs("standbyScheduler");
+                InstanceQuartzJobs result = service.getQuartzJobs("standbyScheduler");
 
                 // then.
                 assertThat(result.getJobs()).extracting(QuartzJob::getName).containsExactlyInAnyOrder("job", "orphan");

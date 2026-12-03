@@ -26,9 +26,9 @@ import tools.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 
 import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
+import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzJobs;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJob;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobsRequest;
-import com.axelixlabs.axelix.common.contract.quartz.ServiceQuartzJobs;
 import com.axelixlabs.axelix.common.domain.http.HttpPayload;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobsResponse;
@@ -53,7 +53,7 @@ public class DefaultQuartzService implements QuartzService {
 
     private final EndpointInvoker endpointInvoker;
     private final JacksonMessageSerializationStrategy serializationStrategy;
-    private final MessageDeserializationStrategy<ServiceQuartzJobs> jobsDeserializationStrategy;
+    private final MessageDeserializationStrategy<InstanceQuartzJobs> jobsDeserializationStrategy;
     private final InstanceRegistry instanceRegistry;
     private final QuartzExecutionHistoryService executionHistoryService;
 
@@ -66,7 +66,7 @@ public class DefaultQuartzService implements QuartzService {
         this.endpointInvoker = endpointInvoker;
         this.serializationStrategy = serializationStrategy;
         this.jobsDeserializationStrategy =
-                new DefaultJacksonMessageDeserializationStrategy<>(objectMapper, ServiceQuartzJobs.class);
+                new DefaultJacksonMessageDeserializationStrategy<>(objectMapper, InstanceQuartzJobs.class);
         this.instanceRegistry = instanceRegistry;
         this.executionHistoryService = executionHistoryService;
     }
@@ -76,7 +76,7 @@ public class DefaultQuartzService implements QuartzService {
         Instance instance = instanceRegistry.getOrThrow(instanceId);
         HttpPayload payload = HttpPayload.json(serializationStrategy.serialize(request));
         byte[] body = endpointInvoker.invoke(instanceId, ActuatorEndpoints.GET_QUARTZ_JOBS, payload);
-        ServiceQuartzJobs jobs = jobsDeserializationStrategy.deserialize(body);
+        InstanceQuartzJobs jobs = jobsDeserializationStrategy.deserialize(body);
 
         Map<QuartzJobIdentity, Double> successRates = executionHistoryService.findSuccessRates(
                 instance.applicationId(),

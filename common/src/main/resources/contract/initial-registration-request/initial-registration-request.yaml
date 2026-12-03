@@ -263,7 +263,7 @@ components:
           description: The latest completed Quartz job executions observed by this starter instance.
           x-axelix-introduced-in: 1.4.0
           items:
-            $ref: '#/components/schemas/QuartzJobExecutionHistory'
+            $ref: '#/components/schemas/QuartzJobExecutionResult'
     HotSpotInsights:
       x-axelix-produced-by: starter
       x-axelix-introduced-in: 1.3.0
@@ -309,7 +309,7 @@ components:
           type: boolean
           description: The enabled state of the insight feature.
           x-axelix-introduced-in: 1.3.0
-    QuartzJobExecutionHistory:
+    QuartzJobExecutionResult:
       x-axelix-produced-by: starter
       x-axelix-introduced-in: 1.4.0
       type: object

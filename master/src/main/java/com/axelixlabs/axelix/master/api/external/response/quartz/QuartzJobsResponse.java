@@ -21,7 +21,7 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
-import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecution;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzJobCurrentExecution;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTrigger;
 
 /**
@@ -29,7 +29,7 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzTrigger;
  *
  * @author Nikita Kirillov
  */
-public record QuartzJobsResponse(List<Job> jobs, List<QuartzJobExecution> executions) {
+public record QuartzJobsResponse(List<Job> jobs, List<QuartzJobCurrentExecution> executions) {
 
     public record Job(
             String name,

@@ -23,7 +23,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -48,7 +48,7 @@ class QuartzExecutionHistoryTest {
 
     @Test
     void record_shouldAddExecutionToTheSchedulerHistory() {
-        QuartzJobExecutionHistory execution = execution(SCHEDULER_NAME, JOB_NAME, JOB_GROUP, "1");
+        QuartzJobExecutionResult execution = execution(SCHEDULER_NAME, JOB_NAME, JOB_GROUP, "1");
 
         history.record(SCHEDULER_NAME, execution);
 
@@ -58,17 +58,17 @@ class QuartzExecutionHistoryTest {
 
     @Test
     void record_shouldKeepJobAndSchedulerHistoriesIndependent() {
-        QuartzJobExecutionHistory anotherJob = execution(SCHEDULER_NAME, "anotherJob", JOB_GROUP, "other-job");
-        QuartzJobExecutionHistory anotherScheduler =
+        QuartzJobExecutionResult anotherJob = execution(SCHEDULER_NAME, "anotherJob", JOB_GROUP, "other-job");
+        QuartzJobExecutionResult anotherScheduler =
                 execution(ANOTHER_SCHEDULER_NAME, JOB_NAME, JOB_GROUP, "other-scheduler");
-        List<QuartzJobExecutionHistory> executions = executions(SCHEDULER_NAME, JOB_NAME, JOB_GROUP, 11);
+        List<QuartzJobExecutionResult> executions = executions(SCHEDULER_NAME, JOB_NAME, JOB_GROUP, 11);
 
         history.record(SCHEDULER_NAME, anotherJob);
         history.record(ANOTHER_SCHEDULER_NAME, anotherScheduler);
         executions.forEach(execution -> history.record(SCHEDULER_NAME, execution));
-        List<QuartzJobExecutionHistory> schedulerExecutions = new ArrayList<>(executions.subList(1, 11));
+        List<QuartzJobExecutionResult> schedulerExecutions = new ArrayList<>(executions.subList(1, 11));
         schedulerExecutions.add(anotherJob);
-        List<QuartzJobExecutionHistory> allExecutions = new ArrayList<>(schedulerExecutions);
+        List<QuartzJobExecutionResult> allExecutions = new ArrayList<>(schedulerExecutions);
         allExecutions.add(anotherScheduler);
 
         assertThat(history.getExecutions(SCHEDULER_NAME)).containsExactlyInAnyOrderElementsOf(schedulerExecutions);
@@ -76,18 +76,18 @@ class QuartzExecutionHistoryTest {
         assertThat(history.getExecutions()).containsExactlyInAnyOrderElementsOf(allExecutions);
     }
 
-    private static List<QuartzJobExecutionHistory> executions(
+    private static List<QuartzJobExecutionResult> executions(
             String schedulerName, String jobName, String jobGroup, int count) {
-        List<QuartzJobExecutionHistory> executions = new ArrayList<>();
+        List<QuartzJobExecutionResult> executions = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             executions.add(execution(schedulerName, jobName, jobGroup, String.valueOf(i)));
         }
         return executions;
     }
 
-    private static QuartzJobExecutionHistory execution(
+    private static QuartzJobExecutionResult execution(
             String schedulerName, String jobName, String jobGroup, String executionId) {
-        return new QuartzJobExecutionHistory()
+        return new QuartzJobExecutionResult()
                 .executionId(executionId)
                 .schedulerName(schedulerName)
                 .jobName(jobName)

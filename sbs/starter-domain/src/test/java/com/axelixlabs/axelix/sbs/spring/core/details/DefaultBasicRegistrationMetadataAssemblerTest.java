@@ -27,7 +27,7 @@ import org.springframework.boot.SpringBootVersion;
 
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.contract.metadata.HealthStatus;
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionResult;
 import com.axelixlabs.axelix.common.domain.version.AxelixVersionDiscoverer;
 import com.axelixlabs.axelix.sbs.spring.core.master.AxelixInfoProperties;
 import com.axelixlabs.axelix.sbs.spring.core.master.DefaultBasicRegistrationMetadataAssembler;
@@ -108,7 +108,7 @@ class DefaultBasicRegistrationMetadataAssemblerTest extends AbstractDetailsShare
     @Test
     void shouldIncludeQuartzExecutionHistoryInInsights() {
         // given.
-        QuartzJobExecutionHistory execution = new QuartzJobExecutionHistory()
+        QuartzJobExecutionResult execution = new QuartzJobExecutionResult()
                 .executionId("execution-1")
                 .schedulerName("quartzScheduler")
                 .jobName("job")

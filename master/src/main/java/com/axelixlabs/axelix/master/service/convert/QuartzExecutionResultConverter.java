@@ -35,7 +35,7 @@ import org.springframework.stereotype.Component;
 import com.axelixlabs.axelix.common.contract.heartbeatv2.HeartBeatMetadataV2;
 import com.axelixlabs.axelix.common.contract.initialregistrationrequest.InitialSelfRegistrationRequest;
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionResult;
 import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.service.discovery.DiscoveredInstanceProfile;
@@ -84,7 +84,7 @@ public class QuartzExecutionResultConverter {
         return convert(instance, heartBeat.getQuartzExecutionHistory());
     }
 
-    private Set<QuartzExecutionResult> convert(Instance instance, @Nullable List<QuartzJobExecutionHistory> history) {
+    private Set<QuartzExecutionResult> convert(Instance instance, @Nullable List<QuartzJobExecutionResult> history) {
         return convert(
                 history,
                 instance.applicationId().groupId(),
@@ -94,7 +94,7 @@ public class QuartzExecutionResultConverter {
     }
 
     private Set<QuartzExecutionResult> convert(
-            @Nullable List<QuartzJobExecutionHistory> history,
+            @Nullable List<QuartzJobExecutionResult> history,
             String groupId,
             String artifactId,
             String instanceId,
@@ -109,7 +109,7 @@ public class QuartzExecutionResultConverter {
     }
 
     private @Nullable QuartzExecutionResult convert(
-            QuartzJobExecutionHistory execution,
+            QuartzJobExecutionResult execution,
             String groupId,
             String artifactId,
             String instanceId,

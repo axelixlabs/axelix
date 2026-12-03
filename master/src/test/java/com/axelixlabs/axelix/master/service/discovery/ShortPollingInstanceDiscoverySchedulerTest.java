@@ -49,7 +49,7 @@ import com.axelixlabs.axelix.common.auth.core.TechUser;
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.contract.metadata.HealthStatus;
 import com.axelixlabs.axelix.common.contract.metadata.InstanceFeature;
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionResult;
 import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskExecution;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskLaunchType;
@@ -392,8 +392,8 @@ class ShortPollingInstanceDiscoverySchedulerTest {
                         tuple(instanceId, Instant.parse("2026-09-27T10:01:00.456Z"), QuartzJobExecutionType.SCHEDULED));
     }
 
-    private static QuartzJobExecutionHistory quartzExecution(String executionId, boolean success) {
-        return new QuartzJobExecutionHistory()
+    private static QuartzJobExecutionResult quartzExecution(String executionId, boolean success) {
+        return new QuartzJobExecutionResult()
                 .executionId(executionId)
                 .type(QuartzJobExecutionType.SCHEDULED)
                 .schedulerName("quartzScheduler")

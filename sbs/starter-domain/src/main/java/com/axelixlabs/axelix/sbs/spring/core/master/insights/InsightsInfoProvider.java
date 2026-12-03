@@ -20,7 +20,7 @@ package com.axelixlabs.axelix.sbs.spring.core.master.insights;
 import java.util.List;
 
 import com.axelixlabs.axelix.common.contract.metadata.Insights;
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionResult;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskExecution;
 import com.axelixlabs.axelix.common.contract.metadata.TransactionAggregatedProfile;
 
@@ -51,5 +51,5 @@ public interface InsightsInfoProvider {
     /**
      * @return the latest completed Quartz job executions observed by this starter instance.
      */
-    List<QuartzJobExecutionHistory> getQuartzExecutionHistory();
+    List<QuartzJobExecutionResult> getQuartzExecutionHistory();
 }

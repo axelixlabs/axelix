@@ -32,12 +32,12 @@ import org.quartz.impl.matchers.GroupMatcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzJobs;
+import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzSchedulers;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJob;
-import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecution;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzJobCurrentExecution;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzSchedulerMetadata;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTrigger;
-import com.axelixlabs.axelix.common.contract.quartz.ServiceQuartzJobs;
-import com.axelixlabs.axelix.common.contract.quartz.ServiceQuartzSchedulers;
 
 /**
  * Default implementation of {@link AxelixQuartzService}.
@@ -57,7 +57,7 @@ public class DefaultAxelixQuartzService implements AxelixQuartzService {
     }
 
     @Override
-    public ServiceQuartzSchedulers getQuartzSchedulers() {
+    public InstanceQuartzSchedulers getQuartzSchedulers() {
         List<QuartzSchedulerMetadata> schedulerMetadata = new ArrayList<>();
         for (Scheduler scheduler : schedulers) {
             try {
@@ -66,11 +66,11 @@ public class DefaultAxelixQuartzService implements AxelixQuartzService {
                 logger.warn("Could not retrieve Quartz scheduler metadata", e);
             }
         }
-        return new ServiceQuartzSchedulers().schedulers(schedulerMetadata);
+        return new InstanceQuartzSchedulers().schedulers(schedulerMetadata);
     }
 
     @Override
-    public @Nullable ServiceQuartzJobs getQuartzJobs(String schedulerName) {
+    public @Nullable InstanceQuartzJobs getQuartzJobs(String schedulerName) {
         for (Scheduler scheduler : schedulers) {
             if (schedulerName.equals(getSchedulerName(scheduler))) {
                 return getSchedulerJobs(scheduler);
@@ -163,7 +163,7 @@ public class DefaultAxelixQuartzService implements AxelixQuartzService {
         return false;
     }
 
-    private ServiceQuartzJobs getSchedulerJobs(Scheduler scheduler) {
+    private InstanceQuartzJobs getSchedulerJobs(Scheduler scheduler) {
         try {
             List<QuartzJob> jobs = new ArrayList<>();
             for (JobKey key : scheduler.getJobKeys(GroupMatcher.anyJobGroup())) {
@@ -172,11 +172,11 @@ public class DefaultAxelixQuartzService implements AxelixQuartzService {
                     jobs.add(quartzAssembler.assembleJob(job, getQuartzTriggers(scheduler, job)));
                 }
             }
-            List<QuartzJobExecution> executions = new ArrayList<>();
+            List<QuartzJobCurrentExecution> executions = new ArrayList<>();
             for (JobExecutionContext execution : scheduler.getCurrentlyExecutingJobs()) {
                 executions.add(quartzAssembler.assembleExecution(execution));
             }
-            return new ServiceQuartzJobs().jobs(jobs).executions(executions);
+            return new InstanceQuartzJobs().jobs(jobs).executions(executions);
         } catch (SchedulerException e) {
             throw new QuartzAccessException("Could not retrieve Quartz jobs", e);
         }

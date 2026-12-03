@@ -6,7 +6,7 @@ info:
     Schemas for the jobs, triggers, and currently running executions reported by a Quartz scheduler.
 components:
   schemas:
-    ServiceQuartzJobs:
+    InstanceQuartzJobs:
       x-axelix-produced-by: starter
       x-axelix-introduced-in: 1.4.0
       type: object
@@ -26,7 +26,7 @@ components:
           description: The executions currently running on this scheduler instance, not across the cluster.
           x-axelix-introduced-in: 1.4.0
           items:
-            $ref: '#/components/schemas/QuartzJobExecution'
+            $ref: '#/components/schemas/QuartzJobCurrentExecution'
     QuartzJob:
       x-axelix-produced-by: starter
       x-axelix-introduced-in: 1.4.0
@@ -184,7 +184,7 @@ components:
         - RESCHEDULE_NEXT_WITH_EXISTING_COUNT
         - RESCHEDULE_NEXT_WITH_REMAINING_COUNT
         - UNKNOWN
-    QuartzJobExecution:
+    QuartzJobCurrentExecution:
       x-axelix-produced-by: starter
       x-axelix-introduced-in: 1.4.0
       type: object

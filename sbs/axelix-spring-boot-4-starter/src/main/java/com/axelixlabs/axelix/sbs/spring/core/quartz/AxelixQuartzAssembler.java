@@ -36,7 +36,7 @@ import org.quartz.Trigger;
 import org.quartz.impl.triggers.DailyTimeIntervalTriggerImpl;
 
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJob;
-import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecution;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzJobCurrentExecution;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzMisfirePolicy;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzSchedulerMetadata;
@@ -72,10 +72,10 @@ public class AxelixQuartzAssembler {
         return new JobDataMap(Map.of(MANUAL_EXECUTION_MARKER, "true"));
     }
 
-    public QuartzJobExecution assembleExecution(JobExecutionContext execution) {
+    public QuartzJobCurrentExecution assembleExecution(JobExecutionContext execution) {
         // Use one refire count so the ID and type describe the same execution attempt.
         int refireCount = execution.getRefireCount();
-        return new QuartzJobExecution()
+        return new QuartzJobCurrentExecution()
                 .executionId(assembleExecutionId(execution, refireCount))
                 .jobName(execution.getJobDetail().getKey().getName())
                 .jobGroup(execution.getJobDetail().getKey().getGroup())

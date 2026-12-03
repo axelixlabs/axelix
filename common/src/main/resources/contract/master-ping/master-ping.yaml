@@ -51,8 +51,8 @@ components:
             Empty when there are none to report.
           x-axelix-introduced-in: 1.4.0
           items:
-            $ref: '#/components/schemas/QuartzJobExecutionHistory'
-    QuartzJobExecutionHistory:
+            $ref: '#/components/schemas/QuartzJobExecutionResult'
+    QuartzJobExecutionResult:
       x-axelix-produced-by: starter
       x-axelix-introduced-in: 1.4.0
       type: object

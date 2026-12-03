@@ -23,7 +23,7 @@ import com.axelixlabs.axelix.common.contract.metadata.HotSpotInsights;
 import com.axelixlabs.axelix.common.contract.metadata.InsightFeature;
 import com.axelixlabs.axelix.common.contract.metadata.Insights;
 import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionResult;
 import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskExecution;
 import com.axelixlabs.axelix.common.contract.metadata.TransactionAggregatedProfile;
@@ -51,7 +51,7 @@ public final class TestInsightsInfoProvider implements InsightsInfoProvider {
             .springFramework(List.of(new InsightFeature().featureId("OSIV").enabled(false)))
             .persistenceInsights(new PersistenceInsights().transactions(List.of()))
             .scheduledTaskExecutions(List.of())
-            .quartzExecutionHistory(List.of(new QuartzJobExecutionHistory()
+            .quartzExecutionHistory(List.of(new QuartzJobExecutionResult()
                     .executionId("quartz-execution-1")
                     .type(QuartzJobExecutionType.SCHEDULED)
                     .schedulerName("quartzScheduler")
@@ -79,7 +79,7 @@ public final class TestInsightsInfoProvider implements InsightsInfoProvider {
     }
 
     @Override
-    public List<QuartzJobExecutionHistory> getQuartzExecutionHistory() {
+    public List<QuartzJobExecutionResult> getQuartzExecutionHistory() {
         return TEST_INSIGHTS.getQuartzExecutionHistory();
     }
 }

@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 import com.axelixlabs.axelix.common.contract.gclog.GcLogStatus;
 import com.axelixlabs.axelix.common.contract.metadata.InsightFeature;
 import com.axelixlabs.axelix.common.contract.metadata.Insights;
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionHistory;
+import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionResult;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskExecution;
 import com.axelixlabs.axelix.common.contract.metadata.TransactionAggregatedProfile;
 import com.axelixlabs.axelix.common.domain.insights.FeatureId;
@@ -89,7 +89,7 @@ class DefaultInsightsInfoProviderTest {
     @Test
     void reportsQuartzExecutionHistory_whenHistoryIsNotEmpty() {
         // given.
-        QuartzJobExecutionHistory execution = quartzExecutionHistory("scheduler", "execution-1");
+        QuartzJobExecutionResult execution = quartzExecutionHistory("scheduler", "execution-1");
         DefaultInsightsInfoProvider subject = new DefaultInsightsInfoProvider(
                 osivDisabled(),
                 gcLogDisabled(),
@@ -101,7 +101,7 @@ class DefaultInsightsInfoProviderTest {
                 quartzHistoryWith("scheduler", execution));
 
         // when.
-        List<QuartzJobExecutionHistory> executions = subject.getQuartzExecutionHistory();
+        List<QuartzJobExecutionResult> executions = subject.getQuartzExecutionHistory();
 
         // then.
         assertThat(executions).containsExactly(execution);
@@ -110,7 +110,7 @@ class DefaultInsightsInfoProviderTest {
     @Test
     void reportsQuartzExecutionHistoryInInsights_whenHistoryIsNotEmpty() {
         // given.
-        QuartzJobExecutionHistory execution = quartzExecutionHistory("scheduler", "execution-1");
+        QuartzJobExecutionResult execution = quartzExecutionHistory("scheduler", "execution-1");
         DefaultInsightsInfoProvider subject = new DefaultInsightsInfoProvider(
                 osivDisabled(),
                 gcLogDisabled(),
@@ -511,16 +511,16 @@ class DefaultInsightsInfoProviderTest {
     }
 
     private static QuartzExecutionHistory quartzHistoryWith(
-            String schedulerName, QuartzJobExecutionHistory... executions) {
+            String schedulerName, QuartzJobExecutionResult... executions) {
         QuartzExecutionHistory history = new QuartzExecutionHistory();
-        for (QuartzJobExecutionHistory execution : executions) {
+        for (QuartzJobExecutionResult execution : executions) {
             history.record(schedulerName, execution);
         }
         return history;
     }
 
-    private static QuartzJobExecutionHistory quartzExecutionHistory(String schedulerName, String executionId) {
-        return new QuartzJobExecutionHistory()
+    private static QuartzJobExecutionResult quartzExecutionHistory(String schedulerName, String executionId) {
+        return new QuartzJobExecutionResult()
                 .executionId(executionId)
                 .schedulerName(schedulerName)
                 .jobName("job")
