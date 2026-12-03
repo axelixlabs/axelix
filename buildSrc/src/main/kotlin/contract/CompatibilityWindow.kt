@@ -22,7 +22,6 @@ package contract
  * before it may, and has to, be removed. Shared by everything that enforces the window, the contract
  * documents as well as the Java sources.
  *
- * @author Mikhail Polivakha
  * @author Chandra Sekhar Reddy
  */
 object CompatibilityWindow {

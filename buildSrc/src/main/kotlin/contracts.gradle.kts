@@ -124,6 +124,8 @@ val contractSources = fileTree("$rootDir/common/src/main/resources/contract") { 
 sourceSets {
     main {
         java {
+            // we have to add OpenApi generate POJOs into the source-set, since
+            // POJOs are simple java classes that need to be compiled
             contractSources.forEach { srcDir(it) }
         }
     }
