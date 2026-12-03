@@ -1,0 +1,200 @@
+---
+title: "Kotlin 2.5 through a Java developer’s eyes. Which account did we just debit?"
+date: 2026-12-03
+authors: ["Mikhail Polivakha"]
+tags: ["Kotlin", "Java"]
+heroImagePath: /posts/kotlin-2-5-jvm/preview.webp
+description: "The call says “from = debit”. The money comes out of the other account. Can you spot the bug before you see the data class?"
+metaDescription: "See how Kotlin 2.5’s name-based destructuring and unused return value warnings help Java developers catch two subtle bugs in a JVM payment service."
+---
+
+Imagine you’re reviewing a pull request and come across this transfer handler.
+
+```kotlin
+fun execute(transfer: Transfer) {
+    val (debit, credit, amount) = transfer
+    ledger.move(from = debit, to = credit, amount = amount)
+}
+```
+
+Which account does the money come out of? Judging by the argument names, the one called `debit`. Now let’s open the DTO.
+
+```kotlin
+data class Transfer(val credit: Long, val debit: Long, val amount: Long)
+```
+
+Well, there goes the money. Ask this handler to transfer funds from account 10 to account 20, and it’ll debit 20 and credit 10. The named arguments in the call to `move` just make the code look that much more convincing.
+
+That’s where I want to start with Kotlin 2.5. The release has two stable features that help catch mistakes like this, plus a few experimental changes that get particularly interesting on the JVM. Let’s see what they look like in the same payment service. [What’s new in Kotlin 2.5.0](https://kotlinlang.org/docs/whatsnew25.html)
+
+## Why did the compiler mix up the accounts?
+
+Well, the compiler did exactly what we asked. For a `data class`, kotlinc generates `component1()`, `component2()`, and so on, **in the order the properties appear in the primary constructor**. You can mentally expand the original line in our handler into these three.
+
+```kotlin
+val debit = transfer.component1()   // transfer.credit
+val credit = transfer.component2()  // transfer.debit
+val amount = transfer.component3()
+```
+
+Whoever writes the handler gets to pick the names on the left. Call them `from`, `to`, or even `vasya` if you feel like it. As long as both accounts are of type `Long`, the type checker is perfectly happy with the swap.
+
+In Kotlin 2.5 you can put `val` inside the parentheses. Look closely. That’s the only thing that changed on the first line.
+
+```kotlin
+(val debit, val credit, val amount) = transfer
+ledger.move(from = debit, to = credit, amount = amount)
+```
+
+Now `debit` comes from `transfer.debit`. Rearrange the properties in the constructor, stick another field in front of them, and the handler still debits the right account. Remove a property and the compiler points you to the line you need to fix. This is called name-based destructuring, and it’s genuinely handy :) [Name-based destructuring in Kotlin 2.5](https://kotlinlang.org/docs/whatsnew25.html#stable-language-features)
+
+There’s a wrinkle when you upgrade. The default compiler mode in 2.5 is `only-syntax`. Both forms are legal (`val (a)` and `(val a)`), and the old `val (debit, credit, amount)` is still **positional**. So the bug we started with will happily survive the Gradle plugin upgrade. My guess is that this was deliberate so existing code keeps working.
+
+## The SQL succeeded. Did the money actually come out?
+
+Let’s say we’ve fixed the direction of the transfer. Now let’s open another function.
+
+Remember that call to `ledger.move`? Suppose there’s something interesting going on inside it, too. To keep two concurrent requests from taking out more money than the account holds, the repository checks the balance right in the `UPDATE`.
+
+```sql
+UPDATE account
+SET balance = balance - :amount
+WHERE id = :id AND balance >= :amount
+```
+
+The JDBC driver returns the number of rows affected. Assuming the account exists and the amount is positive, one means the debit went through. Zero means there wasn’t enough money (a missing `id` gives you zero too, but let’s park that for a moment). As far as JDBC is concerned, both are perfectly ordinary outcomes. And what does the service do with that information? Well, here’s the code.
+
+```kotlin
+@Transactional
+fun move(from: Long, to: Long, amount: Long) {
+    accounts.debitIfEnough(from, amount) // This runs the SQL we just looked at
+    accounts.credit(to, amount)
+}
+```
+
+If there isn’t enough money, the second line still runs and the transaction can quite happily commit. How is Spring supposed to know that zero rows on the first update is a problem for us? It has no way of knowing.
+
+Think about it. The problem is that we ignore the return value of `debitIfEnough`, even though the next line depends on it. Otherwise, why did we bother getting a row count from the JDBC driver in the first place?
+
+In Kotlin 2.5 the **unused return value checker** is stable and enabled by default in `check` mode. As the API author, you can mark a contract where dropping a result deserves a warning.
+
+```kotlin
+@MustUseReturnValues
+interface Accounts {
+    fun debitIfEnough(id: Long, amount: Long): Int
+    fun credit(id: Long, amount: Long)
+}
+```
+
+Now the compiler flags the call to `debitIfEnough` in the handler. The return type of `credit` is `Unit`, so there’s nothing to check there. And right where we debit the account, we can finally see the decision that used to live entirely in the repository author’s head.
+
+```kotlin
+if (accounts.debitIfEnough(from, amount) == 0) {
+    throw DebitRejected(from)
+}
+accounts.credit(to, amount)
+```
+
+Here `DebitRejected` extends `RuntimeException`. One exception covers both insufficient funds and a missing account because our SQL gives us the same result for either.
+
+You might reasonably ask whether someone who forgot to use the return value could just as easily forget `@MustUseReturnValues`. Sure they could. But there’s a nice detail here.
+
+In a mixed Java/Kotlin project, you can take advantage of annotations that are already there on the Java side. Quite a few frameworks have annotated their APIs with Checker Framework-style annotations. Kotlin understands `com.google.errorprone.annotations.CheckReturnValue` and `org.jooq.CheckReturnValue`, for example. So you get something out of the default mode right away.
+
+The `check` mode follows those annotations. If you want to put the pedal to the metal, `full` extends the check to your project’s own functions without making you annotate them individually. [How the unused return value checker works](https://kotlinlang.org/docs/unused-return-value-checker.html)
+
+## What if it takes two numbers to identify an account?
+
+So far we’ve assumed a single `Long` uniquely identifies an account. Now suppose each bank numbers its own accounts. Bank 7 has an account 42, bank 8 also has an account 42, and those are two different rows in our database. Passing a pair of numbers through every repository method gets old pretty quickly. In Java I’d start with this.
+
+```java
+public record AccountKey(int bankId, long number) {}
+```
+
+In Kotlin the natural choice would be a `data class`. You get a constructor, equality based on the fields, and a `hashCode()` that lets you use the thing as a key in a `HashMap`. **Two constructor calls still give you two distinguishable instances.** Same deal with a regular Java record. You can ask whether two references point to the very same object.
+
+But for our key, do we actually care which of two instances of `AccountKey(7, 42)` we’ve got? Honestly? Couldn’t care less.
+
+As far as the repository is concerned, they’re interchangeable. Kotlin already let us write `@JvmInline value class AccountNumber(val number: Long)`. We ran into the limit the moment we tried to add a second component, like `bankId` in our case. An inline class had to wrap a single underlying value. Now we have another option.
+
+Kotlin 2.5 introduces experimental **full value classes**. Among other things, we can declare a value class with multiple properties.
+
+```kotlin
+value class AccountKey(val bankId: Int, val number: Long)
+
+fun findBalance(key: AccountKey): Long {
+    (val number, val bankId) = key
+    return balances.find(bankId = bankId, number = number)
+}
+```
+
+What matters for this type is the values of its properties. You can no longer rely on the identity of an individual instance. The compiler generates `equals`, `hashCode`, and `toString`. Two habits you might have picked up from `data class` need a rethink, though. You don’t get a generated `copy()` or any `componentN()` functions. That’s why the example uses name-based destructuring.
+
+To try this, pass `-Xfull-value-classes` to the Kotlin compiler. You can do that even in a service running on JDK 21. Which raises a fair question. If JDK 21 knows nothing about these classes, what exactly ends up in memory?
+
+## Where does Project Valhalla come into this?
+
+Suppose our nightly payment reconciliation keeps an array of composite keys in memory. A million of them, say. In an ordinary object array, the JVM stores references. To read the account number, you fetch a reference from the slot and then read a field from the object it points to. It’d be nice if the JVM could store the key’s data right there in the slot. The catch is that as long as a program can observe an object’s identity, the VM has to preserve it wherever the program can tell the difference.
+
+This is where Kotlin meets Project Valhalla. There’s plenty to read about Valhalla already, so I’ll skip the grand tour. The short version is that a full value class lets the author express that intent in the language. On an older JVM the compiler can implement the type as an ordinary class. Starting with JDK 28, you can actually try a Valhalla value class!
+
+Here’s how to configure compilation for the JDK 28 preview (that’s the release where Valhalla’s first JEP is supposed to land, at any rate).
+
+```kotlin
+kotlin {
+    jvmToolchain(28)
+    compilerOptions {
+        freeCompilerArgs.addAll(
+            "-Xfull-value-classes",
+            "-Xvalhalla-value-classes",
+            "-Xjvm-preview"
+        )
+    }
+}
+```
+
+To run the resulting bytecode you need the matching JDK 28 with `--enable-preview`, including on the JVM that runs your tests. If you’re compiling Java code that uses these preview types, pass `--enable-preview` to `javac` as well. That gives Kotlin code access to the benefits of Java value classes too. It’s early days, but that’s a promising start. Nice work, folks.
+
+## How many objects does one static factory need?
+
+Our service has one more boring but familiar job. The account number comes in as a string in an input file. We’d like to write `AccountNumber.from(raw)` in both Kotlin and Java. Before 2.5, Kotlin developers had a familiar recipe for this.
+
+```kotlin
+data class AccountNumber(val value: Long) {
+
+    companion object {
+        
+        @JvmStatic
+        fun from(raw: String) = AccountNumber(raw.toLong())
+    }
+}
+```
+
+As we know, `companion object` really does declare an object (there are optimizations involved, but let’s leave those aside for now). You can pass it around as a value. It can implement an interface. And `@JvmStatic` also gives Java callers a static method on `AccountNumber`. All we wanted out of this whole arrangement was a nicely named factory.
+
+In my experience, `@JvmStatic` and companion objects went together all the time. Kotlin 2.5 now has an experimental **companion block** for exactly this case. [Companion extensions and blocks](https://kotlinlang.org/docs/whatsnew25.html#companion-extensions-and-blocks)
+
+```kotlin
+data class AccountNumber(val value: Long) {
+    companion {
+        fun from(raw: String) = AccountNumber(raw.toLong())
+    }
+}
+```
+
+Here kotlinc generates a static method on the class. The Java caller writes plain old `AccountNumber.from("42")`. There’s no need for kotlinc to create a separate companion instance for the block, and we can drop `@JvmStatic`.
+
+You enable this feature with `-Xcompanion-blocks-and-extensions`. If all you need is blocks inside your own classes, within your compilation unit, there’s a narrower flag, `-Xcompanion-blocks`.
+
+## What I’d do after upgrading
+
+Once you’re on 2.5, I’d start with two things that are already stable.
+
+1. **Look into the unused return value warnings.** Then take a look at your own repositories and clients. If a method returns a row count or a boolean indicating whether it acquired a lock, what does the caller do with zero or `false`? If it has to handle that outcome, make the requirement part of the API with `@MustUseReturnValues`. The next developer who drops the result will get a warning at build time.
+2. **Search for `val (` in code that unpacks DTOs.** Adjacent fields of the same type are particularly interesting. Two dates, two IDs, that sort of thing. First check the field order against what the code actually does with the variables. You might find a swap that’s already there. Then switch to name-based destructuring wherever the code cares about specific properties, as in `(val startDate, val endDate) = period`. When iterating over a `Map`, feel free to keep the familiar `for ((key, value) in map)`.
+
+To experiment with **full value classes**, pick one internal composite key whose equality depends entirely on its fields. Check where callers rely on `copy()` or positional destructuring. If you’re doing this because those keys take up a noticeable chunk of memory, compare the current implementation with the Valhalla version on the same JDK 28 build, with the same number of keys and the same workload. Measure both memory usage and the time it takes to handle a request.
+
+The easiest way to find a candidate for a **companion block** in a mixed project is to search for `@JvmStatic`. Pick an internal class whose companion holds only factory methods and try calling the factory from Java. If you publish a library, bear in mind that clients may already access `Foo.Companion` directly. A static call like `Foo.of(...)` will survive the switch from an object to a block. A caller that uses the companion itself as an object will need to migrate.
+
+Good luck!
