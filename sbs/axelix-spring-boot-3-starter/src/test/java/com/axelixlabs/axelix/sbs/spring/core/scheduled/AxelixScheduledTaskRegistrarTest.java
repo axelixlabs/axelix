@@ -143,21 +143,6 @@ class AxelixScheduledTaskRegistrarTest {
         assertThat(registrar.getObservationRegistry()).isNull();
     }
 
-    @Test
-    void findRunnable_shouldFindTheRunnableOfTheTaskScheduledForScheduledAnnotation() {
-        scheduleFor(
-                new ScheduledAnnotationContext("fixedRate0", null, false, this, METHOD_RUN),
-                () -> registrar.scheduleFixedRateTask(
-                        new FixedRateTask(new MethodRunnable(), INTERVAL, INITIAL_DELAY)));
-
-        registrar.afterPropertiesSet();
-
-        assertThat(registrar.findRunnable(METHOD + "#fixedRate0"))
-                .isNotNull()
-                .extracting(ScheduledAnnotationRunnable::getId)
-                .isEqualTo(METHOD + "#fixedRate0");
-    }
-
     private ScheduledTask scheduleFor(ScheduledAnnotationContext annotation, Supplier<ScheduledTask> scheduling) {
         AtomicReference<ScheduledTask> scheduledTask = new AtomicReference<>();
         registrar.process(annotation, () -> scheduledTask.set(scheduling.get()));

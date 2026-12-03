@@ -30,17 +30,32 @@ import java.util.concurrent.atomic.AtomicInteger;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.boot.LazyInitializationBeanFactoryPostProcessor;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.actuate.autoconfigure.endpoint.EndpointAutoConfiguration;
+import org.springframework.boot.actuate.autoconfigure.endpoint.web.WebEndpointAutoConfiguration;
+import org.springframework.boot.actuate.autoconfigure.web.server.ManagementContextAutoConfiguration;
+import org.springframework.boot.actuate.autoconfigure.web.servlet.ServletManagementContextAutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguration;
 import org.springframework.boot.autoconfigure.task.TaskSchedulingAutoConfiguration;
+import org.springframework.boot.autoconfigure.web.servlet.ServletWebServerFactoryAutoConfiguration;
+import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
@@ -57,11 +72,10 @@ import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskExecution;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskLaunchType;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.AxelixScheduledAnnotationBeanPostProcessor;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.AxelixScheduledTasksEndpoint;
-import com.axelixlabs.axelix.sbs.spring.core.scheduled.ManagedScheduledTask;
+import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledAnnotationRunnable;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledTaskExecutionHistory;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledTaskService;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledTasksAssembler;
-import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledTasksRegistry;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.TaskSchedulerProvider;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.reschedule.IntervalBasedTaskRescheduler;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.reschedule.TaskRescheduler;
@@ -106,7 +120,6 @@ class ScheduledTaskManagementAutoConfigurationTest {
         // when
         contextRunner.run(context -> {
             // then
-            assertThat(context).hasSingleBean(ScheduledTasksRegistry.class);
             assertThat(context).hasSingleBean(ScheduledTaskService.class);
             assertThat(context).hasSingleBean(ScheduledTasksAssembler.class);
             assertThat(context).hasSingleBean(AxelixScheduledTasksEndpoint.class);
@@ -137,7 +150,6 @@ class ScheduledTaskManagementAutoConfigurationTest {
                 .run(context -> {
                     // then
                     assertThat(context).doesNotHaveBean(ScheduledTaskManagementAutoConfiguration.class);
-                    assertThat(context).doesNotHaveBean(ScheduledTasksRegistry.class);
                     assertThat(context).doesNotHaveBean(ScheduledTaskService.class);
                     assertThat(context).doesNotHaveBean(AxelixScheduledTasksEndpoint.class);
                     assertThat(context).doesNotHaveBean(ScheduledTaskExecutionHistory.class);
@@ -158,7 +170,6 @@ class ScheduledTaskManagementAutoConfigurationTest {
                 .run(context -> {
                     // then
                     // read path is available even without @EnableScheduling
-                    assertThat(context).hasSingleBean(ScheduledTasksRegistry.class);
                     assertThat(context).hasSingleBean(ScheduledTaskService.class);
                     assertThat(context).hasSingleBean(ScheduledTasksAssembler.class);
                     assertThat(context).hasSingleBean(AxelixScheduledTasksEndpoint.class);
@@ -228,19 +239,19 @@ class ScheduledTaskManagementAutoConfigurationTest {
     @Test // GH-1497
     void shouldCancelAllManagedTasksWhenContextCloses() {
         contextRunner.run(context -> {
-            ScheduledTasksRegistry registry = context.getBean(ScheduledTasksRegistry.class);
+            ScheduledTaskService service = context.getBean(ScheduledTaskService.class);
 
-            Collection<ManagedScheduledTask> snapshot = new ArrayList<>(registry.getAll());
+            Collection<ScheduledAnnotationRunnable> snapshot = new ArrayList<>(service.getAll());
 
             assertThat(snapshot).isNotEmpty();
 
-            for (ManagedScheduledTask task : snapshot) {
+            for (ScheduledAnnotationRunnable task : snapshot) {
                 assertThat(task.isEnabled()).isTrue();
             }
 
             context.close();
 
-            for (ManagedScheduledTask task : snapshot) {
+            for (ScheduledAnnotationRunnable task : snapshot) {
                 assertThat(task.isEnabled()).isFalse();
             }
         });
@@ -254,10 +265,11 @@ class ScheduledTaskManagementAutoConfigurationTest {
                     .isInstanceOf(AxelixScheduledAnnotationBeanPostProcessor.class);
 
             String jobs = RepeatableSchedulingConfig.class.getName();
-            assertThat(context.getBean(ScheduledTasksRegistry.class).getAll())
+            assertThat(context.getBean(ScheduledTaskService.class).getAll())
                     .filteredOn(task -> task.getId().startsWith(jobs))
                     .extracting(
-                            ManagedScheduledTask::getId, task -> task.getTask().getClass())
+                            ScheduledAnnotationRunnable::getId,
+                            task -> task.getTask().getClass())
                     .containsExactlyInAnyOrder(
                             tuple(jobs + ".cronAndFixedDelay#cron0", CronTask.class),
                             tuple(jobs + ".cronAndFixedDelay#fixedDelay0", FixedDelayTask.class),
@@ -265,8 +277,9 @@ class ScheduledTaskManagementAutoConfigurationTest {
                             tuple(jobs + ".twoCrons#cron1", CronTask.class),
                             tuple(jobs + ".single#fixedRate0", FixedRateTask.class));
 
-            assertThat(context.getBean(ScheduledTasksRegistry.class)
-                            .findRequired(jobs + ".twoCrons#cron1")
+            assertThat(context.getBean(ScheduledTaskService.class)
+                            .find(jobs + ".twoCrons#cron1")
+                            .orElseThrow()
                             .getTask())
                     .isInstanceOfSatisfying(
                             CronTask.class,
@@ -278,15 +291,15 @@ class ScheduledTaskManagementAutoConfigurationTest {
     void shouldDisableOnlyTheTaskOfTheGivenRepeatableScheduledAnnotation() {
         contextRunner.withUserConfiguration(RepeatableSchedulingConfig.class).run(context -> {
             String jobs = RepeatableSchedulingConfig.class.getName();
-            ScheduledTasksRegistry registry = context.getBean(ScheduledTasksRegistry.class);
+            ScheduledTaskService service = context.getBean(ScheduledTaskService.class);
 
             // when
             context.getBean(ScheduledTaskService.class).disableTask(jobs + ".twoCrons#cron1", false);
 
             // then
-            assertThat(registry.findRequired(jobs + ".twoCrons#cron1").isEnabled())
+            assertThat(service.find(jobs + ".twoCrons#cron1").orElseThrow().isEnabled())
                     .isFalse();
-            assertThat(registry.findRequired(jobs + ".twoCrons#cron0").isEnabled())
+            assertThat(service.find(jobs + ".twoCrons#cron0").orElseThrow().isEnabled())
                     .isTrue();
         });
     }
@@ -295,18 +308,19 @@ class ScheduledTaskManagementAutoConfigurationTest {
     void shouldKeepTheIdOfTheRepeatableScheduledAnnotationTaskWhenRescheduled() {
         contextRunner.withUserConfiguration(RepeatableSchedulingConfig.class).run(context -> {
             String jobs = RepeatableSchedulingConfig.class.getName();
-            ScheduledTasksRegistry registry = context.getBean(ScheduledTasksRegistry.class);
+            ScheduledTaskService service = context.getBean(ScheduledTaskService.class);
 
             // when
             context.getBean(ScheduledTaskService.class).modifyCronExpression(jobs + ".twoCrons#cron1", "0 0 4 * * *");
 
             // then
-            assertThat(registry.findRequired(jobs + ".twoCrons#cron1").getTask())
+            assertThat(service.find(jobs + ".twoCrons#cron1").orElseThrow().getTask())
                     .isInstanceOfSatisfying(
                             CronTask.class,
                             task -> assertThat(task.getExpression()).isEqualTo("0 0 4 * * *"));
-            assertThat(registry.findRequired(jobs + ".twoCrons#cron1").getId()).isEqualTo(jobs + ".twoCrons#cron1");
-            assertThat(registry.findRequired(jobs + ".twoCrons#cron0").getTask())
+            assertThat(service.find(jobs + ".twoCrons#cron1").orElseThrow().getId())
+                    .isEqualTo(jobs + ".twoCrons#cron1");
+            assertThat(service.find(jobs + ".twoCrons#cron0").orElseThrow().getTask())
                     .isInstanceOfSatisfying(
                             CronTask.class,
                             task -> assertThat(task.getExpression()).isEqualTo("0 0 2 * * *"));
@@ -377,8 +391,8 @@ class ScheduledTaskManagementAutoConfigurationTest {
     void shouldNotRecordTheExecutionsOfTasksRegisteredViaSchedulingConfigurer() {
         contextRunner.withUserConfiguration(SchedulingConfigurerConfig.class).run(context -> {
             BlockingQueue<String> executions = context.getBean(SchedulingConfigurerConfig.class).executions;
-            String taskId = context.getBean(ScheduledTasksRegistry.class).getAll().stream()
-                    .map(ManagedScheduledTask::getId)
+            String taskId = context.getBean(ScheduledTaskService.class).getAll().stream()
+                    .map(ScheduledAnnotationRunnable::getId)
                     .filter(id -> !id.startsWith(EnableSchedulingConfig.class.getName()))
                     .findFirst()
                     .orElseThrow();
@@ -408,8 +422,8 @@ class ScheduledTaskManagementAutoConfigurationTest {
                             .isNotInstanceOf(AxelixScheduledAnnotationBeanPostProcessor.class);
 
                     String taskId = UserScheduledAnnotationProcessorConfig.class.getName() + ".task";
-                    assertThat(context.getBean(ScheduledTasksRegistry.class).getAll())
-                            .extracting(ManagedScheduledTask::getId)
+                    assertThat(context.getBean(ScheduledTaskService.class).getAll())
+                            .extracting(ScheduledAnnotationRunnable::getId)
                             .containsExactly(taskId);
 
                     // the task is still managed, but its executions are not recorded
@@ -417,8 +431,9 @@ class ScheduledTaskManagementAutoConfigurationTest {
                             context.getBean(UserScheduledAnnotationProcessorConfig.class).executions;
                     assertThat(executions.poll(5, TimeUnit.SECONDS)).isNotNull();
                     context.getBean(ScheduledTaskService.class).disableTask(taskId, false);
-                    assertThat(context.getBean(ScheduledTasksRegistry.class)
-                                    .findRequired(taskId)
+                    assertThat(context.getBean(ScheduledTaskService.class)
+                                    .find(taskId)
+                                    .orElseThrow()
                                     .isEnabled())
                             .isFalse();
                     assertThat(context.getBean(ScheduledTaskExecutionHistory.class)
@@ -431,10 +446,8 @@ class ScheduledTaskManagementAutoConfigurationTest {
             throws InterruptedException {
         BlockingQueue<String> executions = context.getBean(EnableSchedulingConfig.class).executionThreads;
         ScheduledTaskService service = context.getBean(ScheduledTaskService.class);
-        ManagedScheduledTask task = context.getBean(ScheduledTasksRegistry.class)
-                .getAll()
-                .iterator()
-                .next();
+        ScheduledAnnotationRunnable task =
+                context.getBean(ScheduledTaskService.class).getAll().iterator().next();
 
         // the initial run takes place on the scheduler of the application
         assertThat(executions.poll(5, TimeUnit.SECONDS)).startsWith(threadNamePrefix);
@@ -449,10 +462,8 @@ class ScheduledTaskManagementAutoConfigurationTest {
             throws InterruptedException {
         BlockingQueue<String> executions = context.getBean(EnableSchedulingConfig.class).executionThreads;
         ScheduledTaskService service = context.getBean(ScheduledTaskService.class);
-        ManagedScheduledTask task = context.getBean(ScheduledTasksRegistry.class)
-                .getAll()
-                .iterator()
-                .next();
+        ScheduledAnnotationRunnable task =
+                context.getBean(ScheduledTaskService.class).getAll().iterator().next();
 
         // the initial run takes place on the scheduler of the application
         assertThat(executions.poll(5, TimeUnit.SECONDS)).startsWith(threadNamePrefix);
@@ -478,6 +489,119 @@ class ScheduledTaskManagementAutoConfigurationTest {
         return context.getBean(ScheduledTaskExecutionHistory.class).getExecutions().stream()
                 .filter(execution -> execution.getTaskId().equals(taskId))
                 .toList();
+    }
+
+    /**
+     * Scheduling management must wait for the application's refresh, after the management child has started.
+     */
+    @Nested
+    class SeparateManagementPort {
+
+        private static final String TASK_ID = SchedulingConfiguration.class.getName() + ".tick#fixedRate0";
+
+        private ConfigurableApplicationContext parentContext;
+
+        @BeforeEach
+        void startApplication() {
+            parentContext = new SpringApplicationBuilder(SchedulingConfiguration.class)
+                    .web(WebApplicationType.SERVLET)
+                    .registerShutdownHook(false)
+                    .properties(
+                            "server.port=0",
+                            "management.server.port=0",
+                            ENDPOINT_EXPOSURE_PROPERTY,
+                            "spring.task.scheduling.pool.size=1")
+                    .run();
+        }
+
+        @AfterEach
+        void closeApplication() {
+            parentContext.close();
+        }
+
+        @Test
+        void shouldDiscoverEnabledTasksAfterManagementContextStarts() throws InterruptedException {
+            // given.
+            BlockingQueue<Boolean> executions = parentContext.getBean(SchedulingConfiguration.class).executions;
+            Boolean initialExecution = executions.poll(5, TimeUnit.SECONDS);
+
+            // when.
+            ScheduledAnnotationRunnable task = parentContext
+                    .getBean(ScheduledTaskService.class)
+                    .find(TASK_ID)
+                    .orElseThrow();
+
+            // then.
+            assertThat(initialExecution).isTrue();
+            assertThat(task.isEnabled()).isTrue();
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void shouldStopExecutionsWhenTaskIsDisabled(boolean force) throws Exception {
+            // given.
+            BlockingQueue<Boolean> executions = parentContext.getBean(SchedulingConfiguration.class).executions;
+            Boolean initialExecution = executions.poll(5, TimeUnit.SECONDS);
+            ScheduledTaskService service = parentContext.getBean(ScheduledTaskService.class);
+            TaskScheduler scheduler =
+                    parentContext.getBean(TaskSchedulerProvider.class).getTaskScheduler();
+
+            // when.
+            service.disableTask(TASK_ID, force);
+            // Wait for any in-flight execution on the single scheduler thread before clearing its results.
+            scheduler.schedule(() -> {}, scheduler.getClock().instant()).get(5, TimeUnit.SECONDS);
+            executions.clear();
+
+            // then.
+            assertThat(initialExecution).isTrue();
+            assertThat(executions.poll(300, TimeUnit.MILLISECONDS)).isNull();
+            assertThat(service.find(TASK_ID).orElseThrow().isEnabled()).isFalse();
+        }
+
+        @Test
+        void shouldKeepReplacementScheduleWhenChildContextRefreshes() {
+            // given.
+            ScheduledTaskService service = parentContext.getBean(ScheduledTaskService.class);
+            Duration newInterval = Duration.ofHours(1);
+            service.modifyInterval(TASK_ID, newInterval);
+
+            try (AnnotationConfigApplicationContext child = new AnnotationConfigApplicationContext()) {
+                child.setParent(parentContext);
+
+                // when.
+                child.refresh();
+
+                // then.
+                ScheduledAnnotationRunnable task = service.find(TASK_ID).orElseThrow();
+                assertThat(task.isEnabled()).isTrue();
+                assertThat(task.getTask())
+                        .isInstanceOfSatisfying(
+                                FixedRateTask.class,
+                                fixedRate -> assertThat(fixedRate.getIntervalDuration())
+                                        .isEqualTo(newInterval));
+            }
+        }
+
+        @TestConfiguration(proxyBeanMethods = false)
+        @EnableScheduling
+        @ImportAutoConfiguration({
+            ServletWebServerFactoryAutoConfiguration.class,
+            TaskSchedulingAutoConfiguration.class,
+            ManagementContextAutoConfiguration.class,
+            ServletManagementContextAutoConfiguration.class,
+            EndpointAutoConfiguration.class,
+            WebEndpointAutoConfiguration.class,
+            ScheduledTaskManagementAutoConfiguration.class
+        })
+        static class SchedulingConfiguration {
+
+            private final BlockingQueue<Boolean> executions = new LinkedBlockingQueue<>();
+
+            @Scheduled(fixedRate = 50)
+            public void tick() {
+                executions.add(true);
+            }
+        }
     }
 
     /**
@@ -555,7 +679,7 @@ class ScheduledTaskManagementAutoConfigurationTest {
         }
 
         private String taskId(AssertableApplicationContext context) {
-            return context.getBean(ScheduledTasksRegistry.class).getAll().stream()
+            return context.getBean(ScheduledTaskService.class).getAll().stream()
                     .filter(task -> task.getId().contains(LockedTask.class.getName()))
                     .findFirst()
                     .orElseThrow()
