@@ -25,10 +25,6 @@ import java.util.Base64;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jws;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +37,7 @@ import org.springframework.test.context.TestPropertySource;
 import com.axelixlabs.axelix.common.auth.core.JwtAlgorithm;
 import com.axelixlabs.axelix.common.auth.exception.JwtTokenGenerationException;
 import com.axelixlabs.axelix.common.contract.jwt.AxelixJwtToken;
+import com.axelixlabs.axelix.common.testfixtures.JwtTestTokens;
 import com.axelixlabs.axelix.master.domain.auth.Authority;
 import com.axelixlabs.axelix.master.domain.auth.DefaultRole;
 import com.axelixlabs.axelix.master.domain.auth.Role;
@@ -125,27 +122,18 @@ class DefaultUserJwtEncoderServiceTest {
 
         // then.
         assertJwtPayloadMatchesSchema(token, "MasterJwtToken");
-        Jws<Claims> claims = Jwts.parser()
-                .verifyWith(Keys.hmacShaKeyFor(signingKey.getBytes()))
-                .build()
-                .parseSignedClaims(token);
+        JwtTestTokens.Claims claims = JwtTestTokens.verifiedClaims(token, signingKey);
 
         // header
-        assertThat(claims.getHeader().getAlgorithm())
+        assertThat(JwtTestTokens.header(token).get("alg"))
                 .isEqualTo(JwtAlgorithm.parse(algorithm).getAlgorithmName());
 
         // payload
-        assertThat(claims.getPayload().getSubject()).isEqualTo(USER_NAME);
-        assertThat(claims.getPayload().get(TokenClaim.USER_ID.getEncoding(), String.class))
-                .isEqualTo(user.getId());
+        assertThat(claims.getSubject()).isEqualTo(USER_NAME);
+        assertThat(claims.get(TokenClaim.USER_ID.getEncoding(), String.class)).isEqualTo(user.getId());
         // iat is a JWT NumericDate (whole seconds), so the parsed value can trail Instant.now() by almost 2s.
-        assertThat(claims.getPayload().getIssuedAt().toInstant())
-                .isCloseTo(Instant.now(), within(2, ChronoUnit.SECONDS));
-        assertThat(claims.getPayload().getExpiration())
-                .isEqualTo(claims.getPayload().getIssuedAt().toInstant().plus(lifespan));
-
-        // signature
-        assertThat(claims.getDigest()).isNotNull();
+        assertThat(claims.getIssuedAt()).isCloseTo(Instant.now(), within(2, ChronoUnit.SECONDS));
+        assertThat(claims.getExpiration()).isEqualTo(claims.getIssuedAt().plus(lifespan));
     }
 
     @Test
@@ -317,7 +305,8 @@ class DefaultUserJwtEncoderServiceTest {
     @Test
     void shouldGenerateValidJwtToken_WithHs256() {
         String key256 = "79912c6adb2a4f6c78a859807b072ce2a2c1140ac578f324cca983db22868b14";
-        UserJwtEncoderService encoder = new DefaultUserJwtEncoderService(JwtAlgorithm.HMAC256, key256, lifespan);
+        UserJwtEncoderService encoder =
+                new DefaultUserJwtEncoderService(JwtAlgorithm.HMAC256, key256, lifespan, new Jackson3JwtJsonCodec());
 
         User user = UserUtils.withPassword(USER_NAME, PASSWORD, Set.of(TestRoles.EDITOR));
 
@@ -363,7 +352,8 @@ class DefaultUserJwtEncoderServiceTest {
     void shouldGenerateValidJwtToken_WithHs384() {
         String key384 =
                 "bfa30eb1f16c07ba0a6a19a60f7c4bc02e1e10670411ae7a2f206b2bfe8801e2bb40741469d95fbbf4c86ae4b4a68437";
-        UserJwtEncoderService encoder = new DefaultUserJwtEncoderService(JwtAlgorithm.HMAC384, key384, lifespan);
+        UserJwtEncoderService encoder =
+                new DefaultUserJwtEncoderService(JwtAlgorithm.HMAC384, key384, lifespan, new Jackson3JwtJsonCodec());
 
         User user = UserUtils.withPassword(USER_NAME, PASSWORD, Set.of(TestRoles.VIEWER));
 
@@ -401,7 +391,7 @@ class DefaultUserJwtEncoderServiceTest {
         String shortSecretKey = "shortKey";
         JwtAlgorithm jwtAlgorithm = JwtAlgorithm.HMAC256;
         DefaultUserJwtEncoderService invalidService =
-                new DefaultUserJwtEncoderService(jwtAlgorithm, shortSecretKey, lifespan);
+                new DefaultUserJwtEncoderService(jwtAlgorithm, shortSecretKey, lifespan, new Jackson3JwtJsonCodec());
 
         User user = UserUtils.withPassword(USER_NAME, PASSWORD, Set.of(TestRoles.EDITOR));
 
@@ -435,7 +425,7 @@ class DefaultUserJwtEncoderServiceTest {
                 final @Value("${axelix.master.auth.jwt.algorithm}") JwtAlgorithm algorithm,
                 final @Value("${axelix.master.auth.jwt.lifespan}") Duration lifespan,
                 final @Value("${axelix.master.auth.jwt.signing_key}") String signingKey) {
-            return new DefaultUserJwtEncoderService(algorithm, signingKey, lifespan);
+            return new DefaultUserJwtEncoderService(algorithm, signingKey, lifespan, new Jackson3JwtJsonCodec());
         }
     }
 }
