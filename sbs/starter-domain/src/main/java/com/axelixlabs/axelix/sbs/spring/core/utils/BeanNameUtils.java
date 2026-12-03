@@ -17,6 +17,10 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.utils;
 
+import java.util.function.Predicate;
+
+import org.jspecify.annotations.Nullable;
+
 import com.axelixlabs.axelix.common.contract.beans.BeanMethod;
 import com.axelixlabs.axelix.common.contract.beans.BeanSource;
 
@@ -26,6 +30,7 @@ import com.axelixlabs.axelix.common.contract.beans.BeanSource;
  * @author Mikhail Polivakha
  * @author Sergey Cherkasov
  * @author Nikita Kirillov
+ * @author Vitaly Kolesnikov
  */
 public class BeanNameUtils {
 
@@ -61,15 +66,21 @@ public class BeanNameUtils {
     /**
      * Resolves the effective bean type name.
      *
-     * @param clazz                     the actual bean class (potentially proxied or runtime-generated)
-     * @param beanSource                the source describing how the bean was defined
-     * @param isRuntimeGeneratedClass   whether the class is runtime-generated (hidden or synthetic)
+     * @param clazz the actual bean class, or {@code null} if Spring cannot resolve it
+     * @param beanSource the source describing how the bean was defined
+     * @param isRuntimeGeneratedClass detects hidden or synthetic classes
      * @return the primary interface name for runtime-generated beans declared via {@link BeanMethod},
-     * otherwise the resolved user class name
+     * the resolved user class name for other known types, or {@code Unknown} if the type is unresolved
      */
-    public static String resolveBeanTypeName(Class<?> clazz, BeanSource beanSource, boolean isRuntimeGeneratedClass) {
+    public static String resolveBeanTypeName(
+            @Nullable Class<?> clazz, BeanSource beanSource, Predicate<Class<?>> isRuntimeGeneratedClass) {
+        if (clazz == null) {
+            return "Unknown";
+        }
 
-        if (isRuntimeGeneratedClass && beanSource instanceof BeanMethod && clazz.getInterfaces().length > 0) {
+        if (isRuntimeGeneratedClass.test(clazz)
+                && beanSource instanceof BeanMethod
+                && clazz.getInterfaces().length > 0) {
             return clazz.getInterfaces()[0].getName();
         }
 
