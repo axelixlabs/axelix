@@ -177,6 +177,15 @@ Without these comments, a reader would likely "fix" the in-memory filtering or t
 [[building-from-source]]
 === Building from source
 
+The link:.sdkmanrc[`.sdkmanrc`] file in the repository root specifies the JDK version required to build the monorepo.
+With https://sdkman.io/[SDKMAN!] installed, run these commands from the repository root to install the JDK and activate it in your current shell.
+
+[source,shell]
+----
+sdk env install
+sdk env
+----
+
 Axelix is a monorepo built through Make, which is a thin layer on top of Gradle (see the `Makefile`
 in the repository root). For most backend work `make build` (equivalent to `./gradlew build`) is all
 you need.
