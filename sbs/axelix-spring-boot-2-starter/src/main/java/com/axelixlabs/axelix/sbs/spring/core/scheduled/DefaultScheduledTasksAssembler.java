@@ -40,12 +40,12 @@ import com.axelixlabs.axelix.common.contract.scheduledtask.ServiceScheduledTasks
  * @author Mikhail Polivakha
  * @author Vyacheslav Yanin
  */
-public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler, AutoCloseable {
+public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler {
 
-    private final ScheduledTasksRegistry registry;
+    private final ScheduledTaskService service;
 
-    public DefaultScheduledTasksAssembler(ScheduledTasksRegistry registry) {
-        this.registry = registry;
+    public DefaultScheduledTasksAssembler(ScheduledTaskService service) {
+        this.service = service;
     }
 
     @Override
@@ -55,7 +55,7 @@ public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler, 
         List<ScheduledFixedRateTask> fixedRate = new ArrayList<>();
         List<ScheduledCustomTask> custom = new ArrayList<>();
 
-        registry.getAll().forEach(task -> assembleScheduledTasks(task, cron, fixedDelay, fixedRate, custom));
+        service.getAll().forEach(task -> assembleScheduledTasks(task, cron, fixedDelay, fixedRate, custom));
 
         return new ServiceScheduledTasks()
                 .cron(cron)
@@ -65,46 +65,43 @@ public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler, 
     }
 
     private void assembleScheduledTasks(
-            ManagedScheduledTask managedScheduledTask,
+            ScheduledAnnotationRunnable runnable,
             List<ScheduledCronTask> cron,
             List<ScheduledFixedDelayTask> fixedDelay,
             List<ScheduledFixedRateTask> fixedRate,
             List<ScheduledCustomTask> custom) {
 
-        Task task = managedScheduledTask.getScheduledTask().getTask();
-        ScheduledAnnotationRunnable runnable = ScheduledAnnotationRunnable.from(managedScheduledTask.getRunnable());
-        if (runnable == null) {
+        Task task = runnable.getTask();
+        if (!runnable.hasAnnotatedMethod()) {
             return;
         }
 
         if (task instanceof CronTask) {
             CronTask cronTask = (CronTask) task;
-            cron.add(assembleCronTask(cronTask, managedScheduledTask, runnable));
+            cron.add(assembleCronTask(cronTask, runnable));
         } else if (task instanceof FixedRateTask) {
             FixedRateTask fixedRateTask = (FixedRateTask) task;
-            fixedRate.add(assembleFixedRateTask(fixedRateTask, managedScheduledTask, runnable));
+            fixedRate.add(assembleFixedRateTask(fixedRateTask, runnable));
         } else if (task instanceof FixedDelayTask) {
             FixedDelayTask fixedDelayTask = (FixedDelayTask) task;
-            fixedDelay.add(assembleFixedDelayMap(fixedDelayTask, managedScheduledTask, runnable));
+            fixedDelay.add(assembleFixedDelayMap(fixedDelayTask, runnable));
         } else if (task instanceof TriggerTask) {
             TriggerTask customTriggerTask = (TriggerTask) task;
-            custom.add(assembleCustomMap(customTriggerTask, managedScheduledTask, runnable));
+            custom.add(assembleCustomMap(customTriggerTask, runnable));
         }
     }
 
-    private ScheduledCronTask assembleCronTask(
-            CronTask task, ManagedScheduledTask managedScheduledTask, ScheduledAnnotationRunnable runnable) {
+    private ScheduledCronTask assembleCronTask(CronTask task, ScheduledAnnotationRunnable runnable) {
         return new ScheduledCronTask()
                 .runnable(new ScheduledTaskRunnable()
                         .target(runnable.getId())
                         .className(runnable.getClassName())
                         .methodName(runnable.getMethodName()))
                 .expression(task.getExpression())
-                .enabled(managedScheduledTask.isEnabled());
+                .enabled(runnable.isEnabled());
     }
 
-    private ScheduledFixedRateTask assembleFixedRateTask(
-            FixedRateTask task, ManagedScheduledTask managedScheduledTask, ScheduledAnnotationRunnable runnable) {
+    private ScheduledFixedRateTask assembleFixedRateTask(FixedRateTask task, ScheduledAnnotationRunnable runnable) {
         return new ScheduledFixedRateTask()
                 .runnable(new ScheduledTaskRunnable()
                         .target(runnable.getId())
@@ -112,11 +109,10 @@ public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler, 
                         .methodName(runnable.getMethodName()))
                 .interval(task.getInterval())
                 .initialDelay(task.getInitialDelay())
-                .enabled(managedScheduledTask.isEnabled());
+                .enabled(runnable.isEnabled());
     }
 
-    private ScheduledFixedDelayTask assembleFixedDelayMap(
-            FixedDelayTask task, ManagedScheduledTask managedScheduledTask, ScheduledAnnotationRunnable runnable) {
+    private ScheduledFixedDelayTask assembleFixedDelayMap(FixedDelayTask task, ScheduledAnnotationRunnable runnable) {
         return new ScheduledFixedDelayTask()
                 .runnable(new ScheduledTaskRunnable()
                         .target(runnable.getId())
@@ -124,24 +120,16 @@ public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler, 
                         .methodName(runnable.getMethodName()))
                 .interval(task.getInterval())
                 .initialDelay(task.getInitialDelay())
-                .enabled(managedScheduledTask.isEnabled());
+                .enabled(runnable.isEnabled());
     }
 
-    private ScheduledCustomTask assembleCustomMap(
-            TriggerTask task, ManagedScheduledTask managedScheduledTask, ScheduledAnnotationRunnable runnable) {
+    private ScheduledCustomTask assembleCustomMap(TriggerTask task, ScheduledAnnotationRunnable runnable) {
         return new ScheduledCustomTask()
                 .runnable(new ScheduledTaskRunnable()
                         .target(runnable.getId())
                         .className(runnable.getClassName())
                         .methodName(runnable.getMethodName()))
                 .trigger(task.getTrigger().toString())
-                .enabled(managedScheduledTask.isEnabled());
-    }
-
-    @Override
-    public void close() {
-        if (this.registry != null) {
-            this.registry.close();
-        }
+                .enabled(runnable.isEnabled());
     }
 }

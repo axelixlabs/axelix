@@ -23,9 +23,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
@@ -55,6 +57,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.event.SimpleApplicationEventMulticaster;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -67,6 +70,7 @@ import org.springframework.scheduling.config.FixedDelayTask;
 import org.springframework.scheduling.config.FixedRateTask;
 import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 import org.springframework.scheduling.config.TaskManagementConfigUtils;
+import org.springframework.scheduling.config.TriggerTask;
 
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskExecution;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskLaunchType;
@@ -98,6 +102,8 @@ import static org.awaitility.Awaitility.await;
  * @author Dmitry Mazurov
  */
 class ScheduledTaskManagementAutoConfigurationTest {
+
+    private static final String ASYNC_TASK_ID = AsynchronousSchedulingConfig.class.getName() + ".tick#fixedRate0";
 
     private static final String ENDPOINT_EXPOSURE_PROPERTY =
             "management.endpoints.web.exposure.include=axelix-scheduled-tasks";
@@ -489,6 +495,186 @@ class ScheduledTaskManagementAutoConfigurationTest {
         return context.getBean(ScheduledTaskExecutionHistory.class).getExecutions().stream()
                 .filter(execution -> execution.getTaskId().equals(taskId))
                 .toList();
+    }
+
+    @Nested
+    class AsynchronousEvents {
+
+        @Test
+        void shouldSeeTheOriginalScheduleAfterAsynchronousRegistration() {
+            runAfterRegistration(context -> {
+                // given.
+                ScheduledTaskService service = context.getBean(ScheduledTaskService.class);
+
+                // when.
+                ScheduledAnnotationRunnable task = service.find(ASYNC_TASK_ID).orElseThrow();
+
+                // then.
+                assertThat(task.isEnabled()).isTrue();
+            });
+        }
+
+        @Test
+        void shouldCancelTheOriginalSchedule() {
+            runAfterRegistration(context -> {
+                // given.
+                ScheduledTaskService service = context.getBean(ScheduledTaskService.class);
+                BlockingQueue<Boolean> executions = context.getBean(AsynchronousSchedulingConfig.class).executions;
+
+                // when.
+                service.disableTask(ASYNC_TASK_ID, false);
+                drainExecutions(context, executions);
+
+                // then.
+                assertThat(service.find(ASYNC_TASK_ID).orElseThrow().isEnabled())
+                        .isFalse();
+                assertThat(executions.poll()).isNull();
+                await().during(Duration.ofMillis(300))
+                        .atMost(Duration.ofSeconds(2))
+                        .until(executions::isEmpty);
+            });
+        }
+
+        @Test
+        void shouldCancelTheOriginalScheduleWhenIntervalChanges() {
+            runAfterRegistration(context -> {
+                // given.
+                ScheduledTaskService service = context.getBean(ScheduledTaskService.class);
+                BlockingQueue<Boolean> executions = context.getBean(AsynchronousSchedulingConfig.class).executions;
+                Duration newInterval = Duration.ofHours(1);
+
+                // when.
+                service.modifyInterval(ASYNC_TASK_ID, newInterval);
+                drainExecutions(context, executions);
+
+                // then.
+                ScheduledAnnotationRunnable task = service.find(ASYNC_TASK_ID).orElseThrow();
+                assertThat(task.isEnabled()).isTrue();
+                assertThat(task.getTask())
+                        .isInstanceOfSatisfying(
+                                FixedRateTask.class,
+                                schedule -> assertThat(schedule.getIntervalDuration())
+                                        .isEqualTo(newInterval));
+                await().during(Duration.ofMillis(300))
+                        .atMost(Duration.ofSeconds(2))
+                        .until(executions::isEmpty);
+            });
+        }
+
+        @Test
+        void shouldKeepAnExhaustedReplacementDisabled() {
+            runAfterRegistration(context -> {
+                // given.
+                ScheduledAnnotationRunnable task = context.getBean(ScheduledTaskService.class)
+                        .find(ASYNC_TASK_ID)
+                        .orElseThrow();
+                TriggerTask replacement = new TriggerTask(task.schedulable(), triggerContext -> null);
+                TriggerBasedTaskRescheduler rescheduler = context.getBean(TriggerBasedTaskRescheduler.class);
+                BlockingQueue<Boolean> executions = context.getBean(AsynchronousSchedulingConfig.class).executions;
+
+                // when.
+                rescheduler.reschedule(task, replacement);
+                drainExecutions(context, executions);
+
+                // then.
+                assertThat(task.isEnabled()).isFalse();
+                assertThat(task.getTask()).isSameAs(replacement);
+                await().during(Duration.ofMillis(300))
+                        .atMost(Duration.ofSeconds(2))
+                        .until(executions::isEmpty);
+            });
+        }
+
+        private void runAfterRegistration(Consumer<AssertableApplicationContext> assertions) {
+            contextRunner
+                    .withUserConfiguration(AsynchronousSchedulingConfig.class)
+                    .run(context -> {
+                        AsynchronousSchedulingConfig scheduling = context.getBean(AsynchronousSchedulingConfig.class);
+                        ScheduledTaskService service = context.getBean(ScheduledTaskService.class);
+                        try {
+                            // Wait until Spring pauses in configureTasks(), before creating the task's future.
+                            assertThat(scheduling.registrationStarted.await(5, TimeUnit.SECONDS))
+                                    .isTrue();
+                            // Axelix runs on another event thread. Let it discover the task while Spring is paused.
+                            await().atMost(Duration.ofSeconds(5))
+                                    .until(() -> service.find(ASYNC_TASK_ID).isPresent());
+                        } finally {
+                            // Unblock Spring so it can register the schedule and assign the future.
+                            scheduling.allowRegistration.countDown();
+                        }
+                        ThreadPoolTaskExecutor executor = context.getBean(ThreadPoolTaskExecutor.class);
+                        // Wait for the refresh listeners to finish, including Spring's task registration.
+                        await().atMost(Duration.ofSeconds(5))
+                                .until(() -> executor.getActiveCount() == 0
+                                        && executor.getThreadPoolExecutor()
+                                                .getQueue()
+                                                .isEmpty());
+                        // Confirm the task actually runs, then execute this test's scenario.
+                        assertThat(scheduling.executions.poll(5, TimeUnit.SECONDS))
+                                .isTrue();
+                        assertions.accept(context);
+                    });
+        }
+
+        private void drainExecutions(AssertableApplicationContext context, BlockingQueue<Boolean> executions) {
+            TaskScheduler scheduler =
+                    context.getBean(TaskSchedulerProvider.class).getTaskScheduler();
+            try {
+                scheduler.schedule(() -> {}, scheduler.getClock().instant()).get(5, TimeUnit.SECONDS);
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+            executions.clear();
+        }
+    }
+
+    @TestConfiguration
+    @EnableScheduling
+    static class AsynchronousSchedulingConfig implements SchedulingConfigurer {
+
+        private final CountDownLatch registrationStarted = new CountDownLatch(1);
+        private final CountDownLatch allowRegistration = new CountDownLatch(1);
+        private final BlockingQueue<Boolean> executions = new LinkedBlockingQueue<>();
+
+        @Bean
+        static ThreadPoolTaskExecutor applicationEventExecutor() {
+            ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+            executor.setCorePoolSize(2);
+            executor.setMaxPoolSize(2);
+            return executor;
+        }
+
+        @Bean
+        static SimpleApplicationEventMulticaster applicationEventMulticaster(ThreadPoolTaskExecutor executor) {
+            SimpleApplicationEventMulticaster multicaster = new SimpleApplicationEventMulticaster();
+            multicaster.setTaskExecutor(executor);
+            return multicaster;
+        }
+
+        @Bean
+        static ThreadPoolTaskScheduler taskScheduler() {
+            return new ThreadPoolTaskScheduler();
+        }
+
+        @Override
+        public void configureTasks(ScheduledTaskRegistrar registrar) {
+            // Tell the test that Spring has reached task registration.
+            registrationStarted.countDown();
+            try {
+                // Pause Spring here until the test lets Axelix discover the task first.
+                if (!allowRegistration.await(10, TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Timed out waiting for task discovery");
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(e);
+            }
+        }
+
+        @Scheduled(fixedRate = 50)
+        public void tick() {
+            executions.add(true);
+        }
     }
 
     /**

@@ -19,9 +19,10 @@ package com.axelixlabs.axelix.sbs.spring.core.scheduled;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Date;
 import java.util.List;
-import java.util.Optional;
 
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
@@ -39,9 +40,12 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
 import org.springframework.scheduling.annotation.SchedulingConfigurer;
 import org.springframework.scheduling.concurrent.ConcurrentTaskScheduler;
+import org.springframework.scheduling.config.CronTask;
+import org.springframework.scheduling.config.FixedDelayTask;
+import org.springframework.scheduling.config.FixedRateTask;
 import org.springframework.scheduling.config.IntervalTask;
 import org.springframework.scheduling.config.ScheduledTaskRegistrar;
-import org.springframework.scheduling.support.CronTrigger;
+import org.springframework.scheduling.config.TriggerTask;
 import org.springframework.test.annotation.DirtiesContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -87,9 +91,6 @@ class ScheduledTaskServiceTest {
     @Autowired
     private ScheduledTaskService taskService;
 
-    @Autowired
-    private ScheduledTasksRegistry taskRegistry;
-
     private static volatile boolean cronFlag = false;
 
     private static volatile boolean fixedDelayFlag = false;
@@ -109,8 +110,8 @@ class ScheduledTaskServiceTest {
         cronFlag = false;
         Thread.sleep(1200);
 
-        ManagedScheduledTask task = taskRegistry.find(taskId).orElseThrow();
-        assertThat(task.getFuture().isCancelled()).isTrue();
+        ScheduledAnnotationRunnable task = taskService.find(taskId).orElseThrow();
+        assertThat(task.isEnabled()).isFalse();
     }
 
     @Test
@@ -122,14 +123,14 @@ class ScheduledTaskServiceTest {
         cronFlag = false;
         Thread.sleep(1200);
 
-        ManagedScheduledTask task = taskRegistry.find(taskId).orElseThrow();
-        assertThat(task.getFuture().isCancelled()).isTrue();
+        ScheduledAnnotationRunnable task = taskService.find(taskId).orElseThrow();
+        assertThat(task.isEnabled()).isFalse();
 
         taskService.enableTask(taskId);
         Thread.sleep(200);
 
-        task = taskRegistry.find(taskId).orElseThrow();
-        assertThat(task.getFuture().isCancelled()).isFalse();
+        task = taskService.find(taskId).orElseThrow();
+        assertThat(task.isEnabled()).isTrue();
     }
 
     @Test
@@ -141,8 +142,8 @@ class ScheduledTaskServiceTest {
         fixedDelayFlag = false;
         Thread.sleep(200);
 
-        ManagedScheduledTask task = taskRegistry.find(taskId).orElseThrow();
-        assertThat(task.getFuture().isCancelled()).isTrue();
+        ScheduledAnnotationRunnable task = taskService.find(taskId).orElseThrow();
+        assertThat(task.isEnabled()).isFalse();
     }
 
     @Test
@@ -153,14 +154,14 @@ class ScheduledTaskServiceTest {
         Thread.sleep(200);
         fixedDelayFlag = false;
 
-        ManagedScheduledTask task = taskRegistry.find(taskId).orElseThrow();
-        assertThat(task.getFuture().isCancelled()).isTrue();
+        ScheduledAnnotationRunnable task = taskService.find(taskId).orElseThrow();
+        assertThat(task.isEnabled()).isFalse();
 
         taskService.enableTask(taskId);
         Thread.sleep(100);
 
-        task = taskRegistry.find(taskId).orElseThrow();
-        assertThat(task.getFuture().isCancelled()).isFalse();
+        task = taskService.find(taskId).orElseThrow();
+        assertThat(task.isEnabled()).isTrue();
     }
 
     @Test
@@ -172,8 +173,8 @@ class ScheduledTaskServiceTest {
         fixedRateFlag = false;
         Thread.sleep(200);
 
-        ManagedScheduledTask task = taskRegistry.find(taskId).orElseThrow();
-        assertThat(task.getFuture().isCancelled()).isTrue();
+        ScheduledAnnotationRunnable task = taskService.find(taskId).orElseThrow();
+        assertThat(task.isEnabled()).isFalse();
     }
 
     @Test
@@ -184,14 +185,14 @@ class ScheduledTaskServiceTest {
         Thread.sleep(200);
         fixedRateFlag = false;
 
-        ManagedScheduledTask task = taskRegistry.find(taskId).orElseThrow();
-        assertThat(task.getFuture().isCancelled()).isTrue();
+        ScheduledAnnotationRunnable task = taskService.find(taskId).orElseThrow();
+        assertThat(task.isEnabled()).isFalse();
 
         taskService.enableTask(taskId);
         Thread.sleep(200);
 
-        task = taskRegistry.find(taskId).orElseThrow();
-        assertThat(task.getFuture().isCancelled()).isFalse();
+        task = taskService.find(taskId).orElseThrow();
+        assertThat(task.isEnabled()).isTrue();
     }
 
     @Test
@@ -203,8 +204,8 @@ class ScheduledTaskServiceTest {
         customTaskFlag = false;
         Thread.sleep(200);
 
-        ManagedScheduledTask task = taskRegistry.find(taskId).orElseThrow();
-        assertThat(task.getFuture().isCancelled()).isTrue();
+        ScheduledAnnotationRunnable task = taskService.find(taskId).orElseThrow();
+        assertThat(task.isEnabled()).isFalse();
     }
 
     @Test
@@ -215,14 +216,14 @@ class ScheduledTaskServiceTest {
         Thread.sleep(200);
         customTaskFlag = false;
 
-        ManagedScheduledTask task = taskRegistry.find(taskId).orElseThrow();
-        assertThat(task.getFuture().isCancelled()).isTrue();
+        ScheduledAnnotationRunnable task = taskService.find(taskId).orElseThrow();
+        assertThat(task.isEnabled()).isFalse();
 
         taskService.enableTask(taskId);
         Thread.sleep(200);
 
-        task = taskRegistry.find(taskId).orElseThrow();
-        assertThat(task.getFuture().isCancelled()).isFalse();
+        task = taskService.find(taskId).orElseThrow();
+        assertThat(task.isEnabled()).isTrue();
     }
 
     @Test
@@ -231,8 +232,9 @@ class ScheduledTaskServiceTest {
 
         taskService.modifyCronExpression(CRON_TASK_ID_FOR_MODIFY, newCronExpression);
 
-        ManagedScheduledTask task = taskRegistry.find(CRON_TASK_ID_FOR_MODIFY).orElseThrow();
-        assertThat(((CronTrigger) task.getTrigger()).getExpression()).isEqualTo(newCronExpression);
+        ScheduledAnnotationRunnable task =
+                taskService.find(CRON_TASK_ID_FOR_MODIFY).orElseThrow();
+        assertThat(((CronTask) task.getTask()).getExpression()).isEqualTo(newCronExpression);
     }
 
     @Test
@@ -241,8 +243,8 @@ class ScheduledTaskServiceTest {
 
         taskService.modifyInterval(FIXED_DELAY_TASK_ID_FOR_MODIFY, newInterval);
 
-        ManagedScheduledTask task =
-                taskRegistry.find(FIXED_DELAY_TASK_ID_FOR_MODIFY).orElseThrow();
+        ScheduledAnnotationRunnable task =
+                taskService.find(FIXED_DELAY_TASK_ID_FOR_MODIFY).orElseThrow();
         assertThat(((IntervalTask) task.getTask()).getInterval()).isEqualTo(newInterval);
     }
 
@@ -252,8 +254,8 @@ class ScheduledTaskServiceTest {
 
         taskService.modifyInterval(FIXED_RATE_TASK_ID_FOR_MODIFY, newInterval);
 
-        ManagedScheduledTask task =
-                taskRegistry.find(FIXED_RATE_TASK_ID_FOR_MODIFY).orElseThrow();
+        ScheduledAnnotationRunnable task =
+                taskService.find(FIXED_RATE_TASK_ID_FOR_MODIFY).orElseThrow();
         assertThat(((IntervalTask) task.getTask()).getInterval()).isEqualTo(newInterval);
     }
 
@@ -266,24 +268,73 @@ class ScheduledTaskServiceTest {
         taskService.executeScheduledTask(FIXED_RATE_TASK_ID_FOR_EXECUTE);
 
         // then.
-        taskRegistry.find(FIXED_RATE_TASK_ID_FOR_EXECUTE).orElseThrow();
+        taskService.find(FIXED_RATE_TASK_ID_FOR_EXECUTE).orElseThrow();
         await().atMost(Duration.ofSeconds(5)).until(() -> fixedRateFlagForExecute);
+    }
+
+    @Test
+    void shouldDiscoverAllScheduledTasks() {
+        // given.
+        List<String> expectedIds = List.of(
+                CRON_TASK_ID,
+                CRON_TASK_ID_FOR_MODIFY,
+                FIXED_DELAY_TASK_ID,
+                FIXED_DELAY_TASK_ID_FOR_MODIFY,
+                FIXED_RATE_TASK_ID,
+                FIXED_RATE_TASK_ID_FOR_MODIFY,
+                FIXED_RATE_TASK_ID_FOR_EXECUTE,
+                CUSTOM_TASK_ID);
+
+        // when.
+        Collection<ScheduledAnnotationRunnable> tasks = taskService.getAll();
+
+        // then.
+        assertThat(tasks)
+                .extracting(ScheduledAnnotationRunnable::getId)
+                .containsExactlyInAnyOrderElementsOf(expectedIds);
+        assertThat(tasks).allSatisfy(task -> assertThat(task.isEnabled()).isTrue());
+        expectedIds.forEach(id -> assertThat(taskService.find(id)).isPresent());
+    }
+
+    @Test
+    void shouldPreserveTheDiscoveredTaskTypes() {
+        // given.
+        ScheduledTaskService service = taskService;
+
+        // when.
+        Collection<ScheduledAnnotationRunnable> tasks = service.getAll();
+
+        // then.
+        assertThat(tasks)
+                .<Class<?>>extracting(task -> task.getTask().getClass())
+                .containsOnly(CronTask.class, FixedDelayTask.class, FixedRateTask.class, TriggerTask.class);
+    }
+
+    @Test
+    void shouldNotFindUnknownTask() {
+        // given.
+        String taskId = "unknown";
+
+        // when.
+        boolean found = taskService.find(taskId).isPresent();
+
+        // then.
+        assertThat(found).isFalse();
     }
 
     @Test // GH-1497
     void shouldCancelAllTasksAndClearRegistryWhenServiceCloses() {
-        Optional<ManagedScheduledTask> taskBefore = taskService.find(CRON_TASK_ID);
-        assertThat(taskBefore).isPresent();
-        assertThat(taskBefore.get().isEnabled()).isTrue();
+        // given.
+        List<ScheduledAnnotationRunnable> snapshot = new ArrayList<>(taskService.getAll());
 
-        ManagedScheduledTask managedTask = taskBefore.get();
-
+        // when.
         taskService.close();
 
-        assertThat(managedTask.isEnabled()).isFalse();
-
-        Optional<ManagedScheduledTask> taskAfter = taskService.find(CRON_TASK_ID);
-        assertThat(taskAfter).isEmpty();
+        // then.
+        assertThat(snapshot)
+                .isNotEmpty()
+                .allSatisfy(task -> assertThat(task.isEnabled()).isFalse());
+        assertThat(taskService.getAll()).isEmpty();
     }
 
     @TestConfiguration
@@ -293,11 +344,6 @@ class ScheduledTaskServiceTest {
         @Bean
         public TaskScheduler taskScheduler() {
             return new ConcurrentTaskScheduler();
-        }
-
-        @Bean
-        public ScheduledTasksRegistry scheduledTaskRegistry(ScheduledAnnotationBeanPostProcessor processor) {
-            return new ScheduledTasksRegistry(List.of(processor));
         }
 
         @Bean
@@ -317,10 +363,10 @@ class ScheduledTaskServiceTest {
 
         @Bean
         public ScheduledTaskService scheduledTaskService(
-                ScheduledTasksRegistry registry,
+                ScheduledAnnotationBeanPostProcessor processor,
                 List<TaskRescheduler> taskReschedulers,
                 TaskSchedulerProvider taskSchedulerProvider) {
-            return new ScheduledTaskService(registry, taskReschedulers, taskSchedulerProvider);
+            return new ScheduledTaskService(List.of(processor), taskReschedulers, taskSchedulerProvider);
         }
 
         // Cron

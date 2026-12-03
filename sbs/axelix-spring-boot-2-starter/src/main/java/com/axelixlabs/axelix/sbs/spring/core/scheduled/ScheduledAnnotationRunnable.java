@@ -17,12 +17,18 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.scheduled;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Objects;
+import java.util.concurrent.ScheduledFuture;
 
 import org.jspecify.annotations.Nullable;
 
 import org.springframework.scheduling.SchedulingAwareRunnable;
+import org.springframework.scheduling.config.ScheduledTask;
+import org.springframework.scheduling.config.Task;
 import org.springframework.scheduling.support.ScheduledMethodRunnable;
+import org.springframework.util.ReflectionUtils;
 
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskLaunchType;
 
@@ -30,17 +36,33 @@ import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskLaunchType;
  * The runnable of the task declared by a single {@code @Scheduled} annotation. Its id tells apart the tasks of the
  * repeatable {@code @Scheduled} annotations of the same method.
  *
- * <p>It is the {@link ScheduledMethodRunnable} of the annotated method, as without Axelix, for the libraries expecting
- * the runnable of a {@code @Scheduled} method to be the {@link ScheduledMethodRunnable}, e.g. ShedLock.
+ * <p>Once discovered by the task service, the runnable also owns its current schedule and cancellation handle.
+ * Tasks supplied by other Spring task holders can be managed by ID without annotation metadata.
  *
+ * @author Mikhail Polivakha
+ * @author Sergey Chaerkasov
+ * @author Vyacheslav Yanin
  * @author Nikita Kirillov
  */
-public final class ScheduledAnnotationRunnable extends ScheduledMethodRunnable implements SchedulingAwareRunnable {
+public final class ScheduledAnnotationRunnable implements SchedulingAwareRunnable {
+
+    private static final Field FUTURE_FIELD =
+            Objects.requireNonNull(ReflectionUtils.findField(ScheduledTask.class, "future"));
+
+    static {
+        ReflectionUtils.makeAccessible(FUTURE_FIELD);
+    }
 
     private final Runnable delegate;
     private final String id;
-    private final ScheduledTaskExecutionHistory history;
+    private final Object target;
+    private final @Nullable Method method;
+    private final @Nullable ScheduledTaskExecutionHistory history;
     private final ScheduledTaskLaunchType launchType;
+
+    private @Nullable Task task;
+    private @Nullable ScheduledTask originalSchedule;
+    private @Nullable ScheduledFuture<?> future;
 
     /**
      * @param target the bean declaring the annotated method.
@@ -55,12 +77,13 @@ public final class ScheduledAnnotationRunnable extends ScheduledMethodRunnable i
             Runnable delegate,
             String id,
             Object target,
-            Method method,
-            ScheduledTaskExecutionHistory history,
+            @Nullable Method method,
+            @Nullable ScheduledTaskExecutionHistory history,
             ScheduledTaskLaunchType launchType) {
-        super(target, method);
         this.delegate = delegate;
         this.id = id;
+        this.target = target;
+        this.method = method;
         this.history = history;
         this.launchType = launchType;
     }
@@ -69,23 +92,75 @@ public final class ScheduledAnnotationRunnable extends ScheduledMethodRunnable i
      * @return the runnable of the same task, whose executions are recorded as the manually launched ones.
      */
     public ScheduledAnnotationRunnable manual() {
-        return new ScheduledAnnotationRunnable(
-                delegate, id, getTarget(), getMethod(), history, ScheduledTaskLaunchType.MANUAL);
+        return new ScheduledAnnotationRunnable(delegate, id, target, method, history, ScheduledTaskLaunchType.MANUAL);
     }
 
     static @Nullable ScheduledAnnotationRunnable from(Runnable runnable) {
         if (runnable instanceof ScheduledAnnotationRunnable) {
             return (ScheduledAnnotationRunnable) runnable;
         }
+        if (runnable instanceof ScheduledMethodView) {
+            return ((ScheduledMethodView) runnable).task;
+        }
         return null;
     }
 
-    public String getClassName() {
-        return getMethod().getDeclaringClass().getName();
+    static ScheduledAnnotationRunnable forRunnable(Runnable delegate) {
+        ScheduledAnnotationRunnable annotated = from(delegate);
+        if (annotated != null) {
+            return annotated;
+        }
+        // Tasks registered outside our annotation processor retain their original runnable and ID.
+        return new ScheduledAnnotationRunnable(
+                delegate, delegate.toString(), delegate, null, null, ScheduledTaskLaunchType.SCHEDULED);
     }
 
-    public String getMethodName() {
-        return getMethod().getName();
+    void attach(ScheduledTask scheduled) {
+        task = scheduled.getTask();
+        // Spring may assign its future after discovery when refresh listeners run asynchronously.
+        originalSchedule = scheduled;
+    }
+
+    public synchronized Task getTask() {
+        return Objects.requireNonNull(task);
+    }
+
+    public synchronized boolean isEnabled() {
+        ScheduledFuture<?> future = getFuture();
+        return future != null && !future.isCancelled();
+    }
+
+    synchronized void cancel(boolean interrupt) {
+        ScheduledFuture<?> future = getFuture();
+        if (future != null) {
+            future.cancel(interrupt);
+        }
+    }
+
+    private @Nullable ScheduledFuture<?> getFuture() {
+        ScheduledTask scheduled = originalSchedule;
+        // Spring exposes cancellation but no accessor for the original scheduling handle.
+        return scheduled != null ? (ScheduledFuture<?>) ReflectionUtils.getField(FUTURE_FIELD, scheduled) : future;
+    }
+
+    public synchronized void replaceScheduledState(@Nullable ScheduledFuture<?> future, Task task) {
+        cancel(false);
+        // A replacement may have no future when its trigger is exhausted; do not fall back to Spring's handle.
+        this.originalSchedule = null;
+        this.future = future;
+        this.task = task;
+    }
+
+    boolean hasAnnotatedMethod() {
+        return method != null;
+    }
+
+    public @Nullable String getClassName() {
+        return method == null ? null : method.getDeclaringClass().getName();
+    }
+
+    public @Nullable String getMethodName() {
+        return method == null ? null : method.getName();
     }
 
     public String getId() {
@@ -94,11 +169,45 @@ public final class ScheduledAnnotationRunnable extends ScheduledMethodRunnable i
 
     @Override
     public void run() {
-        history.recordExecution(id, launchType, delegate);
+        if (history == null) {
+            delegate.run();
+        } else {
+            history.recordExecution(id, launchType, delegate);
+        }
+    }
+
+    /**
+     * @return the runnable to schedule the task with, preserving its method metadata for ShedLock.
+     */
+    public Runnable schedulable() {
+        return method == null ? delegate : new ScheduledMethodView(this, method);
     }
 
     @Override
     public boolean isLongLived() {
         return delegate instanceof SchedulingAwareRunnable && ((SchedulingAwareRunnable) delegate).isLongLived();
+    }
+
+    /**
+     * A {@link ScheduledMethodRunnable} view for libraries inspecting the annotated method, e.g. ShedLock.
+     */
+    private static final class ScheduledMethodView extends ScheduledMethodRunnable implements SchedulingAwareRunnable {
+
+        private final ScheduledAnnotationRunnable task;
+
+        private ScheduledMethodView(ScheduledAnnotationRunnable task, Method method) {
+            super(task.target, method);
+            this.task = task;
+        }
+
+        @Override
+        public void run() {
+            task.run();
+        }
+
+        @Override
+        public boolean isLongLived() {
+            return task.isLongLived();
+        }
     }
 }

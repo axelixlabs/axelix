@@ -42,7 +42,7 @@ public final class TriggerBasedTaskRescheduler implements TaskRescheduler {
     }
 
     @Override
-    public void reschedule(ManagedScheduledTask task, Task newTask) {
+    public void reschedule(ScheduledAnnotationRunnable task, Task newTask) {
         Assert.state(
                 newTask instanceof TriggerTask,
                 String.format(
@@ -58,7 +58,7 @@ public final class TriggerBasedTaskRescheduler implements TaskRescheduler {
     }
 
     @Override
-    public boolean supports(ManagedScheduledTask task) {
-        return task.getTrigger() != null;
+    public boolean supports(ScheduledAnnotationRunnable task) {
+        return task.getTask() instanceof TriggerTask;
     }
 }

@@ -96,7 +96,12 @@ public class AxelixScheduledTaskRegistrar extends ScheduledTaskRegistrar {
             return null;
         }
         return new ScheduledAnnotationRunnable(
-                runnable, runnable + "#" + annotation.suffix, annotation.target, annotation.method, history.require());
+                        runnable,
+                        runnable + "#" + annotation.suffix,
+                        annotation.target,
+                        annotation.method,
+                        history.require())
+                .schedulable();
     }
 
     private static final class ScheduledAnnotationContext {

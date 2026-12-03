@@ -22,6 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.Test;
 
+import org.springframework.scheduling.support.ScheduledMethodRunnable;
 import org.springframework.util.ReflectionUtils;
 
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskExecution;
@@ -86,10 +87,17 @@ class ScheduledAnnotationRunnableTest {
 
     @Test
     void manual_shouldKeepTheTargetAndTheMethod() {
+        // given.
         ScheduledAnnotationRunnable manual =
                 new ScheduledAnnotationRunnable(() -> {}, TASK_ID, this, METHOD_RUN, history).manual();
 
-        assertThat(manual.getTarget()).isSameAs(this);
-        assertThat(manual.getMethod()).isEqualTo(METHOD_RUN);
+        // when.
+        Runnable schedulable = manual.schedulable();
+
+        // then.
+        assertThat(schedulable).isInstanceOfSatisfying(ScheduledMethodRunnable.class, runnable -> {
+            assertThat(runnable.getTarget()).isSameAs(this);
+            assertThat(runnable.getMethod()).isEqualTo(METHOD_RUN);
+        });
     }
 }
