@@ -17,17 +17,18 @@
  */
 package com.axelixlabs.axelix.common.auth.service.tech;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.JwtException;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import com.axelixlabs.axelix.common.auth.core.JwtAlgorithm;
 import com.axelixlabs.axelix.common.auth.core.TechUser;
 import com.axelixlabs.axelix.common.auth.exception.ExpiredJwtTokenException;
 import com.axelixlabs.axelix.common.auth.exception.InvalidJwtTokenException;
 import com.axelixlabs.axelix.common.auth.exception.JwtParsingException;
-import com.axelixlabs.axelix.common.auth.service.JwtVerificationStrategy;
+import com.axelixlabs.axelix.common.auth.exception.JwtProcessingException;
+import com.axelixlabs.axelix.common.auth.service.JwtClaims;
+import com.axelixlabs.axelix.common.auth.service.JwtDecoder;
+import com.axelixlabs.axelix.common.auth.service.JwtJsonCodec;
 import com.axelixlabs.axelix.common.auth.service.JwtVerificationStrategyFactory;
 
 /**
@@ -38,32 +39,28 @@ import com.axelixlabs.axelix.common.auth.service.JwtVerificationStrategyFactory;
 @NullMarked
 public class DefaultTechUserJwtDeserializer implements TechUserJwtDeserializer {
 
-    private final JwtVerificationStrategy verificationStrategy;
+    private final JwtDecoder jwtDecoder;
 
-    private final String signingKey;
-
-    public DefaultTechUserJwtDeserializer(JwtAlgorithm algorithm, String signingKey) {
-        this.verificationStrategy = JwtVerificationStrategyFactory.createVerificationStrategy(algorithm);
-        this.signingKey = signingKey;
+    public DefaultTechUserJwtDeserializer(JwtAlgorithm algorithm, String signingKey, JwtJsonCodec jsonCodec) {
+        this.jwtDecoder = new JwtDecoder(
+                JwtVerificationStrategyFactory.createVerificationStrategy(algorithm, signingKey), jsonCodec);
     }
 
     @Override
     public TechUser deserialize(String token)
             throws InvalidJwtTokenException, JwtParsingException, ExpiredJwtTokenException {
-        Claims claims = parseClaims(token);
+        JwtClaims claims = parseClaims(token);
         if (claims.getIssuedAt() == null || claims.getExpiration() == null) {
             throw new JwtParsingException("Technical-user JWT must contain issued-at and expiration claims");
         }
         return resolveTechUser(claims.getSubject());
     }
 
-    private Claims parseClaims(String token) {
+    private JwtClaims parseClaims(String token) {
         try {
-            return verificationStrategy.verifyAndParse(token, signingKey).getPayload();
-        } catch (ExpiredJwtException e) {
-            throw new ExpiredJwtTokenException("JWT token has expired", e);
-        } catch (JwtException e) {
-            throw new InvalidJwtTokenException("JWT token is invalid or tampered", e);
+            return jwtDecoder.decode(token);
+        } catch (JwtProcessingException e) {
+            throw e;
         } catch (Exception e) {
             throw new JwtParsingException("Unexpected error while decoding technical user JWT token", e);
         }
@@ -75,7 +72,7 @@ public class DefaultTechUserJwtDeserializer implements TechUserJwtDeserializer {
      * This is intentional: initial discovery uses a legacy-format master token because the starter version
      * is not yet known. That token must be accepted by both older starters and starters from 1.3 onward.
      */
-    private TechUser resolveTechUser(String subject) {
+    private TechUser resolveTechUser(@Nullable String subject) {
         // Starters before 1.3 use this subject for registration and repeated registration heartbeats.
         // Remove this alias in 1.6, when those starters leave the compatibility window.
         if ("AXELIX.STARTER".equals(subject)) {

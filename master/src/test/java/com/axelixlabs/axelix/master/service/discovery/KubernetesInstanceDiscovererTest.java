@@ -49,11 +49,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import com.axelixlabs.axelix.common.auth.core.JwtDefaults;
-import com.axelixlabs.axelix.common.auth.service.HmacVerificationStrategy;
 import com.axelixlabs.axelix.common.auth.service.tech.DefaultTechUserJwtSerializer;
 import com.axelixlabs.axelix.common.contract.masterping.MasterPing;
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.domain.version.AxelixVersionDiscoverer;
+import com.axelixlabs.axelix.common.testfixtures.JwtTestTokens;
 import com.axelixlabs.axelix.master.domain.ActuatorEndpoints;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.JavaVersion;
@@ -64,6 +64,7 @@ import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.DefaultInstanceFactory;
 import com.axelixlabs.axelix.master.service.auth.StarterAuthenticationTokenProvider;
 import com.axelixlabs.axelix.master.service.auth.jwt.DefaultUserJwtEncoderService;
+import com.axelixlabs.axelix.master.service.auth.jwt.Jackson3JwtJsonCodec;
 import com.axelixlabs.axelix.master.service.auth.jwt.UserJwtDecoderService;
 import com.axelixlabs.axelix.master.service.discovery.k8s.KubernetesInstanceDiscoverer;
 import com.axelixlabs.axelix.master.service.discovery.k8s.KubernetesServiceInstance;
@@ -129,8 +130,12 @@ class KubernetesInstanceDiscovererTest {
             return new StarterAuthenticationTokenProvider(
                     securityContextExecutor,
                     new DefaultUserJwtEncoderService(
-                            JwtDefaults.DEFAULT_ALGORITHM, JwtDefaults.DEFAULT_SIGNING_KEY, Duration.ofMinutes(5)),
-                    new DefaultTechUserJwtSerializer(JwtDefaults.DEFAULT_ALGORITHM, JwtDefaults.DEFAULT_SIGNING_KEY),
+                            JwtDefaults.DEFAULT_ALGORITHM,
+                            JwtDefaults.DEFAULT_SIGNING_KEY,
+                            Duration.ofMinutes(5),
+                            new Jackson3JwtJsonCodec()),
+                    new DefaultTechUserJwtSerializer(
+                            JwtDefaults.DEFAULT_ALGORITHM, JwtDefaults.DEFAULT_SIGNING_KEY, new Jackson3JwtJsonCodec()),
                     decoder);
         }
 
@@ -462,9 +467,7 @@ class KubernetesInstanceDiscovererTest {
         RecordedRequest pingRequest = mockWebServer.takeRequest();
         assertThat(pingRequest.getPath()).isEqualTo("/actuator/axelix-ping");
         String token = pingRequest.getHeader("Authorization").substring("Bearer ".length());
-        assertThat(new HmacVerificationStrategy()
-                        .verifyAndParse(token, JwtDefaults.DEFAULT_SIGNING_KEY)
-                        .getPayload())
+        assertThat(JwtTestTokens.verifiedClaims(token, JwtDefaults.DEFAULT_SIGNING_KEY))
                 .containsOnlyKeys("sub", "iat", "exp");
     }
 
@@ -487,9 +490,7 @@ class KubernetesInstanceDiscovererTest {
         RecordedRequest pingRequest = mockWebServer.takeRequest();
         assertThat(pingRequest.getPath()).isEqualTo("/actuator/axelix-ping");
         String token = pingRequest.getHeader("Authorization").substring("Bearer ".length());
-        assertThat(new HmacVerificationStrategy()
-                        .verifyAndParse(token, JwtDefaults.DEFAULT_SIGNING_KEY)
-                        .getPayload())
+        assertThat(JwtTestTokens.verifiedClaims(token, JwtDefaults.DEFAULT_SIGNING_KEY))
                 .containsOnlyKeys("sub", "iat", "exp");
     }
 

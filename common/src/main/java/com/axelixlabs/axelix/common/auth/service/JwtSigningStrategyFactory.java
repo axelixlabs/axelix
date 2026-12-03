@@ -17,11 +17,6 @@
  */
 package com.axelixlabs.axelix.common.auth.service;
 
-import java.util.Objects;
-
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.MacAlgorithm;
-
 import com.axelixlabs.axelix.common.auth.core.JwtAlgorithm;
 
 /**
@@ -35,16 +30,12 @@ public class JwtSigningStrategyFactory {
 
     private JwtSigningStrategyFactory() {}
 
-    @SuppressWarnings("NullAway")
-    public static JwtSigningStrategy createSigningStrategy(JwtAlgorithm algorithm) {
-        String algorithmName = Objects.requireNonNull(algorithm.getAlgorithmName(), "Algorithm name cannot be null");
-
+    public static JwtSigningStrategy createSigningStrategy(JwtAlgorithm algorithm, String signingKey) {
         switch (algorithm) {
             case HMAC256:
             case HMAC384:
             case HMAC512:
-                MacAlgorithm macAlgorithm = (MacAlgorithm) Jwts.SIG.get().get(algorithmName);
-                return new HmacSigningStrategy(macAlgorithm, algorithm.getMinKeyLength());
+                return new HmacSigningStrategy(algorithm, signingKey);
             default:
                 throw new UnsupportedOperationException("Unsupported algorithm: " + algorithm.getAlgorithmName());
         }

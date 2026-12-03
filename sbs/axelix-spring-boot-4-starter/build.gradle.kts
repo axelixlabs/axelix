@@ -45,6 +45,7 @@ dependencies {
     // Test
     testImplementation(project(":sbs:starter-domain"))
     testImplementation(testFixtures(project(":sbs:starter-domain")))
+    testImplementation(testFixtures(project(":common")))
     testImplementation("org.springframework.boot:spring-boot-starter-actuator")
     testImplementation("com.fasterxml.jackson.core:jackson-databind")
     testImplementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")

@@ -17,15 +17,11 @@
  */
 package com.axelixlabs.axelix.common.auth.service;
 
-import io.jsonwebtoken.JwtBuilder;
-
-import com.axelixlabs.axelix.common.auth.exception.JwtTokenGenerationException;
-
 /**
- * Strategy interface for signing JWT tokens with a specific signing key.
+ * Strategy interface for computing JWS signatures (RFC 7515) with a specific algorithm and key.
  *
- * <p>Implementations of this interface are responsible for applying digital signatures
- * to JWT tokens using cryptographic algorithms and key types.</p>
+ * <p>Implementations are only responsible for the cryptography, the token itself
+ * is assembled by {@link JwtEncoder}.</p>
  *
  * @since 25.07.2025
  * @author Nikita Kirillov
@@ -33,13 +29,14 @@ import com.axelixlabs.axelix.common.auth.exception.JwtTokenGenerationException;
 public interface JwtSigningStrategy {
 
     /**
-     * Applies a digital signature to the JWT token using the provided signing key.
-     *
-     * @param builder the JWT builder to apply the signature to
-     * @param signingKey the key used for signing the token
-     * @return the signed JwtBuilder instance
-     * @throws JwtTokenGenerationException if signing fails due to invalid key,
-     *         weak key, or other cryptographic issues
+     * @return the JWS {@code alg} header parameter value, e.g. {@code HS256}
      */
-    JwtBuilder signToken(JwtBuilder builder, String signingKey) throws JwtTokenGenerationException;
+    String getAlgorithm();
+
+    /**
+     * @param signingInput the JWS Signing Input, i.e. the ASCII representation of the encoded header
+     *                     and payload joined with a dot
+     * @return the signature
+     */
+    byte[] sign(byte[] signingInput);
 }
