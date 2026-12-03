@@ -696,12 +696,13 @@ class ScheduledTaskManagementAutoConfigurationTest {
             parentContext = new SpringApplicationBuilder(SeparateManagementSchedulingConfig.class)
                     .web(WebApplicationType.SERVLET)
                     .registerShutdownHook(false)
-                    .properties(
-                            "server.port=0",
-                            "management.server.port=0",
-                            ENDPOINT_EXPOSURE_PROPERTY,
-                            "spring.task.scheduling.pool.size=1")
-                    .run();
+                    .properties(ENDPOINT_EXPOSURE_PROPERTY, "spring.task.scheduling.pool.size=1")
+                    .run("--server.port=0", "--management.server.port=0");
+
+            Integer serverPort = parentContext.getEnvironment().getProperty("local.server.port", Integer.class);
+            Integer managementPort = parentContext.getEnvironment().getProperty("local.management.port", Integer.class);
+            assertThat(serverPort).isPositive();
+            assertThat(managementPort).isPositive().isNotEqualTo(serverPort);
         }
 
         @AfterEach

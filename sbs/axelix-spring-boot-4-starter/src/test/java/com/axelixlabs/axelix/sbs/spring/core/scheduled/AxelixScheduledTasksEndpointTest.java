@@ -607,11 +607,6 @@ class AxelixScheduledTasksEndpointTest {
         }
 
         @Bean
-        public ScheduledTasksRegistry scheduledTaskRegistry(ScheduledAnnotationBeanPostProcessor processor) {
-            return new ScheduledTasksRegistry(List.of(processor));
-        }
-
-        @Bean
         TaskSchedulerProvider testTaskSchedulerProvider(TaskScheduler taskScheduler) {
             return () -> taskScheduler;
         }
@@ -628,15 +623,15 @@ class AxelixScheduledTasksEndpointTest {
 
         @Bean
         public ScheduledTaskService scheduledTaskService(
-                ScheduledTasksRegistry registry,
+                ScheduledAnnotationBeanPostProcessor processor,
                 List<TaskRescheduler> taskReschedulers,
                 TaskSchedulerProvider taskSchedulerProvider) {
-            return new ScheduledTaskService(registry, taskReschedulers, taskSchedulerProvider, null);
+            return new ScheduledTaskService(List.of(processor), taskReschedulers, taskSchedulerProvider);
         }
 
         @Bean
-        public ScheduledTasksAssembler serviceScheduledTasksAssembler(ScheduledTasksRegistry scheduledTasksRegistry) {
-            return new DefaultScheduledTasksAssembler(scheduledTasksRegistry);
+        public ScheduledTasksAssembler serviceScheduledTasksAssembler(ScheduledTaskService service) {
+            return new DefaultScheduledTasksAssembler(service);
         }
 
         @Bean

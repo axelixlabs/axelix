@@ -23,7 +23,7 @@ import org.springframework.scheduling.config.ScheduledTask;
 import org.springframework.scheduling.config.Task;
 
 /**
- * Interface that is capable to "re-schedule" the {@link ManagedScheduledTask}. Understanding the
+ * Interface that is capable to "re-schedule" the {@link ScheduledAnnotationRunnable}. Understanding the
  * term "re-scheduling" here is very important, read extended javadoc for this.
  * <p>
  * The need for this abstraction emerges from the fact that {@link ScheduledFuture}, and
@@ -47,20 +47,20 @@ import org.springframework.scheduling.config.Task;
 public interface TaskRescheduler {
 
     /**
-     * Re-schedules the provided Axelix's {@link ManagedScheduledTask}, in accordance to the rules provided by the new provided
+     * Re-schedules the provided Axelix's {@link ScheduledAnnotationRunnable}, in accordance to the rules provided by the new provided
      * Spring's {@link Task}.
      *
      * @param task    task to re-schedule.
      * @param newTask new task schedule to be applied
      */
-    void reschedule(ManagedScheduledTask task, Task newTask);
+    void reschedule(ScheduledAnnotationRunnable task, Task newTask);
 
     /**
-     * Re-schedules the {@link ManagedScheduledTask} without any changes in its schedule.
+     * Re-schedules the {@link ScheduledAnnotationRunnable} without any changes in its schedule.
      *
      * @param task task to re-schedule.
      */
-    default void reschedule(ManagedScheduledTask task) {
+    default void reschedule(ScheduledAnnotationRunnable task) {
         this.reschedule(task, task.getTask());
     }
 
@@ -69,5 +69,5 @@ public interface TaskRescheduler {
      * @param task task for evaluation.
      * @return {@code true} if the current {@link TaskRescheduler} supports the provided task.
      */
-    boolean supports(ManagedScheduledTask task);
+    boolean supports(ScheduledAnnotationRunnable task);
 }
