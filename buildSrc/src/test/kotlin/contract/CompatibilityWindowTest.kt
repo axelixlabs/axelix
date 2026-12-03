@@ -40,9 +40,4 @@ class CompatibilityWindowTest {
     fun `a greater major passes the window outright`() {
         assertEquals(true, CompatibilityWindow.hasPassed(Version(2, 0, 0), Version(1, 9, 0)))
     }
-
-    @Test // GH-2056
-    fun `the same window is used by the contract schemas`() {
-        assertEquals(CompatibilityWindow.MINORS, ContractSchema.WINDOW_MINORS)
-    }
 }

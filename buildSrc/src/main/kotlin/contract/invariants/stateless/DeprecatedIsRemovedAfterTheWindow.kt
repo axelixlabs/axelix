@@ -17,6 +17,7 @@
  */
 package contract.invariants.stateless
 
+import contract.CompatibilityWindow
 import contract.ContractSchema
 import contract.ContractSchema.Companion.DEPRECATED_IN
 
@@ -32,7 +33,7 @@ object DeprecatedIsRemovedAfterTheWindow : StatelessContractInvariant {
     override fun check(schema: ContractSchema): List<String> =
         schema.markedParts.mapNotNull { part ->
             val deprecated = schema.markerVersion(part.node, DEPRECATED_IN)
-            if (deprecated != null && schema.windowPassed(deprecated)) {
+            if (deprecated != null && CompatibilityWindow.hasPassed(schema.axelixVersion, deprecated)) {
                 ("${part.location} was deprecated in $deprecated and the "
                     + "compatibility window has passed: remove it from the contract")
             } else {

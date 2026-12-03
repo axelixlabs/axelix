@@ -17,6 +17,7 @@
  */
 package contract.invariants.stateful
 
+import contract.CompatibilityWindow
 import contract.ContractSchema
 import contract.ContractSchema.Companion.DEPRECATED_IN
 
@@ -67,7 +68,7 @@ object PropertyRemovalMustFollowDeprecation : StatefulContractInvariant {
                     return@mapNotNull null
                 }
             } else {
-                if (!current.windowPassed(deprecated)) {
+                if (!CompatibilityWindow.hasPassed(current.axelixVersion, deprecated)) {
                     return@mapNotNull ("${removed.location} was removed while its deprecation window (deprecated in "
                             + "$deprecated) has not passed yet: keep it in the contract until the window "
                             + "closes")

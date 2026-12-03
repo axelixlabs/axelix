@@ -17,9 +17,9 @@
  */
 package contract.invariants.stateless
 
+import contract.CompatibilityWindow
 import contract.ContractSchema
 import contract.ContractSchema.Companion.INTRODUCED_IN
-import contract.ContractSchema.Companion.WINDOW_MINORS
 
 /**
  * A property added to a starter-produced schema after the schema was born is not sent by the
@@ -41,11 +41,11 @@ object RequiredHonoursTheWindow : StatelessContractInvariant {
                 property.required &&
                 schema.producedBy == "starter" &&
                 introduced != null && bornWith != null && introduced > bornWith &&
-                !schema.windowPassed(introduced)
+                !CompatibilityWindow.hasPassed(schema.axelixVersion, introduced)
             ) {
                 ("${property.location} cannot be 'required' yet: starters older than $introduced "
                     + "do not send it and only leave the compatibility window in "
-                    + "${introduced.major}.${introduced.minor + WINDOW_MINORS}")
+                    + "${introduced.major}.${introduced.minor + CompatibilityWindow.MINORS}")
             } else {
                 null
             }
