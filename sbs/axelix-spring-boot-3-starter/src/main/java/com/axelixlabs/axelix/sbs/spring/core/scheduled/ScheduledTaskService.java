@@ -26,9 +26,12 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.ApplicationContextAware;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.scheduling.TaskScheduler;
@@ -57,7 +60,8 @@ import com.axelixlabs.axelix.sbs.spring.core.scheduled.reschedule.TaskReschedule
  * @author Vyacheslav Yanin
  * @author Dmitry Mazurov
  */
-public final class ScheduledTaskService implements ApplicationListener<ContextRefreshedEvent>, AutoCloseable {
+public final class ScheduledTaskService
+        implements ApplicationContextAware, ApplicationListener<ContextRefreshedEvent>, AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(ScheduledTaskService.class);
 
@@ -65,6 +69,8 @@ public final class ScheduledTaskService implements ApplicationListener<ContextRe
     private final Map<String, ScheduledAnnotationRunnable> tasks = new ConcurrentHashMap<>();
     private final List<TaskRescheduler> taskReschedulers;
     private final TaskSchedulerProvider taskSchedulerProvider;
+
+    private @Nullable ApplicationContext applicationContext;
 
     public ScheduledTaskService(
             Collection<ScheduledTaskHolder> taskHolders,
@@ -76,7 +82,17 @@ public final class ScheduledTaskService implements ApplicationListener<ContextRe
     }
 
     @Override
+    public void setApplicationContext(@NonNull ApplicationContext applicationContext) {
+        this.applicationContext = applicationContext;
+    }
+
+    @Override
     public void onApplicationEvent(@NonNull ContextRefreshedEvent event) {
+        // The management child can refresh before Spring has scheduled the application's tasks.
+        if (event.getApplicationContext() != applicationContext) {
+            return;
+        }
+
         for (ScheduledTaskHolder holder : taskHolders) {
             for (ScheduledTask scheduled : holder.getScheduledTasks()) {
                 ScheduledAnnotationRunnable task = ScheduledAnnotationRunnable.forRunnable(

@@ -30,17 +30,32 @@ import java.util.concurrent.atomic.AtomicInteger;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.boot.LazyInitializationBeanFactoryPostProcessor;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.actuate.autoconfigure.endpoint.EndpointAutoConfiguration;
+import org.springframework.boot.actuate.autoconfigure.endpoint.web.WebEndpointAutoConfiguration;
+import org.springframework.boot.actuate.autoconfigure.web.server.ManagementContextAutoConfiguration;
+import org.springframework.boot.actuate.autoconfigure.web.servlet.ServletManagementContextAutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguration;
 import org.springframework.boot.autoconfigure.task.TaskSchedulingAutoConfiguration;
+import org.springframework.boot.autoconfigure.web.servlet.ServletWebServerFactoryAutoConfiguration;
+import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
@@ -474,6 +489,119 @@ class ScheduledTaskManagementAutoConfigurationTest {
         return context.getBean(ScheduledTaskExecutionHistory.class).getExecutions().stream()
                 .filter(execution -> execution.getTaskId().equals(taskId))
                 .toList();
+    }
+
+    /**
+     * Scheduling management must wait for the application's refresh, after the management child has started.
+     */
+    @Nested
+    class SeparateManagementPort {
+
+        private static final String TASK_ID = SchedulingConfiguration.class.getName() + ".tick#fixedRate0";
+
+        private ConfigurableApplicationContext parentContext;
+
+        @BeforeEach
+        void startApplication() {
+            parentContext = new SpringApplicationBuilder(SchedulingConfiguration.class)
+                    .web(WebApplicationType.SERVLET)
+                    .registerShutdownHook(false)
+                    .properties(
+                            "server.port=0",
+                            "management.server.port=0",
+                            ENDPOINT_EXPOSURE_PROPERTY,
+                            "spring.task.scheduling.pool.size=1")
+                    .run();
+        }
+
+        @AfterEach
+        void closeApplication() {
+            parentContext.close();
+        }
+
+        @Test
+        void shouldDiscoverEnabledTasksAfterManagementContextStarts() throws InterruptedException {
+            // given.
+            BlockingQueue<Boolean> executions = parentContext.getBean(SchedulingConfiguration.class).executions;
+            Boolean initialExecution = executions.poll(5, TimeUnit.SECONDS);
+
+            // when.
+            ScheduledAnnotationRunnable task = parentContext
+                    .getBean(ScheduledTaskService.class)
+                    .find(TASK_ID)
+                    .orElseThrow();
+
+            // then.
+            assertThat(initialExecution).isTrue();
+            assertThat(task.isEnabled()).isTrue();
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void shouldStopExecutionsWhenTaskIsDisabled(boolean force) throws Exception {
+            // given.
+            BlockingQueue<Boolean> executions = parentContext.getBean(SchedulingConfiguration.class).executions;
+            Boolean initialExecution = executions.poll(5, TimeUnit.SECONDS);
+            ScheduledTaskService service = parentContext.getBean(ScheduledTaskService.class);
+            TaskScheduler scheduler =
+                    parentContext.getBean(TaskSchedulerProvider.class).getTaskScheduler();
+
+            // when.
+            service.disableTask(TASK_ID, force);
+            // Wait for any in-flight execution on the single scheduler thread before clearing its results.
+            scheduler.schedule(() -> {}, scheduler.getClock().instant()).get(5, TimeUnit.SECONDS);
+            executions.clear();
+
+            // then.
+            assertThat(initialExecution).isTrue();
+            assertThat(executions.poll(300, TimeUnit.MILLISECONDS)).isNull();
+            assertThat(service.find(TASK_ID).orElseThrow().isEnabled()).isFalse();
+        }
+
+        @Test
+        void shouldKeepReplacementScheduleWhenChildContextRefreshes() {
+            // given.
+            ScheduledTaskService service = parentContext.getBean(ScheduledTaskService.class);
+            Duration newInterval = Duration.ofHours(1);
+            service.modifyInterval(TASK_ID, newInterval);
+
+            try (AnnotationConfigApplicationContext child = new AnnotationConfigApplicationContext()) {
+                child.setParent(parentContext);
+
+                // when.
+                child.refresh();
+
+                // then.
+                ScheduledAnnotationRunnable task = service.find(TASK_ID).orElseThrow();
+                assertThat(task.isEnabled()).isTrue();
+                assertThat(task.getTask())
+                        .isInstanceOfSatisfying(
+                                FixedRateTask.class,
+                                fixedRate -> assertThat(fixedRate.getIntervalDuration())
+                                        .isEqualTo(newInterval));
+            }
+        }
+
+        @TestConfiguration(proxyBeanMethods = false)
+        @EnableScheduling
+        @ImportAutoConfiguration({
+            ServletWebServerFactoryAutoConfiguration.class,
+            TaskSchedulingAutoConfiguration.class,
+            ManagementContextAutoConfiguration.class,
+            ServletManagementContextAutoConfiguration.class,
+            EndpointAutoConfiguration.class,
+            WebEndpointAutoConfiguration.class,
+            ScheduledTaskManagementAutoConfiguration.class
+        })
+        static class SchedulingConfiguration {
+
+            private final BlockingQueue<Boolean> executions = new LinkedBlockingQueue<>();
+
+            @Scheduled(fixedRate = 50)
+            public void tick() {
+                executions.add(true);
+            }
+        }
     }
 
     /**
