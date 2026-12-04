@@ -20,7 +20,9 @@ package com.axelixlabs.axelix.master.api.external.endpoint.instance;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -50,6 +52,8 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecuteRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobResumeRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobsRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerCronExpressionModifyRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerIntervalModifyRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerResumeRequest;
 import com.axelixlabs.axelix.master.api.external.request.QuartzSimpleTriggerIntervalValidationRequest;
@@ -707,6 +711,158 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
         }
     }
 
+    @Nested
+    class ModifyQuartzTriggerCronExpression {
+
+        @ParameterizedTest
+        @ValueSource(strings = {"0/10 * * * * ?", "not a cron"})
+        void shouldProxyCronExpressionForStarterToValidate(String cronExpression) throws InterruptedException {
+            // given.
+            server.enqueue(new MockResponse().setResponseCode(204));
+            QuartzTriggerCronExpressionModifyRequest payload = new QuartzTriggerCronExpressionModifyRequest()
+                    .schedulerName("night shift")
+                    .triggerName("sample name")
+                    .triggerGroup("sample group")
+                    .cronExpression(cronExpression);
+            IdentityAwareRestTestClient editor = restClient.asEditor();
+
+            // when.
+            EntityExchangeResult<Void> response = editor.post()
+                    .uri("/api/external/quartz/{instanceId}/modify/cron-expression", instanceId)
+                    .body(payload)
+                    .exchange()
+                    .returnResult(Void.class);
+
+            // then.
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
+            RecordedRequest request = server.takeRequest(5, TimeUnit.SECONDS);
+            assertThat(request.getMethod()).isEqualTo("POST");
+            assertThat(request.getPath()).isEqualTo("/actuator/axelix-quartz/modify/cron-expression");
+            assertThat(request.getHeader("Content-Type")).startsWith(MediaType.APPLICATION_JSON_VALUE);
+            assertThatJson(request.getBody().readUtf8()).isEqualTo("""
+                    {"schedulerName":"night shift","triggerName":"sample name","triggerGroup":"sample group","cronExpression":"%s"}
+                    """.formatted(cronExpression));
+            assertSuccessfulCallback(MasterWebEndpoints.QUARTZ_TRIGGER_CRON_EXPRESSION_MODIFY, editor.getActor());
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"schedulerName", "triggerName", "triggerGroup", "cronExpression"})
+        void shouldRejectMissingFieldWithoutContactingStarter(String missingField) {
+            // given.
+            Map<String, Object> payload = new HashMap<>(Map.of(
+                    "schedulerName",
+                    "quartzScheduler",
+                    "triggerName",
+                    "cron",
+                    "triggerGroup",
+                    "triggers",
+                    "cronExpression",
+                    "0/10 * * * * ?"));
+            payload.remove(missingField);
+
+            // when.
+            EntityExchangeResult<Void> response = restClient
+                    .asEditor()
+                    .post()
+                    .uri("/api/external/quartz/{instanceId}/modify/cron-expression", instanceId)
+                    .body(payload)
+                    .exchange()
+                    .returnResult(Void.class);
+
+            // then.
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(server.getRequestCount()).isZero();
+        }
+    }
+
+    @Nested
+    class ModifyQuartzTriggerInterval {
+
+        @ParameterizedTest
+        @ValueSource(longs = {1, 60000})
+        void shouldProxyInterval(long intervalMillis) throws InterruptedException {
+            // given.
+            server.enqueue(new MockResponse().setResponseCode(204));
+            QuartzTriggerIntervalModifyRequest payload = new QuartzTriggerIntervalModifyRequest()
+                    .schedulerName("night shift")
+                    .triggerName("sample name")
+                    .triggerGroup("sample group")
+                    .intervalMillis(intervalMillis);
+            IdentityAwareRestTestClient editor = restClient.asEditor();
+
+            // when.
+            EntityExchangeResult<Void> response = editor.post()
+                    .uri("/api/external/quartz/{instanceId}/modify/interval", instanceId)
+                    .body(payload)
+                    .exchange()
+                    .returnResult(Void.class);
+
+            // then.
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
+            RecordedRequest request = server.takeRequest(5, TimeUnit.SECONDS);
+            assertThat(request.getMethod()).isEqualTo("POST");
+            assertThat(request.getPath()).isEqualTo("/actuator/axelix-quartz/modify/interval");
+            assertThat(request.getHeader("Content-Type")).startsWith(MediaType.APPLICATION_JSON_VALUE);
+            assertThatJson(request.getBody().readUtf8()).isEqualTo("""
+                    {"schedulerName":"night shift","triggerName":"sample name","triggerGroup":"sample group","intervalMillis":%d}
+                    """.formatted(intervalMillis));
+            assertSuccessfulCallback(MasterWebEndpoints.QUARTZ_TRIGGER_INTERVAL_MODIFY, editor.getActor());
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"schedulerName", "triggerName", "triggerGroup", "intervalMillis"})
+        void shouldRejectMissingFieldWithoutContactingStarter(String missingField) {
+            // given.
+            Map<String, Object> payload = new HashMap<>(Map.of(
+                    "schedulerName",
+                    "quartzScheduler",
+                    "triggerName",
+                    "simple",
+                    "triggerGroup",
+                    "triggers",
+                    "intervalMillis",
+                    60000));
+            payload.remove(missingField);
+
+            // when.
+            EntityExchangeResult<Void> response = restClient
+                    .asEditor()
+                    .post()
+                    .uri("/api/external/quartz/{instanceId}/modify/interval", instanceId)
+                    .body(payload)
+                    .exchange()
+                    .returnResult(Void.class);
+
+            // then.
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(server.getRequestCount()).isZero();
+        }
+
+        @ParameterizedTest
+        @ValueSource(longs = {0, -1})
+        void shouldRejectNonPositiveIntervalWithoutContactingStarter(long intervalMillis) {
+            // given.
+            QuartzTriggerIntervalModifyRequest payload = new QuartzTriggerIntervalModifyRequest()
+                    .schedulerName("quartzScheduler")
+                    .triggerName("simple")
+                    .triggerGroup("triggers")
+                    .intervalMillis(intervalMillis);
+
+            // when.
+            EntityExchangeResult<Void> response = restClient
+                    .asEditor()
+                    .post()
+                    .uri("/api/external/quartz/{instanceId}/modify/interval", instanceId)
+                    .body(payload)
+                    .exchange()
+                    .returnResult(Void.class);
+
+            // then.
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(server.getRequestCount()).isZero();
+        }
+    }
+
     @ParameterizedTest
     @MethodSource("endpointRequests")
     void shouldRejectUnknownInstance(String path, HttpMethod method, Object payload) {
@@ -839,6 +995,22 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
     static Stream<Arguments> managementRequests() {
         return Stream.of(
                 Arguments.of(
+                        "/quartz/{instanceId}/modify/cron-expression",
+                        new QuartzTriggerCronExpressionModifyRequest()
+                                .schedulerName("quartzScheduler")
+                                .triggerName("cron")
+                                .triggerGroup("triggers")
+                                .cronExpression("0/10 * * * * ?"),
+                        MasterWebEndpoints.QUARTZ_TRIGGER_CRON_EXPRESSION_MODIFY),
+                Arguments.of(
+                        "/quartz/{instanceId}/modify/interval",
+                        new QuartzTriggerIntervalModifyRequest()
+                                .schedulerName("quartzScheduler")
+                                .triggerName("simple")
+                                .triggerGroup("triggers")
+                                .intervalMillis(60000L),
+                        MasterWebEndpoints.QUARTZ_TRIGGER_INTERVAL_MODIFY),
+                Arguments.of(
                         "/quartz/{instanceId}/execute",
                         new QuartzJobExecuteRequest()
                                 .schedulerName("quartzScheduler")
@@ -916,6 +1088,12 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
     @Override
     protected Set<TestableMasterWebEndpoint> endpointsUnderTest() {
         return Set.of(
+                new TestableMasterWebEndpoint(
+                        MasterWebEndpoints.QUARTZ_TRIGGER_CRON_EXPRESSION_MODIFY,
+                        "/api/external/quartz/00000000-0000-0000-0000-000000000001/modify/cron-expression"),
+                new TestableMasterWebEndpoint(
+                        MasterWebEndpoints.QUARTZ_TRIGGER_INTERVAL_MODIFY,
+                        "/api/external/quartz/00000000-0000-0000-0000-000000000001/modify/interval"),
                 new TestableMasterWebEndpoint(
                         MasterWebEndpoints.QUARTZ_SCHEDULERS_READ,
                         "/api/external/quartz/00000000-0000-0000-0000-000000000001"),

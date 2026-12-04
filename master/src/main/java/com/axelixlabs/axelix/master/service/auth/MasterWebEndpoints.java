@@ -142,6 +142,16 @@ public final class MasterWebEndpoints {
             register("quartz:trigger:pause", HttpMethod.POST, ApiPaths.QuartzApi.PAUSE_TRIGGER, () -> "quartz:write");
     public static final MasterWebEndpoint QUARTZ_TRIGGER_RESUME =
             register("quartz:trigger:resume", HttpMethod.POST, ApiPaths.QuartzApi.RESUME_TRIGGER, () -> "quartz:write");
+    public static final MasterWebEndpoint QUARTZ_TRIGGER_CRON_EXPRESSION_MODIFY = register(
+            "quartz:trigger:modify-cron-expression",
+            HttpMethod.POST,
+            ApiPaths.QuartzApi.MODIFY_TRIGGER_CRON_EXPRESSION,
+            () -> "quartz:write");
+    public static final MasterWebEndpoint QUARTZ_TRIGGER_INTERVAL_MODIFY = register(
+            "quartz:trigger:modify-interval",
+            HttpMethod.POST,
+            ApiPaths.QuartzApi.MODIFY_TRIGGER_INTERVAL,
+            () -> "quartz:write");
     public static final MasterWebEndpoint QUARTZ_CRON_EXPRESSION_VALIDATE = register(
             "quartz:cron-expression:validate", HttpMethod.POST, ApiPaths.QuartzApi.VALIDATE_CRON_EXPRESSION, null);
     public static final MasterWebEndpoint QUARTZ_SIMPLE_TRIGGER_INTERVAL_VALIDATE = register(

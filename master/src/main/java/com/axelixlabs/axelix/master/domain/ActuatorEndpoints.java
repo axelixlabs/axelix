@@ -124,6 +124,10 @@ public class ActuatorEndpoints implements Iterable<ActuatorEndpoint> {
             endpoint("/axelix-quartz/pauseTrigger", HttpMethod.POST);
     public static final ActuatorEndpoint RESUME_QUARTZ_TRIGGER =
             endpoint("/axelix-quartz/resumeTrigger", HttpMethod.POST);
+    public static final ActuatorEndpoint MODIFY_QUARTZ_TRIGGER_CRON_EXPRESSION =
+            endpoint("/axelix-quartz/modify/cron-expression", HttpMethod.POST);
+    public static final ActuatorEndpoint MODIFY_QUARTZ_TRIGGER_INTERVAL =
+            endpoint("/axelix-quartz/modify/interval", HttpMethod.POST);
     public static final ActuatorEndpoint VALIDATE_QUARTZ_CRON_EXPRESSION =
             endpoint("/axelix-quartz/validateCronExpression", HttpMethod.POST);
 
