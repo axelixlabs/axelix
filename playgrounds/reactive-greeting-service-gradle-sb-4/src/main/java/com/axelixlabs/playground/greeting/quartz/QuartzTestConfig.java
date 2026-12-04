@@ -1,15 +1,16 @@
 package com.axelixlabs.playground.greeting.quartz;
 
+import org.quartz.CronScheduleBuilder;
 import org.quartz.JobBuilder;
 import org.quartz.JobDetail;
 import org.quartz.SimpleScheduleBuilder;
-import org.quartz.Trigger;
 import org.quartz.TriggerBuilder;
+import org.springframework.boot.quartz.autoconfigure.SchedulerFactoryBeanCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Quartz job and trigger for checking the scheduler metadata reported to Axelix.
+ * Quartz jobs for checking schedules and execution history in Axelix.
  */
 @Configuration(proxyBeanMethods = false)
 public class QuartzTestConfig {
@@ -24,13 +25,44 @@ public class QuartzTestConfig {
     }
 
     @Bean
-    public Trigger loggingJobTrigger(JobDetail loggingJobDetail) {
-        return TriggerBuilder.newTrigger()
-                .withIdentity("playground-trigger", "playground")
-                .forJob(loggingJobDetail)
-                .withSchedule(SimpleScheduleBuilder.simpleSchedule()
-                        .withIntervalInSeconds(30)
-                        .repeatForever())
+    public JobDetail failingJobDetail() {
+        return JobBuilder.newJob(FailingQuartzJob.class)
+                .withIdentity("failing-job", "playground")
+                .withDescription("Job that always fails")
+                .storeDurably()
                 .build();
+    }
+
+    @Bean
+    public JobDetail retryingJobDetail() {
+        return JobBuilder.newJob(RetryingQuartzJob.class)
+                .withIdentity("retrying-job", "playground")
+                .withDescription("Job that succeeds after two immediate retries")
+                .storeDurably()
+                .build();
+    }
+
+    @Bean
+    public SchedulerFactoryBeanCustomizer quartzTriggers() {
+        return factory -> factory.setTriggers(
+                TriggerBuilder.newTrigger()
+                        .withIdentity("playground-trigger", "playground")
+                        .forJob("playground-job", "playground")
+                        .withSchedule(SimpleScheduleBuilder.simpleSchedule()
+                                .withIntervalInSeconds(30)
+                                .repeatForever())
+                        .build(),
+                TriggerBuilder.newTrigger()
+                        .withIdentity("failing-trigger", "playground")
+                        .forJob("failing-job", "playground")
+                        .withSchedule(CronScheduleBuilder.cronSchedule("0/30 * * * * ?"))
+                        .build(),
+                TriggerBuilder.newTrigger()
+                        .withIdentity("retrying-trigger", "playground")
+                        .forJob("retrying-job", "playground")
+                        .withSchedule(SimpleScheduleBuilder.simpleSchedule()
+                                .withIntervalInSeconds(45)
+                                .repeatForever())
+                        .build());
     }
 }

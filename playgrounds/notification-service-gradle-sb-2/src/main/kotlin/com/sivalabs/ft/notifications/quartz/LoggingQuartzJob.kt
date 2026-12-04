@@ -2,14 +2,30 @@ package com.sivalabs.ft.notifications.quartz
 
 import org.quartz.Job
 import org.quartz.JobExecutionContext
+import org.quartz.JobExecutionException
 import org.slf4j.LoggerFactory
+import java.util.concurrent.ThreadLocalRandom
 
 /**
- * Logs each execution so the scheduler's execution counter.
+ * Simulates a successful job with a random execution duration.
+ *
+ * @author Nikita Kirillov
  */
-class LoggingQuartzJob : Job {
+open class LoggingQuartzJob : Job {
     override fun execute(context: JobExecutionContext) {
-        log.info("Quartz playground job executed by {}", context.fireInstanceId)
+        val durationMillis = ThreadLocalRandom.current().nextLong(50, 201)
+        try {
+            Thread.sleep(durationMillis)
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw JobExecutionException("Quartz playground job interrupted", e)
+        }
+        log.info(
+            "Quartz playground job {} attempt {} simulated {} ms of work",
+            context.jobDetail.key,
+            context.refireCount,
+            durationMillis,
+        )
     }
 
     companion object {
