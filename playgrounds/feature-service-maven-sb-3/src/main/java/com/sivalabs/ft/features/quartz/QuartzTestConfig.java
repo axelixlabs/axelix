@@ -46,23 +46,23 @@ public class QuartzTestConfig {
     public SchedulerFactoryBeanCustomizer quartzTriggers() {
         return factory -> factory.setTriggers(
                 TriggerBuilder.newTrigger()
-                .withIdentity("playground-trigger", "playground")
-                .forJob("playground-job", "playground")
-                .withSchedule(SimpleScheduleBuilder.simpleSchedule()
-                        .withIntervalInSeconds(30)
-                        .repeatForever())
-                .build(),
+                        .withIdentity("playground-trigger", "playground")
+                        .forJob("playground-job", "playground")
+                        .withSchedule(SimpleScheduleBuilder.simpleSchedule()
+                                .withIntervalInSeconds(30)
+                                .repeatForever())
+                        .build(),
                 TriggerBuilder.newTrigger()
-                .withIdentity("failing-trigger", "playground")
-                .forJob("failing-job", "playground")
-                .withSchedule(CronScheduleBuilder.cronSchedule("0/30 * * * * ?"))
-                .build(),
+                        .withIdentity("failing-trigger", "playground")
+                        .forJob("failing-job", "playground")
+                        .withSchedule(CronScheduleBuilder.cronSchedule("0/30 * * * * ?"))
+                        .build(),
                 TriggerBuilder.newTrigger()
-                .withIdentity("retrying-trigger", "playground")
-                .forJob("retrying-job", "playground")
-                .withSchedule(SimpleScheduleBuilder.simpleSchedule()
-                        .withIntervalInSeconds(45)
-                        .repeatForever())
-                .build());
+                        .withIdentity("retrying-trigger", "playground")
+                        .forJob("retrying-job", "playground")
+                        .withSchedule(SimpleScheduleBuilder.simpleSchedule()
+                                .withIntervalInSeconds(45)
+                                .repeatForever())
+                        .build());
     }
 }

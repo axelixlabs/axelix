@@ -1,7 +1,6 @@
 package com.sivalabs.ft.features.quartz;
 
 import java.util.concurrent.ThreadLocalRandom;
-
 import org.quartz.Job;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
@@ -26,7 +25,10 @@ public class LoggingQuartzJob implements Job {
             Thread.currentThread().interrupt();
             throw new JobExecutionException("Quartz playground job interrupted", e);
         }
-        log.info("Quartz playground job {} attempt {} simulated {} ms of work",
-                context.getJobDetail().getKey(), context.getRefireCount(), durationMillis);
+        log.info(
+                "Quartz playground job {} attempt {} simulated {} ms of work",
+                context.getJobDetail().getKey(),
+                context.getRefireCount(),
+                durationMillis);
     }
 }
