@@ -88,8 +88,6 @@ class AxelixEnvironmentEndpointTest extends AbstractEnvSharedContextTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(propertyAppearances)
                 .isNotEmpty()
-                .filteredOn(e -> e.getValue().getIsPrimary())
-                .hasSize(1)
                 .first()
                 .extracting(e -> e.getValue().getValue())
                 .isEqualTo(expectedValue);
@@ -135,13 +133,10 @@ class AxelixEnvironmentEndpointTest extends AbstractEnvSharedContextTest {
                     assertThatJson(property)
                             .isObject()
                             .containsKey("name")
-                            .containsKey("isPrimary")
                             .containsKey("value")
                             .containsKey("configPropsBeanName")
                             .containsKey("description")
                             .containsKey("injectionPoints");
-
-                    assertThatJson(property).node("isPrimary").isBoolean();
 
                     assertThatJson(property)
                             .inPath("injectionPoints[*]")

@@ -44,7 +44,7 @@ class DefaultDangerousPropertyValueDetectorTest {
     @Test
     void shouldDetectDangerousValueInHighestPrioritySource() {
         // given.
-        Property property = property("spring.jpa.open-in-view", "true", true);
+        Property property = property("spring.jpa.open-in-view", "true");
         EnvironmentFeed feed = feed(propertySource(property));
 
         // when.
@@ -61,8 +61,8 @@ class DefaultDangerousPropertyValueDetectorTest {
     @Test
     void shouldDetectOnlyFirstOccurrenceOfEqualProperties() {
         // given.
-        Property effective = property("spring.jpa.open-in-view", "true", true);
-        Property overridden = property("spring.jpa.open-in-view", "true", false);
+        Property effective = property("spring.jpa.open-in-view", "true");
+        Property overridden = property("spring.jpa.open-in-view", "true");
         EnvironmentFeed feed = feed(propertySource(effective), propertySource(overridden));
 
         // when.
@@ -77,8 +77,8 @@ class DefaultDangerousPropertyValueDetectorTest {
     void shouldNotInspectSanitizedValue() {
         // given.
         EnvironmentFeed feed = feed(
-                propertySource(property("spring.jpa.open-in-view", "******", true)),
-                propertySource(property("spring.jpa.open-in-view", "true", false)));
+                propertySource(property("spring.jpa.open-in-view", "******")),
+                propertySource(property("spring.jpa.open-in-view", "true")));
 
         // when.
         Map<Property, DangerousValue> result = subject.detect(feed);
@@ -91,8 +91,8 @@ class DefaultDangerousPropertyValueDetectorTest {
     void shouldTreatDifferentSpellingsAsSameProperty() {
         // given.
         EnvironmentFeed feed = feed(
-                propertySource(property("SPRING_JPA_OPEN_IN_VIEW", "false", true)),
-                propertySource(property("spring.jpa.open-in-view", "true", false)));
+                propertySource(property("SPRING_JPA_OPEN_IN_VIEW", "false")),
+                propertySource(property("spring.jpa.open-in-view", "true")));
 
         // when.
         Map<Property, DangerousValue> result = subject.detect(feed);
@@ -104,7 +104,7 @@ class DefaultDangerousPropertyValueDetectorTest {
     @Test
     void shouldNotDetectNonDangerousValue() {
         // given.
-        EnvironmentFeed feed = feed(propertySource(property("spring.jpa.open-in-view", "false", true)));
+        EnvironmentFeed feed = feed(propertySource(property("spring.jpa.open-in-view", "false")));
 
         // when.
         Map<Property, DangerousValue> result = subject.detect(feed);
@@ -124,7 +124,7 @@ class DefaultDangerousPropertyValueDetectorTest {
         return new PropertySource().name("source").properties(List.of(property));
     }
 
-    private Property property(String name, String value, boolean isPrimary) {
-        return new Property().name(name).value(value).isPrimary(isPrimary);
+    private Property property(String name, String value) {
+        return new Property().name(name).value(value);
     }
 }

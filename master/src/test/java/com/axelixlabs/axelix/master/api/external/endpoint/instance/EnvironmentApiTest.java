@@ -89,7 +89,6 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
                 {
                   "name": "java.specification.version",
                   "value": "17",
-                  "isPrimary": true,
                   "configPropsBeanName": "org.springframework.boot.test.property.SystemProperties",
                   "description": null,
                   "injectionPoints": null
@@ -97,7 +96,6 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
                 {
                   "name": "java.vm.vendor",
                   "value": "BellSoft",
-                  "isPrimary": true,
                   "configPropsBeanName": "org.springframework.boot.test.property.SystemProperties",
                   "description": null,
                   "injectionPoints": [
@@ -112,7 +110,6 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
                 {
                   "name": "spring.jpa.open-in-view",
                   "value": "true",
-                  "isPrimary": true,
                   "configPropsBeanName": null,
                   "description": null,
                   "injectionPoints": null,
@@ -130,7 +127,6 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
                 {
                   "name": "JAVA_HOME",
                   "value": "Java_Liberica_jdk/17.0.16-12/x64",
-                  "isPrimary": true,
                   "configPropsBeanName": null,
                   "description": "System Environment Property \\"JAVA_HOME\\"",
                   "injectionPoints": null
@@ -138,7 +134,6 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
                 {
                   "name": "logging.path",
                   "value": "pattern",
-                  "isPrimary": true,
                   "configPropsBeanName": null,
                   "description": "Location of the log file. For instance, `/var/log`.",
                   "deprecation": {
@@ -157,7 +152,6 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
                 {
                   "name": "com.example.cache.max-size",
                   "value": "1000",
-                  "isPrimary": true,
                   "configPropsBeanName": null,
                   "description": null,
                   "injectionPoints": null

@@ -31,7 +31,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.core.env.StandardEnvironment;
 
 import com.axelixlabs.axelix.common.contract.env.EnvironmentFeed;
 import com.axelixlabs.axelix.common.contract.env.Property;
@@ -71,27 +70,6 @@ class DefaultEnvPropertyEnricherTest {
     @BeforeAll
     static void beforeAll() {
         System.setProperty("foo.bar", "system.property");
-    }
-
-    @Test
-    void shouldEnrichAllPropertiesWithPrimaryField() {
-        EnvironmentDescriptor defaultDescriptor = environmentEndpoint.environment(null);
-
-        EnvironmentFeed environmentFeed = enricher.enrich(defaultDescriptor);
-
-        assertThat(environmentFeed).isNotNull();
-        assertThat(environmentFeed.getActiveProfiles()).isNotNull();
-        assertThat(environmentFeed.getDefaultProfiles()).isNotNull();
-        assertThat(environmentFeed.getPropertySources()).isNotEmpty();
-
-        // property from the command line args should win
-        // https://docs.spring.io/spring-boot/reference/features/external-config.html
-        assertThat(findProperty(environmentFeed, StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME, "foo.bar")
-                        .getIsPrimary())
-                .isFalse();
-
-        assertThat(findProperty(environmentFeed, "commandLineArgs", "fooBar").getIsPrimary())
-                .isTrue();
     }
 
     @Test

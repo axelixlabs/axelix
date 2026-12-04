@@ -70,10 +70,8 @@ class EnvironmentFeedConverterTest {
     }
 
     private EnvironmentFeed openInViewFeedDetectedInFirstSource() {
-        Property effective =
-                new Property().name("spring.jpa.open-in-view").value("true").isPrimary(true);
-        Property overridden =
-                new Property().name("spring.jpa.open-in-view").value("true").isPrimary(false);
+        Property effective = new Property().name("spring.jpa.open-in-view").value("true");
+        Property overridden = new Property().name("spring.jpa.open-in-view").value("true");
         dangerousProperties.put(
                 effective,
                 DangerousPropertyValue.OPEN_IN_VIEW

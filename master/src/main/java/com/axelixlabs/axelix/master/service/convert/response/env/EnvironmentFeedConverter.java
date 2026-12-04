@@ -68,7 +68,6 @@ public class EnvironmentFeedConverter implements Converter<EnvironmentFeed, Envi
                 properties.add(new EnvironmentFeedResponse.Property(
                         property.getName(),
                         property.getValue(),
-                        property.getIsPrimary(),
                         property.getConfigPropsBeanName(),
                         property.getDescription(),
                         convertDeprecation(property.getDeprecation()),

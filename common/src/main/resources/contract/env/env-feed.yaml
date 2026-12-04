@@ -65,8 +65,7 @@ components:
       description: A single property contributed by a property source.
       required:
         - name
-        - isPrimary
-      properties:
+Remove the isPrimary property from Axelix Starters      properties:
         name:
           type: string
           description: The property name.
@@ -78,12 +77,6 @@ components:
         value:
           type: string
           description: The string representation of the property's value, when shown.
-          x-axelix-introduced-in: 1.2.0
-        isPrimary:
-          type: boolean
-          description: >-
-            Whether this value takes precedence over the values of the same property from other
-            property sources.
           x-axelix-introduced-in: 1.2.0
         configPropsBeanName:
           type: string
