@@ -61,3 +61,38 @@ export interface ILanguagesDonutSegment {
     value: number;
     color: string;
 }
+
+export interface IJdkVendorSupport {
+    supported: number;
+    ended: number;
+    noData: number;
+}
+
+export interface IJdkMaintenanceWindowLine {
+    release: number;
+    releasedAt: string;
+    ossSupportEndsAt: string | null;
+    ossSupported: boolean | null;
+    applicationCount: number;
+}
+
+export interface IJdkMaintenanceWindowVendor {
+    vendor: string;
+    lines: IJdkMaintenanceWindowLine[];
+}
+
+export interface IJdkApplication {
+    name: string;
+    javaRelease: number;
+    jdkVendor: string;
+    ossSupported: boolean | null;
+}
+
+export type TJdkSliceStatus = "ALL" | "SUPPORTED" | "ENDED" | "UNKNOWN";
+
+export interface IJdkSlice {
+    from: string;
+    to: string;
+    vendors: string[];
+    status: TJdkSliceStatus;
+}

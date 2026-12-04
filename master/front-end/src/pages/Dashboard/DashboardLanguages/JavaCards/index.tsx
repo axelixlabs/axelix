@@ -21,6 +21,7 @@ import { Trans, useTranslation } from "react-i18next";
 import type { IJavaReleaseUsage, IJdkVendorUsage } from "@/models";
 import { DONUT_COLORS } from "@/utils";
 
+import { JdkVendorsCard } from "../JdkVendorsCard";
 import { LanguageProfileCard } from "../LanguageProfileCard";
 
 interface IProps {
@@ -28,24 +29,16 @@ interface IProps {
     applicationsOnLts: number;
     javaReleases: IJavaReleaseUsage[];
     jdkVendors: IJdkVendorUsage[];
-    computedAtLabel: string;
 }
 
 const percentageOf = (count: number, total: number) => (total === 0 ? 0 : Math.round((count * 100) / total));
 
 const centreTop = (usage?: { applicationPercentage: number }) => (usage ? `${usage.applicationPercentage}%` : "—");
 
-export const JavaCards = ({
-    applicationsTotal,
-    applicationsOnLts,
-    javaReleases,
-    jdkVendors,
-    computedAtLabel,
-}: IProps) => {
+export const JavaCards = ({ applicationsTotal, applicationsOnLts, javaReleases, jdkVendors }: IProps) => {
     const { t } = useTranslation();
 
     const newestJavaRelease = javaReleases[0];
-    const topJdkVendor = jdkVendors[0];
 
     const detectedFooter = (count: number): JSX.Element => (
         <Trans
@@ -87,33 +80,12 @@ export const JavaCards = ({
                     cells: [`${release.applicationCount}`, `${release.applicationPercentage}%`],
                 }))}
                 footerLeft={detectedFooter(applicationsTotal)}
-                footerRight={computedAtLabel}
             />
 
-            <LanguageProfileCard
-                eyebrow={t("Dashboard.Languages.jdkEyebrow")}
-                title={t("Dashboard.Languages.jdkCardTitle")}
-                descriptor={
-                    <Trans
-                        t={t}
-                        i18nKey="Dashboard.Languages.vendorsAcrossApplications"
-                        values={{ vendors: jdkVendors.length, apps: applicationsTotal }}
-                        components={[<b key="0" />, <b key="1" />]}
-                    />
-                }
-                segments={jdkVendors.map((vendor, index) => ({
-                    value: vendor.applicationPercentage,
-                    color: DONUT_COLORS[index % DONUT_COLORS.length],
-                }))}
-                centreTop={centreTop(topJdkVendor)}
-                centreBottom={t("Dashboard.Languages.singleJdk")}
-                rows={jdkVendors.map((vendor, index) => ({
-                    color: DONUT_COLORS[index % DONUT_COLORS.length],
-                    label: vendor.vendor,
-                    cells: [`${vendor.applicationCount}`, `${vendor.applicationPercentage}%`],
-                }))}
+            <JdkVendorsCard
+                applicationsTotal={applicationsTotal}
+                jdkVendors={jdkVendors}
                 footerLeft={detectedFooter(applicationsTotal)}
-                footerRight={computedAtLabel}
             />
         </>
     );

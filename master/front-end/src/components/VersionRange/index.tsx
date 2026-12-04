@@ -59,16 +59,14 @@ export const VersionRange = ({ versions, from, to, onChange }: IProps) => {
         <>
             <div className={styles.MainWrapper}>
                 <div className={styles.Header}>
-                    <span className={`TextUltraSmall ${styles.Caption}`}>
-                        {t("Dashboard.SpringPortfolio.versionRange")}
-                    </span>
+                    <span className={`TextUltraSmall ${styles.Caption}`}>{t("VersionRange.title")}</span>
                     <Button
                         type="link"
                         size="small"
                         className={styles.AllVersions}
                         onClick={() => onChange(versions[0], versions[lastIndex])}
                     >
-                        {t("Dashboard.SpringPortfolio.allVersions")}
+                        {t("VersionRange.allVersions")}
                     </Button>
                 </div>
 
@@ -118,9 +116,7 @@ export const VersionRange = ({ versions, from, to, onChange }: IProps) => {
                             />
                         </ConfigProvider>
 
-                        <span className={`TextUltraSmall ${styles.Hint}`}>
-                            {t("Dashboard.SpringPortfolio.versionRangeHint")}
-                        </span>
+                        <span className={`TextUltraSmall ${styles.Hint}`}>{t("VersionRange.hint")}</span>
                     </>
                 )}
             </div>

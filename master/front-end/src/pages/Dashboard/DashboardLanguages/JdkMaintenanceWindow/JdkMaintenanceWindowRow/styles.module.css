@@ -1,0 +1,101 @@
+.LineCell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.Dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.DotOk {
+    background-color: var(--axelix-green-600);
+}
+
+.DotNo {
+    background-color: var(--axelix-red-600);
+}
+
+.DotUnknown {
+    background-color: var(--axelix-grey-400);
+}
+
+.LineLabel {
+    font-weight: var(--axelix-font-weight-semibold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.Track {
+    position: relative;
+    height: 10px;
+    border-radius: var(--axelix-border-radius-large);
+    background-color: var(--axelix-grey-50);
+}
+
+.Supported {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: var(--axelix-border-radius-large);
+    background-color: var(--axelix-green-600);
+}
+
+.Unsupported {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    border-radius: 0 var(--axelix-border-radius-large) var(--axelix-border-radius-large) 0;
+    background: linear-gradient(90deg, var(--axelix-grey-300), var(--axelix-grey-100));
+}
+
+.NoEndDate {
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    right: 0;
+    border: 1px dashed var(--axelix-grey-400);
+    border-radius: var(--axelix-border-radius-large);
+}
+
+.EndsCell {
+    justify-self: end;
+    white-space: nowrap;
+}
+
+.EndsOk {
+    color: var(--axelix-grey-500);
+}
+
+.EndsNo {
+    font-weight: var(--axelix-font-weight-semibold);
+    color: var(--axelix-red-600);
+}
+
+.EndsUnknown {
+    font-weight: var(--axelix-font-weight-semibold);
+    color: var(--axelix-grey-500);
+}
+
+.AppsCell {
+    justify-self: end;
+    font-weight: var(--axelix-font-weight-semibold);
+}
+
+.AppsOk {
+    color: var(--axelix-green-600);
+}
+
+.AppsNo {
+    color: var(--axelix-red-600);
+}
+
+.AppsUnknown {
+    color: var(--axelix-grey-500);
+}

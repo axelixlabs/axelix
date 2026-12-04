@@ -20,17 +20,30 @@ import { useTranslation } from "react-i18next";
 import styles from "./styles.module.css";
 
 interface IProps {
-    ossSupported: boolean;
+    ossSupported: boolean | null;
     className?: string;
 }
 
 export const OssChip = ({ ossSupported, className }: IProps) => {
     const { t } = useTranslation();
 
+    if (ossSupported === null) {
+        return (
+            <>
+                <span
+                    className={`${styles.MainWrapper} ${styles.Unknown} ${className ?? ""}`}
+                    title={t("OssChip.unknownHint")}
+                >
+                    {t("OssChip.unknown")}
+                </span>
+            </>
+        );
+    }
+
     return (
         <>
             <span className={`${styles.MainWrapper} ${ossSupported ? styles.Ok : styles.No} ${className ?? ""}`}>
-                {ossSupported ? t("Dashboard.SpringPortfolio.ossOk") : t("Dashboard.SpringPortfolio.ossNo")}
+                {ossSupported ? t("OssChip.supported") : t("OssChip.ended")}
             </span>
         </>
     );

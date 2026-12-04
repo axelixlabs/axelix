@@ -17,10 +17,9 @@
  */
 import { useTranslation } from "react-i18next";
 
+import { OssChip } from "@/components";
 import { buildLineColorMap, platformFullName, platformShortName } from "@/helpers";
 import type { IPlatformDistribution } from "@/models";
-
-import { OssChip } from "../OssChip";
 
 import styles from "./styles.module.css";
 
