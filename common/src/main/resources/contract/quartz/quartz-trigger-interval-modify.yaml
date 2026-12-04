@@ -1,0 +1,35 @@
+openapi: 3.1.0
+info:
+  title: quartz-trigger-interval-modify
+  version: ""
+  description: Schema for modifying a Quartz SimpleTrigger interval.
+components:
+  schemas:
+    QuartzTriggerIntervalModifyRequest:
+      x-axelix-produced-by: master
+      x-axelix-introduced-in: 1.4.0
+      type: object
+      description: A request to modify the interval of an infinitely repeating SimpleTrigger.
+      required:
+        - schedulerName
+        - triggerName
+        - triggerGroup
+        - intervalMillis
+      properties:
+        schedulerName:
+          type: string
+          description: The name of the scheduler that owns the trigger.
+          x-axelix-introduced-in: 1.4.0
+        triggerName:
+          type: string
+          description: The name of the trigger to modify.
+          x-axelix-introduced-in: 1.4.0
+        triggerGroup:
+          type: string
+          description: The group of the trigger to modify.
+          x-axelix-introduced-in: 1.4.0
+        intervalMillis:
+          type: integer
+          format: int64
+          description: The replacement repeat interval in milliseconds.
+          x-axelix-introduced-in: 1.4.0

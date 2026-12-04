@@ -34,6 +34,8 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecuteRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobResumeRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobsRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerCronExpressionModifyRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerIntervalModifyRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerResumeRequest;
 import com.axelixlabs.axelix.common.domain.http.HttpPayload;
@@ -152,6 +154,38 @@ public class QuartzApi {
             @PathVariable("instanceId") String instanceId, @RequestBody QuartzTriggerResumeRequest request) {
         HttpPayload payload = HttpPayload.json(jacksonMessageSerializationStrategy.serialize(request));
         endpointInvoker.invokeNoValue(InstanceId.of(instanceId), ActuatorEndpoints.RESUME_QUARTZ_TRIGGER, payload);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(path = ApiPaths.QuartzApi.MODIFY_TRIGGER_CRON_EXPRESSION)
+    public ResponseEntity<Void> modifyQuartzTriggerCronExpression(
+            @PathVariable("instanceId") String instanceId,
+            @RequestBody QuartzTriggerCronExpressionModifyRequest request) {
+        if (request.getSchedulerName() == null
+                || request.getTriggerName() == null
+                || request.getTriggerGroup() == null
+                || request.getCronExpression() == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        HttpPayload payload = HttpPayload.json(jacksonMessageSerializationStrategy.serialize(request));
+        endpointInvoker.invokeNoValue(
+                InstanceId.of(instanceId), ActuatorEndpoints.MODIFY_QUARTZ_TRIGGER_CRON_EXPRESSION, payload);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(path = ApiPaths.QuartzApi.MODIFY_TRIGGER_INTERVAL)
+    public ResponseEntity<Void> modifyQuartzTriggerInterval(
+            @PathVariable("instanceId") String instanceId, @RequestBody QuartzTriggerIntervalModifyRequest request) {
+        if (request.getSchedulerName() == null
+                || request.getTriggerName() == null
+                || request.getTriggerGroup() == null
+                || request.getIntervalMillis() == null
+                || request.getIntervalMillis() <= 0) {
+            return ResponseEntity.badRequest().build();
+        }
+        HttpPayload payload = HttpPayload.json(jacksonMessageSerializationStrategy.serialize(request));
+        endpointInvoker.invokeNoValue(
+                InstanceId.of(instanceId), ActuatorEndpoints.MODIFY_QUARTZ_TRIGGER_INTERVAL, payload);
         return ResponseEntity.noContent().build();
     }
 

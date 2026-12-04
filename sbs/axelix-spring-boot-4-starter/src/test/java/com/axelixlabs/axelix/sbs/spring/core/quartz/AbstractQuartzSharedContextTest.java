@@ -97,6 +97,18 @@ abstract class AbstractQuartzSharedContextTest {
                             .build());
             factory.setTriggers(
                     TriggerBuilder.newTrigger()
+                            .withIdentity("cron-for-modification", "triggers")
+                            .forJob(job)
+                            .withSchedule(CronScheduleBuilder.cronSchedule("0 0 12 * * ?"))
+                            .build(),
+                    TriggerBuilder.newTrigger()
+                            .withIdentity("simple-for-modification", "triggers")
+                            .forJob(job)
+                            .withSchedule(SimpleScheduleBuilder.simpleSchedule()
+                                    .withIntervalInSeconds(30)
+                                    .repeatForever())
+                            .build(),
+                    TriggerBuilder.newTrigger()
                             .withIdentity("cron", "triggers")
                             .forJob(job)
                             .withSchedule(CronScheduleBuilder.cronSchedule("0 0 12 * * ?")

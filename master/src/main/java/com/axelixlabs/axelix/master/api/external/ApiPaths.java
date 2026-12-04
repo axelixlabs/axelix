@@ -338,6 +338,16 @@ public final class ApiPaths {
         public static final String RESUME_TRIGGER = "/quartz/{instanceId}/resumeTrigger";
 
         /**
+         * Endpoint to modify a Quartz CronTrigger expression.
+         */
+        public static final String MODIFY_TRIGGER_CRON_EXPRESSION = "/quartz/{instanceId}/modify/cron-expression";
+
+        /**
+         * Endpoint to modify an infinitely repeating Quartz SimpleTrigger interval.
+         */
+        public static final String MODIFY_TRIGGER_INTERVAL = "/quartz/{instanceId}/modify/interval";
+
+        /**
          * Endpoint to validate a Quartz cron expression using the target instance's Quartz version.
          */
         public static final String VALIDATE_CRON_EXPRESSION = "/quartz/{instanceId}/validateCronExpression";

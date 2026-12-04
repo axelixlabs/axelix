@@ -33,6 +33,8 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecuteRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobResumeRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobsRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerCronExpressionModifyRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerIntervalModifyRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerResumeRequest;
 
@@ -136,5 +138,39 @@ public class AxelixQuartzEndpoint {
         return updated
                 ? ResponseEntity.noContent().build()
                 : ResponseEntity.notFound().build();
+    }
+
+    @PostMapping("/modify/cron-expression")
+    public ResponseEntity<Void> modifyQuartzTriggerCronExpression(
+            @RequestBody QuartzTriggerCronExpressionModifyRequest request) {
+        String cronExpression = request.getCronExpression();
+        if (!CronExpression.isValidExpression(cronExpression)) {
+            return ResponseEntity.badRequest().build();
+        }
+        try {
+            boolean updated = quartzService.modifyQuartzTriggerCronExpression(
+                    request.getSchedulerName(), request.getTriggerName(), request.getTriggerGroup(), cronExpression);
+            return updated
+                    ? ResponseEntity.noContent().build()
+                    : ResponseEntity.notFound().build();
+        } catch (QuartzTriggerModificationException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @PostMapping("/modify/interval")
+    public ResponseEntity<Void> modifyQuartzTriggerInterval(@RequestBody QuartzTriggerIntervalModifyRequest request) {
+        try {
+            boolean updated = quartzService.modifyQuartzTriggerInterval(
+                    request.getSchedulerName(),
+                    request.getTriggerName(),
+                    request.getTriggerGroup(),
+                    request.getIntervalMillis());
+            return updated
+                    ? ResponseEntity.noContent().build()
+                    : ResponseEntity.notFound().build();
+        } catch (QuartzTriggerModificationException e) {
+            return ResponseEntity.badRequest().build();
+        }
     }
 }
