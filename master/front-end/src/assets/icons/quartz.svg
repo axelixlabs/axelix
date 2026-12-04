@@ -1,15 +1,12 @@
 <svg
 	width="16"
 	height="16"
-	viewBox="0 0 24 24"
-	fill="none"
+	viewBox="0 0 280 280"
+	fill="currentColor"
 	xmlns="http://www.w3.org/2000/svg"
 >
-	<path
-		d="M12 2L18 7V17L12 22L6 17V7L12 2ZM6 7L12 10L18 7M12 10V22"
-		stroke="currentColor"
-		strokeWidth="1.5"
-		strokeLinecap="round"
-		strokeLinejoin="round"
-	/>
+	<path d="M101 195C69 201 43 191 40 165C33 129 59 82 92 53C125 25 172 20 191 38C207 52 208 80 199 102C205 69 185 54 155 62C117 71 75 114 66 147C58 177 68 197 101 195Z" />
+	<path d="M173 14C215 1 250 10 263 41C283 91 250 165 192 215L172 177C218 132 241 74 227 38C220 19 200 11 173 14Z" />
+	<path d="M178 225C136 256 87 270 54 255C27 242 16 210 26 165C24 197 40 216 63 220C89 226 119 213 148 193Z" />
+	<path d="M160 64L97 128L214 263L140 126Z" />
 </svg>
