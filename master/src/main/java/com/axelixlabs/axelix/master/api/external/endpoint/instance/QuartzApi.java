@@ -41,8 +41,6 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerResumeRequest;
 import com.axelixlabs.axelix.common.domain.http.HttpPayload;
 import com.axelixlabs.axelix.master.api.external.ApiPaths;
 import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
-import com.axelixlabs.axelix.master.api.external.request.QuartzSimpleTriggerIntervalValidationRequest;
-import com.axelixlabs.axelix.master.api.external.response.QuartzSimpleTriggerIntervalValidationResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobsResponse;
 import com.axelixlabs.axelix.master.domain.ActuatorEndpoints;
@@ -196,14 +194,5 @@ public class QuartzApi {
         byte[] body = endpointInvoker.invoke(
                 InstanceId.of(instanceId), ActuatorEndpoints.VALIDATE_QUARTZ_CRON_EXPRESSION, payload);
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(body);
-    }
-
-    @PostMapping(path = ApiPaths.QuartzApi.VALIDATE_SIMPLE_TRIGGER_INTERVAL)
-    public ResponseEntity<QuartzSimpleTriggerIntervalValidationResponse> validateSimpleTriggerInterval(
-            @RequestBody QuartzSimpleTriggerIntervalValidationRequest request) {
-        if (request.interval() == null) {
-            return ResponseEntity.badRequest().build();
-        }
-        return ResponseEntity.ok(new QuartzSimpleTriggerIntervalValidationResponse(request.interval() > 0));
     }
 }

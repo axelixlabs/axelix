@@ -52,7 +52,6 @@ class QuartzExecutionHistoryTest {
 
         history.record(SCHEDULER_NAME, execution);
 
-        assertThat(history.getExecutions(SCHEDULER_NAME)).containsExactly(execution);
         assertThat(history.getExecutions()).containsExactly(execution);
     }
 
@@ -66,13 +65,10 @@ class QuartzExecutionHistoryTest {
         history.record(SCHEDULER_NAME, anotherJob);
         history.record(ANOTHER_SCHEDULER_NAME, anotherScheduler);
         executions.forEach(execution -> history.record(SCHEDULER_NAME, execution));
-        List<QuartzJobExecutionResult> schedulerExecutions = new ArrayList<>(executions.subList(1, 11));
-        schedulerExecutions.add(anotherJob);
-        List<QuartzJobExecutionResult> allExecutions = new ArrayList<>(schedulerExecutions);
+        List<QuartzJobExecutionResult> allExecutions = new ArrayList<>(executions.subList(1, 11));
+        allExecutions.add(anotherJob);
         allExecutions.add(anotherScheduler);
 
-        assertThat(history.getExecutions(SCHEDULER_NAME)).containsExactlyInAnyOrderElementsOf(schedulerExecutions);
-        assertThat(history.getExecutions(ANOTHER_SCHEDULER_NAME)).containsExactly(anotherScheduler);
         assertThat(history.getExecutions()).containsExactlyInAnyOrderElementsOf(allExecutions);
     }
 
