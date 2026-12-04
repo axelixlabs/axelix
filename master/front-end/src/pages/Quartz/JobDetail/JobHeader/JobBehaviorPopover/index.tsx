@@ -29,7 +29,6 @@ import styles from "./styles.module.css";
 
 interface IProps {
     job: IQuartzJob;
-    jobData: Record<string, string | null>;
 }
 
 type TJobBehavior = "concurrentExecutionDisallowed" | "requestsRecovery" | "persistJobDataAfterExecution" | "durable";
@@ -41,10 +40,8 @@ const BEHAVIORS: { behavior: TJobBehavior; icon: ReactNode; source: string }[] =
     { behavior: "durable", icon: <PushpinOutlined />, source: "storeDurably" },
 ];
 
-export const JobBehaviorPopover = ({ job, jobData }: IProps) => {
+export const JobBehaviorPopover = ({ job }: IProps) => {
     const { t } = useTranslation();
-
-    const jobDataEntries = Object.entries(jobData);
 
     return (
         <Popover
@@ -78,35 +75,10 @@ export const JobBehaviorPopover = ({ job, jobData }: IProps) => {
                     </ul>
 
                     <span className={styles.Legend}>{t("Quartz.differsFromDefault")}</span>
-
-                    <span className={`TextCaps ${styles.Title} ${styles.JobDataTitle}`}>
-                        {t("Quartz.jobDataTitle", { count: jobDataEntries.length })}
-                    </span>
-
-                    {jobDataEntries.length > 0 ? (
-                        <dl className={styles.JobData}>
-                            {jobDataEntries.map(([key, value]) => (
-                                <div key={key} className={styles.JobDataEntry}>
-                                    <dt className={styles.JobDataKey}>{key}</dt>
-                                    <dd className={value === null ? styles.JobDataUnset : styles.JobDataValue}>
-                                        {value ?? t("Quartz.notSet")}
-                                    </dd>
-                                </div>
-                            ))}
-                        </dl>
-                    ) : (
-                        <span className={styles.JobDataEmpty}>{t("Quartz.noJobData")}</span>
-                    )}
-
-                    <span className={styles.JobDataNote}>{t("Quartz.jobDataOverrideNote")}</span>
                 </div>
             }
         >
-            <Button
-                size="small"
-                className={styles.Trigger}
-                title={t("Quartz.detailsHint", { behaviors: BEHAVIORS.length, count: jobDataEntries.length })}
-            >
+            <Button size="small" className={styles.Trigger}>
                 {t("Quartz.details")}
                 <DownOutlined />
             </Button>

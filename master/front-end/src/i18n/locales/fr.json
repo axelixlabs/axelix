@@ -453,6 +453,7 @@
         },
         "durationHint": "Durée de chaque exécution sur la période. Couleur de la barre : réussie ou échouée. Survolez une barre pour voir le type d'exécution.",
         "launchType": {
+            "UNKNOWN": "Inconnu",
             "SCHEDULED": "Planifiée",
             "MANUAL": "Manuelle",
             "RECOVERY": "Récupération",

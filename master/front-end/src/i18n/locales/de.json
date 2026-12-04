@@ -451,6 +451,7 @@
         },
         "durationHint": "Dauer jeder Ausführung im Zeitraum. Balkenfarbe: erfolgreich oder fehlgeschlagen. Fahren Sie über einen Balken, um die Art des Laufs zu sehen.",
         "launchType": {
+            "UNKNOWN": "Unbekannt",
             "SCHEDULED": "Geplant",
             "MANUAL": "Manuell",
             "RECOVERY": "Wiederherstellung",

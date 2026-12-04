@@ -99,7 +99,7 @@ export const TriggerStatusSwitch = ({ schedulerName, trigger, onChange }: IProps
             placement="bottomRight"
             icon={null}
             title={t("Quartz.resumeTriggerTitle")}
-            description={resumeOpen && <ResumeTriggerContent schedulerName={schedulerName} trigger={trigger} />}
+            description={resumeOpen && <ResumeTriggerContent trigger={trigger} />}
             okText={t("Quartz.resumeTrigger")}
             cancelText={t("cancel")}
             onConfirm={resumeTrigger}

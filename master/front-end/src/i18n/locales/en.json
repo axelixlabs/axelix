@@ -451,6 +451,7 @@
         },
         "durationHint": "Duration of each execution over the period. Bar color: succeeded or failed. Hover a bar to see the run type.",
         "launchType": {
+            "UNKNOWN": "Unknown",
             "SCHEDULED": "Scheduled",
             "MANUAL": "Manual",
             "RECOVERY": "Recovery",

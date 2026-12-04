@@ -30,7 +30,7 @@ interface IProps {
 
 const PAGE_SIZE = 7;
 
-const getTriggerKey = ({ launchType, triggerGroup, triggerName }: IQuartzJobExecutionRecord): string =>
+const getTriggerKey = ({ type: launchType, triggerGroup, triggerName }: IQuartzJobExecutionRecord): string =>
     launchType === EQuartzLaunchType.MANUAL ? EQuartzLaunchType.MANUAL : JSON.stringify([triggerGroup, triggerName]);
 
 export const JobExecutions = ({ executions }: IProps) => {
@@ -42,7 +42,7 @@ export const JobExecutions = ({ executions }: IProps) => {
     const triggers = [...new Map(executions.map((execution) => [getTriggerKey(execution), execution])).entries()];
     const triggerNames = triggers.map(([, { triggerName }]) => triggerName);
 
-    const getTriggerLabel = ({ launchType, triggerGroup, triggerName }: IQuartzJobExecutionRecord): string => {
+    const getTriggerLabel = ({ type: launchType, triggerGroup, triggerName }: IQuartzJobExecutionRecord): string => {
         if (launchType === EQuartzLaunchType.MANUAL) {
             return t("Quartz.runNowTrigger");
         }
@@ -54,13 +54,10 @@ export const JobExecutions = ({ executions }: IProps) => {
 
     const triggerOptions = triggers.map(([value, execution]) => ({ value: value, label: getTriggerLabel(execution) }));
 
-    const withLaunchType = executions.some(({ launchType }) => launchType !== undefined);
-
     const visibleExecutions = executions.filter(
         (execution) =>
             (triggerKeys.length === 0 || triggerKeys.includes(getTriggerKey(execution))) &&
-            (launchTypes.length === 0 ||
-                (execution.launchType !== undefined && launchTypes.includes(execution.launchType))),
+            (launchTypes.length === 0 || launchTypes.includes(execution.type)),
     );
 
     return (
@@ -79,19 +76,17 @@ export const JobExecutions = ({ executions }: IProps) => {
                         onChange={setTriggerKeys}
                         hideSelectedTags
                     />
-                    {withLaunchType && (
-                        <MultiSelectFilter
-                            label={t("Quartz.type")}
-                            allLabel={t("Quartz.allLaunchTypes")}
-                            options={Object.values(EQuartzLaunchType).map((launchType) => ({
-                                value: launchType,
-                                label: t(`Quartz.launchType.${launchType}`),
-                            }))}
-                            selected={launchTypes}
-                            onChange={setLaunchTypes}
-                            hideSelectedTags
-                        />
-                    )}
+                    <MultiSelectFilter
+                        label={t("Quartz.type")}
+                        allLabel={t("Quartz.allLaunchTypes")}
+                        options={Object.values(EQuartzLaunchType).map((launchType) => ({
+                            value: launchType,
+                            label: t(`Quartz.launchType.${launchType}`),
+                        }))}
+                        selected={launchTypes}
+                        onChange={setLaunchTypes}
+                        hideSelectedTags
+                    />
                 </>
             }
             columnHeaders={

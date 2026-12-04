@@ -154,6 +154,7 @@ export interface IQuartzTrigger {
  * A Quartz job and its triggers
  */
 export interface IQuartzJob {
+    successRate?: number | null;
     name: string;
     group: string;
 
@@ -274,9 +275,9 @@ export interface IQuartzJobHistorySummary {
     averageDurationMillis: number;
 
     /**
-     * The median duration in milliseconds, not provided by Axelix Master
+     * The median duration in milliseconds
      */
-    medianDurationMillis?: number;
+    medianDurationMillis: number;
 
     /**
      * The 95th percentile of the duration in milliseconds
@@ -325,15 +326,9 @@ export interface IQuartzJobExecutionRecord {
     triggerGroup: string;
 
     /**
-     * How the execution was launched, not provided by Axelix Master
+     * How the execution was launched
      */
-    launchType?: EQuartzLaunchType;
-
-    /**
-     * The job data values the execution was launched with, empty when the stored job data was used,
-     * not provided by Axelix Master
-     */
-    parameters?: Record<string, string>;
+    type: EQuartzLaunchType;
 
     /**
      * The actual fire time reported by Quartz, in ISO-8601 format
@@ -390,110 +385,7 @@ export interface IQuartzJobHistoryResponseBody {
      */
     executions: IQuartzJobExecutionRecord[];
 
-    /**
-     * The number of days Axelix Master keeps the execution history for
-     */
-    retentionDays: number;
-}
-
-/**
- * The success rate of a single Quartz job
- */
-export interface IQuartzJobSuccessRate {
-    jobName: string;
-    jobGroup: string;
-
-    /**
-     * The share of the succeeded executions in percent (0-100), null when the job has no recorded executions
-     */
-    successRate: number | null;
-}
-
-/**
- * The success rates of the jobs of a Quartz scheduler
- */
-export interface IQuartzJobsSuccessRatesResponseBody {
-    jobs: IQuartzJobSuccessRate[];
-}
-
-/**
- * The result of validating a trigger schedule
- */
-export interface IQuartzTriggerValidationResponseBody {
-    valid: boolean;
-}
-
-/**
- * The job data of a Quartz job
- */
-export interface IQuartzJobDataResponseBody {
-    /**
-     * The job data values by key, null when the key is declared without a value
-     */
-    jobData: Record<string, string | null>;
-}
-
-/**
- * Executes a Quartz job once with job data values that apply to this run only
- */
-export interface IQuartzJobExecuteWithParametersRequestBody extends IQuartzJobActionRequestBody {
-    /**
-     * The job data values to add or override for this run
-     */
-    parameters: Record<string, string>;
-}
-
-/**
- * Changes the schedule of a cron or simple Quartz trigger
- */
-export interface IQuartzTriggerUpdateRequestBody extends IQuartzTriggerActionRequestBody {
-    /**
-     * The new cron expression of a cron trigger
-     */
-    cronExpression?: string;
-
-    /**
-     * The new repeat interval of a simple trigger in milliseconds
-     */
-    interval?: number;
-}
-
-/**
- * The pause details of a paused Quartz trigger
- */
-export interface IQuartzTriggerPauseResponseBody {
-    /**
-     * The timestamp the trigger was paused at, in ISO-8601 format
-     */
-    pausedAt: string;
-
-    /**
-     * The number of fires the trigger missed while paused
-     */
-    missedFires: number;
-}
-
-/**
- * A Quartz job that no longer exists in the scheduler but still has recorded executions
- */
-export interface IQuartzRemovedJob {
-    name: string;
-    group: string;
-
-    /**
-     * The fully qualified name of the job class
-     */
-    className: string;
-
-    /**
-     * The timestamp the job was removed at, in ISO-8601 format
-     */
-    removedAt: string;
-}
-
-/**
- * The removed jobs of a Quartz scheduler
- */
-export interface IQuartzRemovedJobsResponseBody {
-    jobs: IQuartzRemovedJob[];
+    totalExecutions: number;
+    page: number;
+    size: number;
 }

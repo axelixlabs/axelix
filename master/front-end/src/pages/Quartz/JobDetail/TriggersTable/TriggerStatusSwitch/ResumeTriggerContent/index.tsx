@@ -15,55 +15,30 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
 
-import { Loader } from "@/components";
-import { fetchData, formatQuartzFireTime, getMisfireInstructionName } from "@/helpers";
-import { type IQuartzTrigger, type IQuartzTriggerPauseResponseBody, StatefulRequest } from "@/models";
-import { getQuartzTriggerPause } from "@/services";
+import { formatQuartzFireTime, getMisfireInstructionName } from "@/helpers";
+import type { IQuartzTrigger } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    schedulerName: string;
     trigger: IQuartzTrigger;
 }
 
-export const ResumeTriggerContent = ({ schedulerName, trigger }: IProps) => {
+export const ResumeTriggerContent = ({ trigger }: IProps) => {
     const { t, i18n } = useTranslation();
-    const { instanceId } = useParams();
-
-    const [pause, setPause] = useState(StatefulRequest.loading<IQuartzTriggerPauseResponseBody>());
-
-    useEffect(() => {
-        fetchData(setPause, () => getQuartzTriggerPause(instanceId!, schedulerName, trigger));
-    }, []);
-
-    if (pause.loading) {
-        return <Loader />;
-    }
-
     return (
         <div className={styles.Content}>
             <span className={styles.TriggerName}>{trigger.name}</span>
-            {pause.response && (
-                <div className={styles.Notice}>
-                    <span>
-                        {t("Quartz.pausedSince", {
-                            time: formatQuartzFireTime(pause.response.pausedAt, i18n.language),
-                            count: pause.response.missedFires,
-                        })}
-                    </span>
-                    <span>
-                        {t("Quartz.misfireOnResume", {
-                            policy: getMisfireInstructionName(trigger.misfirePolicy),
-                            time: formatQuartzFireTime(trigger.nextFireTime, i18n.language),
-                        })}
-                    </span>
-                </div>
-            )}
+            <div className={styles.Notice}>
+                <span>
+                    {t("Quartz.misfireOnResume", {
+                        policy: getMisfireInstructionName(trigger.misfirePolicy),
+                        time: formatQuartzFireTime(trigger.nextFireTime, i18n.language),
+                    })}
+                </span>
+            </div>
         </div>
     );
 };

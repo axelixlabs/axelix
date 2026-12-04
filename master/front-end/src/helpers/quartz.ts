@@ -24,11 +24,8 @@ import {
     EQuartzTriggerType,
     type IQuartzJob,
     type IQuartzJobExecution,
-    type IQuartzJobsSuccessRatesResponseBody,
-    type IQuartzRemovedJob,
     type IQuartzScheduler,
     type IQuartzTrigger,
-    type TQuartzJobDataEntry,
     type TQuartzSchedulerStatus,
 } from "@/models";
 
@@ -39,22 +36,8 @@ export const getSimpleClassName = (className: string): string => className.slice
 export const getQuartzJobKey = ({ group, name }: Pick<IQuartzJob, "group" | "name">): string =>
     JSON.stringify([group, name]);
 
-export const findQuartzJob = <T extends Pick<IQuartzJob, "group" | "name">>(
-    jobs: T[],
-    jobKey?: string,
-): T | undefined => jobs.find((job) => getQuartzJobKey(job) === jobKey);
-
-export const selectQuartzJob = (
-    jobs: IQuartzJob[],
-    removedJobs: IQuartzRemovedJob[],
-    jobKey?: string,
-): { job?: IQuartzJob; removedJob?: IQuartzRemovedJob } => {
-    const removedJob = findQuartzJob(removedJobs, jobKey);
-
-    return removedJob ? { removedJob: removedJob } : { job: findQuartzJob(jobs, jobKey) ?? jobs[0] };
-};
-
-export const isQuartzRemovedJob = (job: IQuartzJob | IQuartzRemovedJob): job is IQuartzRemovedJob => "removedAt" in job;
+export const selectQuartzJob = (jobs: IQuartzJob[], jobKey?: string): IQuartzJob | undefined =>
+    jobs.find((job) => getQuartzJobKey(job) === jobKey) ?? jobs[0];
 
 export const getQuartzJobExecutions = (
     executions: IQuartzJobExecution[],
@@ -84,17 +67,6 @@ export const isQuartzJobFullyPaused = (job: IQuartzJob): boolean => {
     const pausedCount = getPausedTriggersCount(job);
 
     return pausedCount > 0 && pausedCount === job.triggers.length;
-};
-
-export const getQuartzJobSuccessRate = (
-    successRates: IQuartzJobsSuccessRatesResponseBody | null,
-    { name, group }: IQuartzJob,
-): number | null => {
-    const successRate = successRates?.jobs.find(
-        ({ jobName, jobGroup }) => jobName === name && jobGroup === group,
-    )?.successRate;
-
-    return successRate === undefined || successRate === null ? null : Math.floor(successRate);
 };
 
 export const filterQuartzJobs = <T extends Pick<IQuartzJob, "name" | "className">>(jobs: T[], search: string): T[] => {
@@ -188,17 +160,3 @@ export const formatQuartzExecutionTime = (time: string, language: string): strin
         minute: "2-digit",
         second: "2-digit",
     }).format(new Date(time));
-
-export const getQuartzResultingJobData = (
-    jobData: Record<string, string | null>,
-    parameters: Record<string, string>,
-): TQuartzJobDataEntry[] => [
-    ...Object.entries(jobData).map(([key, value]): TQuartzJobDataEntry =>
-        key in parameters
-            ? { key: key, value: parameters[key], previousValue: value, source: "overridden" }
-            : { key: key, value: value, source: "job" },
-    ),
-    ...Object.entries(parameters)
-        .filter(([key]) => !(key in jobData))
-        .map(([key, value]): TQuartzJobDataEntry => ({ key: key, value: value, source: "run" })),
-];

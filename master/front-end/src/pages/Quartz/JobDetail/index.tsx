@@ -15,12 +15,10 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { useState } from "react";
 
-import { fetchData, isQuartzJobFullyPaused } from "@/helpers";
-import { type IQuartzJob, type IQuartzJobDataResponseBody, type IQuartzJobExecution, StatefulRequest } from "@/models";
-import { getQuartzJobData } from "@/services";
+import { isQuartzJobFullyPaused } from "@/helpers";
+import type { IQuartzJob, IQuartzJobExecution } from "@/models";
 
 import { JobHeader } from "./JobHeader";
 import { JobHistory } from "./JobHistory";
@@ -38,21 +36,13 @@ interface IProps {
 }
 
 export const JobDetail = ({ schedulerName, job, clustered, executions, onChange, onReload }: IProps) => {
-    const { instanceId } = useParams();
-
-    const [jobData, setJobData] = useState(StatefulRequest.loading<IQuartzJobDataResponseBody>());
     const [jobRun, setJobRun] = useState(false);
-
-    useEffect(() => {
-        fetchData(setJobData, () => getQuartzJobData(instanceId!, schedulerName, job));
-    }, []);
 
     return (
         <div className={styles.MainWrapper}>
             <JobHeader
                 schedulerName={schedulerName}
                 job={job}
-                jobData={jobData.response?.jobData ?? {}}
                 clustered={clustered}
                 onChange={onChange}
                 onRun={() => setJobRun(true)}

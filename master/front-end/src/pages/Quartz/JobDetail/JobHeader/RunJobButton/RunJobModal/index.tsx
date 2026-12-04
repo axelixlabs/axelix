@@ -22,46 +22,35 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
 import { RunIcon } from "@/assets";
-import { extractErrorCode, getQuartzResultingJobData } from "@/helpers";
+import { extractErrorCode } from "@/helpers";
 import { type IErrorResponse, type IQuartzJob, StatelessRequest } from "@/models";
-import { executeQuartzJobWithParameters, isMockQuartzScheduler } from "@/services";
+import { executeQuartzJob } from "@/services";
 
-import { type IParameterRow, ParametersEditor } from "./ParametersEditor";
-import { ResultingJobData } from "./ResultingJobData";
 import styles from "./styles.module.css";
 
 interface IProps {
     schedulerName: string;
     job: IQuartzJob;
-    jobData: Record<string, string | null>;
     clustered: boolean;
     onChange: () => Promise<void>;
     onRun: () => void;
     onClose: () => void;
 }
 
-const getParameters = (rows: IParameterRow[]): Record<string, string> =>
-    Object.fromEntries(rows.filter(({ key }) => key.trim()).map(({ key, value }) => [key.trim(), value]));
-
-export const RunJobModal = ({ schedulerName, job, jobData, clustered, onChange, onRun, onClose }: IProps) => {
+export const RunJobModal = ({ schedulerName, job, clustered, onChange, onRun, onClose }: IProps) => {
     const { t } = useTranslation();
     const { instanceId } = useParams();
     const { message } = App.useApp();
 
-    const [rows, setRows] = useState<IParameterRow[]>([]);
     const [runRequest, setRunRequest] = useState(StatelessRequest.inactive());
-
-    const parameters = getParameters(rows);
-    const parametersUnsupported = !isMockQuartzScheduler(schedulerName) && Object.keys(parameters).length > 0;
 
     const runJob = (): void => {
         setRunRequest(StatelessRequest.loading());
 
-        executeQuartzJobWithParameters(instanceId!, {
+        executeQuartzJob(instanceId!, {
             schedulerName: schedulerName,
             jobName: job.name,
             jobGroup: job.group,
-            parameters: parameters,
         })
             .then(() => {
                 message.success(t("Quartz.jobRunRequested"));
@@ -81,9 +70,8 @@ export const RunJobModal = ({ schedulerName, job, jobData, clustered, onChange, 
             onOk={runJob}
             onCancel={onClose}
             centered
-            width={880}
             okText={t("Quartz.runNow")}
-            okButtonProps={{ icon: <RunIcon />, disabled: parametersUnsupported }}
+            okButtonProps={{ icon: <RunIcon /> }}
             classNames={{ footer: styles.Footer }}
             cancelText={t("cancel")}
             confirmLoading={runRequest.loading}
@@ -93,30 +81,17 @@ export const RunJobModal = ({ schedulerName, job, jobData, clustered, onChange, 
                     <span className="TextMedium">
                         {t("Quartz.runNow")} · <span className={styles.JobName}>{job.name}</span>
                     </span>
-                    <span className={styles.Subtitle}>{t("Quartz.runParametersHint")}</span>
                 </div>
             }
         >
-            <div className={styles.Body}>
-                <ParametersEditor rows={rows} onChange={setRows} />
-
-                <div className={styles.Summary}>
-                    <span className={`TextCaps ${styles.Caption}`}>{t("Quartz.resultingJobData")}</span>
-                    <ResultingJobData entries={getQuartzResultingJobData(jobData, parameters)} />
-                    {clustered && (
-                        <div className={styles.ClusterNote}>
-                            <b>{t("Quartz.clusteredScheduler")}</b>{" "}
-                            {job.concurrentExecutionDisallowed
-                                ? t("Quartz.clusteredRunConcurrencyOff")
-                                : t("Quartz.clusteredRunConcurrencyOn")}
-                        </div>
-                    )}
-                    <span className={styles.Hint}>{t("Quartz.runParametersReadHint")}</span>
-                    {parametersUnsupported && (
-                        <span className={styles.Hint}>{t("Quartz.runParametersUnsupported")}</span>
-                    )}
+            {clustered && (
+                <div className={styles.ClusterNote}>
+                    <b>{t("Quartz.clusteredScheduler")}</b>{" "}
+                    {job.concurrentExecutionDisallowed
+                        ? t("Quartz.clusteredRunConcurrencyOff")
+                        : t("Quartz.clusteredRunConcurrencyOn")}
                 </div>
-            </div>
+            )}
         </Modal>
     );
 };

@@ -29,13 +29,12 @@ import { RunJobModal } from "./RunJobModal";
 interface IProps {
     schedulerName: string;
     job: IQuartzJob;
-    jobData: Record<string, string | null>;
     clustered: boolean;
     onChange: () => Promise<void>;
     onRun: () => void;
 }
 
-export const RunJobButton = ({ schedulerName, job, jobData, clustered, onChange, onRun }: IProps) => {
+export const RunJobButton = ({ schedulerName, job, clustered, onChange, onRun }: IProps) => {
     const quartzAccess = useAuthority(EAuthorities.QUARTZ_MODIFY);
 
     const { t } = useTranslation();
@@ -54,7 +53,6 @@ export const RunJobButton = ({ schedulerName, job, jobData, clustered, onChange,
                 <RunJobModal
                     schedulerName={schedulerName}
                     job={job}
-                    jobData={jobData}
                     clustered={clustered}
                     onChange={onChange}
                     onRun={onRun}

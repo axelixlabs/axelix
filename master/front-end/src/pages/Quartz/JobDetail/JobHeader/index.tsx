@@ -28,7 +28,6 @@ import { RunJobButton } from "./RunJobButton";
 interface IProps {
     schedulerName: string;
     job: IQuartzJob;
-    jobData: Record<string, string | null>;
     clustered: boolean;
     onChange: () => Promise<void>;
     onRun: () => void;
@@ -36,11 +35,11 @@ interface IProps {
     onReload: () => void;
 }
 
-export const JobHeader = ({ schedulerName, job, jobData, clustered, onChange, onRun, jobRun, onReload }: IProps) => {
+export const JobHeader = ({ schedulerName, job, clustered, onChange, onRun, jobRun, onReload }: IProps) => {
     return (
         <JobHeaderLayout
             name={job.name}
-            nameExtra={<JobBehaviorPopover job={job} jobData={jobData} />}
+            nameExtra={<JobBehaviorPopover job={job} />}
             jobClassName={job.className}
             description={job.description}
             reloadHighlighted={jobRun}
@@ -53,7 +52,6 @@ export const JobHeader = ({ schedulerName, job, jobData, clustered, onChange, on
             <RunJobButton
                 schedulerName={schedulerName}
                 job={job}
-                jobData={jobData}
                 clustered={clustered}
                 onChange={onChange}
                 onRun={onRun}

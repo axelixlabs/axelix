@@ -23,7 +23,12 @@ import { EditTriggerPopover } from "@/components";
 import { formatInterval, getCronDescription } from "@/helpers";
 import { useAuthority } from "@/hooks";
 import { EAuthorities, EQuartzTriggerType, type IQuartzTrigger } from "@/models";
-import { updateQuartzTrigger, validateQuartzCronExpression, validateQuartzSimpleTriggerInterval } from "@/services";
+import {
+    modifyQuartzCronExpression,
+    modifyQuartzInterval,
+    validateQuartzCronExpression,
+    validateQuartzSimpleTriggerInterval,
+} from "@/services";
 
 interface IProps {
     schedulerName: string;
@@ -48,12 +53,18 @@ const INTERVAL_TEXT_KEYS = {
 
 const isIntervalValid = (value: string): boolean => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 
-const getEditableValue = ({ type, cronExpression, interval, intervalUnit }: IQuartzTrigger): string | undefined => {
+const getEditableValue = ({
+    type,
+    cronExpression,
+    interval,
+    intervalUnit,
+    repeatCount,
+}: IQuartzTrigger): string | undefined => {
     if (type === EQuartzTriggerType.CRON) {
         return cronExpression;
     }
 
-    const editableInterval = type === EQuartzTriggerType.SIMPLE && intervalUnit === "MILLISECOND";
+    const editableInterval = type === EQuartzTriggerType.SIMPLE && intervalUnit === "MILLISECOND" && repeatCount === -1;
 
     return editableInterval && interval !== undefined ? String(interval) : undefined;
 };
@@ -83,13 +94,16 @@ export const EditQuartzTriggerPopover = ({ schedulerName, trigger, typeBadge, on
             ? getCronDescription(value, i18n.language, t)
             : t("Quartz.every", { duration: formatInterval(Number(value), i18n.language) });
 
-    const applyTrigger = (value: string) =>
-        updateQuartzTrigger(instanceId!, {
+    const applyTrigger = (value: string) => {
+        const identity = {
             schedulerName: schedulerName,
             triggerName: trigger.name,
             triggerGroup: trigger.group,
-            ...(isCron ? { cronExpression: value } : { interval: Number(value) }),
-        });
+        };
+        return isCron
+            ? modifyQuartzCronExpression(instanceId!, identity, value)
+            : modifyQuartzInterval(instanceId!, identity, Number(value));
+    };
 
     return (
         <EditTriggerPopover

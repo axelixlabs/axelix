@@ -17,13 +17,4 @@
  */
 export type TQuartzSchedulerStatus = "started" | "standby" | "shutdown" | "notStarted";
 
-export type TQuartzJobDataSource = "job" | "overridden" | "run";
-
-export type TQuartzJobDataEntry = {
-    key: string;
-    value: string | null;
-    previousValue?: string | null;
-    source: TQuartzJobDataSource;
-};
-
-export type TQuartzJobListFilter = "all" | "running" | "removed";
+export type TQuartzJobListFilter = "all" | "running";

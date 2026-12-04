@@ -63,4 +63,5 @@ export enum EQuartzLaunchType {
     MANUAL = "MANUAL",
     RECOVERY = "RECOVERY",
     RETRY = "RETRY",
+    UNKNOWN = "UNKNOWN",
 }

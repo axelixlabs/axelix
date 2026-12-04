@@ -1,20 +1,10 @@
 .Footer {
     display: flex;
     align-items: center;
-    gap: var(--axelix-space-2);
+    justify-content: flex-end;
     padding: 10px var(--axelix-space-5);
     border-top: 1px solid var(--axelix-grey-100);
     background-color: var(--axelix-grey-50);
     font-size: var(--axelix-font-size-caption);
     color: var(--axelix-grey-600);
-}
-
-.Retention {
-    flex: 1;
-}
-
-.Days {
-    font-family: var(--axelix-font-family-code);
-    font-weight: var(--axelix-font-weight-medium);
-    color: var(--axelix-grey-900);
 }

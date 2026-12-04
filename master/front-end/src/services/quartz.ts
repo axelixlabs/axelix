@@ -66,13 +66,35 @@ export const resumeQuartzTrigger = (instanceId: string, body: IQuartzTriggerActi
 };
 
 export const validateQuartzCronExpression = (instanceId: string, cronExpression: string) => {
-    return apiFetch.post(`quartz/${instanceId}/validateCronExpression`, {
+    return apiFetch.post<{ valid: boolean }>(`quartz/${instanceId}/validateCronExpression`, {
         cronExpression: cronExpression,
     });
 };
 
 export const validateQuartzSimpleTriggerInterval = (interval: number) => {
-    return apiFetch.post(`quartz/validateSimpleTriggerInterval`, {
+    return apiFetch.post<{ valid: boolean }>(`quartz/validateSimpleTriggerInterval`, {
         interval: interval,
     });
 };
+
+export const deleteQuartzJobHistory = (
+    instanceId: string,
+    schedulerName: string,
+    { name, group }: Pick<IQuartzJob, "name" | "group">,
+) => {
+    return apiFetch.delete(`quartz/${instanceId}/history`, {
+        params: { schedulerName: schedulerName, jobName: name, jobGroup: group },
+    });
+};
+
+export const modifyQuartzCronExpression = (
+    instanceId: string,
+    trigger: IQuartzTriggerActionRequestBody,
+    cronExpression: string,
+) => apiFetch.post(`quartz/${instanceId}/modify/cron-expression`, { ...trigger, cronExpression: cronExpression });
+
+export const modifyQuartzInterval = (
+    instanceId: string,
+    trigger: IQuartzTriggerActionRequestBody,
+    intervalMillis: number,
+) => apiFetch.post(`quartz/${instanceId}/modify/interval`, { ...trigger, intervalMillis: intervalMillis });

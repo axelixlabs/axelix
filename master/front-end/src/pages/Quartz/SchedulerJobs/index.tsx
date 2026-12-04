@@ -22,17 +22,14 @@ import { EmptyHandler, Loader } from "@/components";
 import { fetchData, filterQuartzJobs, getQuartzJobExecutions, getQuartzJobKey, selectQuartzJob } from "@/helpers";
 import {
     type IQuartzJobsResponseBody,
-    type IQuartzJobsSuccessRatesResponseBody,
-    type IQuartzRemovedJobsResponseBody,
     type IQuartzScheduler,
     StatefulRequest,
     type TQuartzJobListFilter,
 } from "@/models";
-import { getQuartzJobs, getQuartzJobsSuccessRates, getQuartzRemovedJobs } from "@/services";
+import { getQuartzJobs } from "@/services";
 
 import { JobDetail } from "../JobDetail";
 import { JobList } from "../JobList";
-import { RemovedJobDetail } from "../RemovedJobDetail";
 
 import styles from "./styles.module.css";
 
@@ -46,8 +43,6 @@ export const SchedulerJobs = ({ schedulers, selectedScheduler, onSchedulerChange
     const { instanceId } = useParams();
 
     const [jobs, setJobs] = useState(StatefulRequest.loading<IQuartzJobsResponseBody>());
-    const [successRates, setSuccessRates] = useState(StatefulRequest.loading<IQuartzJobsSuccessRatesResponseBody>());
-    const [removedJobs, setRemovedJobs] = useState(StatefulRequest.loading<IQuartzRemovedJobsResponseBody>());
     const [filter, setFilter] = useState<TQuartzJobListFilter>("all");
     const [search, setSearch] = useState("");
     const [selectedJobKey, setSelectedJobKey] = useState<string>();
@@ -63,16 +58,7 @@ export const SchedulerJobs = ({ schedulers, selectedScheduler, onSchedulerChange
 
     useEffect(() => {
         loadJobs();
-        fetchData(setRemovedJobs, () => getQuartzRemovedJobs(instanceId!, selectedScheduler.schedulerName));
     }, []);
-
-    useEffect(() => {
-        if (jobs.response) {
-            fetchData(setSuccessRates, () =>
-                getQuartzJobsSuccessRates(instanceId!, selectedScheduler.schedulerName, jobs.response!.jobs),
-            );
-        }
-    }, [jobs.response]);
 
     if (jobs.loading) {
         return <Loader />;
@@ -83,27 +69,19 @@ export const SchedulerJobs = ({ schedulers, selectedScheduler, onSchedulerChange
     }
 
     const { jobs: jobsList, executions } = jobs.response!;
-    const removedJobsList = removedJobs.response?.jobs ?? [];
-    const { job: selectedJob, removedJob: selectedRemovedJob } = selectQuartzJob(
-        jobsList,
-        removedJobsList,
-        selectedJobKey,
-    );
-    const selectedListJob = selectedRemovedJob ?? selectedJob;
+    const selectedJob = selectQuartzJob(jobsList, selectedJobKey);
 
     return (
         <div className={styles.Layout}>
             <JobList
                 jobs={filterQuartzJobs(jobsList, search)}
-                removedJobs={filterQuartzJobs(removedJobsList, search)}
                 executions={executions}
-                successRates={successRates.response}
                 filter={filter}
                 onFilterChange={setFilter}
                 schedulers={schedulers}
                 selectedScheduler={selectedScheduler}
                 onSchedulerChange={onSchedulerChange}
-                selectedJobKey={selectedListJob && getQuartzJobKey(selectedListJob)}
+                selectedJobKey={selectedJob && getQuartzJobKey(selectedJob)}
                 onSelect={setSelectedJobKey}
                 search={search}
                 onSearchChange={setSearch}
@@ -118,14 +96,6 @@ export const SchedulerJobs = ({ schedulers, selectedScheduler, onSchedulerChange
                     executions={getQuartzJobExecutions(executions, selectedJob)}
                     onChange={loadJobs}
                     onReload={reload}
-                />
-            )}
-
-            {selectedRemovedJob && (
-                <RemovedJobDetail
-                    key={`${getQuartzJobKey(selectedRemovedJob)}-${reloadCount}`}
-                    schedulerName={selectedScheduler.schedulerName}
-                    job={selectedRemovedJob}
                 />
             )}
         </div>

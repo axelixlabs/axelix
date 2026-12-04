@@ -24,8 +24,8 @@ import {
     type TSelectableListItemStatus,
     getSuccessRateClass,
 } from "@/components";
-import { getPausedTriggersCount, getQuartzJobSuccessRate, getSimpleClassName, isQuartzJobFullyPaused } from "@/helpers";
-import type { IQuartzJob, IQuartzJobExecution, IQuartzJobsSuccessRatesResponseBody } from "@/models";
+import { getPausedTriggersCount, getSimpleClassName, isQuartzJobFullyPaused } from "@/helpers";
+import type { IQuartzJob, IQuartzJobExecution } from "@/models";
 
 import shared from "../../shared.module.css";
 import styles from "../styles.module.css";
@@ -34,7 +34,6 @@ import { RunningDuration } from "./RunningDuration";
 
 interface IProps {
     job: IQuartzJob;
-    successRates: IQuartzJobsSuccessRatesResponseBody | null;
     execution?: IQuartzJobExecution;
     selected: boolean;
     onSelect: () => void;
@@ -52,12 +51,12 @@ const getDotStatus = (successRate: number | null, fullyPaused: boolean): TSelect
     return successRate >= HEALTHY_SUCCESS_RATE ? "ok" : "bad";
 };
 
-export const JobListItem = ({ job, successRates, execution, selected, onSelect }: IProps) => {
+export const JobListItem = ({ job, execution, selected, onSelect }: IProps) => {
     const { t } = useTranslation();
 
     const pausedCount = getPausedTriggersCount(job);
     const isFullyPaused = isQuartzJobFullyPaused(job);
-    const successRate = getQuartzJobSuccessRate(successRates, job);
+    const successRate = typeof job.successRate === "number" ? Math.floor(job.successRate) : null;
     const triggersCount = t("Quartz.triggersCount", { count: job.triggers.length });
 
     const description = execution ? (

@@ -63,7 +63,7 @@ export const JobHistory = ({ schedulerName, job, enabled, onChange }: IProps) =>
         return <EmptyHandler isEmpty />;
     }
 
-    const { summary, failuresByErrorType, executions, retentionDays } = history.response!;
+    const { summary, failuresByErrorType, executions } = history.response!;
 
     return (
         <>
@@ -78,7 +78,7 @@ export const JobHistory = ({ schedulerName, job, enabled, onChange }: IProps) =>
                     <DurationChart
                         executions={executions}
                         hint={t("Quartz.durationHint")}
-                        renderBarHintExtra={({ launchType }) =>
+                        renderBarHintExtra={({ type: launchType }) =>
                             launchType && <div>{t(`Quartz.launchType.${launchType}`)}</div>
                         }
                         withLegend
@@ -92,7 +92,6 @@ export const JobHistory = ({ schedulerName, job, enabled, onChange }: IProps) =>
                     <FailuresByType failures={failuresByErrorType} />
                     <JobExecutions executions={executions} />
                     <HistoryFooter
-                        retentionDays={retentionDays}
                         onDelete={() => deleteQuartzJobHistory(instanceId!, schedulerName, job)}
                         onDeleted={() => Promise.all([loadHistory(), onChange?.()])}
                     />

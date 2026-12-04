@@ -43,17 +43,6 @@
     color: var(--axelix-green-700);
 }
 
-.Removed {
-    color: var(--axelix-grey-600);
-    text-decoration: line-through;
-}
-
-.HistoryOnly {
-    flex-shrink: 0;
-    font-size: var(--axelix-font-size-caption);
-    color: var(--axelix-grey-600);
-}
-
 .ListFilter {
     margin-top: 10px;
 }

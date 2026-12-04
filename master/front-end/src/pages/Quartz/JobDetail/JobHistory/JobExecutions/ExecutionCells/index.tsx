@@ -33,6 +33,7 @@ const LAUNCH_TYPE_TAG_COLORS: Record<EQuartzLaunchType, string> = {
     [EQuartzLaunchType.SCHEDULED]: "default",
     [EQuartzLaunchType.MANUAL]: "blue",
     [EQuartzLaunchType.RECOVERY]: "orange",
+    [EQuartzLaunchType.UNKNOWN]: "default",
     [EQuartzLaunchType.RETRY]: "purple",
 };
 
@@ -40,7 +41,6 @@ export const ExecutionCells = ({ execution }: IProps) => {
     const { t, i18n } = useTranslation();
 
     const finishedAt = dayjs(execution.startedAt).add(execution.durationMillis, "millisecond").toISOString();
-    const parameters = Object.entries(execution.parameters ?? {});
 
     return (
         <>
@@ -52,27 +52,17 @@ export const ExecutionCells = ({ execution }: IProps) => {
                 <span className={shared.Badge}>{formatTransactionDuration(execution.durationMillis)}</span>
             </span>
             <span>
-                {execution.launchType ? (
-                    <StyledTag color={LAUNCH_TYPE_TAG_COLORS[execution.launchType]} className={shared.Chip}>
-                        {t(`Quartz.launchType.${execution.launchType}`)}
+                {execution.type ? (
+                    <StyledTag color={LAUNCH_TYPE_TAG_COLORS[execution.type]} className={shared.Chip}>
+                        {t(`Quartz.launchType.${execution.type}`)}
                     </StyledTag>
                 ) : (
                     <span className={styles.Muted}>—</span>
                 )}
             </span>
-            {execution.launchType === EQuartzLaunchType.MANUAL ? (
+            {execution.type === EQuartzLaunchType.MANUAL ? (
                 <span className={styles.Trigger}>
                     <span className={styles.Muted}>{t("Quartz.runNowTrigger")}</span>
-                    {parameters.length > 0 && (
-                        <span
-                            className={styles.Parameters}
-                            title={parameters.map(([key, value]) => `${key} = ${value}`).join(" · ")}
-                        >
-                            <StyledTag color="blue" className={shared.Chip}>
-                                {t("Quartz.parametersCount", { count: parameters.length })}
-                            </StyledTag>
-                        </span>
-                    )}
                 </span>
             ) : (
                 <span className={shared.TriggerTitle}>

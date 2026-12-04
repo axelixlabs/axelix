@@ -15,12 +15,12 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { ClockCircleOutlined, DeleteOutlined } from "@ant-design/icons";
+import { DeleteOutlined } from "@ant-design/icons";
 
 import { App, Button } from "antd";
 import type { AxiosError } from "axios";
 import { useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 
 import { NoRequiredAuthorityTooltip } from "@/components";
 import { extractErrorCode } from "@/helpers";
@@ -30,12 +30,11 @@ import { EAuthorities, type IErrorResponse, StatelessRequest } from "@/models";
 import styles from "./styles.module.css";
 
 interface IProps {
-    retentionDays: number;
     onDelete: () => Promise<unknown>;
     onDeleted: () => Promise<unknown>;
 }
 
-export const HistoryFooter = ({ retentionDays, onDelete, onDeleted }: IProps) => {
+export const HistoryFooter = ({ onDelete, onDeleted }: IProps) => {
     const quartzAccess = useAuthority(EAuthorities.QUARTZ_MODIFY);
 
     const { t } = useTranslation();
@@ -67,15 +66,6 @@ export const HistoryFooter = ({ retentionDays, onDelete, onDeleted }: IProps) =>
 
     return (
         <div className={styles.Footer}>
-            <ClockCircleOutlined />
-            <span className={styles.Retention}>
-                <Trans
-                    t={t}
-                    i18nKey="Quartz.historyRetention"
-                    count={retentionDays}
-                    components={[<b key="0" className={styles.Days} />]}
-                />
-            </span>
             <NoRequiredAuthorityTooltip disabled={!quartzAccess}>
                 <Button
                     type="text"

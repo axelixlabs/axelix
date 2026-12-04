@@ -25,7 +25,6 @@ import {
     getPausedTriggersCount,
     getQuartzJobExecutions,
     getQuartzJobKey,
-    getQuartzResultingJobData,
     getQuartzSchedulerStatus,
     getQuartzTriggerSchedule,
     groupQuartzJobs,
@@ -38,7 +37,6 @@ import {
     EQuartzTriggerType,
     type IQuartzJob,
     type IQuartzJobExecution,
-    type IQuartzRemovedJob,
     type IQuartzScheduler,
     type IQuartzTrigger,
 } from "@/models";
@@ -321,25 +319,6 @@ describe("formatQuartzFireTime", () => {
     });
 });
 
-describe("getQuartzResultingJobData", () => {
-    it("Marks stored, overridden and run-only values", () => {
-        // given.
-        const jobData = { target: "sftp://outbox", batchSize: "500", dateFrom: null };
-        const parameters = { batchSize: "1000", dateTo: "2026-11-17" };
-
-        // when.
-        const result = getQuartzResultingJobData(jobData, parameters);
-
-        // then.
-        expect(result).toEqual([
-            { key: "target", value: "sftp://outbox", source: "job" },
-            { key: "batchSize", value: "1000", previousValue: "500", source: "overridden" },
-            { key: "dateFrom", value: null, source: "job" },
-            { key: "dateTo", value: "2026-11-17", source: "run" },
-        ]);
-    });
-});
-
 describe("getQuartzJobKey", () => {
     it("Distinguishes jobs whose group and name contain dots", () => {
         // when.
@@ -352,22 +331,15 @@ describe("getQuartzJobKey", () => {
 });
 
 describe("selectQuartzJob", () => {
-    const removedJob: IQuartzRemovedJob = {
-        name: "weeklyDigest",
-        group: "reports",
-        className: "com.example.DigestJob",
-        removedAt: "2026-11-12T10:00:00Z",
-    };
     const jobs = [job("export", "reports"), job("ledger", "reports")];
 
     it.each([
-        [getQuartzJobKey(jobs[1]), { job: jobs[1] }],
-        [getQuartzJobKey(removedJob), { removedJob: removedJob }],
-        [undefined, { job: jobs[0] }],
-        [getQuartzJobKey(job("missing", "reports")), { job: jobs[0] }],
+        [getQuartzJobKey(jobs[1]), jobs[1]],
+        [undefined, jobs[0]],
+        [getQuartzJobKey(job("missing", "reports")), jobs[0]],
     ])("Selects the job with the key %s", (jobKey, expected) => {
         // when.
-        const result = selectQuartzJob(jobs, [removedJob], jobKey);
+        const result = selectQuartzJob(jobs, jobKey);
 
         // then.
         expect(result).toEqual(expected);

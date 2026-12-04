@@ -18,26 +18,16 @@
 import { useTranslation } from "react-i18next";
 
 import { ExecutionsFilter, SelectableList, SelectableListGroup } from "@/components";
-import { getQuartzJobExecutions, getQuartzJobKey, groupQuartzJobs, isQuartzRemovedJob } from "@/helpers";
-import type {
-    IQuartzJob,
-    IQuartzJobExecution,
-    IQuartzJobsSuccessRatesResponseBody,
-    IQuartzRemovedJob,
-    IQuartzScheduler,
-    TQuartzJobListFilter,
-} from "@/models";
+import { getQuartzJobExecutions, getQuartzJobKey, groupQuartzJobs } from "@/helpers";
+import type { IQuartzJob, IQuartzJobExecution, IQuartzScheduler, TQuartzJobListFilter } from "@/models";
 
 import { JobListItem } from "./JobListItem";
-import { RemovedJobListItem } from "./RemovedJobListItem";
 import { SchedulerSection } from "./SchedulerSection";
 import styles from "./styles.module.css";
 
 interface IProps {
     jobs: IQuartzJob[];
-    removedJobs: IQuartzRemovedJob[];
     executions: IQuartzJobExecution[];
-    successRates: IQuartzJobsSuccessRatesResponseBody | null;
     filter: TQuartzJobListFilter;
     onFilterChange: (filter: TQuartzJobListFilter) => void;
     schedulers: IQuartzScheduler[];
@@ -51,9 +41,7 @@ interface IProps {
 
 export const JobList = ({
     jobs,
-    removedJobs,
     executions,
-    successRates,
     filter,
     onFilterChange,
     schedulers,
@@ -67,12 +55,7 @@ export const JobList = ({
     const { t } = useTranslation();
 
     const runningJobs = jobs.filter((job) => getQuartzJobExecutions(executions, job).length > 0);
-    const listedJobs: Record<TQuartzJobListFilter, (IQuartzJob | IQuartzRemovedJob)[]> = {
-        all: [...jobs, ...removedJobs],
-        running: runningJobs,
-        removed: removedJobs,
-    };
-    const visibleJobs = listedJobs[filter];
+    const visibleJobs = filter === "running" ? runningJobs : jobs;
 
     return (
         <SelectableList
@@ -93,9 +76,8 @@ export const JobList = ({
                             value={filter}
                             onChange={onFilterChange}
                             options={[
-                                { value: "all", label: `${t("Quartz.allJobs")} ${listedJobs.all.length}` },
+                                { value: "all", label: `${t("Quartz.allJobs")} ${jobs.length}` },
                                 { value: "running", label: `${t("Quartz.runningJobs")} ${runningJobs.length}` },
-                                { value: "removed", label: `${t("Quartz.removedJobs")} ${removedJobs.length}` },
                             ]}
                         />
                     </div>
@@ -108,18 +90,10 @@ export const JobList = ({
                         const jobKey = getQuartzJobKey(job);
                         const selected = jobKey === selectedJobKey;
 
-                        return isQuartzRemovedJob(job) ? (
-                            <RemovedJobListItem
-                                key={jobKey}
-                                job={job}
-                                selected={selected}
-                                onSelect={() => onSelect(jobKey)}
-                            />
-                        ) : (
+                        return (
                             <JobListItem
                                 key={jobKey}
                                 job={job}
-                                successRates={successRates}
                                 execution={
                                     filter === "running" ? getQuartzJobExecutions(executions, job)[0] : undefined
                                 }
