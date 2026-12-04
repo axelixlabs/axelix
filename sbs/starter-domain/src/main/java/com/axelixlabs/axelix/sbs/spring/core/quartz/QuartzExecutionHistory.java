@@ -49,15 +49,6 @@ public class QuartzExecutionHistory {
     }
 
     /**
-     * @return the latest completed executions observed for the given scheduler.
-     */
-    public List<QuartzJobExecutionResult> getExecutions(String schedulerName) {
-        return history.getOrDefault(schedulerName, Map.of()).values().stream()
-                .flatMap(window -> window.get().stream())
-                .collect(Collectors.toUnmodifiableList());
-    }
-
-    /**
      * @return the latest completed executions observed by all schedulers.
      */
     public List<QuartzJobExecutionResult> getExecutions() {

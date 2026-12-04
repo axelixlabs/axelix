@@ -56,8 +56,6 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerCronExpressionM
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerIntervalModifyRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerResumeRequest;
-import com.axelixlabs.axelix.master.api.external.request.QuartzSimpleTriggerIntervalValidationRequest;
-import com.axelixlabs.axelix.master.api.external.response.QuartzSimpleTriggerIntervalValidationResponse;
 import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
 import com.axelixlabs.axelix.master.domain.auth.Authority;
 import com.axelixlabs.axelix.master.domain.auth.DefaultRole;
@@ -475,74 +473,6 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                     {"cronExpression":"0 0 12 * * ? 2027"}
                     """);
             assertSuccessfulCallback(MasterWebEndpoints.QUARTZ_CRON_EXPRESSION_VALIDATE, viewer.getActor());
-        }
-    }
-
-    @Nested
-    class ValidateSimpleTriggerInterval {
-
-        @ParameterizedTest
-        @ValueSource(longs = {1, 30_000})
-        void shouldAcceptPositiveInterval(long interval) {
-            // given.
-            QuartzSimpleTriggerIntervalValidationRequest payload =
-                    new QuartzSimpleTriggerIntervalValidationRequest(interval);
-            IdentityAwareRestTestClient viewer = restClient.asViewer();
-
-            // when.
-            EntityExchangeResult<QuartzSimpleTriggerIntervalValidationResponse> response = viewer.post()
-                    .uri("/api/external/quartz/validateSimpleTriggerInterval")
-                    .body(payload)
-                    .exchange()
-                    .returnResult(QuartzSimpleTriggerIntervalValidationResponse.class);
-
-            // then.
-            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
-            assertThat(response.getResponseBody().valid()).isTrue();
-            assertThat(server.getRequestCount()).isZero();
-            assertSuccessfulCallback(MasterWebEndpoints.QUARTZ_SIMPLE_TRIGGER_INTERVAL_VALIDATE, viewer.getActor());
-        }
-
-        @ParameterizedTest
-        @ValueSource(longs = {0, -1})
-        void shouldRejectNonPositiveInterval(long interval) {
-            // given.
-            QuartzSimpleTriggerIntervalValidationRequest payload =
-                    new QuartzSimpleTriggerIntervalValidationRequest(interval);
-
-            // when.
-            EntityExchangeResult<QuartzSimpleTriggerIntervalValidationResponse> response = restClient
-                    .asViewer()
-                    .post()
-                    .uri("/api/external/quartz/validateSimpleTriggerInterval")
-                    .body(payload)
-                    .exchange()
-                    .returnResult(QuartzSimpleTriggerIntervalValidationResponse.class);
-
-            // then.
-            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
-            assertThat(response.getResponseBody().valid()).isFalse();
-            assertThat(server.getRequestCount()).isZero();
-        }
-
-        @Test
-        void shouldRejectIncompleteRequest() {
-            // given.
-            QuartzSimpleTriggerIntervalValidationRequest payload =
-                    new QuartzSimpleTriggerIntervalValidationRequest(null);
-
-            // when.
-            EntityExchangeResult<Void> response = restClient
-                    .asViewer()
-                    .post()
-                    .uri("/api/external/quartz/validateSimpleTriggerInterval")
-                    .body(payload)
-                    .exchange()
-                    .returnResult(Void.class);
-
-            // then.
-            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertThat(server.getRequestCount()).isZero();
         }
     }
 
@@ -1123,9 +1053,6 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                         "/api/external/quartz/00000000-0000-0000-0000-000000000001/resumeTrigger"),
                 new TestableMasterWebEndpoint(
                         MasterWebEndpoints.QUARTZ_CRON_EXPRESSION_VALIDATE,
-                        "/api/external/quartz/00000000-0000-0000-0000-000000000001/validateCronExpression"),
-                new TestableMasterWebEndpoint(
-                        MasterWebEndpoints.QUARTZ_SIMPLE_TRIGGER_INTERVAL_VALIDATE,
-                        "/api/external/quartz/validateSimpleTriggerInterval"));
+                        "/api/external/quartz/00000000-0000-0000-0000-000000000001/validateCronExpression"));
     }
 }

@@ -174,7 +174,7 @@ public class AxelixQuartzAssembler {
 
     public String assembleExecutionId(JobExecutionContext execution, int refireCount) {
         // Quartz reuses the fire instance ID on refire; distinguish attempts for history deduplication on Master.
-        return refireCount == 0 ? execution.getFireInstanceId() : execution.getFireInstanceId() + ":" + refireCount;
+        return execution.getFireInstanceId() + ":" + refireCount;
     }
 
     public QuartzJobExecutionType assembleExecutionType(JobExecutionContext execution, int refireCount) {

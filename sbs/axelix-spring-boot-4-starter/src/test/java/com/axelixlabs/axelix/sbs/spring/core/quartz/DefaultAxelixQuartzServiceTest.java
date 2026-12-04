@@ -125,8 +125,7 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
             try {
                 // when.
                 await().atMost(Duration.ofSeconds(5))
-                        .untilAsserted(() -> assertThat(
-                                        executionHistory.getExecutions(executionScheduler.getSchedulerName()))
+                        .untilAsserted(() -> assertThat(executionHistory.getExecutions())
                                 .filteredOn(execution -> jobName.equals(execution.getJobName()))
                                 .singleElement()
                                 .satisfies(execution -> {
@@ -197,10 +196,13 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
             // then.
             assertThat(result.getExecutions())
                     .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
-                    .extracting(QuartzJobCurrentExecution::getType)
-                    .containsExactly(QuartzJobExecutionType.MANUAL);
+                    .singleElement()
+                    .satisfies(execution -> {
+                        assertThat(execution.getType()).isEqualTo(QuartzJobExecutionType.MANUAL);
+                        assertThat(execution.getExecutionId()).endsWith(":0");
+                    });
             await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
-                assertThat(executionHistory.getExecutions("executionScheduler"))
+                assertThat(executionHistory.getExecutions())
                         .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
                         .extracting(execution -> execution.getType().getValue())
                         .containsExactlyInAnyOrder("MANUAL");
@@ -220,17 +222,23 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
             // then.
             assertThat(result.getExecutions())
                     .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
-                    .extracting(QuartzJobCurrentExecution::getType)
-                    .containsExactly(QuartzJobExecutionType.RETRY);
+                    .singleElement()
+                    .satisfies(execution -> {
+                        assertThat(execution.getType()).isEqualTo(QuartzJobExecutionType.RETRY);
+                        assertThat(execution.getExecutionId()).endsWith(":2");
+                    });
             await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
-                assertThat(executionHistory.getExecutions("executionScheduler"))
+                assertThat(executionHistory.getExecutions())
                         .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
                         .extracting(execution -> execution.getType().getValue())
                         .containsExactlyInAnyOrder("MANUAL", "RETRY", "RETRY");
-                assertThat(executionHistory.getExecutions("executionScheduler"))
+                assertThat(executionHistory.getExecutions())
                         .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
                         .extracting(QuartzJobExecutionResult::getExecutionId)
-                        .doesNotHaveDuplicates();
+                        .satisfiesExactlyInAnyOrder(
+                                id -> assertThat(id).endsWith(":0"),
+                                id -> assertThat(id).endsWith(":1"),
+                                id -> assertThat(id).endsWith(":2"));
             });
         }
 
@@ -257,7 +265,7 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                     .extracting(QuartzJobCurrentExecution::getType)
                     .containsExactly(QuartzJobExecutionType.SCHEDULED);
             await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
-                assertThat(executionHistory.getExecutions("executionScheduler"))
+                assertThat(executionHistory.getExecutions())
                         .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
                         .extracting(execution -> execution.getType().getValue())
                         .containsExactlyInAnyOrder("SCHEDULED");
@@ -280,7 +288,7 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                     .extracting(QuartzJobCurrentExecution::getType)
                     .containsExactly(QuartzJobExecutionType.UNKNOWN);
             await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
-                assertThat(executionHistory.getExecutions("executionScheduler"))
+                assertThat(executionHistory.getExecutions())
                         .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
                         .extracting(execution -> execution.getType().getValue())
                         .containsExactlyInAnyOrder("UNKNOWN");

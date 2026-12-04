@@ -351,11 +351,6 @@ public final class ApiPaths {
          * Endpoint to validate a Quartz cron expression using the target instance's Quartz version.
          */
         public static final String VALIDATE_CRON_EXPRESSION = "/quartz/{instanceId}/validateCronExpression";
-
-        /**
-         * Endpoint to validate a Quartz SimpleTrigger repeat interval using the target instance.
-         */
-        public static final String VALIDATE_SIMPLE_TRIGGER_INTERVAL = "/quartz/validateSimpleTriggerInterval";
     }
 
     public static final class ScheduledTasksApi {
