@@ -17,26 +17,18 @@
  */
 import { useTranslation } from "react-i18next";
 
+import { getSuccessRateClass } from "@/components";
+import rateStyles from "@/components/SuccessRate/successRate.module.css";
 import { formatRelativeTime, formatTransactionDuration } from "@/helpers";
+import type { IScheduledTaskHistorySummary } from "@/models";
+
+import shared from "../../shared.module.css";
 
 import styles from "./styles.module.css";
-import { getSuccessRateClass } from "./successRate";
-import successRateStyles from "./successRate.module.css";
-
-interface ISummary {
-    lastRunAt: string;
-    failedRuns: number;
-    successRate: number;
-    averageDurationMillis: number;
-    medianDurationMillis?: number;
-    p95DurationMillis: number;
-}
 
 interface IProps {
-    summary: ISummary | null;
+    summary: IScheduledTaskHistorySummary | null;
     enabled: boolean;
-    withMedian?: boolean;
-    dark?: boolean;
 }
 
 interface IStat {
@@ -50,14 +42,10 @@ const STAT_LABEL_KEYS = {
     success: "ExecutionHistory.statSuccess",
     failed: "ExecutionHistory.statFailed",
     avg: "ExecutionHistory.statAvg",
-    median: "ExecutionHistory.statMedian",
     p95: "ExecutionHistory.statP95",
 };
 
-const formatOptionalDuration = (durationMillis?: number): string | undefined =>
-    durationMillis === undefined ? undefined : formatTransactionDuration(durationMillis);
-
-const getStats = (summary: ISummary, enabled: boolean, language: string): IStat[] => {
+const getStats = (summary: IScheduledTaskHistorySummary, enabled: boolean, language: string): IStat[] => {
     const successRate = Math.floor(summary.successRate);
 
     return [
@@ -70,32 +58,27 @@ const getStats = (summary: ISummary, enabled: boolean, language: string): IStat[
         {
             labelKey: STAT_LABEL_KEYS.failed,
             value: String(summary.failedRuns),
-            valueClass: summary.failedRuns > 0 ? successRateStyles.RateBad : undefined,
+            valueClass: summary.failedRuns > 0 ? rateStyles.RateBad : undefined,
         },
         { labelKey: STAT_LABEL_KEYS.avg, value: formatTransactionDuration(summary.averageDurationMillis) },
-        { labelKey: STAT_LABEL_KEYS.median, value: formatOptionalDuration(summary.medianDurationMillis) },
         { labelKey: STAT_LABEL_KEYS.p95, value: formatTransactionDuration(summary.p95DurationMillis) },
     ];
 };
 
 const EMPTY_STATS: IStat[] = Object.values(STAT_LABEL_KEYS).map((labelKey) => ({ labelKey }));
 
-export const ExecutionStats = ({ summary, enabled, withMedian, dark }: IProps) => {
+export const TaskStats = ({ summary, enabled }: IProps) => {
     const { t, i18n } = useTranslation();
 
-    const stats = (summary ? getStats(summary, enabled, i18n.language) : EMPTY_STATS).filter(
-        ({ labelKey }) => withMedian || labelKey !== STAT_LABEL_KEYS.median,
-    );
+    const stats = summary ? getStats(summary, enabled, i18n.language) : EMPTY_STATS;
 
     return (
-        <div
-            className={`${styles.Stats} ${withMedian ? styles.StatsWithMedian : ""} ${dark ? `${styles.Dark} ${successRateStyles.Dark}` : ""}`}
-        >
+        <div className={styles.Stats}>
             {stats.map(({ labelKey, value, valueClass }) => (
                 <div className={styles.Stat} key={labelKey}>
                     <span className={styles.StatLabel}>{t(labelKey)}</span>
                     <span
-                        className={`${styles.Mono} ${styles.StatValue} ${value ? (valueClass ?? "") : styles.StatValueMuted}`}
+                        className={`${shared.Mono} ${styles.StatValue} ${value ? (valueClass ?? "") : styles.StatValueMuted}`}
                     >
                         {value ?? "—"}
                     </span>

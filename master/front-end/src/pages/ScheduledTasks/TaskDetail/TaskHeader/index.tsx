@@ -21,7 +21,7 @@ import { getCronDescription } from "@/helpers";
 import type { TScheduledTaskItem } from "@/models";
 
 import shared from "../../shared.module.css";
-import { EditTaskTriggerPopover } from "../EditTaskTriggerPopover";
+import { EditTriggerPopover } from "../EditTriggerPopover";
 import { TriggerTypeBadge } from "../TriggerTypeBadge";
 import { getIntervalDescription } from "../getIntervalDescription";
 
@@ -57,7 +57,7 @@ export const TaskHeader = ({ item, onChange }: IProps) => {
 
             <div className={styles.Controls}>
                 <TaskStatusSwitch task={item.task} onChange={onChange} />
-                <EditTaskTriggerPopover item={item} onChange={onChange} />
+                <EditTriggerPopover item={item} onChange={onChange} />
                 <RunTaskButton trigger={item.task.taskId} />
             </div>
         </div>

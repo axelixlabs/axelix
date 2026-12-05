@@ -16,41 +16,22 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import dayjs from "dayjs";
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { HintTooltip } from "@/components";
 import { formatTransactionDuration } from "@/helpers";
-
-import { HintTooltip } from "../HintTooltip";
+import type { IQuartzJobExecutionRecord } from "@/models";
 
 import styles from "./styles.module.css";
 
-interface IExecution {
-    startedAt: string;
-    instanceId: string;
-    durationMillis: number;
-    success: boolean;
-    errorType: string | null;
-}
-
-interface IProps<T extends IExecution> {
-    executions: T[];
-    hint: string;
-    renderBarHintExtra?: (execution: T) => ReactNode;
-    withLegend?: boolean;
-    dark?: boolean;
+interface IProps {
+    executions: IQuartzJobExecutionRecord[];
 }
 
 const getBarHeight = (durationMillis: number, maxDurationMillis: number): number =>
     maxDurationMillis > 0 ? 4 + Math.round(90 * Math.sqrt(durationMillis / maxDurationMillis)) : 4;
 
-export const DurationChart = <T extends IExecution>({
-    executions,
-    hint,
-    renderBarHintExtra,
-    withLegend,
-    dark,
-}: IProps<T>) => {
+export const DurationChart = ({ executions }: IProps) => {
     const { t } = useTranslation();
 
     const runs = [...executions].reverse();
@@ -60,37 +41,33 @@ export const DurationChart = <T extends IExecution>({
     const lastStartedAt = dayjs(runs[runs.length - 1].startedAt);
     const axisFormat = firstStartedAt.isSame(lastStartedAt, "day") ? "HH:mm:ss" : "DD.MM HH:mm";
 
-    const renderBarHint = (run: T) => (
+    const renderBarHint = (run: IQuartzJobExecutionRecord) => (
         <>
             <div>{dayjs(run.startedAt).format("DD.MM HH:mm:ss")}</div>
-            {renderBarHintExtra?.(run)}
+            {run.type && <div>{t(`Quartz.launchType.${run.type}`)}</div>}
             <div>{formatTransactionDuration(run.durationMillis)}</div>
             <div>{run.success ? t("ExecutionHistory.succeeded") : (run.errorType ?? t("ExecutionHistory.failed"))}</div>
         </>
     );
 
     return (
-        <div className={`${styles.MainWrapper} ${dark ? styles.Dark : ""}`}>
+        <div className={styles.MainWrapper}>
             <div className={styles.Header}>
                 <span className={styles.Title}>
                     {t("ExecutionHistory.durationTitle")}
-                    <HintTooltip content={hint}>
+                    <HintTooltip content={t("Quartz.durationHint")}>
                         <span className={styles.Question}>?</span>
                     </HintTooltip>
                 </span>
                 <span className={styles.Legend}>
-                    {withLegend && (
-                        <>
-                            <span className={styles.LegendItem}>
-                                <span className={`${styles.LegendDot} ${styles.BarOk}`} />
-                                {t("ExecutionHistory.succeeded")}
-                            </span>
-                            <span className={styles.LegendItem}>
-                                <span className={`${styles.LegendDot} ${styles.BarBad}`} />
-                                {t("ExecutionHistory.failed")}
-                            </span>
-                        </>
-                    )}
+                    <span className={styles.LegendItem}>
+                        <span className={`${styles.LegendDot} ${styles.BarOk}`} />
+                        {t("ExecutionHistory.succeeded")}
+                    </span>
+                    <span className={styles.LegendItem}>
+                        <span className={`${styles.LegendDot} ${styles.BarBad}`} />
+                        {t("ExecutionHistory.failed")}
+                    </span>
                     <span className={`${styles.Mono} ${styles.Max}`}>
                         {t("ExecutionHistory.max")} {formatTransactionDuration(maxDurationMillis)}
                     </span>

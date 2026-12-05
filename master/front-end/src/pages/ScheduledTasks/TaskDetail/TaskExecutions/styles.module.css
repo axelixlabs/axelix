@@ -1,3 +1,94 @@
+.MainWrapper {
+    display: flex;
+    flex-direction: column;
+}
+
+.ColumnHeader,
+.Row {
+    display: grid;
+    column-gap: 14px;
+    padding: 8px 20px;
+    border-top: 1px solid var(--axelix-grey-100);
+}
+
+.ColumnHeader {
+    font-size: var(--axelix-font-size-caption);
+    font-weight: var(--axelix-font-weight-semibold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--axelix-grey-500);
+    background-color: var(--axelix-grey-50);
+}
+
+.Row {
+    align-items: baseline;
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-900);
+}
+
+.RowFailed {
+    background-color: var(--axelix-red-50);
+}
+
+.Footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 12px;
+    padding: 10px 20px;
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-500);
+    border-top: 1px solid var(--axelix-grey-100);
+}
+
+.Footer .Pagination :global(.ant-pagination-item:not(.ant-pagination-item-active)),
+.Footer .Pagination :global(.ant-pagination-prev),
+.Footer .Pagination :global(.ant-pagination-next) {
+    background-color: var(--axelix-white);
+    border: 1px solid var(--axelix-grey-200);
+    border-radius: var(--axelix-border-radius-small);
+}
+
+.Footer .Pagination :global(.ant-pagination-item-active) {
+    background-color: var(--axelix-green-50);
+    border: 1px solid var(--axelix-green-200);
+    border-radius: var(--axelix-border-radius-small);
+}
+
+.Footer .Pagination :global(.ant-pagination-item a) {
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-600);
+}
+
+.Footer .Pagination :global(.ant-pagination-item-active a) {
+    font-weight: var(--axelix-font-weight-regular);
+    color: var(--axelix-green-700);
+}
+
+.Footer .Pagination :global(.ant-pagination-prev svg),
+.Footer .Pagination :global(.ant-pagination-next svg) {
+    width: 8px;
+    height: 8px;
+    color: var(--axelix-grey-500);
+}
+
+.Footer .Pagination :global(.ant-pagination-disabled svg) {
+    color: var(--axelix-grey-300);
+}
+
+.Rows {
+    position: relative;
+    overflow: clip;
+}
+
+.Measurement {
+    position: absolute;
+    top: 0;
+    width: 100%;
+    visibility: hidden;
+    pointer-events: none;
+}
+
 .Grid {
     grid-template-columns: 120px minmax(0, 1fr) 110px minmax(0, 1.5fr);
 }

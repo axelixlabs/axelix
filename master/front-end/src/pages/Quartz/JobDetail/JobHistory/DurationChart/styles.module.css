@@ -3,7 +3,6 @@
     flex-direction: column;
     row-gap: 10px;
     padding: 16px 20px;
-    border-bottom: 1px solid var(--axelix-grey-100);
 }
 
 .Header {
@@ -16,9 +15,9 @@
     display: flex;
     align-items: center;
     column-gap: 6px;
-    font-size: var(--axelix-font-size-caption);
+    font-size: var(--axelix-font-size-body);
     font-weight: var(--axelix-font-weight-semibold);
-    color: var(--axelix-grey-900);
+    color: var(--axelix-grey-50);
 }
 
 /* TODO: Extract a shared question icon component together with LegendRow */
@@ -29,11 +28,11 @@
     flex-shrink: 0;
     width: 14px;
     height: 14px;
-    border: 1px solid var(--axelix-grey-300);
+    border: 1px solid var(--axelix-grey-500);
     border-radius: 50%;
     font-size: var(--axelix-font-size-caption);
     font-weight: var(--axelix-font-weight-semibold);
-    color: var(--axelix-grey-500);
+    color: var(--axelix-grey-400);
     cursor: help;
 }
 
@@ -42,7 +41,7 @@
     align-items: center;
     column-gap: 14px;
     font-size: var(--axelix-font-size-caption);
-    color: var(--axelix-grey-500);
+    color: var(--axelix-grey-400);
 }
 
 .LegendItem {
@@ -63,7 +62,7 @@
 
 .Max {
     font-size: var(--axelix-font-size-caption);
-    color: var(--axelix-grey-500);
+    color: var(--axelix-grey-400);
 }
 
 .Bars {
@@ -71,7 +70,7 @@
     align-items: flex-end;
     column-gap: 4px;
     height: 96px;
-    border-bottom: 1px solid var(--axelix-grey-200);
+    border-bottom: 1px solid var(--axelix-grey-800);
 }
 
 .Bar {
@@ -91,29 +90,5 @@
     display: flex;
     justify-content: space-between;
     font-size: var(--axelix-font-size-caption);
-    color: var(--axelix-grey-500);
-}
-
-.Dark {
-    border-bottom: none;
-}
-
-.Dark .Title {
-    font-size: var(--axelix-font-size-body);
-    color: var(--axelix-grey-50);
-}
-
-.Dark .Question {
-    border-color: var(--axelix-grey-500);
     color: var(--axelix-grey-400);
-}
-
-.Dark .Legend,
-.Dark .Max,
-.Dark .Axis {
-    color: var(--axelix-grey-400);
-}
-
-.Dark .Bars {
-    border-bottom-color: var(--axelix-grey-800);
 }

@@ -21,16 +21,20 @@ import { Button, Popover } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { NoRequiredAuthorityTooltip } from "../NoRequiredAuthorityTooltip";
+import { NoRequiredAuthorityTooltip } from "@/components";
+import { useAuthority } from "@/hooks";
+import { EAuthorities, type TScheduledTaskItem } from "@/models";
 
-import { type ITriggerFormConfig, TriggerForm } from "./TriggerForm";
+import { TriggerForm } from "./TriggerForm";
 
-interface IProps extends ITriggerFormConfig {
-    accessible: boolean;
-    disabled?: boolean;
+interface IProps {
+    item: TScheduledTaskItem;
+    onChange: () => Promise<void>;
 }
 
-export const EditTriggerPopover = ({ accessible, disabled, ...formConfig }: IProps) => {
+export const EditTriggerPopover = ({ item, onChange }: IProps) => {
+    const scheduledTasksAccess = useAuthority(EAuthorities.SCHEDULED_TASKS_MODIFY);
+
     const { t } = useTranslation();
 
     const [open, setOpen] = useState(false);
@@ -43,10 +47,10 @@ export const EditTriggerPopover = ({ accessible, disabled, ...formConfig }: IPro
             placement="bottomRight"
             destroyOnHidden
             title={t("EditTrigger.editTrigger")}
-            content={<TriggerForm {...formConfig} onClose={() => setOpen(false)} />}
+            content={<TriggerForm item={item} onChange={onChange} onClose={() => setOpen(false)} />}
         >
-            <NoRequiredAuthorityTooltip disabled={!accessible}>
-                <Button icon={<EditOutlined />} disabled={!accessible || disabled}>
+            <NoRequiredAuthorityTooltip disabled={!scheduledTasksAccess}>
+                <Button icon={<EditOutlined />} disabled={!scheduledTasksAccess}>
                     {t("EditTrigger.editTrigger")}
                 </Button>
             </NoRequiredAuthorityTooltip>

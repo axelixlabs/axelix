@@ -18,16 +18,17 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { TScheduledTaskExecutionsFilter } from "@/models";
-
 import { ExecutionsFilter } from "../ExecutionsFilter";
-import styles from "../styles.module.css";
+
+import styles from "./styles.module.css";
+
+export type TExecutionResultFilter = "all" | "failed";
 
 interface IProps {
-    filter: TScheduledTaskExecutionsFilter;
+    filter: TExecutionResultFilter;
     total: number;
     failed: number;
-    onFilterChange: (filter: TScheduledTaskExecutionsFilter) => void;
+    onFilterChange: (filter: TExecutionResultFilter) => void;
     filters?: ReactNode;
 }
 

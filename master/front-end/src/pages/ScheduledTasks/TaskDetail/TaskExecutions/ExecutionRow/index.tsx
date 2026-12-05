@@ -33,9 +33,9 @@ const formatStartedAt = (startedAt: string): string => {
 
     return started.format(started.isSame(dayjs(), "day") ? "HH:mm:ss" : "DD.MM HH:mm:ss");
 };
-export const ExecutionCells = ({ execution }: IProps) => {
+export const ExecutionRow = ({ execution }: IProps) => {
     return (
-        <>
+        <div className={`${styles.Row} ${styles.Grid} ${execution.success ? "" : styles.RowFailed}`}>
             <span className={shared.Mono}>{formatStartedAt(execution.startedAt)}</span>
             <span className={`${shared.Mono} ${styles.Instance}`}>{execution.instanceName}</span>
             <span className={`${shared.Mono} ${styles.Duration}`}>
@@ -46,6 +46,6 @@ export const ExecutionCells = ({ execution }: IProps) => {
                 errorType={execution.errorType}
                 errorMessage={execution.errorMessage}
             />
-        </>
+        </div>
     );
 };

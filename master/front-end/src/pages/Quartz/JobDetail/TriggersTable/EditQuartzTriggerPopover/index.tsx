@@ -15,20 +15,17 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
+import { EditOutlined } from "@ant-design/icons";
 
-import { EditTriggerPopover } from "@/components";
-import { formatInterval, getCronDescription } from "@/helpers";
+import { Button, Popover } from "antd";
+import { type ReactNode, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { NoRequiredAuthorityTooltip } from "@/components";
 import { useAuthority } from "@/hooks";
 import { EAuthorities, EQuartzTriggerType, type IQuartzTrigger } from "@/models";
-import {
-    modifyQuartzCronExpression,
-    modifyQuartzInterval,
-    validateQuartzCronExpression,
-    validateQuartzSimpleTriggerInterval,
-} from "@/services";
+
+import { TriggerForm } from "./TriggerForm";
 
 interface IProps {
     schedulerName: string;
@@ -36,22 +33,6 @@ interface IProps {
     typeBadge: ReactNode;
     onChange: () => Promise<void>;
 }
-
-const CRON_TEXT_KEYS = {
-    typeNote: "Quartz.editCronNote",
-    fieldLabel: "Quartz.cronExpression",
-    invalidError: "Quartz.editCronInvalidError",
-    successMessage: "Quartz.cronExpressionChanged",
-};
-
-const INTERVAL_TEXT_KEYS = {
-    typeNote: "Quartz.editIntervalNote",
-    fieldLabel: "Quartz.intervalMillis",
-    invalidError: "Quartz.editIntervalError",
-    successMessage: "Quartz.intervalChanged",
-};
-
-const isIntervalValid = (value: string): boolean => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 
 const getEditableValue = ({
     type,
@@ -72,54 +53,36 @@ const getEditableValue = ({
 export const EditQuartzTriggerPopover = ({ schedulerName, trigger, typeBadge, onChange }: IProps) => {
     const quartzAccess = useAuthority(EAuthorities.QUARTZ_MODIFY);
 
-    const { t, i18n } = useTranslation();
-    const { instanceId } = useParams();
-
-    const isCron = trigger.type === EQuartzTriggerType.CRON;
+    const { t } = useTranslation();
+    const [open, setOpen] = useState(false);
     const editableValue = getEditableValue(trigger);
-    const textKeys = isCron ? CRON_TEXT_KEYS : INTERVAL_TEXT_KEYS;
-
-    const validate = (value: string): boolean | Promise<boolean> => {
-        if (isCron) {
-            return validateQuartzCronExpression(instanceId!, value).then((response) => response.data.valid);
-        }
-
-        return (
-            isIntervalValid(value) && validateQuartzSimpleTriggerInterval(Number(value)).then(({ data }) => data.valid)
-        );
-    };
-
-    const describe = (value: string): string =>
-        isCron
-            ? getCronDescription(value, i18n.language, t)
-            : t("Quartz.every", { duration: formatInterval(Number(value), i18n.language) });
-
-    const applyTrigger = (value: string) => {
-        const identity = {
-            schedulerName: schedulerName,
-            triggerName: trigger.name,
-            triggerGroup: trigger.group,
-        };
-        return isCron
-            ? modifyQuartzCronExpression(instanceId!, identity, value)
-            : modifyQuartzInterval(instanceId!, identity, Number(value));
-    };
 
     return (
-        <EditTriggerPopover
-            accessible={quartzAccess}
-            disabled={editableValue === undefined}
-            typeBadge={typeBadge}
-            typeNote={t(textKeys.typeNote)}
-            fieldLabel={t(textKeys.fieldLabel)}
-            help={isCron ? t("Quartz.editCronHelp") : undefined}
-            initialValue={editableValue ?? ""}
-            validate={validate}
-            describe={describe}
-            invalidError={t(textKeys.invalidError)}
-            successMessage={t(textKeys.successMessage)}
-            onApply={applyTrigger}
-            onChange={onChange}
-        />
+        <Popover
+            open={open}
+            onOpenChange={setOpen}
+            trigger="click"
+            placement="bottomRight"
+            destroyOnHidden
+            title={t("EditTrigger.editTrigger")}
+            content={
+                editableValue !== undefined && (
+                    <TriggerForm
+                        schedulerName={schedulerName}
+                        trigger={trigger}
+                        typeBadge={typeBadge}
+                        initialValue={editableValue}
+                        onChange={onChange}
+                        onClose={() => setOpen(false)}
+                    />
+                )
+            }
+        >
+            <NoRequiredAuthorityTooltip disabled={!quartzAccess}>
+                <Button icon={<EditOutlined />} disabled={!quartzAccess || editableValue === undefined}>
+                    {t("EditTrigger.editTrigger")}
+                </Button>
+            </NoRequiredAuthorityTooltip>
+        </Popover>
     );
 };
