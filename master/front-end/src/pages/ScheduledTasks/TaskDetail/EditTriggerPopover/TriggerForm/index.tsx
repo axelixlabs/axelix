@@ -21,12 +21,14 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
-import { extractErrorCode } from "@/helpers";
-import { type IErrorResponse, StatelessRequest, type TScheduledTaskItem } from "@/models";
+import { TriggerField, TriggerPreview } from "@/components";
+import { extractErrorCode, getCronDescription } from "@/helpers";
+import { type IErrorResponse, StatelessRequest, type TScheduledTaskItem, type TScheduledTaskType } from "@/models";
 import { changeCronExpression, changeScheduledTaskInterval, checkCronExpressionValid } from "@/services";
 
-import { TriggerField } from "./TriggerField";
-import { TriggerPreview } from "./TriggerPreview";
+import { TriggerTypeBadge } from "../../TriggerTypeBadge";
+import { getIntervalDescription } from "../../getIntervalDescription";
+
 import styles from "./styles.module.css";
 
 interface IProps {
@@ -34,6 +36,12 @@ interface IProps {
     onChange: () => Promise<void>;
     onClose: () => void;
 }
+
+const TYPE_NOTE_KEY: Record<TScheduledTaskType, string> = {
+    cron: "ScheduledTasks.editCronNote",
+    fixedDelay: "ScheduledTasks.editDelayNote",
+    fixedRate: "ScheduledTasks.editRateNote",
+};
 
 const isIntervalValid = (value: string): boolean => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 
@@ -43,7 +51,7 @@ const updateTrigger = (item: TScheduledTaskItem, instanceId: string, value: stri
         : changeScheduledTaskInterval({ instanceId, interval: Number(value), trigger: item.task.taskId });
 
 export const TriggerForm = ({ item, onChange, onClose }: IProps) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const { instanceId } = useParams();
     const { message } = App.useApp();
 
@@ -58,12 +66,17 @@ export const TriggerForm = ({ item, onChange, onClose }: IProps) => {
     const normalizedValue = value.trim();
     const isValid = isCron ? isCronValid : isIntervalValid(normalizedValue);
 
+    const describe = (): string =>
+        item.type === "cron"
+            ? getCronDescription(normalizedValue, i18n.language, t)
+            : getIntervalDescription(item.type, Number(normalizedValue), i18n.language, t);
+
     const handleValueChange = (newValue: string): void => {
         if (isCron && newValue.trim() !== normalizedValue) {
             const requestId = ++validationRequestId.current;
             setIsCronValid(false);
 
-            checkCronExpressionValid(newValue)
+            checkCronExpressionValid(newValue.trim())
                 .then((response) => {
                     if (requestId === validationRequestId.current) {
                         setIsCronValid(response.data.valid);
@@ -101,14 +114,20 @@ export const TriggerForm = ({ item, onChange, onClose }: IProps) => {
     return (
         <div className={styles.Form}>
             <TriggerField
-                type={item.type}
+                typeBadge={<TriggerTypeBadge type={item.type} />}
+                typeNote={t(TYPE_NOTE_KEY[item.type])}
+                label={isCron ? t("ScheduledTasks.expression") : t("ScheduledTasks.interval")}
+                help={isCron ? t("ScheduledTasks.editCronHelp") : undefined}
                 value={value}
                 isValid={isValid}
                 loading={updateRequest.loading}
                 onChange={handleValueChange}
             />
 
-            <TriggerPreview type={item.type} value={normalizedValue} isValid={isValid} />
+            <TriggerPreview
+                description={isValid ? describe() : undefined}
+                invalidError={t(isCron ? "ScheduledTasks.editCronInvalidError" : "ScheduledTasks.editIntervalError")}
+            />
 
             <div className={styles.Footer}>
                 <Button size="small" onClick={onClose}>
@@ -121,7 +140,7 @@ export const TriggerForm = ({ item, onChange, onClose }: IProps) => {
                     loading={updateRequest.loading}
                     onClick={applyTrigger}
                 >
-                    {t("ScheduledTasks.applyTrigger")}
+                    {t("EditTrigger.applyTrigger")}
                 </Button>
             </div>
         </div>

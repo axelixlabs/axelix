@@ -1,0 +1,80 @@
+.Row {
+    display: flex;
+    align-items: center;
+    gap: var(--axelix-space-2);
+    width: 100%;
+    padding: var(--axelix-space-3);
+    border: 0;
+    border-bottom: 1px solid var(--axelix-grey-100);
+    background: var(--axelix-white);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.Row:hover,
+.Row[aria-pressed="true"] {
+    background: var(--axelix-green-50);
+}
+
+.Row[aria-pressed="true"] {
+    box-shadow: inset 3px 0 var(--axelix-green-600);
+}
+
+.Row:focus-visible {
+    outline: 2px solid var(--axelix-green-600);
+    outline-offset: -2px;
+}
+
+.Dot {
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+    border-radius: 50%;
+}
+
+.DotOk {
+    background-color: var(--axelix-green-500);
+}
+
+.DotBad {
+    background-color: var(--axelix-red-600);
+}
+
+.DotOff {
+    background-color: var(--axelix-grey-300);
+}
+
+.DotEmpty {
+    background-color: transparent;
+    border: 1.5px solid var(--axelix-grey-400);
+}
+
+.DotRemoved {
+    background-color: transparent;
+    border: 1px dashed var(--axelix-grey-400);
+}
+
+.Labels {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--axelix-space-1);
+    min-width: 0;
+}
+
+.Label {
+    font-weight: var(--axelix-font-weight-semibold);
+    color: var(--axelix-grey-900);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.Description {
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-600);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

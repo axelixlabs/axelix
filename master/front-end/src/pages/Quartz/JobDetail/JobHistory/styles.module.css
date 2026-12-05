@@ -1,0 +1,7 @@
+.Panel {
+    overflow: hidden;
+    margin: var(--axelix-space-4) var(--axelix-space-5);
+    background-color: var(--axelix-grey-900);
+    border-radius: var(--axelix-border-radius-large);
+    box-shadow: var(--axelix-box-shadow-bold);
+}

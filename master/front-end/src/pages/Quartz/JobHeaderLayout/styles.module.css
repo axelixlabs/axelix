@@ -1,0 +1,43 @@
+.Header {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: var(--axelix-space-4);
+    padding: var(--axelix-space-5) var(--axelix-space-5) var(--axelix-space-4);
+}
+
+.TitleBlock {
+    flex: 1 1 200px;
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--axelix-space-2);
+    min-width: 0;
+}
+
+.Controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.JobName {
+    margin: 0;
+    font-family: var(--axelix-font-family-code);
+    font-size: var(--axelix-font-size-subtitle);
+    font-weight: var(--axelix-font-weight-medium);
+    color: var(--axelix-grey-900);
+    overflow-wrap: anywhere;
+}
+
+.ClassName {
+    font-family: var(--axelix-font-family-code);
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-600);
+    overflow-wrap: anywhere;
+}
+
+.Description {
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-700);
+}

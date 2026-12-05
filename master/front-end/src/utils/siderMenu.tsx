@@ -32,6 +32,7 @@ import {
     JavaMonoIcon,
     LoggersIcon,
     MetricsIcon,
+    QuartzIcon,
     ScheduledTasksIcon,
     SpringIcon,
     ThreadDumpIcon,
@@ -120,6 +121,12 @@ export const getInstanceItems = (
             icon: <ScheduledTasksIcon />,
             label: t("Sider.scheduledTasks"),
             feature: EInstanceFeature.SCHEDULED_TASKS,
+        },
+        {
+            path: `${basePath}/quartz`,
+            icon: <QuartzIcon />,
+            label: t("Sider.quartz"),
+            feature: EInstanceFeature.QUARTZ,
         },
         {
             path: `${basePath}/caches`,

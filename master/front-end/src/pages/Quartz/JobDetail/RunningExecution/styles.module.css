@@ -1,0 +1,67 @@
+.Banner {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+    margin: 0 var(--axelix-space-5) var(--axelix-space-4);
+    padding: var(--axelix-space-3) 0;
+    border: 1px solid var(--axelix-green-200);
+    border-left: 3px solid var(--axelix-green-600);
+    border-radius: var(--axelix-border-radius-large);
+    background-color: var(--axelix-green-50);
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-900);
+}
+
+.Heading,
+.Field {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: 6px;
+    padding: 0 var(--axelix-space-5);
+}
+
+.Heading {
+    padding-inline-start: var(--axelix-space-4);
+}
+
+.Field {
+    border-inline-start: 1px solid var(--axelix-green-100);
+}
+
+.Title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--axelix-space-2);
+    font-size: var(--axelix-font-size-body);
+    font-weight: var(--axelix-font-weight-semibold);
+}
+
+.Dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--axelix-green-600);
+    box-shadow: 0 0 0 3px var(--axelix-green-100);
+}
+
+.TriggerTag {
+    font-family: var(--axelix-font-family-code);
+}
+
+.Label {
+    font-weight: var(--axelix-font-weight-semibold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--axelix-grey-500);
+}
+
+.Value {
+    font-family: var(--axelix-font-family-code);
+    font-size: var(--axelix-font-size-body);
+}
+
+.Duration {
+    font-weight: var(--axelix-font-weight-semibold);
+    color: var(--axelix-green-700);
+}

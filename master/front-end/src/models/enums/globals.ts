@@ -61,6 +61,7 @@ export enum EPlatformName {
 export enum EAuthorities {
     HEAP_DUMP_READ = "heap-dump:read",
     SCHEDULED_TASKS_MODIFY = "scheduled-tasks:write",
+    QUARTZ_MODIFY = "quartz:write",
     CACHES_CLEAR = "caches:clear",
     CACHES_TOGGLE = "caches:toggle",
     GARBAGE_COLLECTOR = "gc:manage",

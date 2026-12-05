@@ -1,0 +1,25 @@
+.Title {
+    display: flex;
+    flex-direction: column;
+    row-gap: 6px;
+}
+
+.JobName {
+    font-family: var(--axelix-font-family-code);
+    font-weight: var(--axelix-font-weight-medium);
+}
+
+.ClusterNote {
+    padding: 10px var(--axelix-space-3);
+    border-radius: var(--axelix-border-radius-large);
+    background-color: var(--axelix-green-50);
+    font-size: var(--axelix-font-size-caption);
+    line-height: var(--axelix-line-height-normal);
+    color: var(--axelix-green-700);
+}
+
+.Footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}

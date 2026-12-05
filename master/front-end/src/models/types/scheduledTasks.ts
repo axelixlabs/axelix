@@ -32,6 +32,4 @@ export type TFixedScheduledTaskType = Exclude<TScheduledTaskType, "cron">;
  */
 export type TScheduledTaskItem = { type: "cron"; task: ICron } | { type: TFixedScheduledTaskType; task: IFixedTasks };
 
-export type TScheduledTaskExecutionsFilter = "all" | "failed";
-
 export type TScheduledTaskStatus = "enable" | "disable";

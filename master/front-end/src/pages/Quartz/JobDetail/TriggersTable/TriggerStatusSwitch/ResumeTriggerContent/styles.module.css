@@ -1,0 +1,30 @@
+.Content {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--axelix-space-3);
+    width: 400px;
+    max-width: calc(100vw - 48px);
+}
+
+.TriggerName {
+    overflow: hidden;
+    font-family: var(--axelix-font-family-code);
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-500);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.Notice {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--axelix-space-1);
+    padding: 10px var(--axelix-space-3);
+    border: 1px solid var(--axelix-orange-200);
+    border-radius: var(--axelix-border-radius-large);
+    background-color: var(--axelix-orange-50);
+    font-size: var(--axelix-font-size-caption);
+    line-height: var(--axelix-line-height-normal);
+    color: var(--axelix-orange-700);
+    overflow-wrap: anywhere;
+}

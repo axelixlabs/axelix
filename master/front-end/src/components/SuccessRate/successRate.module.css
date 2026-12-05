@@ -1,0 +1,31 @@
+.RateGood {
+    color: var(--axelix-green-600);
+}
+
+.RateWarn {
+    color: var(--axelix-orange-700);
+}
+
+.RateBad {
+    color: var(--axelix-red-700);
+}
+
+.RateOff {
+    color: var(--axelix-grey-500);
+}
+
+.Dark .RateGood {
+    color: var(--axelix-green-200);
+}
+
+.Dark .RateWarn {
+    color: var(--axelix-orange-300);
+}
+
+.Dark .RateBad {
+    color: var(--axelix-red-300);
+}
+
+.Dark .RateOff {
+    color: var(--axelix-grey-400);
+}

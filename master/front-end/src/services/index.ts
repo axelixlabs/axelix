@@ -20,6 +20,7 @@ export * from "./dashboard/dashboardPersistence";
 export * from "./dashboard/dashboardLanguages";
 export * from "./dashboard/dashboardDependencies";
 export * from "./scheduledTasks";
+export * from "./quartz";
 export * from "./transactional";
 export * from "./dependencies";
 export * from "./instanceProfile";
