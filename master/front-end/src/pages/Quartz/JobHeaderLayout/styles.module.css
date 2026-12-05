@@ -21,13 +21,6 @@
     gap: 10px;
 }
 
-.TitleLine {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--axelix-space-2) 10px;
-}
-
 .JobName {
     margin: 0;
     font-family: var(--axelix-font-family-code);

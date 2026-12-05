@@ -31,10 +31,9 @@ interface IProps {
     job: IQuartzJob;
     clustered: boolean;
     onChange: () => Promise<void>;
-    onRun: () => void;
 }
 
-export const RunJobButton = ({ schedulerName, job, clustered, onChange, onRun }: IProps) => {
+export const RunJobButton = ({ schedulerName, job, clustered, onChange }: IProps) => {
     const quartzAccess = useAuthority(EAuthorities.QUARTZ_MODIFY);
 
     const { t } = useTranslation();
@@ -55,7 +54,6 @@ export const RunJobButton = ({ schedulerName, job, clustered, onChange, onRun }:
                     job={job}
                     clustered={clustered}
                     onChange={onChange}
-                    onRun={onRun}
                     onClose={() => setModalOpen(false)}
                 />
             )}

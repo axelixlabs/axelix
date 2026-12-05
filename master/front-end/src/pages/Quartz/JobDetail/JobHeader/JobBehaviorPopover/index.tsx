@@ -15,9 +15,9 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { DatabaseOutlined, DownOutlined, LockOutlined, PushpinOutlined, ReloadOutlined } from "@ant-design/icons";
+import { DatabaseOutlined, InfoCircleOutlined, LockOutlined, PushpinOutlined, ReloadOutlined } from "@ant-design/icons";
 
-import { Button, Popover } from "antd";
+import { Button, Popover, Tooltip } from "antd";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -43,10 +43,12 @@ const BEHAVIORS: { behavior: TJobBehavior; icon: ReactNode; source: string }[] =
 export const JobBehaviorPopover = ({ job }: IProps) => {
     const { t } = useTranslation();
 
+    const label = t("Quartz.details");
+
     return (
         <Popover
             trigger="click"
-            placement="bottomLeft"
+            placement="bottomRight"
             arrow={false}
             content={
                 <div className={styles.Content}>
@@ -78,10 +80,9 @@ export const JobBehaviorPopover = ({ job }: IProps) => {
                 </div>
             }
         >
-            <Button size="small" className={styles.Trigger}>
-                {t("Quartz.details")}
-                <DownOutlined />
-            </Button>
+            <Tooltip title={label}>
+                <Button icon={<InfoCircleOutlined />} aria-label={label} />
+            </Tooltip>
         </Popover>
     );
 };

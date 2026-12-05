@@ -1,9 +1,3 @@
-.Trigger {
-    font-size: var(--axelix-font-size-caption);
-    font-weight: var(--axelix-font-weight-medium);
-    color: var(--axelix-grey-700);
-}
-
 .Content {
     display: flex;
     flex-direction: column;

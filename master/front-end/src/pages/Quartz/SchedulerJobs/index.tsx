@@ -46,15 +46,9 @@ export const SchedulerJobs = ({ schedulers, selectedScheduler, onSchedulerChange
     const [filter, setFilter] = useState<TQuartzJobListFilter>("all");
     const [search, setSearch] = useState("");
     const [selectedJobKey, setSelectedJobKey] = useState<string>();
-    const [reloadCount, setReloadCount] = useState(0);
 
     const loadJobs = (): Promise<void> =>
         fetchData(setJobs, () => getQuartzJobs(instanceId!, selectedScheduler.schedulerName));
-
-    const reload = (): void => {
-        loadJobs();
-        setReloadCount((count) => count + 1);
-    };
 
     useEffect(() => {
         loadJobs();
@@ -89,13 +83,12 @@ export const SchedulerJobs = ({ schedulers, selectedScheduler, onSchedulerChange
 
             {selectedJob && (
                 <JobDetail
-                    key={`${getQuartzJobKey(selectedJob)}-${reloadCount}`}
+                    key={getQuartzJobKey(selectedJob)}
                     schedulerName={selectedScheduler.schedulerName}
                     job={selectedJob}
                     clustered={selectedScheduler.jobStoreClustered}
                     executions={getQuartzJobExecutions(executions, selectedJob)}
                     onChange={loadJobs}
-                    onReload={reload}
                 />
             )}
         </div>

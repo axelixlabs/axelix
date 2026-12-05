@@ -15,8 +15,6 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { useState } from "react";
-
 import { isQuartzJobFullyPaused } from "@/helpers";
 import type { IQuartzJob, IQuartzJobExecution } from "@/models";
 
@@ -32,23 +30,12 @@ interface IProps {
     clustered: boolean;
     executions: IQuartzJobExecution[];
     onChange: () => Promise<void>;
-    onReload: () => void;
 }
 
-export const JobDetail = ({ schedulerName, job, clustered, executions, onChange, onReload }: IProps) => {
-    const [jobRun, setJobRun] = useState(false);
-
+export const JobDetail = ({ schedulerName, job, clustered, executions, onChange }: IProps) => {
     return (
         <div className={styles.MainWrapper}>
-            <JobHeader
-                schedulerName={schedulerName}
-                job={job}
-                clustered={clustered}
-                onChange={onChange}
-                onRun={() => setJobRun(true)}
-                jobRun={jobRun}
-                onReload={onReload}
-            />
+            <JobHeader schedulerName={schedulerName} job={job} clustered={clustered} onChange={onChange} />
             {executions.map((execution) => (
                 <RunningExecution key={execution.executionId} execution={execution} />
             ))}

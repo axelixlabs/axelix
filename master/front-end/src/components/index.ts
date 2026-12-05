@@ -39,7 +39,6 @@ export { AppAlert } from "./AppAlert";
 export { default } from "./Loadable";
 export { Loader } from "./Loader";
 export { Copy } from "./Copy";
-export { ReloadButton } from "./ReloadButton";
 
 export { HEALTHY_SUCCESS_RATE, getSuccessRateClass } from "./SuccessRate/successRate";
 export { EmptyExecutionHistory } from "./EmptyExecutionHistory";

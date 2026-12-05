@@ -30,32 +30,17 @@ interface IProps {
     job: IQuartzJob;
     clustered: boolean;
     onChange: () => Promise<void>;
-    onRun: () => void;
-    jobRun: boolean;
-    onReload: () => void;
 }
 
-export const JobHeader = ({ schedulerName, job, clustered, onChange, onRun, jobRun, onReload }: IProps) => {
+export const JobHeader = ({ schedulerName, job, clustered, onChange }: IProps) => {
     return (
-        <JobHeaderLayout
-            name={job.name}
-            nameExtra={<JobBehaviorPopover job={job} />}
-            jobClassName={job.className}
-            description={job.description}
-            reloadHighlighted={jobRun}
-            onReload={onReload}
-        >
+        <JobHeaderLayout name={job.name} jobClassName={job.className} description={job.description}>
             <Space.Compact>
+                <JobBehaviorPopover job={job} />
                 <JobActionButton action="pause" schedulerName={schedulerName} job={job} onChange={onChange} />
                 <JobActionButton action="resume" schedulerName={schedulerName} job={job} onChange={onChange} />
             </Space.Compact>
-            <RunJobButton
-                schedulerName={schedulerName}
-                job={job}
-                clustered={clustered}
-                onChange={onChange}
-                onRun={onRun}
-            />
+            <RunJobButton schedulerName={schedulerName} job={job} clustered={clustered} onChange={onChange} />
         </JobHeaderLayout>
     );
 };

@@ -15,38 +15,21 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { PropsWithChildren, ReactNode } from "react";
-
-import { ReloadButton } from "@/components";
+import type { PropsWithChildren } from "react";
 
 import styles from "./styles.module.css";
 
 interface IProps {
     name: string;
-    nameExtra: ReactNode;
     jobClassName: string;
     description?: string;
-    reloadHighlighted?: boolean;
-    onReload?: () => void;
 }
 
-export const JobHeaderLayout = ({
-    name,
-    nameExtra,
-    jobClassName,
-    description,
-    reloadHighlighted,
-    onReload,
-    children,
-}: PropsWithChildren<IProps>) => {
+export const JobHeaderLayout = ({ name, jobClassName, description, children }: PropsWithChildren<IProps>) => {
     return (
         <div className={styles.Header}>
             <div className={styles.TitleBlock}>
-                <div className={styles.TitleLine}>
-                    <ReloadButton highlighted={reloadHighlighted} disabled={!onReload} onClick={onReload} />
-                    <h1 className={styles.JobName}>{name}</h1>
-                    {nameExtra}
-                </div>
+                <h1 className={styles.JobName}>{name}</h1>
                 <span className={styles.ClassName}>{jobClassName}</span>
                 {description && <span className={styles.Description}>{description}</span>}
             </div>

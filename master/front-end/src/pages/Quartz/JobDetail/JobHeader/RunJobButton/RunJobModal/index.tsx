@@ -33,11 +33,10 @@ interface IProps {
     job: IQuartzJob;
     clustered: boolean;
     onChange: () => Promise<void>;
-    onRun: () => void;
     onClose: () => void;
 }
 
-export const RunJobModal = ({ schedulerName, job, clustered, onChange, onRun, onClose }: IProps) => {
+export const RunJobModal = ({ schedulerName, job, clustered, onChange, onClose }: IProps) => {
     const { t } = useTranslation();
     const { instanceId } = useParams();
     const { message } = App.useApp();
@@ -54,7 +53,6 @@ export const RunJobModal = ({ schedulerName, job, clustered, onChange, onRun, on
         })
             .then(() => {
                 message.success(t("Quartz.jobRunRequested"));
-                onRun();
                 onClose();
 
                 return onChange();
