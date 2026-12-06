@@ -486,6 +486,8 @@
         "pausedSince_other": "Pausiert seit {{time}} · {{count}} Auslösungen verpasst.",
         "misfireOnResume": "Die Misfire-Richtlinie {{policy}} bestimmt, was Quartz damit macht. Nächste Auslösung: {{time}}.",
         "runNow": "Jetzt ausführen",
+        "runThisJobTitle": "Diesen Quartz-Job ausführen?",
+        "runThisJobDescription": "Eine zusätzliche Ausführung von „{{job}}“ anfordern. Die Zeitpläne seiner Trigger bleiben unverändert.",
         "jobRunRequested": "Ausführung des Jobs angefordert",
         "runParametersHint": "Die Parameter gelten nur für diesen Lauf. Die gespeicherten Job-Daten bleiben unverändert.",
         "resultingJobData": "Resultierende Job-Daten",

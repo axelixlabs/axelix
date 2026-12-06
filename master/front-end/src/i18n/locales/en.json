@@ -486,6 +486,8 @@
         "pausedSince_other": "Paused since {{time}} · {{count}} fires missed.",
         "misfireOnResume": "Misfire policy {{policy}} decides what Quartz does with them. Next fire: {{time}}.",
         "runNow": "Run now",
+        "runThisJobTitle": "Run this Quartz job?",
+        "runThisJobDescription": "Request an extra run of “{{job}}”. Its triggers keep their existing schedules.",
         "jobRunRequested": "Job run requested",
         "runParametersHint": "Parameters apply to this run only. The job's stored data is not changed.",
         "resultingJobData": "Resulting job data",

@@ -489,6 +489,8 @@
         "pausedSince_other": "Suspendu depuis {{time}} · {{count}} déclenchements manqués.",
         "misfireOnResume": "La politique de misfire {{policy}} détermine ce que Quartz en fait. Prochain déclenchement : {{time}}.",
         "runNow": "Exécuter maintenant",
+        "runThisJobTitle": "Exécuter ce job Quartz ?",
+        "runThisJobDescription": "Demander une exécution supplémentaire de « {{job}} ». Ses déclencheurs conservent leurs horaires habituels.",
         "jobRunRequested": "Exécution du job demandée",
         "runParametersHint": "Les paramètres s'appliquent à cette exécution uniquement. Les données enregistrées du job ne changent pas.",
         "resultingJobData": "Données du job résultantes",

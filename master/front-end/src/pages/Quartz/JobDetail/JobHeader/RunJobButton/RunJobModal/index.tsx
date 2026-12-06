@@ -74,14 +74,9 @@ export const RunJobModal = ({ schedulerName, job, clustered, onChange, onClose }
             cancelText={t("cancel")}
             confirmLoading={runRequest.loading}
             mask={{ closable: false, blur: true }}
-            title={
-                <div className={styles.Title}>
-                    <span className="TextMedium">
-                        {t("Quartz.runNow")} · <span className={styles.JobName}>{job.name}</span>
-                    </span>
-                </div>
-            }
+            title={t("Quartz.runThisJobTitle")}
         >
+            <p>{t("Quartz.runThisJobDescription", { job: job.name })}</p>
             {clustered && (
                 <div className={styles.ClusterNote}>
                     <b>{t("Quartz.clusteredScheduler")}</b>{" "}
