@@ -168,6 +168,7 @@ export const filterPropertySources = (
 
 /**
  * Indexes every occurrence of every property across all the property sources.
+ * We can set isPrimary field to true for the first occurrence of a property. And false for the rest.
  */
 export const buildPrecedenceIndex = (propertySources: IEnvironmentPropertySource[]): TPrecedenceIndex => {
     const precedenceIndex: TPrecedenceIndex = new Map();
@@ -180,8 +181,10 @@ export const buildPrecedenceIndex = (propertySources: IEnvironmentPropertySource
 
             if (occurrences) {
                 occurrences.push(occurrence);
+                property.isPrimary = false;
             } else {
                 precedenceIndex.set(key, [occurrence]);
+                property.isPrimary = true;
             }
         });
     });

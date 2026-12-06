@@ -65,7 +65,7 @@ components:
       description: A single property contributed by a property source.
       required:
         - name
-Remove the isPrimary property from Axelix Starters      properties:
+      properties:
         name:
           type: string
           description: The property name.
