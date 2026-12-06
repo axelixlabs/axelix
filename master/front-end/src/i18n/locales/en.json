@@ -373,8 +373,6 @@
         "notStarted": "Not started",
         "paused": "paused",
         "partiallyPaused": "{{paused}}/{{total}} paused",
-        "triggersCount_one": "{{count}} trigger",
-        "triggersCount_other": "{{count}} triggers",
         "details": "Details",
         "behavior": "Behavior",
         "concurrentExecutionDisallowed": "Concurrent execution disallowed",

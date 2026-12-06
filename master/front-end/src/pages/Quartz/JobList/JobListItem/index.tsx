@@ -57,7 +57,6 @@ export const JobListItem = ({ job, execution, selected, onSelect }: IProps) => {
     const pausedCount = getPausedTriggersCount(job);
     const isFullyPaused = isQuartzJobFullyPaused(job);
     const successRate = typeof job.successRate === "number" ? Math.floor(job.successRate) : null;
-    const triggersCount = t("Quartz.triggersCount", { count: job.triggers.length });
 
     const description = execution ? (
         <span className={`${styles.Mono} ${styles.ClassName}`}>
@@ -70,14 +69,7 @@ export const JobListItem = ({ job, execution, selected, onSelect }: IProps) => {
     return (
         <SelectableListItem
             status={execution ? "ok" : getDotStatus(successRate, isFullyPaused)}
-            label={
-                <span className={styles.JobLabel}>
-                    <span className={`${styles.Mono} ${styles.JobName}`}>{job.name}</span>
-                    <span className={styles.TriggersCount} title={triggersCount} aria-label={triggersCount}>
-                        · {job.triggers.length}
-                    </span>
-                </span>
-            }
+            label={<span className={styles.Mono}>{job.name}</span>}
             description={description}
             aside={
                 execution ? (
