@@ -12,3 +12,22 @@
         row-gap: 20px;
     }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+    .Layout details::details-content {
+        display: grid;
+        grid-template-rows: 0fr;
+        overflow: hidden;
+        transition:
+            grid-template-rows 300ms ease-in-out,
+            content-visibility 300ms allow-discrete;
+    }
+
+    .Layout details[open]::details-content {
+        grid-template-rows: 1fr;
+    }
+
+    .Layout summary::after {
+        transition: transform 450ms ease-in-out;
+    }
+}

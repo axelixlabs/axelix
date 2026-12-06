@@ -54,3 +54,7 @@
 .ListFilter button {
     flex: 1;
 }
+
+.GroupJobs {
+    overflow: hidden;
+}

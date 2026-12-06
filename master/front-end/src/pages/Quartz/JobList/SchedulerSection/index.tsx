@@ -94,24 +94,28 @@ export const SchedulerSection = ({ schedulers, selectedScheduler, onSchedulerCha
             <details className={styles.Details}>
                 <summary className={styles.Summary}>
                     <span className={styles.SummaryTitle}>{t("Quartz.details")}</span>
-                    <span className={styles.SummaryTags}>
-                        <StyledTag className={shared.Chip}>
-                            {getSimpleClassName(selectedScheduler.jobStoreClassName)}
-                        </StyledTag>
-                        {selectedScheduler.jobStoreClustered && (
-                            <StyledTag className={shared.Chip}>{t("Quartz.clustered")}</StyledTag>
-                        )}
+                    <span className={styles.TagsPanel}>
+                        <span className={styles.SummaryTags}>
+                            <StyledTag className={shared.Chip}>
+                                {getSimpleClassName(selectedScheduler.jobStoreClassName)}
+                            </StyledTag>
+                            {selectedScheduler.jobStoreClustered && (
+                                <StyledTag className={shared.Chip}>{t("Quartz.clustered")}</StyledTag>
+                            )}
+                        </span>
                     </span>
                 </summary>
 
-                <dl className={styles.DetailsList}>
-                    {details.map(({ label, value }) => (
-                        <div key={label} className={styles.DetailsRow}>
-                            <dt className={styles.DetailsLabel}>{label}</dt>
-                            <dd className={styles.DetailsValue}>{value}</dd>
-                        </div>
-                    ))}
-                </dl>
+                <div className={styles.DetailsContent}>
+                    <dl className={styles.DetailsList}>
+                        {details.map(({ label, value }) => (
+                            <div key={label} className={styles.DetailsRow}>
+                                <dt className={styles.DetailsLabel}>{label}</dt>
+                                <dd className={styles.DetailsValue}>{value}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </div>
             </details>
         </div>
     );

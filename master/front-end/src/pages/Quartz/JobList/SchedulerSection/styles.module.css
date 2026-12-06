@@ -35,7 +35,6 @@
 .Summary {
     display: flex;
     flex-direction: column;
-    gap: var(--axelix-space-2);
     padding: 0 var(--axelix-space-3) var(--axelix-space-3);
     cursor: pointer;
     list-style: none;
@@ -72,14 +71,28 @@
     transform: rotate(225deg);
 }
 
+.TagsPanel {
+    display: grid;
+    grid-template-rows: 1fr;
+}
+
+.Details[open] .TagsPanel {
+    grid-template-rows: 0fr;
+}
+
 .SummaryTags {
+    overflow: hidden;
     display: flex;
     flex-wrap: wrap;
     gap: var(--axelix-space-1);
 }
 
-.Details[open] .SummaryTags {
-    display: none;
+.SummaryTags > * {
+    margin-block-start: var(--axelix-space-2);
+}
+
+.DetailsContent {
+    overflow: hidden;
 }
 
 .DetailsList {
@@ -108,4 +121,14 @@
     text-align: end;
     font-family: var(--axelix-font-family-code);
     color: var(--axelix-grey-900);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .TagsPanel {
+        transition: grid-template-rows 300ms ease-in-out;
+    }
+
+    .SummaryTitle::after {
+        transition: transform 300ms ease-in-out;
+    }
 }

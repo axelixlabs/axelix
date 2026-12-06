@@ -86,22 +86,24 @@ export const JobList = ({
         >
             {Object.entries(groupQuartzJobs(visibleJobs)).map(([group, groupJobs]) => (
                 <SelectableListGroup key={group} title={group} count={groupJobs.length}>
-                    {groupJobs.map((job) => {
-                        const jobKey = getQuartzJobKey(job);
-                        const selected = jobKey === selectedJobKey;
+                    <div className={styles.GroupJobs}>
+                        {groupJobs.map((job) => {
+                            const jobKey = getQuartzJobKey(job);
+                            const selected = jobKey === selectedJobKey;
 
-                        return (
-                            <JobListItem
-                                key={jobKey}
-                                job={job}
-                                execution={
-                                    filter === "running" ? getQuartzJobExecutions(executions, job)[0] : undefined
-                                }
-                                selected={selected}
-                                onSelect={() => onSelect(jobKey)}
-                            />
-                        );
-                    })}
+                            return (
+                                <JobListItem
+                                    key={jobKey}
+                                    job={job}
+                                    execution={
+                                        filter === "running" ? getQuartzJobExecutions(executions, job)[0] : undefined
+                                    }
+                                    selected={selected}
+                                    onSelect={() => onSelect(jobKey)}
+                                />
+                            );
+                        })}
+                    </div>
                 </SelectableListGroup>
             ))}
         </SelectableList>
