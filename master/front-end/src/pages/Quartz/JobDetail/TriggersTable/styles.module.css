@@ -1,9 +1,12 @@
 .MainWrapper {
+    overflow-x: auto;
     border-top: 1px solid var(--axelix-grey-200);
 }
 
 .Table {
     width: 100%;
+    min-width: 44rem;
+    table-layout: fixed;
     border-collapse: collapse;
 }
 
@@ -27,10 +30,28 @@
     color: var(--axelix-grey-900);
 }
 
+.TriggerHeader {
+    cursor: pointer;
+}
+
 .DetailsRow td {
     padding-top: 0;
-    padding-bottom: 14px;
+    padding-bottom: 0;
     border-top: 0;
+}
+
+.DetailsPanel {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 300ms ease-in-out;
+}
+
+.DetailsRow[aria-hidden="true"] .DetailsPanel {
+    grid-template-rows: 0fr;
+}
+
+.DetailsInner {
+    overflow: hidden;
 }
 
 .Table th:first-child,
@@ -43,25 +64,16 @@
     padding-inline-end: var(--axelix-space-5);
 }
 
-.NameColumn {
-    width: 340px;
-}
-
-.NarrowColumn {
-    width: 1%;
-}
-
 .Controls {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    flex-wrap: wrap;
     gap: var(--axelix-space-2);
     white-space: nowrap;
 }
 
 .NameCell {
     position: relative;
-    max-width: 340px;
 }
 
 .Chevron {
@@ -93,11 +105,18 @@
 }
 
 .Chevron svg {
-    transition: transform 0.15s;
+    transition: transform 450ms ease-in-out;
 }
 
 .Chevron[aria-expanded="true"] svg {
     transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .DetailsPanel,
+    .Chevron svg {
+        transition: none;
+    }
 }
 
 .TriggerName {
@@ -111,6 +130,7 @@
 }
 
 .Schedule {
+    overflow-wrap: anywhere;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -163,7 +183,7 @@
     gap: var(--axelix-space-2) var(--axelix-space-3);
     max-width: 640px;
     margin: 0;
-    padding-top: var(--axelix-space-1);
+    padding-block: var(--axelix-space-1) 14px;
 }
 
 .FireDetail {

@@ -26,7 +26,7 @@ import {
 } from "@ant-design/icons";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { StyledTag } from "@/components";
@@ -64,6 +64,7 @@ const STATE_VIEWS: Record<EQuartzTriggerState, { icon: ReactNode; className: str
 export const TriggerRow = ({ schedulerName, trigger, onChange }: IProps) => {
     const { t, i18n } = useTranslation();
 
+    const detailsId = useId();
     const [expanded, setExpanded] = useState(false);
 
     const stateView = STATE_VIEWS[trigger.state];
@@ -73,7 +74,19 @@ export const TriggerRow = ({ schedulerName, trigger, onChange }: IProps) => {
         </StyledTag>
     );
     const misfireInstruction = getMisfireInstructionName(trigger.misfirePolicy);
-    const fireDetails = [
+    const triggerDetails = [
+        {
+            label: t("Quartz.state"),
+            value: (
+                <span
+                    className={`${styles.State} ${stateView.className}`}
+                    title={t(`Quartz.triggerStateHint.${trigger.state}`)}
+                >
+                    {stateView.icon}
+                    {t(`Quartz.triggerState.${trigger.state}`)}
+                </span>
+            ),
+        },
         { label: t("Quartz.previousFire"), value: formatQuartzFireTime(trigger.previousFireTime, i18n.language) },
         { label: t("Quartz.nextFire"), value: formatQuartzFireTime(trigger.nextFireTime, i18n.language) },
         { label: t("Quartz.misfireInstruction"), value: misfireInstruction },
@@ -81,14 +94,26 @@ export const TriggerRow = ({ schedulerName, trigger, onChange }: IProps) => {
 
     return (
         <>
-            <tr>
+            <tr
+                className={styles.TriggerHeader}
+                onClick={(event) => {
+                    const target = event.target;
+                    if (
+                        target instanceof Element &&
+                        event.currentTarget.contains(target) &&
+                        !target.closest(`.${styles.Controls} > *`)
+                    ) {
+                        setExpanded((open) => !open);
+                    }
+                }}
+            >
                 <td className={styles.NameCell}>
                     <button
                         type="button"
                         className={styles.Chevron}
                         aria-expanded={expanded}
                         aria-label={t("Quartz.triggerDetails", { trigger: trigger.name })}
-                        onClick={() => setExpanded(!expanded)}
+                        aria-controls={detailsId}
                     >
                         <RightOutlined />
                     </button>
@@ -112,15 +137,6 @@ export const TriggerRow = ({ schedulerName, trigger, onChange }: IProps) => {
                     </div>
                 </td>
                 <td>
-                    <span
-                        className={`${styles.State} ${stateView.className}`}
-                        title={t(`Quartz.triggerStateHint.${trigger.state}`)}
-                    >
-                        {stateView.icon}
-                        {t(`Quartz.triggerState.${trigger.state}`)}
-                    </span>
-                </td>
-                <td>
                     <div className={styles.Controls}>
                         <TriggerStatusSwitch schedulerName={schedulerName} trigger={trigger} onChange={onChange} />
                         <EditQuartzTriggerPopover
@@ -133,20 +149,22 @@ export const TriggerRow = ({ schedulerName, trigger, onChange }: IProps) => {
                 </td>
             </tr>
 
-            {expanded && (
-                <tr className={styles.DetailsRow}>
-                    <td colSpan={5}>
-                        <dl className={styles.FireDetails}>
-                            {fireDetails.map(({ label, value }) => (
-                                <div key={label} className={styles.FireDetail}>
-                                    <dt>{label}</dt>
-                                    <dd className={styles.FireDetailValue}>{value}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                    </td>
-                </tr>
-            )}
+            <tr className={styles.DetailsRow} aria-hidden={!expanded}>
+                <td colSpan={4}>
+                    <div id={detailsId} className={styles.DetailsPanel}>
+                        <div className={styles.DetailsInner}>
+                            <dl className={styles.FireDetails}>
+                                {triggerDetails.map(({ label, value }) => (
+                                    <div key={label} className={styles.FireDetail}>
+                                        <dt>{label}</dt>
+                                        <dd className={styles.FireDetailValue}>{value}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        </div>
+                    </div>
+                </td>
+            </tr>
         </>
     );
 };

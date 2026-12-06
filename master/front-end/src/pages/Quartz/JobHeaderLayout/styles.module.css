@@ -25,7 +25,7 @@
     margin: 0;
     font-family: var(--axelix-font-family-code);
     font-size: var(--axelix-font-size-subtitle);
-    font-weight: var(--axelix-font-weight-medium);
+    font-weight: var(--axelix-font-weight-bold);
     color: var(--axelix-grey-900);
     overflow-wrap: anywhere;
 }

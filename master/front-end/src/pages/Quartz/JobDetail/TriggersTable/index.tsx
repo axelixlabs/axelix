@@ -46,11 +46,10 @@ export const TriggersTable = ({ schedulerName, triggers, onChange }: IProps) => 
             <table className={styles.Table}>
                 <thead>
                     <tr>
-                        <th className={styles.NameColumn}>{t("Quartz.triggersTitle", { count: triggers.length })}</th>
-                        <th className={styles.NarrowColumn}>{t("Quartz.type")}</th>
+                        <th>{t("Quartz.triggersTitle")}</th>
+                        <th>{t("Quartz.type")}</th>
                         <th>{t("Quartz.schedule")}</th>
-                        <th className={styles.NarrowColumn}>{t("Quartz.state")}</th>
-                        <th className={styles.NarrowColumn} aria-label={t("Quartz.active")} />
+                        <th>{t("Quartz.actions")}</th>
                     </tr>
                 </thead>
                 <tbody>
