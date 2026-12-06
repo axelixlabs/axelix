@@ -17,24 +17,31 @@
  */
 import { useTranslation } from "react-i18next";
 
+import { formatInterval, getCronDescription } from "@/helpers";
+
 import styles from "./styles.module.css";
 
 interface IProps {
-    description?: string;
-    invalidError: string;
+    isCron: boolean;
+    value: string;
+    isValid: boolean;
 }
 
-export const TriggerPreview = ({ description, invalidError }: IProps) => {
-    const { t } = useTranslation();
+export const TriggerPreview = ({ isCron, value, isValid }: IProps) => {
+    const { t, i18n } = useTranslation();
 
-    if (description === undefined) {
+    if (!isValid) {
         return (
             <div className={`${styles.Preview} ${styles.PreviewBad}`}>
                 <b>{t("EditTrigger.editPreviewInvalid")}</b>
-                {invalidError}
+                {t(isCron ? "Quartz.editCronInvalidError" : "Quartz.editIntervalError")}
             </div>
         );
     }
+
+    const description = isCron
+        ? getCronDescription(value, i18n.language, t)
+        : t("Quartz.every", { duration: formatInterval(Number(value), i18n.language) });
 
     return (
         <div className={`${styles.Preview} ${styles.PreviewOk}`}>

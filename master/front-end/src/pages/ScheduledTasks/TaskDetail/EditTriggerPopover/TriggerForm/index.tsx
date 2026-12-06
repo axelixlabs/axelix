@@ -21,14 +21,12 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
-import { TriggerPreview } from "@/components";
-import { extractErrorCode, getCronDescription } from "@/helpers";
+import { extractErrorCode } from "@/helpers";
 import { type IErrorResponse, StatelessRequest, type TScheduledTaskItem } from "@/models";
 import { changeCronExpression, changeScheduledTaskInterval, checkCronExpressionValid } from "@/services";
 
-import { getIntervalDescription } from "../../getIntervalDescription";
-
 import { TriggerField } from "./TriggerField";
+import { TriggerPreview } from "./TriggerPreview";
 import styles from "./styles.module.css";
 
 interface IProps {
@@ -45,7 +43,7 @@ const updateTrigger = (item: TScheduledTaskItem, instanceId: string, value: stri
         : changeScheduledTaskInterval({ instanceId, interval: Number(value), trigger: item.task.taskId });
 
 export const TriggerForm = ({ item, onChange, onClose }: IProps) => {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const { instanceId } = useParams();
     const { message } = App.useApp();
 
@@ -59,11 +57,6 @@ export const TriggerForm = ({ item, onChange, onClose }: IProps) => {
 
     const normalizedValue = value.trim();
     const isValid = isCron ? isCronValid : isIntervalValid(normalizedValue);
-
-    const describe = (): string =>
-        item.type === "cron"
-            ? getCronDescription(normalizedValue, i18n.language, t)
-            : getIntervalDescription(item.type, Number(normalizedValue), i18n.language, t);
 
     const handleValueChange = (newValue: string): void => {
         if (isCron && newValue.trim() !== normalizedValue) {
@@ -115,10 +108,7 @@ export const TriggerForm = ({ item, onChange, onClose }: IProps) => {
                 onChange={handleValueChange}
             />
 
-            <TriggerPreview
-                description={isValid ? describe() : undefined}
-                invalidError={t(isCron ? "ScheduledTasks.editCronInvalidError" : "ScheduledTasks.editIntervalError")}
-            />
+            <TriggerPreview type={item.type} value={normalizedValue} isValid={isValid} />
 
             <div className={styles.Footer}>
                 <Button size="small" onClick={onClose}>

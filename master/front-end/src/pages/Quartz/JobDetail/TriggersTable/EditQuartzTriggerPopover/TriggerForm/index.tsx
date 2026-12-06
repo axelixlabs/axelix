@@ -21,8 +21,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
-import { TriggerPreview } from "@/components";
-import { extractErrorCode, formatInterval, getCronDescription } from "@/helpers";
+import { extractErrorCode } from "@/helpers";
 import { EQuartzTriggerType, type IErrorResponse, type IQuartzTrigger, StatelessRequest } from "@/models";
 import {
     modifyQuartzCronExpression,
@@ -32,6 +31,7 @@ import {
 } from "@/services";
 
 import { TriggerField } from "./TriggerField";
+import { TriggerPreview } from "./TriggerPreview";
 import styles from "./styles.module.css";
 
 interface IProps {
@@ -43,24 +43,13 @@ interface IProps {
     onChange: () => Promise<void>;
 }
 
-const CRON_TEXT_KEYS = {
-    invalidError: "Quartz.editCronInvalidError",
-    successMessage: "Quartz.cronExpressionChanged",
-};
-
-const INTERVAL_TEXT_KEYS = {
-    invalidError: "Quartz.editIntervalError",
-    successMessage: "Quartz.intervalChanged",
-};
-
 const isIntervalValid = (value: string): boolean => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 
 export const TriggerForm = ({ schedulerName, trigger, typeBadge, initialValue, onChange, onClose }: IProps) => {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const { instanceId } = useParams();
     const { message } = App.useApp();
     const isCron = trigger.type === EQuartzTriggerType.CRON;
-    const textKeys = isCron ? CRON_TEXT_KEYS : INTERVAL_TEXT_KEYS;
     const [value, setValue] = useState(initialValue);
     const [isValid, setIsValid] = useState(true);
     const validationRequestId = useRef(0);
@@ -77,11 +66,6 @@ export const TriggerForm = ({ schedulerName, trigger, typeBadge, initialValue, o
             isIntervalValid(value) && validateQuartzSimpleTriggerInterval(Number(value)).then(({ data }) => data.valid)
         );
     };
-
-    const describe = (value: string): string =>
-        isCron
-            ? getCronDescription(value, i18n.language, t)
-            : t("Quartz.every", { duration: formatInterval(Number(value), i18n.language) });
 
     const updateTrigger = (value: string) => {
         const identity = {
@@ -112,7 +96,7 @@ export const TriggerForm = ({ schedulerName, trigger, typeBadge, initialValue, o
 
         updateTrigger(normalizedValue)
             .then(() => {
-                message.success(t(textKeys.successMessage));
+                message.success(t(isCron ? "Quartz.cronExpressionChanged" : "Quartz.intervalChanged"));
 
                 return onChange();
             })
@@ -133,10 +117,7 @@ export const TriggerForm = ({ schedulerName, trigger, typeBadge, initialValue, o
                 onChange={handleValueChange}
             />
 
-            <TriggerPreview
-                description={isValid ? describe(normalizedValue) : undefined}
-                invalidError={t(textKeys.invalidError)}
-            />
+            <TriggerPreview isCron={isCron} value={normalizedValue} isValid={isValid} />
 
             <div className={styles.Footer}>
                 <Button size="small" onClick={onClose}>
