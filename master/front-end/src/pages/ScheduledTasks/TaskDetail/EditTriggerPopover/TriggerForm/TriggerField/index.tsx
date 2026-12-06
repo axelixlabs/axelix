@@ -16,39 +16,52 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { Input } from "antd";
-import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+
+import type { TScheduledTaskType } from "@/models";
+
+import shared from "../../../../shared.module.css";
+import { TriggerTypeBadge } from "../../../TriggerTypeBadge";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    typeBadge: ReactNode;
-    typeNote: string;
-    label: string;
-    help?: string;
+    type: TScheduledTaskType;
     value: string;
     isValid: boolean;
     loading: boolean;
     onChange: (value: string) => void;
 }
 
-export const TriggerField = ({ typeBadge, typeNote, label, help, value, isValid, loading, onChange }: IProps) => {
+const TYPE_NOTE_KEY: Record<TScheduledTaskType, string> = {
+    cron: "ScheduledTasks.editCronNote",
+    fixedDelay: "ScheduledTasks.editDelayNote",
+    fixedRate: "ScheduledTasks.editRateNote",
+};
+
+export const TriggerField = ({ type, value, isValid, loading, onChange }: IProps) => {
+    const { t } = useTranslation();
+    const isCron = type === "cron";
+
     return (
         <>
             <div className={styles.TypeNote}>
-                {typeBadge}
-                {typeNote}
+                <TriggerTypeBadge type={type} />
+                {t(TYPE_NOTE_KEY[type])}
             </div>
 
             <div className={styles.Field}>
-                <span className={styles.Label}>{label}</span>
+                <span className={styles.Label}>
+                    {isCron ? t("ScheduledTasks.expression") : t("ScheduledTasks.interval")}
+                </span>
                 <Input
-                    className={styles.Mono}
+                    className={shared.Mono}
                     value={value}
                     status={isValid ? undefined : "error"}
                     disabled={loading}
                     onChange={(event) => onChange(event.target.value)}
                 />
-                {help && <span className={styles.Help}>{help}</span>}
+                {isCron && <span className={styles.Help}>{t("ScheduledTasks.editCronHelp")}</span>}
             </div>
         </>
     );

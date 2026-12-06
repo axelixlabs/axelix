@@ -21,7 +21,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
-import { TriggerField, TriggerPreview } from "@/components";
+import { TriggerPreview } from "@/components";
 import { extractErrorCode, formatInterval, getCronDescription } from "@/helpers";
 import { EQuartzTriggerType, type IErrorResponse, type IQuartzTrigger, StatelessRequest } from "@/models";
 import {
@@ -31,6 +31,7 @@ import {
     validateQuartzSimpleTriggerInterval,
 } from "@/services";
 
+import { TriggerField } from "./TriggerField";
 import styles from "./styles.module.css";
 
 interface IProps {
@@ -43,15 +44,11 @@ interface IProps {
 }
 
 const CRON_TEXT_KEYS = {
-    typeNote: "Quartz.editCronNote",
-    fieldLabel: "Quartz.cronExpression",
     invalidError: "Quartz.editCronInvalidError",
     successMessage: "Quartz.cronExpressionChanged",
 };
 
 const INTERVAL_TEXT_KEYS = {
-    typeNote: "Quartz.editIntervalNote",
-    fieldLabel: "Quartz.intervalMillis",
     invalidError: "Quartz.editIntervalError",
     successMessage: "Quartz.intervalChanged",
 };
@@ -129,9 +126,7 @@ export const TriggerForm = ({ schedulerName, trigger, typeBadge, initialValue, o
         <div className={styles.Form}>
             <TriggerField
                 typeBadge={typeBadge}
-                typeNote={t(textKeys.typeNote)}
-                label={t(textKeys.fieldLabel)}
-                help={isCron ? t("Quartz.editCronHelp") : undefined}
+                isCron={isCron}
                 value={value}
                 isValid={isValid}
                 loading={updateRequest.loading}

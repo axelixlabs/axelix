@@ -21,14 +21,14 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
-import { TriggerField, TriggerPreview } from "@/components";
+import { TriggerPreview } from "@/components";
 import { extractErrorCode, getCronDescription } from "@/helpers";
-import { type IErrorResponse, StatelessRequest, type TScheduledTaskItem, type TScheduledTaskType } from "@/models";
+import { type IErrorResponse, StatelessRequest, type TScheduledTaskItem } from "@/models";
 import { changeCronExpression, changeScheduledTaskInterval, checkCronExpressionValid } from "@/services";
 
-import { TriggerTypeBadge } from "../../TriggerTypeBadge";
 import { getIntervalDescription } from "../../getIntervalDescription";
 
+import { TriggerField } from "./TriggerField";
 import styles from "./styles.module.css";
 
 interface IProps {
@@ -36,12 +36,6 @@ interface IProps {
     onChange: () => Promise<void>;
     onClose: () => void;
 }
-
-const TYPE_NOTE_KEY: Record<TScheduledTaskType, string> = {
-    cron: "ScheduledTasks.editCronNote",
-    fixedDelay: "ScheduledTasks.editDelayNote",
-    fixedRate: "ScheduledTasks.editRateNote",
-};
 
 const isIntervalValid = (value: string): boolean => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 
@@ -114,10 +108,7 @@ export const TriggerForm = ({ item, onChange, onClose }: IProps) => {
     return (
         <div className={styles.Form}>
             <TriggerField
-                typeBadge={<TriggerTypeBadge type={item.type} />}
-                typeNote={t(TYPE_NOTE_KEY[item.type])}
-                label={isCron ? t("ScheduledTasks.expression") : t("ScheduledTasks.interval")}
-                help={isCron ? t("ScheduledTasks.editCronHelp") : undefined}
+                type={item.type}
                 value={value}
                 isValid={isValid}
                 loading={updateRequest.loading}
