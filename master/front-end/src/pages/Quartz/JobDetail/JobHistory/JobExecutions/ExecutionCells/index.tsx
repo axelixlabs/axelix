@@ -62,7 +62,7 @@ export const ExecutionCells = ({ execution }: IProps) => {
             </span>
             {execution.type === EQuartzLaunchType.MANUAL ? (
                 <span className={styles.Trigger}>
-                    <span className={styles.Muted}>{t("Quartz.runNowTrigger")}</span>
+                    <span className={styles.Muted}>—</span>
                 </span>
             ) : (
                 <span className={shared.TriggerTitle}>
