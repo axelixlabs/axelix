@@ -64,9 +64,9 @@ export const JobBehaviorPopover = ({ job }: IProps) => {
                                         {icon}
                                     </span>
                                     <span className={styles.BehaviorText}>
-                                        <span className={styles.BehaviorTitle}>{t(`Quartz.${behavior}`)}</span>
+                                        <span className={styles.BehaviorTitle}>{t(`Quartz.${behavior}.title`)}</span>
                                         <span className={styles.BehaviorDescription}>
-                                            {t(`Quartz.${behavior}Description`)}
+                                            {t(`Quartz.${behavior}.description`)}
                                         </span>
                                         <span className={styles.Source}>{source}</span>
                                     </span>

@@ -375,14 +375,22 @@
         "partiallyPaused": "{{paused}}/{{total}} paused",
         "details": "Details",
         "behavior": "Behavior",
-        "concurrentExecutionDisallowed": "Concurrent execution disallowed",
-        "concurrentExecutionDisallowedDescription": "A new fire of this job doesn't start while an execution is in progress. If it waits longer than the misfire threshold, the trigger's misfire instruction applies.",
-        "requestsRecovery": "Requests recovery",
-        "requestsRecoveryDescription": "If the application stops mid-execution, Quartz runs the job again after a restart, or on another node in a cluster. Works only with a persistent job store.",
-        "persistJobDataAfterExecution": "Persist job data after execution",
-        "persistJobDataAfterExecutionDescription": "Changes the job makes to its own job data are saved for the next run. Trigger job data isn't saved.",
-        "durable": "Durable",
-        "durableDescription": "The job stays stored when its last trigger is removed.",
+        "concurrentExecutionDisallowed": {
+            "title": "Concurrent execution disallowed",
+            "description": "A new fire of this job doesn't start while an execution is in progress. If it waits longer than the misfire threshold, the trigger's misfire instruction applies."
+        },
+        "requestsRecovery": {
+            "title": "Requests recovery",
+            "description": "If the application stops mid-execution, Quartz runs the job again after a restart, or on another node in a cluster. Works only with a persistent job store."
+        },
+        "persistJobDataAfterExecution": {
+            "title": "Persist job data after execution",
+            "description": "Changes the job makes to its own job data are saved for the next run. Trigger job data isn't saved."
+        },
+        "durable": {
+            "title": "Durable",
+            "description": "The job stays stored when its last trigger is removed."
+        },
         "differsFromDefault": "Green — differs from the Quartz default",
         "actions": "Actions",
         "triggersTitle": "Triggers",

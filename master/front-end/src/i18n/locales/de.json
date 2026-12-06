@@ -375,14 +375,22 @@
         "partiallyPaused": "{{paused}}/{{total}} pausiert",
         "details": "Details",
         "behavior": "Verhalten",
-        "concurrentExecutionDisallowed": "Parallele Ausführung untersagt",
-        "concurrentExecutionDisallowedDescription": "Eine neue Auslösung dieses Jobs startet nicht, solange eine Ausführung läuft. Wartet sie länger als die Misfire-Schwelle, greift die Misfire-Anweisung des Triggers.",
-        "requestsRecovery": "Fordert Wiederherstellung an",
-        "requestsRecoveryDescription": "Stoppt die Anwendung während einer Ausführung, führt Quartz den Job nach dem Neustart oder auf einem anderen Knoten im Cluster erneut aus. Funktioniert nur mit einem persistenten Job-Store.",
-        "persistJobDataAfterExecution": "Jobdaten nach Ausführung speichern",
-        "persistJobDataAfterExecutionDescription": "Änderungen, die der Job an seinen eigenen Jobdaten vornimmt, werden für den nächsten Lauf gespeichert. Jobdaten des Triggers werden nicht gespeichert.",
-        "durable": "Dauerhaft",
-        "durableDescription": "Der Job bleibt gespeichert, wenn sein letzter Trigger entfernt wird.",
+        "concurrentExecutionDisallowed": {
+            "title": "Parallele Ausführung untersagt",
+            "description": "Eine neue Auslösung dieses Jobs startet nicht, solange eine Ausführung läuft. Wartet sie länger als die Misfire-Schwelle, greift die Misfire-Anweisung des Triggers."
+        },
+        "requestsRecovery": {
+            "title": "Fordert Wiederherstellung an",
+            "description": "Stoppt die Anwendung während einer Ausführung, führt Quartz den Job nach dem Neustart oder auf einem anderen Knoten im Cluster erneut aus. Funktioniert nur mit einem persistenten Job-Store."
+        },
+        "persistJobDataAfterExecution": {
+            "title": "Jobdaten nach Ausführung speichern",
+            "description": "Änderungen, die der Job an seinen eigenen Jobdaten vornimmt, werden für den nächsten Lauf gespeichert. Jobdaten des Triggers werden nicht gespeichert."
+        },
+        "durable": {
+            "title": "Dauerhaft",
+            "description": "Der Job bleibt gespeichert, wenn sein letzter Trigger entfernt wird."
+        },
         "differsFromDefault": "Grün — weicht vom Quartz-Standard ab",
         "actions": "Aktionen",
         "triggersTitle": "Trigger",

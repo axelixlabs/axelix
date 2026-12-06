@@ -375,14 +375,22 @@
         "partiallyPaused": "{{paused}}/{{total}} en pause",
         "details": "Détails",
         "behavior": "Comportement",
-        "concurrentExecutionDisallowed": "Exécution concurrente interdite",
-        "concurrentExecutionDisallowedDescription": "Un nouveau déclenchement de ce job ne démarre pas tant qu’une exécution est en cours. S’il attend plus longtemps que le seuil de misfire, l’instruction de misfire du déclencheur s’applique.",
-        "requestsRecovery": "Demande la reprise",
-        "requestsRecoveryDescription": "Si l’application s’arrête en cours d’exécution, Quartz relance le job au redémarrage ou sur un autre nœud du cluster. Fonctionne uniquement avec un stockage persistant.",
-        "persistJobDataAfterExecution": "Conserver les données du job après exécution",
-        "persistJobDataAfterExecutionDescription": "Les modifications que le job apporte à ses propres données sont conservées pour la prochaine exécution. Les données du déclencheur ne sont pas conservées.",
-        "durable": "Durable",
-        "durableDescription": "Le job reste stocké lorsque son dernier déclencheur est supprimé.",
+        "concurrentExecutionDisallowed": {
+            "title": "Exécution concurrente interdite",
+            "description": "Un nouveau déclenchement de ce job ne démarre pas tant qu’une exécution est en cours. S’il attend plus longtemps que le seuil de misfire, l’instruction de misfire du déclencheur s’applique."
+        },
+        "requestsRecovery": {
+            "title": "Demande la reprise",
+            "description": "Si l’application s’arrête en cours d’exécution, Quartz relance le job au redémarrage ou sur un autre nœud du cluster. Fonctionne uniquement avec un stockage persistant."
+        },
+        "persistJobDataAfterExecution": {
+            "title": "Conserver les données du job après exécution",
+            "description": "Les modifications que le job apporte à ses propres données sont conservées pour la prochaine exécution. Les données du déclencheur ne sont pas conservées."
+        },
+        "durable": {
+            "title": "Durable",
+            "description": "Le job reste stocké lorsque son dernier déclencheur est supprimé."
+        },
         "differsFromDefault": "Vert — diffère de la valeur par défaut de Quartz",
         "actions": "Actions",
         "triggersTitle": "Déclencheurs",
