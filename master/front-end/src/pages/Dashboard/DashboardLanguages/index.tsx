@@ -19,7 +19,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DashboardNoData, EmptyHandler, Loader, PagesFirstSection, PortfolioSummary } from "@/components";
-import { fetchData, formatComputedAt } from "@/helpers";
+import { fetchData } from "@/helpers";
 import { type ILanguagesProfileResponseBody, StatefulRequest } from "@/models";
 import { getLanguagesProfileData } from "@/services";
 import { JDK_APPLICATIONS_MOCK, JDK_MAINTENANCE_WINDOW_MOCK } from "@/utils";
@@ -30,7 +30,7 @@ import { JdkMaintenanceWindow } from "./JdkMaintenanceWindow";
 import styles from "./styles.module.css";
 
 const DashboardLanguages = () => {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const [languagesProfile, setLanguagesProfile] = useState(StatefulRequest.loading<ILanguagesProfileResponseBody>());
 
     useEffect(() => {
@@ -45,8 +45,7 @@ const DashboardLanguages = () => {
         return <EmptyHandler isEmpty />;
     }
 
-    const { applicationsOnLts, applicationsOnNonLts, javaReleases, jdkVendors, computedAt } =
-        languagesProfile.response!;
+    const { applicationsOnLts, applicationsOnNonLts, javaReleases, jdkVendors } = languagesProfile.response!;
 
     const applicationsTotal = applicationsOnLts + applicationsOnNonLts;
 
@@ -69,9 +68,6 @@ const DashboardLanguages = () => {
                 <PagesFirstSection
                     title={t("Dashboard.Languages.title")}
                     subtitle={t("Dashboard.Languages.subtitle")}
-                    caption={t("Dashboard.Languages.computedAt", {
-                        date: formatComputedAt(computedAt, i18n.resolvedLanguage),
-                    })}
                 />
 
                 <PortfolioSummary

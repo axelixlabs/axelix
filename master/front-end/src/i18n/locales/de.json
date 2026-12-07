@@ -597,7 +597,6 @@
             },
             "noApplicationsMatch": "Keine Anwendungen entsprechen diesen Filtern.",
             "detectedAcrossApplications": "Zur Laufzeit in <0>{{count}}</0> Anwendungen erkannt",
-            "computedAt": "Berechnet am {{date}}",
             "noApplicationsTitle": "Keine Anwendungen erkannt",
             "noApplicationsText": "Die verwendeten Sprachen werden zur Laufzeit ermittelt. Die Sprachprofile erscheinen hier, sobald sich die erste Anwendung bei Axelix Master registriert.",
             "readTheDocs": "Dokumentation lesen",
@@ -686,7 +685,6 @@
         "SpringPortfolio": {
             "title": "Spring-Portfolio",
             "subtitle": "Eingesetzte Versionen im Vergleich zum veröffentlichten OSS-Wartungsplan",
-            "computedAt": "Berechnet am {{date}}",
             "supportedHint": "Weiterhin Community-Releases",
             "unsupportedHint": "Wartungszeitraum abgelaufen",
             "generation": "Generation der Softwarekomponente",

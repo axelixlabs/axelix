@@ -597,7 +597,6 @@
             },
             "noApplicationsMatch": "No applications match these filters.",
             "detectedAcrossApplications": "Detected at runtime across <0>{{count}}</0> applications",
-            "computedAt": "Computed {{date}}",
             "noApplicationsTitle": "No applications discovered",
             "noApplicationsText": "The profiles of the languages used in the ecosystem are detected at runtime. They appear here once the first app registers with Axelix Master.",
             "readTheDocs": "Read the docs",
@@ -686,7 +685,6 @@
         "SpringPortfolio": {
             "title": "Spring Portfolio",
             "subtitle": "Versions in use across the estate, against the published OSS maintenance schedule",
-            "computedAt": "Computed {{date}}",
             "supportedHint": "community releases continue",
             "unsupportedHint": "window has closed",
             "generation": "Software component generation",

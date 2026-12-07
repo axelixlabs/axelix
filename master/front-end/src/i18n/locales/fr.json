@@ -602,7 +602,6 @@
             },
             "noApplicationsMatch": "Aucune application ne correspond à ces filtres.",
             "detectedAcrossApplications": "Détecté à l’exécution dans <0>{{count}}</0> applications",
-            "computedAt": "Calculé le {{date}}",
             "noApplicationsTitle": "Aucune application découverte",
             "noApplicationsText": "Les profils des langages utilisés dans l’écosystème sont détectés à l’exécution. Ils apparaissent ici dès que la première application s’enregistre auprès d’Axelix Master.",
             "readTheDocs": "Lire la documentation",
@@ -693,7 +692,6 @@
         "SpringPortfolio": {
             "title": "Parc Spring",
             "subtitle": "Versions utilisées dans le parc, comparées au calendrier de maintenance OSS publié",
-            "computedAt": "Calculé le {{date}}",
             "supportedHint": "les versions communautaires continuent",
             "unsupportedHint": "la période est terminée",
             "generation": "Génération du composant logiciel",

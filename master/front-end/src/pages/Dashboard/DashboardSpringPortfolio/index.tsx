@@ -19,7 +19,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DashboardNoData, EmptyHandler, Loader, PagesFirstSection, PortfolioSummary } from "@/components";
-import { fetchData, formatComputedAt } from "@/helpers";
+import { fetchData } from "@/helpers";
 import { type IDashboardSpringPortfolioResponseBody, StatefulRequest } from "@/models";
 import { getDashboardSpringPortfolioData } from "@/services";
 
@@ -29,7 +29,7 @@ import { PlatformDistributionCard } from "./PlatformDistributionCard";
 import styles from "./styles.module.css";
 
 const DashboardSpringPortfolio = () => {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const [dashboardSpringPortfolioData, setDashboardSpringPortfolioData] = useState(
         StatefulRequest.loading<IDashboardSpringPortfolioResponseBody>(),
     );
@@ -68,9 +68,6 @@ const DashboardSpringPortfolio = () => {
                 <PagesFirstSection
                     title={t("Dashboard.SpringPortfolio.title")}
                     subtitle={t("Dashboard.SpringPortfolio.subtitle")}
-                    caption={t("Dashboard.SpringPortfolio.computedAt", {
-                        date: formatComputedAt(portfolio.computedAt, i18n.resolvedLanguage),
-                    })}
                 />
 
                 <PortfolioSummary
