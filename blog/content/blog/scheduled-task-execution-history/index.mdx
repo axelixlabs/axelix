@@ -1,0 +1,422 @@
+---
+title: "@Scheduled Task Execution History in Axelix"
+date: 2026-12-07
+authors: ["Mikhail Polivakha"]
+tags: ["Spring Boot", "Software Design"]
+heroImagePath: /posts/scheduled-task-execution-history/preview.png
+description: "Two problems that come up when implementing scheduled task execution history: how to tell that the same scheduled task is running on different replicas, and how to tell a new run apart from a re-delivered result of an old one."
+metaDescription: "How Axelix 1.3 implements @Scheduled task execution history: stable task identity across replicas, deterministic execution IDs for deduplication on the master, and a lock-free sliding window in the starter."
+---
+
+Hi everyone! My name is Mikhail Polivakha, and I'm the tech lead of the Open Source [Axelix project](https://github.com/axelixlabs/axelix).
+
+Imagine a fairly simple situation. You have a Spring Boot service that every so often goes to an external system and synchronizes some data. A regular method with `@Scheduled`, nothing special. And then a colleague comes to you and says:
+
+> _Some of the data didn't get updated. Are we sure the sync actually ran?_
+
+You open the logs. Then you remember that the service actually has three replicas. Then it turns out that the task sometimes fails, sometimes completes successfully, and sometimes runs noticeably longer than usual. And you need to figure out when exactly all of this started and on which instance it was happening.
+
+If you've written code in the Enterprise for at least some time, I'm sure this is a familiar story. And unfortunately, for most teams the behavior of these very Scheduled tasks in production or in a test environment is often covered by the fog of war: it's not entirely clear what is going on there.
+
+We recently released Axelix 1.3, and one of the features we built is scheduled task execution history:
+
+![Scheduled task execution history in the Axelix 1.3 UI](/posts/scheduled-task-execution-history/history-ui.png)
+
+<details>
+<summary>A small fact</summary>
+
+About 10 external contributors took part in the release. Thank you all! If you'd also like to contribute to Open Source - welcome! We encourage it. You can [read more about it here](https://github.com/axelixlabs/axelix?tab=contributing-ov-file#how-to-contribute).
+
+</details>
+
+In this article, I want to go through two problems that come up when implementing such a history: how to tell that the same scheduled task is running on different replicas, and how to tell a new run apart from a re-delivered result of an old one. I'll show which identifiers we use for this and which trade-offs stand behind them.
+
+And separately, we'll talk about the performance of this whole thing, because a tool for diagnosing an application should itself be quite careful with that application's resources.
+
+If you're an engineer, I hope you'll enjoy the article - there are lots of trade-offs and all kinds of decisions here that one can argue with. We'd be glad to hear your opinion and advice on how you'd like to see this feature evolve. _We really do try to listen to the community_.
+
+### First, about the problem itself
+
+Let's take a simple example:
+
+```java
+@Component
+public class CatalogSync {
+
+    private final CatalogClient client;
+
+    public CatalogSync(CatalogClient client) {
+        this.client = client;
+    }
+
+    @Scheduled(fixedDelayString = "${catalog.sync.delay:60000}")
+    public void sync() {
+        client.synchronize();
+    }
+}
+```
+
+From the source code it's clear what the task should do. From the configuration you can find out at what interval it should run. But when we're asked why the catalog didn't get updated, we're interested in other things:
+
+- When did the task actually run?
+- Did it complete successfully, and if it failed with an exception, with which one exactly?
+- On which replica did this happen?
+- Was it a scheduled run, or did someone press the run button manually? (You can do that in Axelix)
+
+And here is the important part: **the schedule description by itself doesn't answer the question of what actually happened to the task**.
+
+You can add logs. You can set up metrics yourself and separately store run results somewhere. But that's repetitive infrastructure work that has to be done for every task and maintained as the application evolves.
+
+We wanted this information to appear by itself once Axelix is connected. To start, let's look at the path that an execution result takes from a particular replica to the shared history.
+
+### How the history gets to the master
+
+Let's go back to our three replicas. Each of them runs the same catalog synchronization task, but it starts and finishes independently. People often try to somehow synchronize task execution, for example, via ShedLock or via native locks in the DB, for example `SELECT ... FOR UPDATE SKIP LOCKED` and similar things.
+
+To see the shared history, the results from all the replicas need to be collected in one place.
+
+In Axelix, that place is the **Master**, a separate application with a UI and a database. Inside each Spring Boot service, a client library in the form of a starter is included. It records the results of local runs and passes them to the master: either it sends the data itself in heartbeats, or it returns them in response to the master's periodic polling.
+
+We hook into Spring's task processing for both synchronous and reactive execution. In the first case, we record the result around the task execution. In the second, we use Spring Framework 6.1+ observations to wait for the reactive work to complete. You can look at the details in the [synchronous recording code](https://github.com/axelixlabs/axelix/blob/5b5a7b83bb863ac82fba97b0d4c867aed2e409ff/sbs/starter-domain/src/main/java/com/axelixlabs/axelix/sbs/spring/core/scheduled/ScheduledTaskExecutionHistory.java) and the [reactive observations handler](https://github.com/axelixlabs/axelix/blob/5b5a7b83bb863ac82fba97b0d4c867aed2e409ff/sbs/axelix-spring-boot-3-starter/src/main/java/com/axelixlabs/axelix/sbs/spring/core/scheduled/ScheduledTaskExecutionObservationHandler.java). Here we're talking about periodic `@Scheduled` tasks with `cron`, `fixedDelay` and `fixedRate`.
+
+The record contains the start time, the duration, the result, the run type, and information about the error, if there was one. Success here means completion without an exception visible to the interceptor: if the task caught the error itself and returned, we won't learn about the business failure from this mechanism.
+
+**The starter keeps only the last 10 completed executions of each task.** This is a rotating buffer in the service's memory: when a new record is added, the oldest one is evicted. At a certain interval, its contents are passed to the master. For example, in heartbeat mode the default interval is 15 seconds. There is no separate network request for every task run.
+
+![Two options for delivering the history from the starter to the master](/posts/scheduled-task-execution-history/delivery-options.png)
+
+**The master stores the received results in its DB.** Therefore, evicting a record from the local buffer doesn't remove it from the shared history if the master has already managed to store it. The delivered history also survives a restart of the service itself. How long it is kept is determined by the master's settings.
+
+At the same time, delivery is periodic, not instant. If a record never made it into a successfully delivered batch before eviction or before the process terminated, the master won't store it. We'll come back to this limitation when we go through the buffer itself.
+
+#### Why we send the same records again
+
+On every exchange, we send **the entire current window**, including results the master may have already received. The window isn't cleared after sending. Its contents change as new runs complete.
+
+Let's say one heartbeat didn't get through. On the next exchange, the result will get into the batch again if it's still in the window. And if the master managed to store the batch but the response got lost, the re-delivery must not create duplicates.
+
+![Re-sending overlapping windows and deduplication on the master](/posts/scheduled-task-execution-history/deduplication.png)
+
+So it turns out that the master receives results from different replicas, and there are repeats inside the batches. And this raises two questions:
+
+1. How to tell that the same task was executed on different replicas,
+2. And how to tell its new run apart from a re-delivered result of an old one?
+
+Let's take them one at a time.
+
+### Let's separate a task from its execution
+
+Our `CatalogSync.sync()` has a shared history across three replicas. At the same time, each run belongs to a specific replica and must appear in the history exactly once, no matter how many times we send its result.
+
+That is, there are two different identities here:
+
+- **Task identity**: which scheduled task exactly is being executed. It must match across different instances of the same application.
+- **Execution identity**: which specific run of this task we're observing. Different runs must have different IDs, and when the same result is re-delivered, its ID must stay the same.
+
+If you mix these two things up, the history falls apart pretty quickly. Bind the task to an object in a specific JVM, and each replica ends up with its own task. Give a result a new random UUID every time it's received, and a re-delivery will look like yet another run.
+
+This problem comes up in any similar tool that collects event history from several processes. So let's go through how we solve it.
+
+### How to determine the identity of the task itself
+
+The first thing that comes to mind: let's take the class name and the method name. Strictly speaking, the ClassLoader should be included here too, since a class in Java is defined precisely by the ClassLoader + FQCN pair, but we'll leave that out now for simplicity. In practice, in traditional Spring Boot Java applications it's extremely rare for classes **of the application itself** to be loaded by different classloaders (not to be confused with classes from the boot classpath, etc.).
+
+For our example, we get `com.example.CatalogSync.sync`. Such an identifier doesn't depend on the Pod address or on which JVM the application is currently running in. Seems okay.
+
+But there is a nuance that few people know about: **a single method can have multiple `@Scheduled` annotations**, since `@Scheduled` is repeatable. For example:
+
+```java
+@Scheduled(cron = "0 0 2 * * *")
+@Scheduled(cron = "0 0 14 * * *")
+@Scheduled(fixedDelay = 60000)
+public void sync() {
+    client.synchronize();
+}
+```
+
+One method, but three schedules. If we used only the method name, we'd mix their history together. Essentially, we need to identify the specific `@Scheduled` annotation that defines a separate task.
+
+That's why in the current implementation `taskId` looks like this:
+
+```
+<fully qualified class name>.<method name>#<schedule kind><number>
+```
+
+For the example above:
+
+```
+com.example.CatalogSync.sync#cron0
+com.example.CatalogSync.sync#cron1
+com.example.CatalogSync.sync#fixedDelay0
+```
+
+Note: the number is counted **from zero among annotations of the same kind**, in the order in which Spring processes them. That's why `fixedDelay` has number `0` here, even though it's third on the method. `fixedRate` will have its own counter.
+
+In the registrar code, it literally looks like this:
+
+```java
+runnable + "#" + annotation.suffix()
+```
+
+Here we use the string representation of the runnable that Spring builds for the annotated method, and `suffix()` appends the schedule kind and its number. This is not an arbitrary `Object.toString()` with an identity hash code. You can see how the suffix is built in [AxelixScheduledAnnotationBeanPostProcessor](https://github.com/axelixlabs/axelix/blob/5b5a7b83bb863ac82fba97b0d4c867aed2e409ff/sbs/axelix-spring-boot-3-starter/src/main/java/com/axelixlabs/axelix/sbs/spring/core/scheduled/AxelixScheduledAnnotationBeanPostProcessor.java), and how the ID is assembled in the [registrar](https://github.com/axelixlabs/axelix/blob/5b5a7b83bb863ac82fba97b0d4c867aed2e409ff/sbs/axelix-spring-boot-3-starter/src/main/java/com/axelixlabs/axelix/sbs/spring/core/scheduled/AxelixScheduledTaskRegistrar.java).
+
+The cron expression or interval value itself is not part of the ID. That is, changing the interval while keeping the schedule kind and number doesn't by itself create a new identity.
+
+#### How to combine the history of different replicas
+
+We've settled on `taskId`, but it identifies a task only within an application. Two different services may well have the same class and method names.
+
+On the master, an application is defined by the pair `groupId` and `artifactId`. Therefore, a task's shared history is selected by the triple:
+
+```
+(groupId, artifactId, taskId)
+```
+
+The application version is not part of this triple, and neither is the instance ID, which makes sense, because we store a history whose lifetime should outlive an instance of a particular application and a version of a particular application.
+
+As long as the task identity hasn't changed, a regular deployment by itself won't split the history.
+
+At the same time, the execution record stores both the `instanceId` and the instance name. So we can both collect all runs of a task across replicas and show where each of them was executed. An SQL query explains this idea pretty well:
+
+```sql
+SELECT * FROM scheduled_task_execution_results
+WHERE group_id = :groupId
+  AND artifact_id = :artifactId
+  AND task_id = :taskId
+ORDER BY started_at DESC, id DESC
+```
+
+There is no filter by instance in the `WHERE` clause. **That's exactly what lets us get the shared history**. The implementation is in the [execution results repository](https://github.com/axelixlabs/axelix/blob/5b5a7b83bb863ac82fba97b0d4c867aed2e409ff/master/src/main/java/com/axelixlabs/axelix/master/repository/ScheduledTaskExecutionResultRepository.java).
+
+### How to determine the identity of a specific execution
+
+Now the second half of the problem. The `taskId` of the two replicas is the same, but the results of their runs must not be merged into a single record. Moreover, the same replica executes this task many times.
+
+On the master, a result is represented by the `ScheduledTaskExecutionResult` domain entity. Its ID is computed from three values:
+
+```
+instanceId + taskId + startedAt.toEpochMilli()
+```
+
+Then a name-based UUID is created from the UTF-8 bytes of the resulting string. Here's the actual method from [ScheduledTaskExecutionResultConverter](https://github.com/axelixlabs/axelix/blob/5b5a7b83bb863ac82fba97b0d4c867aed2e409ff/master/src/main/java/com/axelixlabs/axelix/master/service/convert/ScheduledTaskExecutionResultConverter.java):
+
+```java
+private static String id(String instanceId, String taskId, Instant startedAt) {
+    String execution = instanceId + taskId + startedAt.toEpochMilli();
+    return UUID.nameUUIDFromBytes(execution.getBytes(StandardCharsets.UTF_8))
+            .toString();
+}
+```
+
+Why these fields exactly? `instanceId` distinguishes replicas, `taskId` distinguishes tasks within a replica, and the start time distinguishes their runs. And at the same time, all three values stay the same when the same result arrives at the master again.
+
+**What matters here is that the UUID is computed deterministically, using the MD5 hashing algorithm under the hood**.
+
+Obviously, this solution also has a precision limit: two runs of the same task on the same instance that started in the same millisecond will get the same ID, but we considered this scenario practically impossible.
+
+It's convenient to picture the difference like this:
+
+| What we want to know | What data we use |
+| --- | --- |
+| Which task within the application | Class, method, schedule kind and the number of the annotation of that kind |
+| Which runs belong to the shared history | `groupId`, `artifactId`, `taskId` |
+| Have we already received this result | ID from `instanceId`, `taskId`, start time in milliseconds |
+
+Two replicas will have one task identity and different execution IDs. And re-sending a result from the same replica will keep its ID.
+
+#### How deduplication works on the master
+
+Now the result ID we went through above comes in handy. When the same `instanceId`, `taskId` and start time are re-delivered, the master will compute the same execution ID as before.
+
+From there, the algorithm is simple:
+
+1. Collect the IDs from the incoming set of results.
+2. With a single query, find those of them that are already in the DB.
+3. Filter out the known records and pass the rest to `saveAll()`.
+
+In the [history service](https://github.com/axelixlabs/axelix/blob/5b5a7b83bb863ac82fba97b0d4c867aed2e409ff/master/src/main/java/com/axelixlabs/axelix/master/service/scheduled/DefaultScheduledTaskExecutionHistoryService.java) it looks like this:
+
+```java
+Set<String> alreadyStoredIds = executionResultRepository.findStoredIds(ids);
+executionResultRepository.saveAll(scheduledTaskExecutionResults.stream()
+        .filter(execution -> !alreadyStoredIds.contains(execution.id()))
+        .toList());
+```
+
+So repeating a window with runs `3, 4, 5, 6, 7` after a window `1, 2, 3, 4, 5` will add only `6` and `7`. Re-delivery doesn't bloat the history and doesn't increase the number of runs in the statistics, as long as records with those IDs are in the DB.
+
+And this property comes precisely from the combination of two decisions: the client can repeat recent results, and the master can reproducibly recognize each of them. A single bounded collection without a stable execution identity would not be enough for this.
+
+### But won't renaming a method break the history?
+
+Yes, it will.
+
+The whole scheme relies on `taskId`, and it depends on the structure of the code. And this is probably the main trade-off of the chosen solution. Say you had a task:
+
+```
+com.example.CatalogSync.sync#cron0
+```
+
+And then you renamed the method:
+
+```
+com.example.CatalogSync.synchronize#cron0
+```
+
+From the business logic point of view, perhaps nothing has changed. But from the point of view of our identifier, it's already a different task. The same will happen when you rename a class or move it to another package. And rearranging several annotations of the same kind can change the mapping between a schedule and its ordinal number.
+
+**The previous records are not deleted from the DB because of the rename. But we can no longer automatically link them to the new `taskId`.** So in the history of the task with the new name, the count will start over.
+
+#### Then why not let the user set the ID explicitly?
+
+We actually [discussed this alternative in issue #1721](https://github.com/axelixlabs/axelix/issues/1721). We could have added our own composed annotation on top of `@Scheduled`, in which the user would set a stable `taskId`. Then the method name or the class's package could be changed independently of the task identity.
+
+At first glance, everything is fine. **But the cost of this solution is broader than just one more annotation.**
+
+All this time we've stuck to the approach: [you include the Axelix client library, but you don't use its classes in your application code](https://axelix.io/docs/more/compatibility-and-versioning#starters). Even if some class is technically `public`, that doesn't mean we're offering you to build your integration on top of it.
+
+Our own annotation would create a precedent: **business code would start explicitly depending on our client's API**. The user would have to mark up tasks and keep track of ID uniqueness, and we would have to maintain this public contract through further changes. Including the library and getting diagnostics would no longer be enough. You'd also need to change the application.
+
+And here it's worth remembering what problem we're actually solving. **We need scheduled task history first and foremost for debugging**: to understand what the task did recently, where it failed, and possibly to run it again manually.
+
+If you rename such a method, say, once every few months, then between these renames the identity stays stable. **For investigating current problems, this kind of continuity seems sufficient to us**. Preserving the link through any refactoring would be useful, but we haven't introduced a separate user-facing API for it for now.
+
+All in all, we chose this deliberate trade-off: automatic identification without changes to user code, in exchange for the history depending on the structure of that code.
+
+_We'd be very interested to know what you think about this, and how you think this problem could have been solved differently._
+
+### Why the starter needs a sliding window
+
+Now the path of a result is clear: the starter records the execution, periodically passes it to the master, and the master recognizes repeated results and stores new ones. What's left is to go through the local buffer from which we assemble these batches.
+
+Why store data inside the service at all? Between two exchanges, a task may run several times. Its results need to be held somewhere, and sending already-stored records must not interfere with adding new ones.
+
+We could put everything into a growing collection. But if the master is unavailable, such a collection will keep growing along with the number of runs. We wouldn't want to end up explaining to the user that their application ate up its memory because we were diagnosing it too diligently.
+
+That's why each task uses **its own sliding window for the last 10 completed executions**. A frequently running task won't evict the history of a neighboring, rarer task: their windows are different. And the history we want to keep longer is already in the master's DB.
+
+An important clarification: the window is limited by the number of records. It doesn't mean "the last 10 minutes". For a task that runs once a second and for a task that runs once a day, the time coverage will be completely different.
+
+#### What happens if the master can't keep up
+
+Periodic delivery lets us keep a history longer than the local window, but the buffer capacity must match the run frequency and the exchange interval. For example, if a task completed 15 times between two window snapshots, by the next read only the last 10 of those results will remain in the buffer. The first five have already been evicted.
+
+The same is possible when the master is unavailable for a long time. If the application terminates before sending, the unsaved local history will be lost along with the process. And a task that hasn't completed hasn't created a result record yet at all.
+
+Obviously, within this design there is a hypothetical chance of losing something, i.e. losing, within the sliding window, an execution of one Scheduled Task or another. But here we're within a trade-off again:
+
+The larger the sliding window, the higher the memory footprint that our client adds to you. We try not to add any significant overhead, neither in terms of performance nor in terms of heap consumption.
+
+**So it seemed to us that most often, if we proceed from 2 key hypotheses:**
+
+- Axelix Master, if unavailable at all, is unavailable for some limited time (this isn't a 5-6-10 hour downtime)
+- The vast majority of `@Scheduled` tasks run at an interval that significantly exceeds the interval of data synchronization between the starter and the master.
+
+And if we proceed from these assumptions, the window should be relatively small. It seemed to us that 10 would be enough to start with. A question for you: _Should its size be made configurable?_
+
+I hope the logic is clear. Now about the sliding window and how we implemented it.
+
+### The sliding window. Looking under the hood
+
+We've settled on the requirements for the buffer: limit its size, evict old records, and allow reading the history at the same time as new results are added. The implementation is based on a fixed-size ring array. The next record gets a sequence number, and the slot for it is computed like this:
+
+```java
+long sequence = nextSequence.getAndIncrement();
+int slot = (int) (sequence % capacity);
+```
+
+When we reach the end of the array, we start again from slot zero. No shifting of elements, no removals from the start of a list.
+
+![Writing to the ring buffer and the logical read order](/posts/scheduled-task-execution-history/ring-buffer.png)
+
+For clarity, the capacity in the picture is 5. The record with number 5 goes into slot 0, where the record with number 0 used to be. The physical order of elements in the array already differs from the order in which they were added. That's why each slot stores a `(sequence, value)` pair, and the reader walks through the expected record numbers and checks that the slot contains exactly the number it needs.
+
+Looks done. But we have a multithreaded application.
+
+#### The late writer problem
+
+Imagine a window with a capacity of 10 and the following order of events:
+
+1. Thread A got `sequence = 0` and was preempted by the scheduler before writing to the array.
+2. Other threads kept writing and got to `sequence = 10`. That record took slot 0.
+3. Thread A woke up and decided to write its old result into the same slot.
+
+If we just call `set()`, the old writer will overwrite the newer record. And here is the important point: the atomicity of the assignment by itself doesn't solve this problem. The assignment is perfectly atomic. We just don't like the result.
+
+`SlidingWindow` has two write modes. `BEST_EFFORT` allows this behavior. And `STRICT`, which is used for the scheduled task history, checks the number of the record already in the slot and updates the slot via CAS:
+
+```java
+while (true) {
+    Entry<E> current = buffer.get(slot);
+    if (current != null && current.sequence > sequence) {
+        return;
+    }
+    if (buffer.compareAndSet(slot, current, update)) {
+        return;
+    }
+}
+```
+
+If the slot already holds a newer record, the late thread doesn't touch it. If the slot changed between the read and the CAS, we try again.
+
+There is no global `synchronized` here. In the normal case, a write does an atomic increment, computes the index, creates a small `Entry` and updates a single slot. Under contention, CAS may require retries, and the shared counter still remains a point of contention. That is, "we used atomics" doesn't mean "contention is now free".
+
+#### What the reader sees
+
+A read returns a separate list no larger than the window capacity. The traversal is limited to the last `capacity` numbers, so its cost is linear in the window size.
+
+But this is a **weakly consistent read**. While one thread is assembling the list, another may be writing new results. Some slots will have already changed, some records won't have been published yet. Therefore, a specific snapshot may contain fewer elements than the window capacity. The assumption is that sooner or later consistency will be restored.
+
+For transferring diagnostic history, this is an acceptable trade-off: we don't stop the writers for the sake of a shared snapshot, and on the next exchange we include the current window again. Re-sending only helps while the record remains in the window: an evicted result can no longer be read from it.
+
+The full class is small, [here's its source code](https://github.com/axelixlabs/axelix/blob/5b5a7b83bb863ac82fba97b0d4c867aed2e409ff/sbs/starter-domain/src/main/java/com/axelixlabs/axelix/sbs/spring/core/SlidingWindow.java). If you're interested in concurrent data structures, I recommend taking a look.
+
+### So how fast is it?
+
+Friends, talking about performance while showing only the absence of `synchronized` would be rather strange. That's why we have [JMH benchmarks](https://github.com/axelixlabs/axelix/blob/5b5a7b83bb863ac82fba97b0d4c867aed2e409ff/sbs/starter-domain/src/jmh/java/com/axelixlabs/axelix/sbs/spring/core/SlidingWindowBenchmark.java) for the window.
+
+They test writing with one thread and with eight threads into a shared window. There are capacity parameters `10`, `200`, `1000` and both write modes. Separate diagnostic benchmarks let you look at the cost of contention on an `AtomicLong` and of allocating an object similar to the internal `Entry`.
+
+For this article, we separately ran the benchmarks with the history window parameters: `capacity=10`, `writeMode=STRICT`, `AverageTime` mode. Conditions: AMD Ryzen 7 8845HS, Amazon Corretto 21.0.8, JMH 1.37, 512 MB heap, two forks, each with three warmup and five measurement iterations of one second each.
+
+| Scenario | Average time, ns/op | Allocations, bytes/op |
+| --- | --- | --- |
+| One thread, `put` | 6.29 ± 0.11 | 24 |
+| Eight threads, `concurrentPut` | 292.31 ± 23.28 | 24 |
+
+The error is shown the way JMH outputs it for this run: a 99.9% confidence interval. The concurrent result shows the average operation time in the benchmark threads. To calculate the overall throughput, you need to take all eight threads into account.
+
+What can we see here? First, on this machine the write to the window itself is quite cheap. Second, contention for a shared structure is noticeable. Third, a fixed array doesn't make the write allocation-free: a new `Entry` is created on every add. The GC profiler is exactly what lets us see that.
+
+But it's important to understand **what exactly we measured**. This is `SlidingWindow.put()`. This result doesn't include creating the full execution record, getting the time, building JSON, HTTP, or the master's DB. Nor does this benchmark measure the cost of reading the window. The "6 nanoseconds" figure can't be carried over to the entire history functionality as a whole.
+
+Keep in mind that although contention on the sliding window is possible, **in practice it almost certainly won't be as high as in the example**. In rare cases there will be contention between two threads, but most often there will be no contention at all, so `put` will be very fast in practice.
+
+You can reproduce this run from the repository root:
+
+```bash
+./gradlew :sbs:starter-domain:jmh \
+  '-PjmhArgs=SlidingWindowBenchmark.(put|concurrentPut) -p capacity=10 -p writeMode=STRICT -bm avgt'
+```
+
+Overall, the reasons for the small overhead are clear from the design: a bounded local history, updating a single slot on write, no network request per run, and passing the results within an already existing exchange with the master. On the master, already known records are filtered out separately, so that a repeated window doesn't mean re-saving the entire history.
+
+#### A fast wrong solution doesn't work for us either
+
+A performance test won't answer the question of whether a late writer can overwrite a new record. That's why we separately have regular tests and [Lincheck concurrent access tests](https://github.com/axelixlabs/axelix/blob/5b5a7b83bb863ac82fba97b0d4c867aed2e409ff/sbs/starter-domain/src/concurrencyTest/kotlin/com/axelixlabs/axelix/sbs/spring/core/SlidingWindowTest.kt) (yes, friends, we also write concurrency tests).
+
+Lincheck uses model checking and stress testing. Scenarios with and without eviction, both write modes, and concurrent reads are tested. In particular, the size limit, the absence of duplicates and the allowed order of elements are checked. After the writers finish, additional invariants of the stored window are checked for the strict mode.
+
+At the same time, the tests take the weakly consistent read contract into account. Requiring an atomic snapshot of all records from such a structure would already be a requirement for a different data structure.
+
+### Final word
+
+For us, the main engineering question in this feature was what to consider the same task and the same execution. Both the shared history across replicas and deduplication on re-delivery depend on the answer.
+
+We chose a computed `taskId` that doesn't require marking up user code, and accepted the history break on rename. A separate result ID lets us recognize a re-received run, and a bounded sliding window helps pass recent history with small overhead inside the service.
+
+I think these are useful questions to ask yourself in any system where several processes send event history. What exactly does your key identify? Between which changes does it stay stable? **And what price are you willing to pay for that stability?**
+
+The [Axelix source code is available on GitHub](https://github.com/axelixlabs/axelix). If you're interested in the details or have a scenario we don't cover yet, come with an issue or a PR. Such cases help us understand where to take the tool next.
+
+Good luck, everyone!
