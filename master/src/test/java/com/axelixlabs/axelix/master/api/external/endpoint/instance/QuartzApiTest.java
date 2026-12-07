@@ -100,7 +100,13 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
               "requestsRecovery":false, "persistJobDataAfterExecution":false,
               "triggers":[{
                 "name":"cron", "group":"triggers", "type":"CRON", "state":"NORMAL",
-                "cronExpression":"0 0 12 * * ?", "misfirePolicy":"DO_NOTHING"
+                "cronExpression":"0 0 12 * * ?", "misfirePolicy":"DO_NOTHING",
+                "parameters":[
+                  {"name":"batchSize", "className":"java.lang.Integer", "value":"100", "editable":true},
+                  {"name":"limit", "className":"java.lang.Long", "value":"9223372036854775807", "editable":true},
+                  {"name":"options", "className":"example.Options", "value":null, "editable":false},
+                  {"name":"empty", "className":null, "value":null, "editable":false}
+                ]
               }]
             }, {
               "name":"sample", "group":"other-group", "className":"example.SampleJob",

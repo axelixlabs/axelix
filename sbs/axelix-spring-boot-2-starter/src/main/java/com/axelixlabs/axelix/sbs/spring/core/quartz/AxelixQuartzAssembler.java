@@ -23,6 +23,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
@@ -46,6 +47,7 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzMisfirePolicy;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzSchedulerMetadata;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTrigger;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerParameter;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerType;
 
 /**
@@ -54,6 +56,12 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerType;
  * @author Nikita Kirillov
  */
 public class AxelixQuartzAssembler {
+
+    /**
+     * Parameter types supported for display and editing.
+     */
+    private static final Set<Class<?>> SUPPORTED_PARAMETER_TYPES = Set.of(
+            String.class, Boolean.class, Byte.class, Short.class, Integer.class, Long.class, Float.class, Double.class);
 
     // Alternative method name when the user application uses a newer Quartz version.
     private static final String CONCURRENT_EXECUTION_DISALLOWED_METHOD = "isConcurrentExecutionDisallowed";
@@ -118,7 +126,8 @@ public class AxelixQuartzAssembler {
                 .state(state.name())
                 .misfirePolicy(assembleMisfirePolicy(trigger))
                 .previousFireTime(formatTimestamp(trigger.getPreviousFireTime()))
-                .nextFireTime(formatTimestamp(trigger.getNextFireTime()));
+                .nextFireTime(formatTimestamp(trigger.getNextFireTime()))
+                .parameters(assembleParameters(trigger.getJobDataMap()));
         if (trigger instanceof CronTrigger) {
             CronTrigger cron = (CronTrigger) trigger;
             result.type(QuartzTriggerType.CRON)
@@ -147,6 +156,21 @@ public class AxelixQuartzAssembler {
                     .endTimeOfDay(formatEndTimeOfDay(daily.getEndTimeOfDay()));
         }
         return result;
+    }
+
+    private List<QuartzTriggerParameter> assembleParameters(JobDataMap parameters) {
+        return parameters.entrySet().stream()
+                .filter(entry -> !MANUAL_EXECUTION_MARKER.equals(entry.getKey()))
+                .map(entry -> {
+                    Object value = entry.getValue();
+                    boolean editable = value != null && SUPPORTED_PARAMETER_TYPES.contains(value.getClass());
+                    return new QuartzTriggerParameter()
+                            .name(entry.getKey())
+                            .className(value == null ? null : value.getClass().getName())
+                            .value(editable ? value.toString() : null)
+                            .editable(editable);
+                })
+                .collect(Collectors.toList());
     }
 
     public QuartzSchedulerMetadata assembleSchedulerMetadata(SchedulerMetaData metadata) {

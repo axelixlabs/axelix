@@ -136,6 +136,7 @@ public class DefaultAxelixQuartzService implements AxelixQuartzService {
             }
             CronTrigger cron = (CronTrigger) trigger;
             CronTrigger updated = cron.getTriggerBuilder()
+                    .startNow()
                     .withSchedule(CronScheduleBuilder.cronScheduleNonvalidatedExpression(cronExpression)
                             .inTimeZone(cron.getTimeZone()))
                     .build();
@@ -167,6 +168,7 @@ public class DefaultAxelixQuartzService implements AxelixQuartzService {
             }
             SimpleTrigger simple = (SimpleTrigger) trigger;
             SimpleTrigger updated = simple.getTriggerBuilder()
+                    .startNow()
                     .withSchedule(SimpleScheduleBuilder.simpleSchedule()
                             .withIntervalInMilliseconds(intervalMillis)
                             .withRepeatCount(simple.getRepeatCount()))
