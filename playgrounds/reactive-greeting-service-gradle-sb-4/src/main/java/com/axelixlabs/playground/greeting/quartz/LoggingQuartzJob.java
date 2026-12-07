@@ -1,5 +1,6 @@
 package com.axelixlabs.playground.greeting.quartz;
 
+import java.util.concurrent.ThreadLocalRandom;
 import org.quartz.Job;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
@@ -27,9 +28,10 @@ public class LoggingQuartzJob implements Job {
             throw new JobExecutionException("Quartz playground job interrupted", e);
         }
         log.info(
-                "Quartz playground job {} attempt {} simulated {} ms of work",
+                "Quartz playground job {} attempt {} simulated {} ms of work plus {} ms of additional sleep",
                 context.getJobDetail().getKey(),
                 context.getRefireCount(),
-                durationMillis);
+                durationMillis,
+                additionalDurationMillis);
     }
 }

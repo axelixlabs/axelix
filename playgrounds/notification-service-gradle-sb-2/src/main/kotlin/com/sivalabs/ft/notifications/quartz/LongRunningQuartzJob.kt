@@ -1,5 +1,6 @@
 package com.sivalabs.ft.notifications.quartz
 
+import java.util.concurrent.TimeUnit
 import org.quartz.Job
 import org.quartz.JobExecutionContext
 import org.quartz.JobExecutionException
