@@ -1,10 +1,10 @@
 package com.sivalabs.ft.notifications.quartz
 
-import java.util.concurrent.ThreadLocalRandom
 import org.quartz.Job
 import org.quartz.JobExecutionContext
 import org.quartz.JobExecutionException
 import org.slf4j.LoggerFactory
+import java.util.concurrent.ThreadLocalRandom
 
 /**
  * Simulates a successful job with a configurable execution duration.

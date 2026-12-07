@@ -29,7 +29,9 @@ import org.springframework.stereotype.Service;
 import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzJobs;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJob;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobsRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerCronExpressionModifyRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerExecuteRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerIntervalModifyRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerParametersValidationResponse;
 import com.axelixlabs.axelix.common.domain.http.HttpPayload;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
@@ -130,6 +132,33 @@ public class DefaultQuartzService implements QuartzService {
                 request.getParameters());
         HttpPayload payload = HttpPayload.json(serializationStrategy.serialize(request));
         endpointInvoker.invokeNoValue(instanceId, ActuatorEndpoints.EXECUTE_QUARTZ_TRIGGER, payload);
+    }
+
+    @Override
+    public void modifyQuartzTriggerCronExpression(
+            InstanceId instanceId, QuartzTriggerCronExpressionModifyRequest request) {
+        if (request.getSchedulerName() == null
+                || request.getTriggerName() == null
+                || request.getTriggerGroup() == null
+                || request.getCronExpression() == null) {
+            throw new BadRequestException("Required Quartz trigger request fields are missing");
+        }
+        HttpPayload payload = HttpPayload.json(serializationStrategy.serialize(request));
+        endpointInvoker.invokeNoValue(instanceId, ActuatorEndpoints.MODIFY_QUARTZ_TRIGGER_CRON_EXPRESSION, payload);
+    }
+
+    @Override
+    public void modifyQuartzTriggerInterval(InstanceId instanceId, QuartzTriggerIntervalModifyRequest request) {
+        if (request.getSchedulerName() == null
+                || request.getTriggerName() == null
+                || request.getTriggerGroup() == null
+                || request.getIntervalMillis() == null
+                || request.getIntervalMillis() <= 0) {
+            throw new BadRequestException(
+                    "Required Quartz trigger request fields are missing or the interval is not positive");
+        }
+        HttpPayload payload = HttpPayload.json(serializationStrategy.serialize(request));
+        endpointInvoker.invokeNoValue(instanceId, ActuatorEndpoints.MODIFY_QUARTZ_TRIGGER_INTERVAL, payload);
     }
 
     @Override

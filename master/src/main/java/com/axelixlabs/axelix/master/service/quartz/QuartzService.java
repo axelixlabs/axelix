@@ -18,7 +18,9 @@
 package com.axelixlabs.axelix.master.service.quartz;
 
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobsRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerCronExpressionModifyRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerExecuteRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerIntervalModifyRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerParametersValidationResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobsResponse;
@@ -58,6 +60,20 @@ public interface QuartzService {
      * @throws BadRequestException if required request fields or parameter values are missing.
      */
     void executeQuartzTrigger(InstanceId instanceId, QuartzTriggerExecuteRequest request);
+
+    /**
+     * Updates the cron expression of a Quartz trigger.
+     *
+     * @throws BadRequestException if required request fields are missing.
+     */
+    void modifyQuartzTriggerCronExpression(InstanceId instanceId, QuartzTriggerCronExpressionModifyRequest request);
+
+    /**
+     * Updates the interval of a Quartz trigger.
+     *
+     * @throws BadRequestException if required request fields are missing or the interval is not positive.
+     */
+    void modifyQuartzTriggerInterval(InstanceId instanceId, QuartzTriggerIntervalModifyRequest request);
 
     /**
      * Returns a page of a job's executions across application instances, with statistics across the full job history.

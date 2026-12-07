@@ -163,6 +163,30 @@ class DefaultMcpEndpointResolverTest {
                 Arguments.of(McpEndpoints.CLEAR_ALL_CACHES_TOOL_NAME, McpEndpoints.CLEAR_ALL_CACHES),
                 Arguments.of(McpEndpoints.CLEAR_SPECIFIC_CACHE_TOOL_NAME, McpEndpoints.CLEAR_SPECIFIC_CACHE),
                 Arguments.of(McpEndpoints.TRANSACTIONS_PROFILE_TOOL_NAME, McpEndpoints.TRANSACTIONS_PROFILE),
-                Arguments.of(McpEndpoints.LOG_ENTRIES_TAIL_TOOL_NAME, McpEndpoints.LOG_ENTRIES_TAIL));
+                Arguments.of(McpEndpoints.LOG_ENTRIES_TAIL_TOOL_NAME, McpEndpoints.LOG_ENTRIES_TAIL),
+                Arguments.of(McpEndpoints.QUARTZ_SCHEDULERS_TOOL_NAME, McpEndpoints.QUARTZ_SCHEDULERS),
+                Arguments.of(McpEndpoints.QUARTZ_JOBS_TOOL_NAME, McpEndpoints.QUARTZ_JOBS),
+                Arguments.of(McpEndpoints.QUARTZ_EXECUTION_HISTORY_TOOL_NAME, McpEndpoints.QUARTZ_EXECUTION_HISTORY),
+                Arguments.of(
+                        McpEndpoints.DELETE_QUARTZ_EXECUTION_HISTORY_TOOL_NAME,
+                        McpEndpoints.DELETE_QUARTZ_EXECUTION_HISTORY),
+                Arguments.of(McpEndpoints.EXECUTE_QUARTZ_JOB_TOOL_NAME, McpEndpoints.EXECUTE_QUARTZ_JOB),
+                Arguments.of(McpEndpoints.EXECUTE_QUARTZ_TRIGGER_TOOL_NAME, McpEndpoints.EXECUTE_QUARTZ_TRIGGER),
+                Arguments.of(McpEndpoints.PAUSE_QUARTZ_JOB_TOOL_NAME, McpEndpoints.PAUSE_QUARTZ_JOB),
+                Arguments.of(McpEndpoints.RESUME_QUARTZ_JOB_TOOL_NAME, McpEndpoints.RESUME_QUARTZ_JOB),
+                Arguments.of(McpEndpoints.PAUSE_QUARTZ_TRIGGER_TOOL_NAME, McpEndpoints.PAUSE_QUARTZ_TRIGGER),
+                Arguments.of(McpEndpoints.RESUME_QUARTZ_TRIGGER_TOOL_NAME, McpEndpoints.RESUME_QUARTZ_TRIGGER),
+                Arguments.of(
+                        McpEndpoints.MODIFY_QUARTZ_TRIGGER_CRON_EXPRESSION_TOOL_NAME,
+                        McpEndpoints.MODIFY_QUARTZ_TRIGGER_CRON_EXPRESSION),
+                Arguments.of(
+                        McpEndpoints.MODIFY_QUARTZ_TRIGGER_INTERVAL_TOOL_NAME,
+                        McpEndpoints.MODIFY_QUARTZ_TRIGGER_INTERVAL),
+                Arguments.of(
+                        McpEndpoints.VALIDATE_QUARTZ_CRON_EXPRESSION_TOOL_NAME,
+                        McpEndpoints.VALIDATE_QUARTZ_CRON_EXPRESSION),
+                Arguments.of(
+                        McpEndpoints.VALIDATE_QUARTZ_TRIGGER_PARAMETERS_TOOL_NAME,
+                        McpEndpoints.VALIDATE_QUARTZ_TRIGGER_PARAMETERS));
     }
 }

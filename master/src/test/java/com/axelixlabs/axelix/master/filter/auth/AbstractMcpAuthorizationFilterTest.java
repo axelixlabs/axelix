@@ -270,7 +270,20 @@ abstract class AbstractMcpAuthorizationFilterTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"clearAllCaches", "executeScheduledTask"})
+        @ValueSource(
+                strings = {
+                    "clearAllCaches",
+                    "executeScheduledTask",
+                    "deleteQuartzJobExecutionHistory",
+                    "executeQuartzJob",
+                    "executeQuartzTrigger",
+                    "pauseQuartzJob",
+                    "resumeQuartzJob",
+                    "pauseQuartzTrigger",
+                    "resumeQuartzTrigger",
+                    "modifyQuartzTriggerCronExpression",
+                    "modifyQuartzTriggerInterval"
+                })
         void shouldReturnForbiddenWhenUserIsNotAuthorizedForEndpoint(String toolName) {
             // given.
             String activeInstanceId = UUID.randomUUID().toString();
@@ -465,7 +478,20 @@ abstract class AbstractMcpAuthorizationFilterTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"clearAllCaches", "executeScheduledTask"})
+        @ValueSource(
+                strings = {
+                    "clearAllCaches",
+                    "executeScheduledTask",
+                    "deleteQuartzJobExecutionHistory",
+                    "executeQuartzJob",
+                    "executeQuartzTrigger",
+                    "pauseQuartzJob",
+                    "resumeQuartzJob",
+                    "pauseQuartzTrigger",
+                    "resumeQuartzTrigger",
+                    "modifyQuartzTriggerCronExpression",
+                    "modifyQuartzTriggerInterval"
+                })
         void shouldReturnForbiddenWhenUserIsNotAuthorizedForEndpoint(String toolName) {
             // given.
             String activeInstanceId = UUID.randomUUID().toString();

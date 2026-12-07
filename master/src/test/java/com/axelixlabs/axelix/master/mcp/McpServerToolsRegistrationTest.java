@@ -43,8 +43,10 @@ class McpServerToolsRegistrationTest {
 
     @Test
     void shouldRegisterAllMcpTools() {
+        // when.
         List<McpSchema.Tool> registeredTools = mcpSyncServer.listTools();
 
+        // then.
         assertThat(registeredTools)
                 .extracting(McpSchema.Tool::name)
                 .containsExactlyInAnyOrder(
@@ -69,6 +71,20 @@ class McpServerToolsRegistrationTest {
                         "resetLoggingLevelByLoggerName",
                         "getApplicationTransactionsProfile",
                         "getApplicationEntitiesProfile",
-                        "getInstanceLogs");
+                        "getInstanceLogs",
+                        "getInstanceQuartzSchedulers",
+                        "getInstanceQuartzJobs",
+                        "getQuartzJobExecutionHistory",
+                        "deleteQuartzJobExecutionHistory",
+                        "executeQuartzJob",
+                        "executeQuartzTrigger",
+                        "pauseQuartzJob",
+                        "resumeQuartzJob",
+                        "pauseQuartzTrigger",
+                        "resumeQuartzTrigger",
+                        "modifyQuartzTriggerCronExpression",
+                        "modifyQuartzTriggerInterval",
+                        "validateQuartzCronExpression",
+                        "validateQuartzTriggerParameters");
     }
 }

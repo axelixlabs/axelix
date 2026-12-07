@@ -71,6 +71,34 @@ class DefaultMcpEndpointAuthorityResolverTest {
         assertThat(result).isEmpty();
     }
 
+    @ParameterizedTest
+    @MethodSource("quartzEndpoints")
+    void shouldResolveQuartzAuthority(McpEndpoint endpoint, boolean write) {
+        // when.
+        Optional<Authority> result = subject.resolve(endpoint);
+
+        // then.
+        assertThat(result.map(Authority::getName)).isEqualTo(write ? Optional.of("quartz:write") : Optional.empty());
+    }
+
+    static Stream<Arguments> quartzEndpoints() {
+        return Stream.of(
+                Arguments.of(McpEndpoints.QUARTZ_SCHEDULERS, false),
+                Arguments.of(McpEndpoints.QUARTZ_JOBS, false),
+                Arguments.of(McpEndpoints.QUARTZ_EXECUTION_HISTORY, false),
+                Arguments.of(McpEndpoints.DELETE_QUARTZ_EXECUTION_HISTORY, true),
+                Arguments.of(McpEndpoints.EXECUTE_QUARTZ_JOB, true),
+                Arguments.of(McpEndpoints.EXECUTE_QUARTZ_TRIGGER, true),
+                Arguments.of(McpEndpoints.PAUSE_QUARTZ_JOB, true),
+                Arguments.of(McpEndpoints.RESUME_QUARTZ_JOB, true),
+                Arguments.of(McpEndpoints.PAUSE_QUARTZ_TRIGGER, true),
+                Arguments.of(McpEndpoints.RESUME_QUARTZ_TRIGGER, true),
+                Arguments.of(McpEndpoints.MODIFY_QUARTZ_TRIGGER_CRON_EXPRESSION, true),
+                Arguments.of(McpEndpoints.MODIFY_QUARTZ_TRIGGER_INTERVAL, true),
+                Arguments.of(McpEndpoints.VALIDATE_QUARTZ_CRON_EXPRESSION, false),
+                Arguments.of(McpEndpoints.VALIDATE_QUARTZ_TRIGGER_PARAMETERS, false));
+    }
+
     public static Stream<Arguments> cachesClearEndpoints() {
         return Stream.of(Arguments.of(McpEndpoints.CLEAR_ALL_CACHES), Arguments.of(McpEndpoints.CLEAR_SPECIFIC_CACHE));
     }

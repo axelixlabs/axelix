@@ -1,9 +1,9 @@
 package com.sivalabs.ft.notifications.quartz
 
-import java.util.concurrent.TimeUnit
 import org.quartz.Job
 import org.quartz.JobExecutionContext
 import org.quartz.JobExecutionException
+import java.util.concurrent.TimeUnit
 
 class LongRunningQuartzJob : Job {
     override fun execute(context: JobExecutionContext) {

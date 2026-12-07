@@ -184,31 +184,14 @@ public class QuartzApi {
     public ResponseEntity<Void> modifyQuartzTriggerCronExpression(
             @PathVariable("instanceId") String instanceId,
             @RequestBody QuartzTriggerCronExpressionModifyRequest request) {
-        if (request.getSchedulerName() == null
-                || request.getTriggerName() == null
-                || request.getTriggerGroup() == null
-                || request.getCronExpression() == null) {
-            return ResponseEntity.badRequest().build();
-        }
-        HttpPayload payload = HttpPayload.json(jacksonMessageSerializationStrategy.serialize(request));
-        endpointInvoker.invokeNoValue(
-                InstanceId.of(instanceId), ActuatorEndpoints.MODIFY_QUARTZ_TRIGGER_CRON_EXPRESSION, payload);
+        quartzService.modifyQuartzTriggerCronExpression(InstanceId.of(instanceId), request);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping(path = ApiPaths.QuartzApi.MODIFY_TRIGGER_INTERVAL)
     public ResponseEntity<Void> modifyQuartzTriggerInterval(
             @PathVariable("instanceId") String instanceId, @RequestBody QuartzTriggerIntervalModifyRequest request) {
-        if (request.getSchedulerName() == null
-                || request.getTriggerName() == null
-                || request.getTriggerGroup() == null
-                || request.getIntervalMillis() == null
-                || request.getIntervalMillis() <= 0) {
-            return ResponseEntity.badRequest().build();
-        }
-        HttpPayload payload = HttpPayload.json(jacksonMessageSerializationStrategy.serialize(request));
-        endpointInvoker.invokeNoValue(
-                InstanceId.of(instanceId), ActuatorEndpoints.MODIFY_QUARTZ_TRIGGER_INTERVAL, payload);
+        quartzService.modifyQuartzTriggerInterval(InstanceId.of(instanceId), request);
         return ResponseEntity.noContent().build();
     }
 

@@ -41,6 +41,20 @@ public final class McpEndpoints {
     public static final String TRANSACTIONS_PROFILE_TOOL_NAME = "getApplicationTransactionsProfile";
     public static final String ENTITIES_PROFILE_TOOL_NAME = "getApplicationEntitiesProfile";
     public static final String LOG_ENTRIES_TAIL_TOOL_NAME = "getInstanceLogs";
+    public static final String QUARTZ_SCHEDULERS_TOOL_NAME = "getInstanceQuartzSchedulers";
+    public static final String QUARTZ_JOBS_TOOL_NAME = "getInstanceQuartzJobs";
+    public static final String QUARTZ_EXECUTION_HISTORY_TOOL_NAME = "getQuartzJobExecutionHistory";
+    public static final String DELETE_QUARTZ_EXECUTION_HISTORY_TOOL_NAME = "deleteQuartzJobExecutionHistory";
+    public static final String EXECUTE_QUARTZ_JOB_TOOL_NAME = "executeQuartzJob";
+    public static final String EXECUTE_QUARTZ_TRIGGER_TOOL_NAME = "executeQuartzTrigger";
+    public static final String PAUSE_QUARTZ_JOB_TOOL_NAME = "pauseQuartzJob";
+    public static final String RESUME_QUARTZ_JOB_TOOL_NAME = "resumeQuartzJob";
+    public static final String PAUSE_QUARTZ_TRIGGER_TOOL_NAME = "pauseQuartzTrigger";
+    public static final String RESUME_QUARTZ_TRIGGER_TOOL_NAME = "resumeQuartzTrigger";
+    public static final String MODIFY_QUARTZ_TRIGGER_CRON_EXPRESSION_TOOL_NAME = "modifyQuartzTriggerCronExpression";
+    public static final String MODIFY_QUARTZ_TRIGGER_INTERVAL_TOOL_NAME = "modifyQuartzTriggerInterval";
+    public static final String VALIDATE_QUARTZ_CRON_EXPRESSION_TOOL_NAME = "validateQuartzCronExpression";
+    public static final String VALIDATE_QUARTZ_TRIGGER_PARAMETERS_TOOL_NAME = "validateQuartzTriggerParameters";
     // Mcp endpoint names end
 
     public static final McpEndpoint BEANS_FEED = new DefaultMcpEndpoint(BEANS_FEED_TOOL_NAME);
@@ -57,4 +71,24 @@ public final class McpEndpoints {
     public static final McpEndpoint TRANSACTIONS_PROFILE = new DefaultMcpEndpoint(TRANSACTIONS_PROFILE_TOOL_NAME);
     public static final McpEndpoint ENTITIES_PROFILE = new DefaultMcpEndpoint(ENTITIES_PROFILE_TOOL_NAME);
     public static final McpEndpoint LOG_ENTRIES_TAIL = new DefaultMcpEndpoint(LOG_ENTRIES_TAIL_TOOL_NAME);
+    public static final McpEndpoint QUARTZ_SCHEDULERS = new DefaultMcpEndpoint(QUARTZ_SCHEDULERS_TOOL_NAME);
+    public static final McpEndpoint QUARTZ_JOBS = new DefaultMcpEndpoint(QUARTZ_JOBS_TOOL_NAME);
+    public static final McpEndpoint QUARTZ_EXECUTION_HISTORY =
+            new DefaultMcpEndpoint(QUARTZ_EXECUTION_HISTORY_TOOL_NAME);
+    public static final McpEndpoint DELETE_QUARTZ_EXECUTION_HISTORY =
+            new DefaultMcpEndpoint(DELETE_QUARTZ_EXECUTION_HISTORY_TOOL_NAME);
+    public static final McpEndpoint EXECUTE_QUARTZ_JOB = new DefaultMcpEndpoint(EXECUTE_QUARTZ_JOB_TOOL_NAME);
+    public static final McpEndpoint EXECUTE_QUARTZ_TRIGGER = new DefaultMcpEndpoint(EXECUTE_QUARTZ_TRIGGER_TOOL_NAME);
+    public static final McpEndpoint PAUSE_QUARTZ_JOB = new DefaultMcpEndpoint(PAUSE_QUARTZ_JOB_TOOL_NAME);
+    public static final McpEndpoint RESUME_QUARTZ_JOB = new DefaultMcpEndpoint(RESUME_QUARTZ_JOB_TOOL_NAME);
+    public static final McpEndpoint PAUSE_QUARTZ_TRIGGER = new DefaultMcpEndpoint(PAUSE_QUARTZ_TRIGGER_TOOL_NAME);
+    public static final McpEndpoint RESUME_QUARTZ_TRIGGER = new DefaultMcpEndpoint(RESUME_QUARTZ_TRIGGER_TOOL_NAME);
+    public static final McpEndpoint MODIFY_QUARTZ_TRIGGER_CRON_EXPRESSION =
+            new DefaultMcpEndpoint(MODIFY_QUARTZ_TRIGGER_CRON_EXPRESSION_TOOL_NAME);
+    public static final McpEndpoint MODIFY_QUARTZ_TRIGGER_INTERVAL =
+            new DefaultMcpEndpoint(MODIFY_QUARTZ_TRIGGER_INTERVAL_TOOL_NAME);
+    public static final McpEndpoint VALIDATE_QUARTZ_CRON_EXPRESSION =
+            new DefaultMcpEndpoint(VALIDATE_QUARTZ_CRON_EXPRESSION_TOOL_NAME);
+    public static final McpEndpoint VALIDATE_QUARTZ_TRIGGER_PARAMETERS =
+            new DefaultMcpEndpoint(VALIDATE_QUARTZ_TRIGGER_PARAMETERS_TOOL_NAME);
 }

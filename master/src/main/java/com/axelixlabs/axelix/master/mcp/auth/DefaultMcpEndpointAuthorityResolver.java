@@ -45,6 +45,15 @@ public class DefaultMcpEndpointAuthorityResolver implements McpEndpointAuthority
     */
     static {
         MAPPING = new HashMap<>(3);
+        MAPPING.put(McpEndpoints.DELETE_QUARTZ_EXECUTION_HISTORY, () -> "quartz:write");
+        MAPPING.put(McpEndpoints.EXECUTE_QUARTZ_JOB, () -> "quartz:write");
+        MAPPING.put(McpEndpoints.EXECUTE_QUARTZ_TRIGGER, () -> "quartz:write");
+        MAPPING.put(McpEndpoints.PAUSE_QUARTZ_JOB, () -> "quartz:write");
+        MAPPING.put(McpEndpoints.RESUME_QUARTZ_JOB, () -> "quartz:write");
+        MAPPING.put(McpEndpoints.PAUSE_QUARTZ_TRIGGER, () -> "quartz:write");
+        MAPPING.put(McpEndpoints.RESUME_QUARTZ_TRIGGER, () -> "quartz:write");
+        MAPPING.put(McpEndpoints.MODIFY_QUARTZ_TRIGGER_CRON_EXPRESSION, () -> "quartz:write");
+        MAPPING.put(McpEndpoints.MODIFY_QUARTZ_TRIGGER_INTERVAL, () -> "quartz:write");
         MAPPING.put(McpEndpoints.EXECUTE_SCHEDULED_TASK, () -> "scheduled-tasks:write");
         MAPPING.put(McpEndpoints.CLEAR_ALL_CACHES, () -> "caches:clear");
         MAPPING.put(McpEndpoints.CLEAR_SPECIFIC_CACHE, () -> "caches:clear");
