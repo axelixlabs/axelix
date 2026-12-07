@@ -11,6 +11,8 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * Quartz jobs for checking schedules and execution history in Axelix.
+ *
+ * @author Nikita Kirillov
  */
 @Configuration(proxyBeanMethods = false)
 public class QuartzTestConfig {
@@ -19,6 +21,7 @@ public class QuartzTestConfig {
     public JobDetail loggingJobDetail() {
         return JobBuilder.newJob(LoggingQuartzJob.class)
                 .withIdentity("playground-job", "playground")
+                .usingJobData("sleepMillis", 100L)
                 .withDescription("Periodic job for Axelix Quartz metadata testing")
                 .storeDurably()
                 .build();
@@ -28,6 +31,7 @@ public class QuartzTestConfig {
     public JobDetail failingJobDetail() {
         return JobBuilder.newJob(FailingQuartzJob.class)
                 .withIdentity("failing-job", "playground")
+                .usingJobData("sleepMillis", 150L)
                 .withDescription("Job that always fails")
                 .storeDurably()
                 .build();
@@ -37,6 +41,7 @@ public class QuartzTestConfig {
     public JobDetail retryingJobDetail() {
         return JobBuilder.newJob(RetryingQuartzJob.class)
                 .withIdentity("retrying-job", "playground")
+                .usingJobData("sleepMillis", 200L)
                 .withDescription("Job that succeeds after two immediate retries")
                 .storeDurably()
                 .build();
@@ -46,7 +51,8 @@ public class QuartzTestConfig {
     public JobDetail longRunningJobDetail() {
         return JobBuilder.newJob(LongRunningQuartzJob.class)
                 .withIdentity("long-running-job", "playground")
-                .withDescription("Runs for 15 minutes every 5 minutes")
+                .usingJobData("sleepMillis", 100L)
+                .withDescription("Long-running job with a configurable execution duration")
                 .storeDurably()
                 .build();
     }
@@ -57,6 +63,7 @@ public class QuartzTestConfig {
                 TriggerBuilder.newTrigger()
                         .withIdentity("playground-interval-trigger", "playground")
                         .forJob("playground-job", "playground")
+                        .usingJobData("sleepMillis", 100L)
                         .withSchedule(SimpleScheduleBuilder.simpleSchedule()
                                 .withIntervalInSeconds(30)
                                 .repeatForever())
@@ -64,16 +71,19 @@ public class QuartzTestConfig {
                 TriggerBuilder.newTrigger()
                         .withIdentity("playground-cron-trigger", "playground")
                         .forJob("playground-job", "playground")
+                        .usingJobData("sleepMillis", 500L)
                         .withSchedule(CronScheduleBuilder.cronSchedule("0 * * * * ?"))
                         .build(),
                 TriggerBuilder.newTrigger()
                         .withIdentity("failing-trigger", "playground")
                         .forJob("failing-job", "playground")
+                        .usingJobData("sleepMillis", 150L)
                         .withSchedule(CronScheduleBuilder.cronSchedule("0/30 * * * * ?"))
                         .build(),
                 TriggerBuilder.newTrigger()
                         .withIdentity("retrying-trigger", "playground")
                         .forJob("retrying-job", "playground")
+                        .usingJobData("sleepMillis", 200L)
                         .withSchedule(SimpleScheduleBuilder.simpleSchedule()
                                 .withIntervalInSeconds(45)
                                 .repeatForever())
@@ -81,6 +91,7 @@ public class QuartzTestConfig {
                 TriggerBuilder.newTrigger()
                         .withIdentity("long-running-trigger", "playground")
                         .forJob("long-running-job", "playground")
+                        .usingJobData("sleepMillis", 100L)
                         .withSchedule(SimpleScheduleBuilder.simpleSchedule()
                                 .withIntervalInMinutes(5)
                                 .repeatForever())

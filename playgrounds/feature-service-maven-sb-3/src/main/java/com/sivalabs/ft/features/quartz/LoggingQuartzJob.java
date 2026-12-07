@@ -1,6 +1,5 @@
 package com.sivalabs.ft.features.quartz;
 
-import java.util.concurrent.ThreadLocalRandom;
 import org.quartz.Job;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
@@ -8,7 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Simulates a successful job with a random execution duration.
+ * Simulates a successful job with a configurable execution duration.
  *
  * @author Nikita Kirillov
  */
@@ -19,8 +18,10 @@ public class LoggingQuartzJob implements Job {
     @Override
     public void execute(JobExecutionContext context) throws JobExecutionException {
         long durationMillis = ThreadLocalRandom.current().nextLong(50, 201);
+        long additionalDurationMillis = context.getMergedJobDataMap().getLongValue("sleepMillis");
         try {
             Thread.sleep(durationMillis);
+            Thread.sleep(additionalDurationMillis);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new JobExecutionException("Quartz playground job interrupted", e);
