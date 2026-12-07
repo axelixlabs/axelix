@@ -128,8 +128,8 @@ failed job or check a fix without waiting for the next scheduled run.
 
 ## MCP Tools
 
-Scheduled tasks can also be inspected by an AI agent through MCP. See the [MCP Tools
-catalog](../../setting-up-master-ui/mcp/mcp-tools.mdx#instance-introspection).
+An AI agent can list scheduled tasks with `getInstanceScheduledTasks`. Starting in 1.4.0, it can also request one immediate run on a selected instance with `executeScheduledTask`. With `getScheduledTaskExecutionHistory`, the agent can inspect that task’s runs across all instances of the application. See the [MCP Tools
+catalog](../../setting-up-master-ui/mcp/mcp-tools.mdx#scheduled-task-execution).
 
 ## Enable Dedicated Actuator Endpoint
 

@@ -102,7 +102,7 @@ Pulse **Run now** y confirme para ejecutar la tarea una vez, de inmediato. Esto 
 
 ## Herramientas MCP [#mcp-tools]
 
-Un agente de IA también puede consultar las tareas programadas mediante MCP. Consulte el [catálogo de herramientas MCP](../../setting-up-master-ui/mcp/mcp-tools.mdx#instance-introspection).
+Un agente de IA puede listar las tareas programadas con `getInstanceScheduledTasks`. A partir de la versión 1.4.0, también puede solicitar una sola ejecución inmediata en la instancia seleccionada con `executeScheduledTask`. Con `getScheduledTaskExecutionHistory`, el agente puede consultar las ejecuciones de esa tarea en todas las instancias de la aplicación. Consulte el [catálogo de herramientas MCP](../../setting-up-master-ui/mcp/mcp-tools.mdx#scheduled-task-execution).
 
 ## Habilitar el endpoint dedicado de Actuator [#enable-dedicated-actuator-endpoint]
 

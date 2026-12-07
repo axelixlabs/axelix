@@ -98,6 +98,17 @@ Relacionado: [Beans](../../features/spring-framework/beans.mdx), [Environment Pr
 
 </div>
 
+### Ejecución de tareas programadas [#scheduled-task-execution]
+
+<div className={`${styles.McpToolsTable} ${styles.ScheduledTasksTable}`}>
+
+| Título | Nombre de la herramienta | Desde | Etiquetas | Roles permitidos | Descripción |
+|----------------------|----------------------------|-------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Scheduled Task Execution History | `getScheduledTaskExecutionHistory` | `1.4.0` _(próxima)_ | read-only: <span className={styles.TagTrue}>true</span><br/>idempotent: <span className={styles.TagTrue}>true</span><br/>destructive: <span className={styles.TagFalse}>false</span><br/>open-world: <span className={styles.TagFalse}>false</span> | `VIEWER`<br/>`EDITOR`<br/>`ADMIN`<br/>`SUPER_ADMIN` | Devuelve el historial de la tarea `taskId` en todas las instancias de la aplicación a la que pertenece la instancia `instanceId`. Incluye un resumen, los fallos agrupados por tipo de error y las ejecuciones de la más reciente a la más antigua. Los valores predeterminados son `page=0` y `size=30`. |
+| Execute Scheduled Task | `executeScheduledTask` | `1.4.0` _(próxima)_ | read-only: <span className={styles.TagFalse}>false</span><br/>idempotent: <span className={styles.TagFalse}>false</span><br/>destructive: <span className={styles.TagTrue}>true</span><br/>open-world: <span className={styles.TagFalse}>false</span> | `EDITOR`<br/>`ADMIN`<br/>`SUPER_ADMIN` | Solicita una sola ejecución inmediata de la tarea en la instancia identificada por `instanceId`. Para `taskId`, use el valor de `runnable.target` de la tarea que devuelve `getInstanceScheduledTasks`. Requiere el permiso `scheduled-tasks:write`. |
+
+</div>
+
 ### Cachés [#caches]
 
 Inspecciona todos los gestores de caché y las cachés de una instancia Spring Boot y elimina entradas: todas las cachés de todos

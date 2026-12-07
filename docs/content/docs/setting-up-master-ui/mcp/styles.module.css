@@ -29,6 +29,10 @@
     overflow-wrap: anywhere;
 }
 
+.ScheduledTasksTable td:nth-child(-n + 2) {
+    overflow-wrap: anywhere;
+}
+
 .TagTrue {
   color: #00ab55;
   font-weight: 600;

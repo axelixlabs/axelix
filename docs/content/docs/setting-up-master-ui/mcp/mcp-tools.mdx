@@ -98,6 +98,17 @@ Related: [Beans](../../features/spring-framework/beans.mdx), [Environment Proper
 
 </div>
 
+### Scheduled task execution
+
+<div className={`${styles.McpToolsTable} ${styles.ScheduledTasksTable}`}>
+
+| Title                | Tool name                  | Since | Tags                                                                                                                                                                                                                                                | Allowed roles                                       | Description                                                                                                                                                                                                                   |
+|----------------------|----------------------------|-------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Scheduled Task Execution History | `getScheduledTaskExecutionHistory` | `1.4.0` _(upcoming)_ | read-only: <span className={styles.TagTrue}>true</span><br/>idempotent: <span className={styles.TagTrue}>true</span><br/>destructive: <span className={styles.TagFalse}>false</span><br/>open-world: <span className={styles.TagFalse}>false</span> | `VIEWER`<br/>`EDITOR`<br/>`ADMIN`<br/>`SUPER_ADMIN` | Returns the history of `taskId` across all instances of the application identified by `instanceId`. Includes a summary, failures grouped by error type, and runs ordered newest first. Pagination defaults to `page=0` and `size=30`. |
+| Execute Scheduled Task | `executeScheduledTask` | `1.4.0` _(upcoming)_ | read-only: <span className={styles.TagFalse}>false</span><br/>idempotent: <span className={styles.TagFalse}>false</span><br/>destructive: <span className={styles.TagTrue}>true</span><br/>open-world: <span className={styles.TagFalse}>false</span> | `EDITOR`<br/>`ADMIN`<br/>`SUPER_ADMIN` | Requests one immediate run on the instance identified by `instanceId`. For `taskId`, use the task’s `runnable.target` from `getInstanceScheduledTasks`. Requires `scheduled-tasks:write`. |
+
+</div>
+
 ### Caches
 
 Inspect every cache manager and cache inside a Spring Boot instance, and evict entries — either all caches across all
