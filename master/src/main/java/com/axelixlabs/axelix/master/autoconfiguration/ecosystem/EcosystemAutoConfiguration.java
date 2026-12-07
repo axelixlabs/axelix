@@ -114,8 +114,9 @@ public class EcosystemAutoConfiguration {
     }
 
     @Bean
-    public LanguagesProfileService languagesProfileService(HistoricalApplicationSnapshotRepository snapshotRepository) {
-        return new DefaultLanguagesProfileService(snapshotRepository);
+    public LanguagesProfileService languagesProfileService(
+            HistoricalApplicationSnapshotRepository snapshotRepository, PlatformCatalog platformCatalog) {
+        return new DefaultLanguagesProfileService(snapshotRepository, platformCatalog);
     }
 
     @Bean

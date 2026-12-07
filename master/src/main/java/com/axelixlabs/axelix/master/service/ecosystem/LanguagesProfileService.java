@@ -17,6 +17,9 @@
  */
 package com.axelixlabs.axelix.master.service.ecosystem;
 
+import java.util.List;
+
+import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguageApplication;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse;
 
 /**
@@ -31,4 +34,7 @@ public interface LanguagesProfileService {
      *         present, the Kotlin adoption across the estate.
      */
     LanguagesProfileResponse getLanguagesProfile();
+
+    /** Returns all services ordered by group and artifact id. */
+    List<LanguageApplication> getApplications();
 }

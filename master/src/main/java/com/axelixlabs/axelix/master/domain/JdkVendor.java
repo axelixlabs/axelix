@@ -19,6 +19,10 @@ package com.axelixlabs.axelix.master.domain;
 
 import java.util.Set;
 
+import org.jspecify.annotations.Nullable;
+
+import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformName;
+
 /**
  * The vendor of the JDK distribution a managed service runs on. Only the most popular vendors are
  * enumerated; anything we cannot recognize is mapped to {@link #UNKNOWN}.
@@ -30,78 +34,85 @@ public enum JdkVendor {
     /**
      * Oracle JDK and Oracle OpenJDK builds ({@code java.vendor} = {@code Oracle Corporation}).
      */
-    ORACLE("Oracle", Set.of("oracle")),
+    ORACLE("Oracle", PlatformName.ORACLE_OPENJDK, Set.of("oracle")),
 
     /**
      * Eclipse Temurin, formerly AdoptOpenJDK ({@code java.vendor} = {@code Eclipse Adoptium}).
      */
-    ADOPTIUM("Eclipse Temurin", Set.of("adoptium", "temurin", "adoptopenjdk")),
+    ADOPTIUM("Eclipse Temurin", PlatformName.ECLIPSE_TEMURIN, Set.of("adoptium", "temurin", "adoptopenjdk")),
 
     /**
      * Amazon Corretto ({@code java.vendor} = {@code Amazon.com Inc.}).
      */
-    AMAZON_CORRETTO("Amazon Corretto", Set.of("amazon", "corretto")),
+    AMAZON_CORRETTO("Amazon Corretto", PlatformName.AMAZON_CORRETTO, Set.of("amazon", "corretto")),
 
     /**
      * Azul Zulu ({@code java.vendor} = {@code Azul Systems, Inc.}).
      */
-    AZUL_ZULU("Azul Zulu", Set.of("azul", "zulu")),
+    AZUL_ZULU("Azul Zulu", PlatformName.AZUL_ZULU, Set.of("azul", "zulu")),
 
     /**
      * BellSoft Liberica ({@code java.vendor} = {@code BellSoft}).
      */
-    BELLSOFT_LIBERICA("BellSoft Liberica", Set.of("bellsoft", "liberica")),
+    BELLSOFT_LIBERICA("BellSoft Liberica", PlatformName.BELLSOFT_LIBERICA, Set.of("bellsoft", "liberica")),
 
     /**
      * Microsoft Build of OpenJDK ({@code java.vendor} = {@code Microsoft}).
      */
-    MICROSOFT("Microsoft Build of OpenJDK", Set.of("microsoft")),
+    MICROSOFT("Microsoft Build of OpenJDK", PlatformName.MICROSOFT_OPENJDK, Set.of("microsoft")),
 
     /**
      * Red Hat build of OpenJDK ({@code java.vendor} = {@code Red Hat, Inc.}).
      */
-    RED_HAT("Red Hat", Set.of("red hat", "redhat")),
+    RED_HAT("Red Hat", PlatformName.RED_HAT_OPENJDK, Set.of("red hat", "redhat")),
 
     /**
      * IBM Semeru Runtimes / IBM SDK ({@code java.vendor} = {@code IBM Corporation}).
      */
-    IBM_SEMERU("IBM Semeru", Set.of("ibm", "international business machines", "semeru")),
+    IBM_SEMERU("IBM Semeru", PlatformName.IBM_SEMERU, Set.of("ibm", "international business machines", "semeru")),
 
     /**
      * SapMachine ({@code java.vendor} = {@code SAP SE}).
      */
-    SAP_MACHINE("SapMachine", Set.of("sap")),
+    SAP_MACHINE("SapMachine", PlatformName.SAP_MACHINE, Set.of("sap")),
 
     /**
      * GraalVM ({@code java.vendor} = {@code GraalVM Community}).
      */
-    GRAALVM("GraalVM", Set.of("graalvm")),
+    GRAALVM("GraalVM", PlatformName.GRAALVM, Set.of("graalvm")),
 
     /**
      * Alibaba Dragonwell ({@code java.vendor} = {@code Alibaba}).
      */
-    ALIBABA_DRAGONWELL("Alibaba Dragonwell", Set.of("alibaba", "dragonwell")),
+    ALIBABA_DRAGONWELL("Alibaba Dragonwell", PlatformName.ALIBABA_DRAGONWELL, Set.of("alibaba", "dragonwell")),
 
     /**
      * Tencent Kona ({@code java.vendor} = {@code Tencent}).
      */
-    TENCENT_KONA("Tencent Kona", Set.of("tencent", "kona")),
+    TENCENT_KONA("Tencent Kona", PlatformName.TENCENT_KONA, Set.of("tencent", "kona")),
 
     /**
      * JetBrains Runtime ({@code java.vendor} = {@code JetBrains s.r.o.}).
      */
-    JETBRAINS("JetBrains Runtime", Set.of("jetbrains")),
+    JETBRAINS("JetBrains Runtime", PlatformName.JETBRAINS, Set.of("jetbrains")),
 
     /**
      * A vendor we were unable to recognise.
      */
-    UNKNOWN("Unknown", Set.of());
+    UNKNOWN("Unknown", null, Set.of());
 
     private final String displayName;
 
     private final Set<String> aliases;
 
-    JdkVendor(String displayName, Set<String> aliases) {
+    private final @Nullable PlatformName platformName;
+
+    public @Nullable PlatformName getPlatformName() {
+        return platformName;
+    }
+
+    JdkVendor(String displayName, @Nullable PlatformName platformName, Set<String> aliases) {
+        this.platformName = platformName;
         this.displayName = displayName;
         this.aliases = aliases;
     }
