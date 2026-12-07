@@ -34,6 +34,7 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzJobPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobResumeRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobsRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerCronExpressionModifyRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerExecuteRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerIntervalModifyRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerResumeRequest;
@@ -86,6 +87,22 @@ public class AxelixQuartzEndpoint {
         return updated
                 ? ResponseEntity.noContent().build()
                 : ResponseEntity.notFound().build();
+    }
+
+    @PostMapping("/executeTrigger")
+    public ResponseEntity<Void> executeQuartzTrigger(@RequestBody QuartzTriggerExecuteRequest request) {
+        try {
+            boolean executed = quartzService.executeQuartzTrigger(
+                    request.getSchedulerName(),
+                    request.getTriggerName(),
+                    request.getTriggerGroup(),
+                    request.getParameters());
+            return executed
+                    ? ResponseEntity.noContent().build()
+                    : ResponseEntity.notFound().build();
+        } catch (QuartzTriggerParameterException e) {
+            return ResponseEntity.badRequest().build();
+        }
     }
 
     @PostMapping("/pauseTrigger")

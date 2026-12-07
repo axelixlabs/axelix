@@ -53,6 +53,7 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzJobPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobResumeRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobsRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerCronExpressionModifyRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerExecuteRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerIntervalModifyRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerResumeRequest;
@@ -516,6 +517,93 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
     }
 
     @Nested
+    class ExecuteQuartzTrigger {
+
+        @Test
+        void shouldProxyTriggerParameters() throws InterruptedException {
+            // given.
+            server.enqueue(new MockResponse().setResponseCode(204));
+            QuartzTriggerExecuteRequest payload = new QuartzTriggerExecuteRequest()
+                    .schedulerName("night shift")
+                    .triggerName("sample trigger")
+                    .triggerGroup("triggers")
+                    .parameters(Map.of("batchSize", "20"));
+            IdentityAwareRestTestClient editor = restClient.asEditor();
+
+            // when.
+            EntityExchangeResult<Void> response = editor.post()
+                    .uri("/api/external/quartz/{instanceId}/executeTrigger", instanceId)
+                    .body(payload)
+                    .exchange()
+                    .returnResult(Void.class);
+
+            // then.
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
+            RecordedRequest request = server.takeRequest(5, TimeUnit.SECONDS);
+            assertThat(request.getMethod()).isEqualTo("POST");
+            assertThat(request.getPath()).isEqualTo("/actuator/axelix-quartz/executeTrigger");
+            assertThatJson(request.getBody().readUtf8()).isEqualTo("""
+                    {"schedulerName":"night shift","triggerName":"sample trigger","triggerGroup":"triggers","parameters":{"batchSize":"20"}}
+                    """);
+            assertSuccessfulCallback(MasterWebEndpoints.QUARTZ_TRIGGER_EXECUTE, editor.getActor());
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"schedulerName", "triggerName", "triggerGroup", "parameters"})
+        void shouldRejectNullFieldsWithoutContactingStarter(String field) {
+            // given.
+            Map<String, Object> payload = new HashMap<>(Map.of(
+                    "schedulerName",
+                    "quartzScheduler",
+                    "triggerName",
+                    "cron",
+                    "triggerGroup",
+                    "triggers",
+                    "parameters",
+                    Map.of()));
+            payload.put(field, null);
+
+            // when.
+            EntityExchangeResult<Void> response = restClient
+                    .asEditor()
+                    .post()
+                    .uri("/api/external/quartz/{instanceId}/executeTrigger", instanceId)
+                    .body(payload)
+                    .exchange()
+                    .returnResult(Void.class);
+
+            // then.
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(server.getRequestCount()).isZero();
+        }
+
+        @Test
+        void shouldRejectNullParameterValuesWithoutContactingStarter() {
+            // given.
+            Map<String, String> parameters = new HashMap<>();
+            parameters.put("batchSize", null);
+            QuartzTriggerExecuteRequest payload = new QuartzTriggerExecuteRequest()
+                    .schedulerName("quartzScheduler")
+                    .triggerName("cron")
+                    .triggerGroup("triggers")
+                    .parameters(parameters);
+
+            // when.
+            EntityExchangeResult<Void> response = restClient
+                    .asEditor()
+                    .post()
+                    .uri("/api/external/quartz/{instanceId}/executeTrigger", instanceId)
+                    .body(payload)
+                    .exchange()
+                    .returnResult(Void.class);
+
+            // then.
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(server.getRequestCount()).isZero();
+        }
+    }
+
+    @Nested
     class PauseQuartzJob {
 
         @Test
@@ -954,6 +1042,14 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                                 .jobGroup("jobs"),
                         MasterWebEndpoints.QUARTZ_JOB_EXECUTE),
                 Arguments.of(
+                        "/quartz/{instanceId}/executeTrigger",
+                        new QuartzTriggerExecuteRequest()
+                                .schedulerName("quartzScheduler")
+                                .triggerName("cron")
+                                .triggerGroup("triggers")
+                                .parameters(Map.of()),
+                        MasterWebEndpoints.QUARTZ_TRIGGER_EXECUTE),
+                Arguments.of(
                         "/quartz/{instanceId}/pauseJob",
                         new QuartzJobPauseRequest()
                                 .schedulerName("quartzScheduler")
@@ -1045,6 +1141,9 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                 new TestableMasterWebEndpoint(
                         MasterWebEndpoints.QUARTZ_JOB_EXECUTE,
                         "/api/external/quartz/00000000-0000-0000-0000-000000000001/execute"),
+                new TestableMasterWebEndpoint(
+                        MasterWebEndpoints.QUARTZ_TRIGGER_EXECUTE,
+                        "/api/external/quartz/00000000-0000-0000-0000-000000000001/executeTrigger"),
                 new TestableMasterWebEndpoint(
                         MasterWebEndpoints.QUARTZ_JOB_PAUSE,
                         "/api/external/quartz/00000000-0000-0000-0000-000000000001/pauseJob"),

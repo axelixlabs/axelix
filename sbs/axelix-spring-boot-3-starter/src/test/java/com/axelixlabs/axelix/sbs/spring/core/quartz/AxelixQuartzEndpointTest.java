@@ -59,6 +59,7 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzMisfirePolicy;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzSchedulerMetadata;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTrigger;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerCronExpressionModifyRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerExecuteRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerIntervalModifyRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerResumeRequest;
@@ -404,6 +405,74 @@ class AxelixQuartzEndpointTest extends AbstractQuartzSharedContextTest {
                 path = "/actuator/axelix-quartz/execute",
                 jsonBody = "{\"schedulerName\":\"standbyScheduler\",\"jobName\":\"job\",\"jobGroup\":\"jobs\"}")
         void negativeExecuteAuthTests() {}
+    }
+
+    @Nested
+    class ExecuteQuartzTrigger {
+
+        @Test
+        void shouldRequestExecutionWithTriggerParameters() throws SchedulerException {
+            // given.
+            JobDetail job = JobBuilder.newJob(TestJob.class)
+                    .withIdentity("manual-parameters", "endpoint-test")
+                    .storeDurably()
+                    .build();
+            Trigger trigger = TriggerBuilder.newTrigger()
+                    .withIdentity("manual-parameters", "endpoint-test")
+                    .forJob(job)
+                    .usingJobData("batchSize", 100)
+                    .build();
+            standbyScheduler.scheduleJob(job, trigger);
+            QuartzTriggerExecuteRequest request = new QuartzTriggerExecuteRequest()
+                    .schedulerName("standbyScheduler")
+                    .triggerName("manual-parameters")
+                    .triggerGroup("endpoint-test")
+                    .parameters(Map.of("batchSize", "20"));
+            try {
+                // when.
+                ResponseEntity<Void> response = restTemplate
+                        .asMaster()
+                        .postForEntity("/actuator/axelix-quartz/executeTrigger", request, Void.class);
+
+                // then.
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+                assertThat(standbyScheduler.getTriggersOfJob(job.getKey()).stream()
+                                .filter(value -> !value.getKey().equals(trigger.getKey()))
+                                .toList())
+                        .singleElement()
+                        .satisfies(value -> assertThat(value.getJobDataMap()).containsEntry("batchSize", 20));
+                assertThat(standbyScheduler.getTrigger(trigger.getKey()).getJobDataMap())
+                        .containsEntry("batchSize", 100);
+            } finally {
+                standbyScheduler.deleteJob(job.getKey());
+            }
+        }
+
+        @ParameterizedTest
+        @MethodSource("com.axelixlabs.axelix.sbs.spring.core.quartz.AxelixQuartzEndpointTest#triggerExecutionErrors")
+        void shouldHandleExecutionError(String schedulerName, String triggerName, HttpStatus expectedStatus) {
+            // given.
+            QuartzTriggerExecuteRequest request = new QuartzTriggerExecuteRequest()
+                    .schedulerName(schedulerName)
+                    .triggerName(triggerName)
+                    .triggerGroup("triggers")
+                    .parameters(Map.of("unknown", "value"));
+
+            // when.
+            ResponseEntity<Void> response = restTemplate
+                    .asMaster()
+                    .postForEntity("/actuator/axelix-quartz/executeTrigger", request, Void.class);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(expectedStatus);
+        }
+
+        @ProtectedEndpointTests(
+                method = HttpMethod.POST,
+                path = "/actuator/axelix-quartz/executeTrigger",
+                jsonBody =
+                        "{\"schedulerName\":\"standbyScheduler\",\"triggerName\":\"cron\",\"triggerGroup\":\"triggers\",\"parameters\":{}}")
+        void negativeExecuteTriggerAuthTests() {}
     }
 
     @Nested
@@ -913,6 +982,13 @@ class AxelixQuartzEndpointTest extends AbstractQuartzSharedContextTest {
 
         // then.
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    static Stream<Arguments> triggerExecutionErrors() {
+        return Stream.of(
+                Arguments.of("standbyScheduler", "cron-for-modification", HttpStatus.BAD_REQUEST),
+                Arguments.of("standbyScheduler", "missing", HttpStatus.NOT_FOUND),
+                Arguments.of("missing", "cron-for-modification", HttpStatus.NOT_FOUND));
     }
 
     static Stream<Arguments> missingTriggers() {

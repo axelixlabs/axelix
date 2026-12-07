@@ -23,7 +23,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
@@ -50,6 +49,8 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzTrigger;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerParameter;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerType;
 
+import static com.axelixlabs.axelix.sbs.spring.core.quartz.AxelixQuartzUtils.MANUAL_EXECUTION_MARKER;
+
 /**
  * Assembles Quartz scheduler, job and trigger information.
  *
@@ -57,35 +58,8 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerType;
  */
 public class AxelixQuartzAssembler {
 
-    /**
-     * Parameter types supported for display and editing.
-     */
-    private static final Set<Class<?>> SUPPORTED_PARAMETER_TYPES = Set.of(
-            String.class, Boolean.class, Byte.class, Short.class, Integer.class, Long.class, Float.class, Double.class);
-
-    // Alternative method name when the user application uses a newer Quartz version.
-    private static final String CONCURRENT_EXECUTION_DISALLOWED_METHOD = "isConcurrentExecutionDisallowed";
-    // Method name used by the scheduler version managed by Spring Boot 2.
-    private static final String LEGACY_CONCURRENT_EXECUTION_DISALLOWED_METHOD = "isConcurrentExectionDisallowed";
-
-    /**
-     * Identifies executions requested manually through Axelix.
-     */
-    private static final String MANUAL_EXECUTION_MARKER = "axelix.quartz.manualExecution";
-
-    private static final Method CONCURRENT_EXECUTION_DISALLOWED = resolveConcurrentExecutionDisallowed();
-
-    private static Method resolveConcurrentExecutionDisallowed() {
-        try {
-            return JobDetail.class.getMethod(CONCURRENT_EXECUTION_DISALLOWED_METHOD);
-        } catch (NoSuchMethodException e) {
-            try {
-                return JobDetail.class.getMethod(LEGACY_CONCURRENT_EXECUTION_DISALLOWED_METHOD);
-            } catch (NoSuchMethodException missing) {
-                throw new IllegalStateException("Unsupported Quartz JobDetail API", missing);
-            }
-        }
-    }
+    private static final Method CONCURRENT_EXECUTION_DISALLOWED =
+            AxelixQuartzUtils.resolveConcurrentExecutionDisallowedMethod(JobDetail.class);
 
     public QuartzJob assembleJob(JobDetail job, List<QuartzTrigger> triggers) {
         return new QuartzJob()
@@ -163,7 +137,7 @@ public class AxelixQuartzAssembler {
                 .filter(entry -> !MANUAL_EXECUTION_MARKER.equals(entry.getKey()))
                 .map(entry -> {
                     Object value = entry.getValue();
-                    boolean editable = value != null && SUPPORTED_PARAMETER_TYPES.contains(value.getClass());
+                    boolean editable = AxelixQuartzUtils.isEditableParameter(value);
                     return new QuartzTriggerParameter()
                             .name(entry.getKey())
                             .className(value == null ? null : value.getClass().getName())

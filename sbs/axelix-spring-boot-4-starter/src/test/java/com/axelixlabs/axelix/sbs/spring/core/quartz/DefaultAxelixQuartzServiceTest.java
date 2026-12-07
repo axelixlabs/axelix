@@ -25,6 +25,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -297,6 +298,70 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                         .extracting(execution -> execution.getType().getValue())
                         .containsExactlyInAnyOrder("UNKNOWN");
             });
+        }
+    }
+
+    @Nested
+    class ExecuteQuartzTrigger {
+
+        @Test
+        void shouldExecuteWithOverridesWithoutChangingTheStoredTrigger() throws Exception {
+            // given.
+            CompletableFuture<JobDataMap> snapshot = new CompletableFuture<>();
+            JobDetail job = JobBuilder.newJob(ParameterSnapshotJob.class)
+                    .withIdentity(currentJobName, "current-executions")
+                    .usingJobData("job-only", "preserved")
+                    .usingJobData("batchSize", 999)
+                    .storeDurably()
+                    .build();
+            job.getJobDataMap().put("snapshot", snapshot);
+            Trigger trigger = TriggerBuilder.newTrigger()
+                    .withIdentity(currentJobName, "current-executions")
+                    .forJob(job)
+                    .usingJobData("batchSize", 100)
+                    .usingJobData("region", "EU")
+                    .startAt(Date.from(Instant.now().plusSeconds(3600)))
+                    .build();
+            executionScheduler.scheduleJob(job, trigger);
+            executionScheduler.pauseTrigger(trigger.getKey());
+
+            // when.
+            boolean executed = quartzService.executeQuartzTrigger(
+                    "executionScheduler", currentJobName, "current-executions", Map.of("batchSize", "20"));
+            JobDataMap actual = snapshot.get(10, TimeUnit.SECONDS);
+
+            // then.
+            assertThat(executed).isTrue();
+            assertThat(actual)
+                    .containsEntry("batchSize", 20)
+                    .containsEntry("region", "EU")
+                    .containsEntry("job-only", "preserved")
+                    .containsEntry(AxelixQuartzUtils.MANUAL_EXECUTION_MARKER, "true");
+            Trigger stored = executionScheduler.getTrigger(trigger.getKey());
+            assertThat(stored.getJobDataMap()).isEqualTo(trigger.getJobDataMap());
+            assertThat(stored.getStartTime()).isEqualTo(trigger.getStartTime());
+            assertThat(executionScheduler.getTriggerState(trigger.getKey())).isEqualTo(Trigger.TriggerState.PAUSED);
+            assertThat(executionScheduler.getJobDetail(job.getKey()).getJobDataMap())
+                    .containsEntry("batchSize", 999);
+        }
+
+        @ParameterizedTest
+        @MethodSource(
+                "com.axelixlabs.axelix.sbs.spring.core.quartz.DefaultAxelixQuartzServiceTest#missingTriggersForModification")
+        void shouldReturnFalseWhenSchedulerOrTriggerIsMissing(String schedulerName, String name, String group) {
+            // when.
+            boolean executed = quartzService.executeQuartzTrigger(schedulerName, name, group, Map.of());
+
+            // then.
+            assertThat(executed).isFalse();
+        }
+
+        @Test
+        void shouldRejectUnknownParameters() {
+            // when / then.
+            assertThatThrownBy(() -> quartzService.executeQuartzTrigger(
+                            "standbyScheduler", "cron-for-modification", "triggers", Map.of("unknown", "value")))
+                    .isInstanceOf(QuartzTriggerParameterException.class);
         }
     }
 
@@ -714,6 +779,16 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                 Arguments.of(null, "23:59:59"),
                 Arguments.of(new TimeOfDay(18, 30, 0), "18:30"),
                 Arguments.of(new TimeOfDay(23, 59, 59), "23:59:59"));
+    }
+
+    public static class ParameterSnapshotJob implements Job {
+        @Override
+        @SuppressWarnings("unchecked")
+        public void execute(JobExecutionContext context) {
+            JobDataMap data = context.getMergedJobDataMap();
+            CompletableFuture<JobDataMap> snapshot = (CompletableFuture<JobDataMap>) data.get("snapshot");
+            snapshot.complete(new JobDataMap(data));
+        }
     }
 
     public static class SnapshotJob implements Job {
