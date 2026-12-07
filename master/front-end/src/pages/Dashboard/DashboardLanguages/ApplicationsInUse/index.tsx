@@ -19,12 +19,12 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApplicationsFooter, EmptyHandler, Loader, PageSearch } from "@/components";
-import { fetchData } from "@/helpers";
+import { fetchData, filterJdkApplications } from "@/helpers";
 import {
     type IJavaReleaseUsage,
+    type IJdkApplication,
     type IJdkSlice,
     type IJdkVendorUsage,
-    type ILanguageApplicationsPage,
     StatefulRequest,
 } from "@/models";
 import { getLanguageApplications } from "@/services";
@@ -52,22 +52,23 @@ export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
         jdkVendors.map((vendor, index) => [vendor.vendor, DONUT_COLORS[index % DONUT_COLORS.length]]),
     );
 
-    const [request, setRequest] = useState(StatefulRequest.loading<ILanguageApplicationsPage>());
+    const [request, setRequest] = useState(StatefulRequest.loading<IJdkApplication[]>());
     useEffect(() => {
-        let stale = false;
-        setRequest(StatefulRequest.loading<ILanguageApplicationsPage>());
-        fetchData<ILanguageApplicationsPage>(
-            (update) => !stale && setRequest(update),
-            () => getLanguageApplications(page - 1, LANGUAGES_APPLICATIONS_PAGE_SIZE, search, slice),
-        );
-        return () => {
-            stale = true;
-        };
-    }, [page, search, slice]);
+        fetchData(setRequest, getLanguageApplications);
+    }, []);
 
-    const rows = request.response?.applications ?? [];
-    const matchingApplications = request.response?.matchingApplications ?? 0;
-    const total = javaReleases.reduce((count, release) => count + release.applicationCount, 0);
+    if (request.loading) {
+        return <Loader />;
+    }
+
+    if (request.error) {
+        return <EmptyHandler isEmpty />;
+    }
+
+    const applications = request.response!;
+    const matchingApplications = filterJdkApplications(applications, search, slice);
+    const start = (page - 1) * LANGUAGES_APPLICATIONS_PAGE_SIZE;
+    const rows = matchingApplications.slice(start, start + LANGUAGES_APPLICATIONS_PAGE_SIZE);
     const versions = javaReleases
         .map(({ release }) => release)
         .sort((a, b) => a - b)
@@ -88,7 +89,7 @@ export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
                                 setPage(1);
                                 setSearch(value);
                             }}
-                            addonAfter={`${matchingApplications} / ${total}`}
+                            addonAfter={`${matchingApplications.length} / ${applications.length}`}
                             removeBottomGutter
                         />
                         <JdkSliceFilter
@@ -122,9 +123,7 @@ export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
                             />
                         ))}
 
-                        {request.loading && <Loader />}
-                        {request.error && <EmptyHandler isEmpty />}
-                        {request.response && rows.length === 0 && (
+                        {rows.length === 0 && (
                             <div className={`TextSmall ${styles.NoMatch}`}>
                                 {t("Dashboard.Languages.noApplicationsMatch")}
                             </div>
@@ -135,7 +134,7 @@ export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
                         page={page}
                         pageSize={LANGUAGES_APPLICATIONS_PAGE_SIZE}
                         shownApplications={rows.length}
-                        matchingApplications={matchingApplications}
+                        matchingApplications={matchingApplications.length}
                         onPageChange={setPage}
                     />
                 </div>

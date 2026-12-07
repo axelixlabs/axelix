@@ -18,6 +18,7 @@
 import { useTranslation } from "react-i18next";
 
 import { OssChip } from "@/components";
+import { jdkApplicationName } from "@/helpers";
 import type { IJdkApplication } from "@/models";
 
 import styles from "./styles.module.css";
@@ -35,9 +36,7 @@ export const ApplicationRow = ({ application, javaReleaseColor, jdkVendorColor, 
     return (
         <>
             <div className={rowClassName}>
-                <span className={`TextSmall ${styles.Name}`}>
-                    {application.groupId ? `${application.groupId}:${application.artifactId}` : application.artifactId}
-                </span>
+                <span className={`TextSmall ${styles.Name}`}>{jdkApplicationName(application)}</span>
                 <span className={`TextSmall ${styles.Value}`}>
                     <span className={styles.Dot} style={{ backgroundColor: javaReleaseColor }} />
                     {`${t("Dashboard.Languages.javaTitle")} ${application.javaVersion}`}

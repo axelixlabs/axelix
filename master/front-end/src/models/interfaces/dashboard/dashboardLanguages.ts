@@ -89,13 +89,6 @@ export interface IJdkApplication {
     ossSupported: boolean | null;
 }
 
-export interface ILanguageApplicationsPage {
-    applications: IJdkApplication[];
-    matchingApplications: number;
-    page: number;
-    size: number;
-}
-
 export type TJdkSliceStatus = "ALL" | "SUPPORTED" | "ENDED" | "UNKNOWN";
 
 export interface IJdkSlice {

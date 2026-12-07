@@ -16,22 +16,11 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { apiFetch } from "@/api";
-import type { IJdkSlice } from "@/models";
 
 export const getLanguagesProfileData = () => {
     return apiFetch.get("/dashboard/languages");
 };
 
-export const getLanguageApplications = (page: number, size: number, search: string, slice: IJdkSlice | null) => {
-    return apiFetch.get("/dashboard/languages/applications", {
-        params: {
-            page,
-            size,
-            search: search.trim() || undefined,
-            from: slice?.from,
-            to: slice?.to,
-            vendor: slice?.vendors,
-            status: slice?.status === "ALL" ? undefined : slice?.status,
-        },
-    });
+export const getLanguageApplications = () => {
+    return apiFetch.get("/dashboard/languages/applications");
 };

@@ -15,7 +15,7 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { IJdkMaintenanceWindowLine, IJdkSlice, IJdkVendorSupport } from "@/models";
+import type { IJdkApplication, IJdkMaintenanceWindowLine, IJdkSlice, IJdkVendorSupport } from "@/models";
 import { JDK_VENDOR_SHORT_NAMES } from "@/utils";
 
 export const getJdkVendorShortName = (vendor: string): string => {
@@ -42,4 +42,28 @@ export const isJdkSliceFullRange = (versions: string[], slice: IJdkSlice): boole
 
 export const normalizeJdkSlice = (versions: string[], slice: IJdkSlice): IJdkSlice | null => {
     return slice.status === "ALL" && slice.vendors.length === 0 && isJdkSliceFullRange(versions, slice) ? null : slice;
+};
+
+export const jdkApplicationName = ({ groupId, artifactId }: IJdkApplication): string =>
+    groupId ? `${groupId}:${artifactId}` : artifactId;
+
+export const filterJdkApplications = (applications: IJdkApplication[], search: string, slice: IJdkSlice | null) => {
+    const query = search.trim().toLowerCase();
+    return applications.filter((application) => {
+        if (!jdkApplicationName(application).toLowerCase().includes(query)) {
+            return false;
+        }
+        if (!slice) {
+            return true;
+        }
+
+        const { javaRelease, jdkVendor, ossSupported } = application;
+        const status = ossSupported === null ? "UNKNOWN" : ossSupported ? "SUPPORTED" : "ENDED";
+        return (
+            javaRelease >= Number(slice.from) &&
+            javaRelease <= Number(slice.to) &&
+            (slice.vendors.length === 0 || slice.vendors.includes(jdkVendor)) &&
+            (slice.status === "ALL" || slice.status === status)
+        );
+    });
 };
