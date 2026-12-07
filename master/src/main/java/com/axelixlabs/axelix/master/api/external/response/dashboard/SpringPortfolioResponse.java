@@ -48,6 +48,11 @@ public record SpringPortfolioResponse(
         Instant computedAt)
         implements DashboardResponse {
 
+    @Override
+    public boolean hasData() {
+        return applicationsTotal > 0;
+    }
+
     /**
      * How the fleet's applications are spread across a platform's release lines.
      *

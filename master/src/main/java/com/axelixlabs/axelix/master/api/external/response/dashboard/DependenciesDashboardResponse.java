@@ -54,4 +54,10 @@ public record DependenciesDashboardResponse(
         Map<SupportStatus, Long> librariesByStatus,
         Map<Ecosystem, Map<SupportStatus, Long>> riskyLibrariesByEcosystem,
         Instant computedAt)
-        implements DashboardResponse {}
+        implements DashboardResponse {
+
+    @Override
+    public boolean hasData() {
+        return totalApplications > 0;
+    }
+}

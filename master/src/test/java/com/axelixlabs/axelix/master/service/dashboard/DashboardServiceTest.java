@@ -108,8 +108,9 @@ class DashboardServiceTest {
                 DashboardCaches.SPRING_PORTFOLIO,
                 DashboardCaches.LANGUAGES
             })
-    void shouldLoadAndCacheMissingDashboardFromPersistedApplications(String dashboard) {
+    void shouldLoadAndCacheDashboardWhenDataArrivesAfterAnEmptyRead(String dashboard) {
         // given.
+        readDashboard(dashboard);
         persistApplication();
         Object expected = computeDashboard(dashboard);
 
@@ -132,7 +133,7 @@ class DashboardServiceTest {
                 DashboardCaches.SPRING_PORTFOLIO,
                 DashboardCaches.LANGUAGES
             })
-    void shouldReplaceCachedDashboardWithCurrentPersistedDataOnRefresh(String dashboard) {
+    void shouldEvictCachedDashboardWhenRefreshFindsNoData(String dashboard) {
         // given.
         persistApplication();
         scheduler.refresh();
@@ -153,7 +154,8 @@ class DashboardServiceTest {
                 .usingRecursiveComparison()
                 .ignoringFields("computedAt")
                 .isNotEqualTo(previous);
-        assertThat(readDashboard(dashboard)).isSameAs(result);
+        assertThat(Objects.requireNonNull(cacheManager.getCache(dashboard)).get(SimpleKey.EMPTY))
+                .isNull();
     }
 
     @ParameterizedTest // GH-1844

@@ -19,6 +19,8 @@ package com.axelixlabs.axelix.master.api.external.response.dashboard;
 
 import java.time.Instant;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 /**
  * The common contract of every dashboard response.
  *
@@ -27,4 +29,7 @@ import java.time.Instant;
 public interface DashboardResponse {
 
     Instant computedAt();
+
+    @JsonIgnore
+    boolean hasData();
 }

@@ -184,6 +184,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
                 .node("inMemoryPagination")
                 .isEqualTo("[{\"appName\":\"service-b\",\"size\":1}]");
         assertThatJson(response.getResponseBody()).node("computedAt").isPresent();
+        assertThatJson(response.getResponseBody()).node("hasData").isAbsent();
         assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_PERSISTENCE, viewer.getActor());
     }
 
@@ -214,6 +215,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
                 .node("springFramework.platform")
                 .isEqualTo(PlatformName.SPRING_FRAMEWORK.name());
         assertThatJson(response.getResponseBody()).node("computedAt").isPresent();
+        assertThatJson(response.getResponseBody()).node("hasData").isAbsent();
         assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_SPRING_PORTFOLIO, viewer.getActor());
     }
 
@@ -270,6 +272,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
                 .isArray()
                 .hasSize(1);
         assertThatJson(response.getResponseBody()).node("computedAt").isPresent();
+        assertThatJson(response.getResponseBody()).node("hasData").isAbsent();
         assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_LANGUAGES, viewer.getActor());
     }
 
@@ -327,6 +330,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
                 { "OBSERVABILITY": { "SUNSET": 1, "DORMANT": 1, "MAINTENANCE": 2 } }
                 """);
         assertThatJson(response.getResponseBody()).node("computedAt").isPresent();
+        assertThatJson(response.getResponseBody()).node("hasData").isAbsent();
         assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_DEPENDENCIES, viewer.getActor());
     }
 
@@ -354,6 +358,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
                 .node("riskyLibrariesByEcosystem")
                 .isEqualTo("{}");
         assertThatJson(response.getResponseBody()).node("computedAt").isPresent();
+        assertThatJson(response.getResponseBody()).node("hasData").isAbsent();
     }
 
     @Test

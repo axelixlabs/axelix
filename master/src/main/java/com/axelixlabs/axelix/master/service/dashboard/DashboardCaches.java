@@ -17,10 +17,15 @@
  */
 package com.axelixlabs.axelix.master.service.dashboard;
 
+import java.time.Duration;
+
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.github.benmanes.caffeine.cache.Expiry;
 
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
+
+import com.axelixlabs.axelix.master.api.external.response.dashboard.DashboardResponse;
 
 /**
  * Names and construction of the dashboard {@link CacheManager}.
@@ -47,7 +52,13 @@ public final class DashboardCaches {
     public static CacheManager cacheManager() {
         CaffeineCacheManager cacheManager =
                 new CaffeineCacheManager(PERSISTENCE, DEPENDENCIES, SPRING_PORTFOLIO, LANGUAGES);
-        cacheManager.setCaffeine(Caffeine.newBuilder().maximumSize(MAXIMUM_SIZE).executor(Runnable::run));
+        cacheManager.setCaffeine(Caffeine.newBuilder()
+                .maximumSize(MAXIMUM_SIZE)
+                .expireAfter(Expiry.writing(
+                        (key, value) -> value instanceof DashboardResponse dashboard && !dashboard.hasData()
+                                ? Duration.ZERO
+                                : Duration.ofNanos(Long.MAX_VALUE)))
+                .executor(Runnable::run));
         return cacheManager;
     }
 }

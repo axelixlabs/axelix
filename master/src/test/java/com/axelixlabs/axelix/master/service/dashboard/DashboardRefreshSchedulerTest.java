@@ -18,9 +18,7 @@
 package com.axelixlabs.axelix.master.service.dashboard;
 
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 import org.junit.jupiter.api.Nested;
@@ -58,13 +56,13 @@ class DashboardRefreshSchedulerTest {
         private CacheManager cacheManager;
 
         @Test // GH-1844
-        void shouldPopulateDashboardCachesOnApplicationStartup() {
+        void shouldLeaveDashboardCachesEmptyWhenNoDataExistsOnStartup() {
             // when / then.
             for (String dashboard : DASHBOARDS) {
                 assertThat(Objects.requireNonNull(cacheManager.getCache(dashboard))
                                 .get(SimpleKey.EMPTY))
                         .as(dashboard)
-                        .isNotNull();
+                        .isNull();
             }
         }
     }
@@ -80,23 +78,17 @@ class DashboardRefreshSchedulerTest {
         @Test // GH-1844
         void shouldRefreshDashboardCachesAtConfiguredInterval() {
             // given.
-            Map<String, Object> previous = new HashMap<>();
             for (String dashboard : DASHBOARDS) {
-                previous.put(
-                        dashboard,
-                        Objects.requireNonNull(Objects.requireNonNull(cacheManager.getCache(dashboard))
-                                        .get(SimpleKey.EMPTY))
-                                .get());
+                Objects.requireNonNull(cacheManager.getCache(dashboard)).put(SimpleKey.EMPTY, "previous snapshot");
             }
 
             // when / then.
             await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
                 for (String dashboard : DASHBOARDS) {
-                    assertThat(Objects.requireNonNull(Objects.requireNonNull(cacheManager.getCache(dashboard))
-                                            .get(SimpleKey.EMPTY))
-                                    .get())
+                    assertThat(Objects.requireNonNull(cacheManager.getCache(dashboard))
+                                    .get(SimpleKey.EMPTY))
                             .as(dashboard)
-                            .isNotSameAs(previous.get(dashboard));
+                            .isNull();
                 }
             });
         }

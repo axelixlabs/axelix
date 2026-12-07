@@ -35,6 +35,11 @@ public record PersistenceDashboardResponse(
         List<TreemapEntry> nPlusOne, List<TreemapEntry> inMemoryPagination, Instant computedAt)
         implements DashboardResponse {
 
+    @Override
+    public boolean hasData() {
+        return !nPlusOne.isEmpty() || !inMemoryPagination.isEmpty();
+    }
+
     /**
      * A single treemap cell: how many distinct occasions of a given problem a single service has.
      *

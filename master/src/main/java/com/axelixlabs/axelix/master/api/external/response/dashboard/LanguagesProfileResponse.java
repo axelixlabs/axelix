@@ -53,6 +53,11 @@ public record LanguagesProfileResponse(
         Instant computedAt)
         implements DashboardResponse {
 
+    @Override
+    public boolean hasData() {
+        return applicationsOnLts > 0 || applicationsOnNonLts > 0;
+    }
+
     /**
      * How many applications run a given Java release.
      *
