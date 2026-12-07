@@ -42,6 +42,15 @@ class QuartzTestConfig {
             .build()
 
     @Bean
+    fun longRunningJobDetail(): JobDetail =
+        JobBuilder
+            .newJob(LongRunningQuartzJob::class.java)
+            .withIdentity("long-running-job", "playground")
+            .withDescription("Runs for 15 minutes every 5 minutes")
+            .storeDurably()
+            .build()
+
+    @Bean
     fun quartzTriggers(): SchedulerFactoryBeanCustomizer =
         SchedulerFactoryBeanCustomizer { factory ->
             factory.setTriggers(
@@ -69,6 +78,16 @@ class QuartzTestConfig {
                         SimpleScheduleBuilder
                             .simpleSchedule()
                             .withIntervalInSeconds(45)
+                            .repeatForever(),
+                    ).build(),
+                TriggerBuilder
+                    .newTrigger()
+                    .withIdentity("long-running-trigger", "playground")
+                    .forJob("long-running-job", "playground")
+                    .withSchedule(
+                        SimpleScheduleBuilder
+                            .simpleSchedule()
+                            .withIntervalInMinutes(5)
                             .repeatForever(),
                     ).build(),
             )

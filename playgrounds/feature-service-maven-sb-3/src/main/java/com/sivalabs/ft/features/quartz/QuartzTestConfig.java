@@ -43,6 +43,15 @@ public class QuartzTestConfig {
     }
 
     @Bean
+    public JobDetail longRunningJobDetail() {
+        return JobBuilder.newJob(LongRunningQuartzJob.class)
+                .withIdentity("long-running-job", "playground")
+                .withDescription("Runs for 15 minutes every 5 minutes")
+                .storeDurably()
+                .build();
+    }
+
+    @Bean
     public SchedulerFactoryBeanCustomizer quartzTriggers() {
         return factory -> factory.setTriggers(
                 TriggerBuilder.newTrigger()
@@ -62,6 +71,13 @@ public class QuartzTestConfig {
                         .forJob("retrying-job", "playground")
                         .withSchedule(SimpleScheduleBuilder.simpleSchedule()
                                 .withIntervalInSeconds(45)
+                                .repeatForever())
+                        .build(),
+                TriggerBuilder.newTrigger()
+                        .withIdentity("long-running-trigger", "playground")
+                        .forJob("long-running-job", "playground")
+                        .withSchedule(SimpleScheduleBuilder.simpleSchedule()
+                                .withIntervalInMinutes(5)
                                 .repeatForever())
                         .build());
     }
