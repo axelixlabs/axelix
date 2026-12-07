@@ -46,6 +46,7 @@ import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobsResponse;
 import com.axelixlabs.axelix.master.domain.ActuatorEndpoints;
+import com.axelixlabs.axelix.master.domain.QuartzExecutionHistoryFilter;
 import com.axelixlabs.axelix.master.domain.http.NoHttpPayload;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.quartz.QuartzService;
@@ -82,6 +83,9 @@ public class QuartzApi {
             @RequestParam("jobName") String jobName,
             @RequestParam("jobGroup") String jobGroup,
             @RequestParam(value = "type", required = false) @Nullable String type,
+            @RequestParam(value = "triggerName", required = false) @Nullable String triggerName,
+            @RequestParam(value = "triggerGroup", required = false) @Nullable String triggerGroup,
+            @RequestParam(value = "failedOnly", defaultValue = "false") boolean failedOnly,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "30") int size) {
         QuartzJobExecutionType executionType;
@@ -91,7 +95,13 @@ public class QuartzApi {
             throw new BadRequestException("Unknown Quartz execution type: " + type);
         }
         return quartzService.getExecutionHistory(
-                InstanceId.of(instanceId), schedulerName, jobName, jobGroup, executionType, page, size);
+                InstanceId.of(instanceId),
+                schedulerName,
+                jobName,
+                jobGroup,
+                new QuartzExecutionHistoryFilter(executionType, triggerName, triggerGroup, failedOnly),
+                page,
+                size);
     }
 
     @DeleteMapping(path = ApiPaths.QuartzApi.EXECUTION_HISTORY)
