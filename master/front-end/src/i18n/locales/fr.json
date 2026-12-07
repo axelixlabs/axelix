@@ -578,7 +578,6 @@
             "ltsReleases": "Versions LTS",
             "onJava": "sur Java {{release}}",
             "onVendor": "sur {{vendor}}",
-            "allJdkLines": "Toutes les lignes JDK",
             "releasesInUse": "<0>{{count}}</0> versions utilisées dans <1>{{apps}}</1> applications",
             "vendorsAcrossApplications": "<0>{{vendors}}</0> fournisseurs pour <1>{{apps}}</1> applications",
             "supportedApps": "<0>{{count}}</0> pris en charge",

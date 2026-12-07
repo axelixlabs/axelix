@@ -583,7 +583,6 @@
             "ltsReleases": "LTS-версии",
             "onJava": "на Java {{release}}",
             "onVendor": "на {{vendor}}",
-            "allJdkLines": "Все линии JDK",
             "releasesInUse": "версий в использовании: <0>{{count}}</0> на <1>{{apps}}</1> приложениях",
             "vendorsAcrossApplications": "<0>{{vendors}}</0> поставщиков на <1>{{apps}}</1> приложениях",
             "supportedApps": "с поддержкой: <0>{{count}}</0>",

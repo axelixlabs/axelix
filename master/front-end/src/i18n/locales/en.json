@@ -573,7 +573,6 @@
             "ltsReleases": "LTS releases",
             "onJava": "on Java {{release}}",
             "onVendor": "on {{vendor}}",
-            "allJdkLines": "All JDK lines",
             "releasesInUse": "<0>{{count}}</0> releases in use across <1>{{apps}}</1> applications",
             "vendorsAcrossApplications": "<0>{{vendors}}</0> vendors across <1>{{apps}}</1> applications",
             "supportedApps": "<0>{{count}}</0> supported",

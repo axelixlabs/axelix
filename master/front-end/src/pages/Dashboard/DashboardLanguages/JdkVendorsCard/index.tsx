@@ -15,15 +15,13 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { ArrowDownOutlined } from "@ant-design/icons";
-
 import { type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { DistributionDonut } from "@/components/DistributionDonut";
 import { countJdkSupport, getJdkVendorShortName } from "@/helpers";
 import type { IJdkVendorUsage } from "@/models";
-import { DONUT_COLORS, JDK_LINES_ANCHOR_ID } from "@/utils";
+import { DONUT_COLORS } from "@/utils";
 
 import { JdkVendorSupport } from "../JdkVendorSupport";
 
@@ -74,14 +72,6 @@ export const JdkVendorsCard = ({ applicationsTotal, jdkVendors, footerLeft }: IP
                                     : ""
                             }
                         />
-
-                        <a
-                            href={`#${JDK_LINES_ANCHOR_ID}`}
-                            className={`TextUltraSmall AccentedLink ${styles.AllLinesLink}`}
-                        >
-                            {t("Dashboard.Languages.allJdkLines")}
-                            <ArrowDownOutlined />
-                        </a>
                     </div>
 
                     <div className={`TextUltraSmall ${styles.Legend} DonutLegendFade`}>
