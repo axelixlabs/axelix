@@ -55,11 +55,16 @@ public class QuartzTestConfig {
     public SchedulerFactoryBeanCustomizer quartzTriggers() {
         return factory -> factory.setTriggers(
                 TriggerBuilder.newTrigger()
-                        .withIdentity("playground-trigger", "playground")
+                        .withIdentity("playground-interval-trigger", "playground")
                         .forJob("playground-job", "playground")
                         .withSchedule(SimpleScheduleBuilder.simpleSchedule()
                                 .withIntervalInSeconds(30)
                                 .repeatForever())
+                        .build(),
+                TriggerBuilder.newTrigger()
+                        .withIdentity("playground-cron-trigger", "playground")
+                        .forJob("playground-job", "playground")
+                        .withSchedule(CronScheduleBuilder.cronSchedule("0 * * * * ?"))
                         .build(),
                 TriggerBuilder.newTrigger()
                         .withIdentity("failing-trigger", "playground")

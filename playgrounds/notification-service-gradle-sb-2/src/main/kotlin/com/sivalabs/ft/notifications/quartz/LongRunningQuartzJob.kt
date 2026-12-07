@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit
 class LongRunningQuartzJob : Job {
     override fun execute(context: JobExecutionContext) {
         try {
-            TimeUnit.MINUTES.sleep(15)
+            TimeUnit.MINUTES.sleep(5)
         } catch (ex: InterruptedException) {
             Thread.currentThread().interrupt()
             throw JobExecutionException(ex)

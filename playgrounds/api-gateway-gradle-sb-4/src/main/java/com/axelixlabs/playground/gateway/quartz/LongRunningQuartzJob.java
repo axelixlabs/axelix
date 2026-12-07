@@ -10,7 +10,7 @@ public class LongRunningQuartzJob implements Job {
     @Override
     public void execute(JobExecutionContext context) throws JobExecutionException {
         try {
-            TimeUnit.MINUTES.sleep(15);
+            TimeUnit.MINUTES.sleep(5);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new JobExecutionException(ex);
