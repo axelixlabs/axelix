@@ -1,0 +1,24 @@
+openapi: 3.1.0
+info:
+  title: quartz-trigger-parameters-validation-response
+  version: ""
+  description: |
+    The response to Quartz trigger parameter validation without executing a job.
+components:
+  schemas:
+    QuartzTriggerParametersValidationResponse:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.4.0
+      type: object
+      description: The result of validating a trigger's existence and parameter override types, without checking job-specific business rules.
+      required:
+        - valid
+      properties:
+        valid:
+          type: boolean
+          description: Whether the scheduler and trigger exist and all overrides are supported and convertible.
+          x-axelix-introduced-in: 1.4.0
+        message:
+          type: [string, 'null']
+          description: The first validation failure, or null when validation succeeds.
+          x-axelix-introduced-in: 1.4.0

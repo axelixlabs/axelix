@@ -23,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzJobs;
 import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzSchedulers;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerParametersValidationResponse;
 
 /**
  * Provides Quartz schedulers and jobs.
@@ -54,6 +55,19 @@ public interface AxelixQuartzService {
      * @throws QuartzAccessException if the execution cannot be requested.
      */
     boolean executeQuartzJob(String schedulerName, String jobName, String jobGroup);
+
+    /**
+     * Validates trigger parameter overrides without requesting execution or changing stored data.
+     *
+     * @param schedulerName the scheduler name.
+     * @param triggerName the trigger name.
+     * @param triggerGroup the trigger group.
+     * @param parameters overrides for existing scalar trigger parameters.
+     * @return the validation result, including a failure when the scheduler or trigger is missing.
+     * @throws QuartzAccessException if the trigger cannot be read.
+     */
+    QuartzTriggerParametersValidationResponse validateQuartzTriggerParameters(
+            String schedulerName, String triggerName, String triggerGroup, Map<String, String> parameters);
 
     /**
      * Requests an immediate job execution with a trigger's parameters and one-time overrides.

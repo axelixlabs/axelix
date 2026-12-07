@@ -62,6 +62,7 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzTrigger;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerCronExpressionModifyRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerExecuteRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerIntervalModifyRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerParametersValidationResponse;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerResumeRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerType;
@@ -406,6 +407,44 @@ class AxelixQuartzEndpointTest extends AbstractQuartzSharedContextTest {
                 path = "/actuator/axelix-quartz/execute",
                 jsonBody = "{\"schedulerName\":\"standbyScheduler\",\"jobName\":\"job\",\"jobGroup\":\"jobs\"}")
         void negativeExecuteAuthTests() {}
+    }
+
+    @Nested
+    class ValidateQuartzTriggerParameters {
+
+        @ParameterizedTest
+        @MethodSource("com.axelixlabs.axelix.sbs.spring.core.quartz.AxelixQuartzEndpointTest#parameterValidations")
+        void shouldReturnValidationResult(
+                String schedulerName, String triggerName, Map<String, String> parameters, boolean valid) {
+            // given.
+            QuartzTriggerExecuteRequest request = new QuartzTriggerExecuteRequest()
+                    .schedulerName(schedulerName)
+                    .triggerName(triggerName)
+                    .triggerGroup("triggers")
+                    .parameters(parameters);
+
+            // when.
+            ResponseEntity<QuartzTriggerParametersValidationResponse> response = restTemplate
+                    .asMaster()
+                    .postForEntity(
+                            "/actuator/axelix-quartz/validateTriggerParameters",
+                            request,
+                            QuartzTriggerParametersValidationResponse.class);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getBody().getValid()).isEqualTo(valid);
+            if (!valid) {
+                assertThat(response.getBody().getMessage()).isNotBlank();
+            }
+        }
+
+        @ProtectedEndpointTests(
+                method = HttpMethod.POST,
+                path = "/actuator/axelix-quartz/validateTriggerParameters",
+                jsonBody =
+                        "{\"schedulerName\":\"standbyScheduler\",\"triggerName\":\"cron\",\"triggerGroup\":\"triggers\",\"parameters\":{}}")
+        void negativeValidateParametersAuthTests() {}
     }
 
     @Nested
@@ -983,6 +1022,14 @@ class AxelixQuartzEndpointTest extends AbstractQuartzSharedContextTest {
 
         // then.
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    static Stream<Arguments> parameterValidations() {
+        return Stream.of(
+                Arguments.of("standbyScheduler", "cron-for-modification", Map.of(), true),
+                Arguments.of("standbyScheduler", "cron-for-modification", Map.of("unknown", "20"), false),
+                Arguments.of("standbyScheduler", "missing", Map.of(), false),
+                Arguments.of("missing", "cron-for-modification", Map.of(), false));
     }
 
     static Stream<Arguments> triggerExecutionErrors() {
