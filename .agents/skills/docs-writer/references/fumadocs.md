@@ -194,7 +194,8 @@ The `.ru.mdx` twin is the same file translated per SKILL.md §8.
 
 ## Mechanical checklist
 
-- `title` and quoted `description` present; no `# H1`; no imports of global components.
+- Read the complete `title` and quoted `description` in each edited locale, including continuation lines. Both fields must read as plain text. For example, write META-INF/axelix-info.properties without surrounding backticks.
+- No `# H1` or imports of global components.
 - Every link targets an existing `.mdx` file, every `#anchor` matches a heading on the target page, no link ends in `.ru.mdx`.
 - Every `/img/...` path exists under `docs/public/img/`.
 - Only admonition types mapped in `docs/source.config.ts`.

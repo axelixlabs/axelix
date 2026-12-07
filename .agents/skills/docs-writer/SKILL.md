@@ -210,6 +210,7 @@ The existing docs are professional but not stiff. Aim for the same register:
 Before reporting the page as done:
 
 - Re-read the draft against the source. Every concrete claim (labels, property keys, defaults, versions, roles, commands, conditional behavior) must be traceable to a file you read. On configuration pages, check every row of every property table against the properties class.
+- Check frontmatter in every locale you edit. Write the page title and description as plain text. Fumadocs reuses the description below the title and in Previous and Next cards. Put passages that need emphasis, inline code, or links in the MDX body.
 - Run the **mechanical checklist** from `references/fumadocs.md`: frontmatter, links, images, admonitions, sidebar, EN/RU parity, build.
 - **Anchors:** if you renamed a heading, every incoming link in both languages is fixed.
 - **Style-consistency pass** (§5): parallel sections use the same wording shape, examples, anchors, and admonitions.
