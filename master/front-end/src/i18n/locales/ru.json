@@ -565,7 +565,7 @@
             "lastScan": "Последнее сканирование {{date}}"
         },
         "JavaPortfolio": {
-            "title": "Парк Java-приложений",
+            "title": "Java Экосистема",
             "subtitle": "Версии Java и сборки JDK в отслеживаемых приложениях",
             "supportedHint": "поставщик продолжает выпуски",
             "endedHint": "окно поддержки закрыто",
@@ -695,7 +695,7 @@
             "inMemoryPaginationChartSubtitle": "Персистентность · нагрузка на память"
         },
         "SpringPortfolio": {
-            "title": "Spring Portfolio",
+            "title": "Spring Экосистема",
             "subtitle": "Используемые версии по всей экосистеме относительно опубликованного графика поддержки OSS",
             "supportedHint": "выпуск обновлений сообществом продолжается",
             "unsupportedHint": "окно поддержки закрыто",
