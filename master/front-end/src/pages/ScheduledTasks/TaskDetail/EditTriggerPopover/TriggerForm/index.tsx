@@ -63,7 +63,7 @@ export const TriggerForm = ({ item, onChange, onClose }: IProps) => {
             const requestId = ++validationRequestId.current;
             setIsCronValid(false);
 
-            checkCronExpressionValid(newValue)
+            checkCronExpressionValid(newValue.trim())
                 .then((response) => {
                     if (requestId === validationRequestId.current) {
                         setIsCronValid(response.data.valid);
@@ -121,7 +121,7 @@ export const TriggerForm = ({ item, onChange, onClose }: IProps) => {
                     loading={updateRequest.loading}
                     onClick={applyTrigger}
                 >
-                    {t("ScheduledTasks.applyTrigger")}
+                    {t("EditTrigger.applyTrigger")}
                 </Button>
             </div>
         </div>

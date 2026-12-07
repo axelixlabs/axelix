@@ -1,0 +1,222 @@
+.MainWrapper {
+    overflow-x: auto;
+    border-top: 1px solid var(--axelix-grey-200);
+}
+
+.Table {
+    width: 100%;
+    min-width: 44rem;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.Table th {
+    padding: var(--axelix-space-3) 10px;
+    background-color: var(--axelix-grey-50);
+    font-size: var(--axelix-font-size-caption);
+    font-weight: var(--axelix-font-weight-semibold);
+    letter-spacing: 0.06em;
+    text-align: start;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--axelix-grey-600);
+}
+
+.Table td {
+    padding: 11px 10px;
+    border-top: 1px solid var(--axelix-grey-100);
+    vertical-align: middle;
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-900);
+}
+
+.TriggerHeader {
+    cursor: pointer;
+}
+
+.DetailsRow td {
+    padding-top: 0;
+    padding-bottom: 0;
+    border-top: 0;
+}
+
+.DetailsPanel {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 300ms ease-in-out;
+}
+
+.DetailsRow[aria-hidden="true"] .DetailsPanel {
+    grid-template-rows: 0fr;
+}
+
+.DetailsInner {
+    overflow: hidden;
+}
+
+.Table th:first-child,
+.Table td:first-child {
+    padding-inline-start: 52px;
+}
+
+.Table th:last-child,
+.Table td:last-child {
+    padding-inline-end: var(--axelix-space-5);
+}
+
+.Controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--axelix-space-2);
+    white-space: nowrap;
+}
+
+.NameCell {
+    position: relative;
+}
+
+.Chevron {
+    position: absolute;
+    top: 50%;
+    left: 18px;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-500);
+    cursor: pointer;
+}
+
+.Chevron:hover {
+    background-color: var(--axelix-grey-100);
+    color: var(--axelix-grey-900);
+}
+
+.Chevron[aria-expanded="true"] {
+    color: var(--axelix-green-700);
+}
+
+.Chevron svg {
+    transition: transform 450ms ease-in-out;
+}
+
+.Chevron[aria-expanded="true"] svg {
+    transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .DetailsPanel,
+    .Chevron svg {
+        transition: none;
+    }
+}
+
+.TriggerName {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-family: var(--axelix-font-family-code);
+    font-weight: var(--axelix-font-weight-semibold);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.Schedule {
+    overflow-wrap: anywhere;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: 6px;
+}
+
+.Expression {
+    padding: 1px 6px;
+    border: 1px solid var(--axelix-grey-200);
+    border-radius: var(--axelix-border-radius-small);
+    background-color: var(--axelix-grey-100);
+    font-family: var(--axelix-font-family-code);
+}
+
+.ScheduleDescription {
+    color: var(--axelix-grey-700);
+}
+
+.State {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: var(--axelix-font-weight-semibold);
+    white-space: nowrap;
+}
+
+.StateNormal {
+    color: var(--axelix-green-600);
+}
+
+.StatePaused {
+    color: var(--axelix-grey-500);
+}
+
+.StateBlocked {
+    color: var(--axelix-blue-700);
+}
+
+.StateError {
+    color: var(--axelix-red-600);
+}
+
+.StateComplete {
+    color: var(--axelix-grey-700);
+}
+
+.FireDetails {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: var(--axelix-space-2) var(--axelix-space-3);
+    max-width: 640px;
+    margin: 0;
+    padding-block: var(--axelix-space-1) 14px;
+}
+
+.FireDetail {
+    display: contents;
+    color: var(--axelix-grey-600);
+}
+
+.FireDetailValue {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-family: var(--axelix-font-family-code);
+    color: var(--axelix-grey-900);
+}
+
+.FireDetail:last-child .FireDetailValue {
+    justify-self: start;
+    padding: 1px 6px;
+    border: 1px solid var(--axelix-grey-200);
+    border-radius: var(--axelix-border-radius-small);
+    background-color: var(--axelix-grey-100);
+}
+
+.ShowMore {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: var(--axelix-space-1) var(--axelix-space-5) var(--axelix-space-3) auto;
+    padding: var(--axelix-space-1) 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--axelix-font-size-caption);
+    font-weight: var(--axelix-font-weight-medium);
+    color: var(--axelix-green-700);
+    cursor: pointer;
+}

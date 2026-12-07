@@ -1,0 +1,33 @@
+.Layout {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    column-gap: 20px;
+    align-items: start;
+    min-height: calc(100vh - var(--axelix-header-height) - 48px);
+}
+
+@media (width <= 900px) {
+    .Layout {
+        grid-template-columns: 1fr;
+        row-gap: 20px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .Layout details::details-content {
+        display: grid;
+        grid-template-rows: 0fr;
+        overflow: hidden;
+        transition:
+            grid-template-rows 300ms ease-in-out,
+            content-visibility 300ms allow-discrete;
+    }
+
+    .Layout details[open]::details-content {
+        grid-template-rows: 1fr;
+    }
+
+    .Layout summary::after {
+        transition: transform 300ms ease-in-out;
+    }
+}

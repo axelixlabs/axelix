@@ -38,6 +38,8 @@ interface IProps<T extends string> {
     onChange: (values: T[]) => void;
     /** Whether users can search the available choices by label. */
     searchable?: boolean;
+    /** Whether the selected values are not repeated as removable tags next to the trigger. */
+    hideSelectedTags?: boolean;
 }
 
 export const MultiSelectFilter = <T extends string>({
@@ -47,6 +49,7 @@ export const MultiSelectFilter = <T extends string>({
     selected,
     onChange,
     searchable = false,
+    hideSelectedTags = false,
 }: IProps<T>) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
@@ -96,19 +99,20 @@ export const MultiSelectFilter = <T extends string>({
                 </Button>
             </Popover>
 
-            {selected.map((value) => (
-                <Tag
-                    key={value}
-                    closable
-                    onClose={(event) => {
-                        event.preventDefault();
-                        toggle(value);
-                    }}
-                    className={`TextUltraSmall ${styles.Selected}`}
-                >
-                    {options.find((option) => option.value === value)?.label ?? value}
-                </Tag>
-            ))}
+            {!hideSelectedTags &&
+                selected.map((value) => (
+                    <Tag
+                        key={value}
+                        closable
+                        onClose={(event) => {
+                            event.preventDefault();
+                            toggle(value);
+                        }}
+                        className={`TextUltraSmall ${styles.Selected}`}
+                    >
+                        {options.find((option) => option.value === value)?.label ?? value}
+                    </Tag>
+                ))}
         </>
     );
 };

@@ -1,0 +1,25 @@
+.Mono {
+    font-family: var(--axelix-font-family-code);
+}
+
+.Result {
+    display: flex;
+    flex-direction: column;
+    row-gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ResultSucceeded {
+    font-weight: var(--axelix-font-weight-semibold);
+    color: var(--axelix-green-700);
+}
+
+.ResultFailed {
+    font-weight: var(--axelix-font-weight-semibold);
+    color: var(--axelix-red-700);
+}
+
+.ResultMessage {
+    color: var(--axelix-grey-600);
+}

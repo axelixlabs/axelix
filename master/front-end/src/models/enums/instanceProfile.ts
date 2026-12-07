@@ -25,4 +25,5 @@ export enum EInstanceFeature {
     ENTITIES_MAP = "entities-map",
     TRANSACTIONS = "transactions",
     DEPENDENCY_ANALYSIS = "dependency-analysis",
+    QUARTZ = "quartz",
 }

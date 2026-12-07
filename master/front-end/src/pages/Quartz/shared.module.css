@@ -1,0 +1,51 @@
+.Chip {
+    margin-inline-end: 0;
+    padding: 0 6px;
+    font-size: var(--axelix-font-size-caption);
+    line-height: var(--axelix-line-height-normal);
+}
+
+.Badge {
+    padding: 0 6px;
+    border-radius: var(--axelix-border-radius-small);
+    background-color: var(--axelix-grey-100);
+    font-family: var(--axelix-font-family-code);
+    font-size: var(--axelix-font-size-caption);
+    line-height: var(--axelix-line-height-normal);
+    font-weight: var(--axelix-font-weight-semibold);
+    color: var(--axelix-grey-900);
+    white-space: nowrap;
+}
+
+.TriggerTitle {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--axelix-space-1);
+    min-width: 0;
+}
+
+.TriggerGroup {
+    font-family: var(--axelix-font-family-code);
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-600);
+    overflow-wrap: anywhere;
+}
+
+/* TODO: The status colors repeat across chips (InstanceChips, RiskChip and others), share them instead */
+.Green.Green {
+    border-color: var(--axelix-green-200);
+    background: var(--axelix-green-50);
+    color: var(--axelix-green-700);
+}
+
+.Orange.Orange {
+    border-color: var(--axelix-orange-200);
+    background: var(--axelix-orange-50);
+    color: var(--axelix-orange-700);
+}
+
+.Red.Red {
+    border-color: var(--axelix-red-200);
+    background: var(--axelix-red-50);
+    color: var(--axelix-red-700);
+}

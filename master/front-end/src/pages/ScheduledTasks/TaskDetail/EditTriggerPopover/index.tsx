@@ -46,12 +46,12 @@ export const EditTriggerPopover = ({ item, onChange }: IProps) => {
             trigger="click"
             placement="bottomRight"
             destroyOnHidden
-            title={t("ScheduledTasks.editTrigger")}
+            title={t("EditTrigger.editTrigger")}
             content={<TriggerForm item={item} onChange={onChange} onClose={() => setOpen(false)} />}
         >
             <NoRequiredAuthorityTooltip disabled={!scheduledTasksAccess}>
                 <Button icon={<EditOutlined />} disabled={!scheduledTasksAccess}>
-                    {t("ScheduledTasks.editTrigger")}
+                    {t("EditTrigger.editTrigger")}
                 </Button>
             </NoRequiredAuthorityTooltip>
         </Popover>

@@ -1,0 +1,9 @@
+/* TODO: The card styles repeat across pages (ScheduledTasks, Details, EntitiesMap, Upgrades, SelectableList), share them instead */
+.MainWrapper {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background-color: var(--axelix-white);
+    border: 1px solid var(--axelix-grey-200);
+    border-radius: var(--axelix-border-radius-large);
+}

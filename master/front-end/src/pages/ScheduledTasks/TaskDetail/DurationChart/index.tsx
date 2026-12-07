@@ -47,7 +47,7 @@ export const DurationChart = ({ executions }: IProps) => {
         <>
             <div>{dayjs(run.startedAt).format("DD.MM HH:mm:ss")}</div>
             <div>{formatTransactionDuration(run.durationMillis)}</div>
-            <div>{run.success ? t("ScheduledTasks.succeeded") : (run.errorType ?? t("ScheduledTasks.failed"))}</div>
+            <div>{run.success ? t("ExecutionHistory.succeeded") : (run.errorType ?? t("ExecutionHistory.failed"))}</div>
         </>
     );
 
@@ -55,13 +55,13 @@ export const DurationChart = ({ executions }: IProps) => {
         <div className={styles.MainWrapper}>
             <div className={styles.Header}>
                 <span className={styles.Title}>
-                    {t("ScheduledTasks.durationTitle")}
+                    {t("ExecutionHistory.durationTitle")}
                     <HintTooltip content={t("ScheduledTasks.durationHint")}>
                         <span className={styles.Question}>?</span>
                     </HintTooltip>
                 </span>
                 <span className={`${shared.Mono} ${styles.Max}`}>
-                    {t("ScheduledTasks.max")} {formatTransactionDuration(maxDurationMillis)}
+                    {t("ExecutionHistory.max")} {formatTransactionDuration(maxDurationMillis)}
                 </span>
             </div>
 

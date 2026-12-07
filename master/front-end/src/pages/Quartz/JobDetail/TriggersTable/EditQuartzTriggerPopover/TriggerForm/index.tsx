@@ -1,0 +1,125 @@
+/*
+ * Copyright (C) 2025-2026 Axelix Labs
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program; if not, write to the Free Software Foundation,
+ * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+ */
+import { App, Button } from "antd";
+import type { AxiosError } from "axios";
+import { type ReactNode, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useParams } from "react-router";
+
+import { extractErrorCode } from "@/helpers";
+import { EQuartzTriggerType, type IErrorResponse, type IQuartzTrigger, StatelessRequest } from "@/models";
+import { modifyQuartzCronExpression, modifyQuartzInterval, validateQuartzCronExpression } from "@/services";
+
+import { TriggerField } from "./TriggerField";
+import { TriggerPreview } from "./TriggerPreview";
+import styles from "./styles.module.css";
+
+interface IProps {
+    schedulerName: string;
+    trigger: IQuartzTrigger;
+    initialValue: string;
+    onClose: () => void;
+    typeBadge: ReactNode;
+    onChange: () => Promise<void>;
+}
+
+const isIntervalValid = (value: string): boolean => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
+
+export const TriggerForm = ({ schedulerName, trigger, typeBadge, initialValue, onChange, onClose }: IProps) => {
+    const { t } = useTranslation();
+    const { instanceId } = useParams();
+    const { message } = App.useApp();
+    const isCron = trigger.type === EQuartzTriggerType.CRON;
+    const [value, setValue] = useState(initialValue);
+    const [isCronValid, setIsCronValid] = useState(true);
+    const validationRequestId = useRef(0);
+    const [updateRequest, setUpdateRequest] = useState(StatelessRequest.inactive());
+
+    const normalizedValue = value.trim();
+
+    const isValid = isCron ? isCronValid : isIntervalValid(normalizedValue);
+
+    const updateTrigger = (value: string) => {
+        const identity = {
+            schedulerName: schedulerName,
+            triggerName: trigger.name,
+            triggerGroup: trigger.group,
+        };
+        return isCron
+            ? modifyQuartzCronExpression(instanceId!, identity, value)
+            : modifyQuartzInterval(instanceId!, identity, Number(value));
+    };
+
+    const handleValueChange = (newValue: string): void => {
+        if (isCron && newValue.trim() !== normalizedValue) {
+            const requestId = ++validationRequestId.current;
+            const isCurrentRequest = (): boolean => requestId === validationRequestId.current;
+            setIsCronValid(false);
+            validateQuartzCronExpression(instanceId!, newValue.trim())
+                .then(({ data }) => isCurrentRequest() && setIsCronValid(data.valid))
+                .catch(() => isCurrentRequest() && setIsCronValid(false));
+        }
+
+        setValue(newValue);
+    };
+
+    const applyTrigger = (): void => {
+        setUpdateRequest(StatelessRequest.loading());
+
+        updateTrigger(normalizedValue)
+            .then(() => {
+                message.success(t(isCron ? "Quartz.cronExpressionChanged" : "Quartz.intervalChanged"));
+
+                return onChange();
+            })
+            .then(onClose)
+            .catch((error: AxiosError<IErrorResponse>) => {
+                setUpdateRequest(StatelessRequest.error(extractErrorCode(error?.response?.data)));
+            });
+    };
+
+    return (
+        <div className={styles.Form}>
+            <TriggerField
+                typeBadge={typeBadge}
+                isCron={isCron}
+                value={value}
+                isValid={isValid}
+                loading={updateRequest.loading}
+                onChange={handleValueChange}
+            />
+
+            <TriggerPreview isCron={isCron} value={normalizedValue} isValid={isValid} />
+
+            <div className={styles.Footer}>
+                <Button size="small" onClick={onClose}>
+                    {t("cancel")}
+                </Button>
+                <Button
+                    size="small"
+                    type="primary"
+                    disabled={!isValid || normalizedValue === initialValue}
+                    loading={updateRequest.loading}
+                    onClick={applyTrigger}
+                >
+                    {t("EditTrigger.applyTrigger")}
+                </Button>
+            </div>
+        </div>
+    );
+};

@@ -1,0 +1,12 @@
+.Form {
+    display: flex;
+    flex-direction: column;
+    row-gap: 14px;
+    width: 360px;
+}
+
+.Footer {
+    display: flex;
+    justify-content: flex-end;
+    column-gap: 8px;
+}

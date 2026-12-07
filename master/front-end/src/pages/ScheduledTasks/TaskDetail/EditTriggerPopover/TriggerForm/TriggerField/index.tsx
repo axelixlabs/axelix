@@ -22,7 +22,8 @@ import type { TScheduledTaskType } from "@/models";
 
 import shared from "../../../../shared.module.css";
 import { TriggerTypeBadge } from "../../../TriggerTypeBadge";
-import styles from "../styles.module.css";
+
+import styles from "./styles.module.css";
 
 interface IProps {
     type: TScheduledTaskType;

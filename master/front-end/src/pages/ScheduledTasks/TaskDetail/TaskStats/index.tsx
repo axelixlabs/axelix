@@ -17,11 +17,12 @@
  */
 import { useTranslation } from "react-i18next";
 
+import { getSuccessRateClass } from "@/components";
+import rateStyles from "@/components/SuccessRate/successRate.module.css";
 import { formatRelativeTime, formatTransactionDuration } from "@/helpers";
 import type { IScheduledTaskHistorySummary } from "@/models";
 
 import shared from "../../shared.module.css";
-import { getSuccessRateClass } from "../../taskStyles";
 
 import styles from "./styles.module.css";
 
@@ -37,11 +38,11 @@ interface IStat {
 }
 
 const STAT_LABEL_KEYS = {
-    lastRun: "ScheduledTasks.statLastRun",
-    success: "ScheduledTasks.statSuccess",
-    failed: "ScheduledTasks.statFailed",
-    avg: "ScheduledTasks.statAvg",
-    p95: "ScheduledTasks.statP95",
+    lastRun: "ExecutionHistory.statLastRun",
+    success: "ExecutionHistory.statSuccess",
+    failed: "ExecutionHistory.statFailed",
+    avg: "ExecutionHistory.statAvg",
+    p95: "ExecutionHistory.statP95",
 };
 
 const getStats = (summary: IScheduledTaskHistorySummary, enabled: boolean, language: string): IStat[] => {
@@ -57,7 +58,7 @@ const getStats = (summary: IScheduledTaskHistorySummary, enabled: boolean, langu
         {
             labelKey: STAT_LABEL_KEYS.failed,
             value: String(summary.failedRuns),
-            valueClass: summary.failedRuns > 0 ? shared.RateBad : undefined,
+            valueClass: summary.failedRuns > 0 ? rateStyles.RateBad : undefined,
         },
         { labelKey: STAT_LABEL_KEYS.avg, value: formatTransactionDuration(summary.averageDurationMillis) },
         { labelKey: STAT_LABEL_KEYS.p95, value: formatTransactionDuration(summary.p95DurationMillis) },

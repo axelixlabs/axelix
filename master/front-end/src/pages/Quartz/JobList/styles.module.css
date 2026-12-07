@@ -1,0 +1,45 @@
+.Mono {
+    font-family: var(--axelix-font-family-code);
+}
+
+.ClassName {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.Aside {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    align-items: flex-end;
+    align-self: stretch;
+    justify-content: space-between;
+    row-gap: var(--axelix-space-1);
+}
+
+.Rate {
+    flex-shrink: 0;
+    font-size: var(--axelix-font-size-caption);
+    font-weight: var(--axelix-font-weight-semibold);
+}
+
+.Running {
+    color: var(--axelix-green-700);
+}
+
+.ListFilter {
+    margin-top: 10px;
+}
+
+.ListFilter > div {
+    border-radius: 6px;
+}
+
+.ListFilter button {
+    flex: 1;
+}
+
+.GroupJobs {
+    overflow: hidden;
+}

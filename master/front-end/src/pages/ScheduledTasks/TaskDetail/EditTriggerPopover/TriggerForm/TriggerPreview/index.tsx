@@ -21,7 +21,8 @@ import { getCronDescription } from "@/helpers";
 import type { TScheduledTaskType } from "@/models";
 
 import { getIntervalDescription } from "../../../getIntervalDescription";
-import styles from "../styles.module.css";
+
+import styles from "./styles.module.css";
 
 interface IProps {
     type: TScheduledTaskType;
@@ -35,7 +36,7 @@ export const TriggerPreview = ({ type, value, isValid }: IProps) => {
     if (!isValid) {
         return (
             <div className={`${styles.Preview} ${styles.PreviewBad}`}>
-                <b>{t("ScheduledTasks.editPreviewInvalid")}</b>
+                <b>{t("EditTrigger.editPreviewInvalid")}</b>
                 {t(type === "cron" ? "ScheduledTasks.editCronInvalidError" : "ScheduledTasks.editIntervalError")}
             </div>
         );
@@ -48,7 +49,7 @@ export const TriggerPreview = ({ type, value, isValid }: IProps) => {
 
     return (
         <div className={`${styles.Preview} ${styles.PreviewOk}`}>
-            <b>{t("ScheduledTasks.editPreviewRuns")}</b>
+            <b>{t("EditTrigger.editPreviewRuns")}</b>
             {description}
         </div>
     );
