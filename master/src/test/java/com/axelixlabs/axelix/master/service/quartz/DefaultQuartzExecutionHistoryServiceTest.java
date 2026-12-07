@@ -40,6 +40,7 @@ import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecut
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse.Execution;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse.Summary;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
+import com.axelixlabs.axelix.master.domain.QuartzExecutionHistoryFilter;
 import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
 import com.axelixlabs.axelix.master.domain.QuartzJobIdentity;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
@@ -157,8 +158,14 @@ class DefaultQuartzExecutionHistoryServiceTest {
         subject.append(executions);
 
         // when.
-        QuartzJobExecutionHistoryResponse result =
-                subject.findHistory(InstanceId.of(INSTANCE_ID), SCHEDULER_NAME, JOB_NAME, JOB_GROUP, type, 0, 10);
+        QuartzJobExecutionHistoryResponse result = subject.findHistory(
+                InstanceId.of(INSTANCE_ID),
+                SCHEDULER_NAME,
+                JOB_NAME,
+                JOB_GROUP,
+                new QuartzExecutionHistoryFilter(type, null, null, false),
+                0,
+                10);
 
         // then.
         assertThat(result.executions()).extracting(Execution::type).containsExactly(type);
@@ -203,7 +210,14 @@ class DefaultQuartzExecutionHistoryServiceTest {
         // then.
         assertThat(repository.findAll())
                 .containsExactlyInAnyOrderElementsOf(shouldDelete ? List.of() : List.of(candidate));
-        assertThat(subject.findHistory(InstanceId.of(INSTANCE_ID), SCHEDULER_NAME, JOB_NAME, JOB_GROUP, null, 0, 10))
+        assertThat(subject.findHistory(
+                        InstanceId.of(INSTANCE_ID),
+                        SCHEDULER_NAME,
+                        JOB_NAME,
+                        JOB_GROUP,
+                        new QuartzExecutionHistoryFilter(null, null, null, false),
+                        0,
+                        10))
                 .isEqualTo(new QuartzJobExecutionHistoryResponse(null, List.of(), List.of(), 0, 0, 10));
     }
 
@@ -248,8 +262,14 @@ class DefaultQuartzExecutionHistoryServiceTest {
                         QuartzJobExecutionType.SCHEDULED)));
 
         // when.
-        QuartzJobExecutionHistoryResponse response =
-                subject.findHistory(InstanceId.of(INSTANCE_ID), SCHEDULER_NAME, JOB_NAME, JOB_GROUP, null, 0, 2);
+        QuartzJobExecutionHistoryResponse response = subject.findHistory(
+                InstanceId.of(INSTANCE_ID),
+                SCHEDULER_NAME,
+                JOB_NAME,
+                JOB_GROUP,
+                new QuartzExecutionHistoryFilter(null, null, null, false),
+                0,
+                2);
 
         // then.
         assertThat(response.summary())
@@ -283,8 +303,14 @@ class DefaultQuartzExecutionHistoryServiceTest {
         repository.saveAll(executions);
 
         // when.
-        QuartzJobExecutionHistoryResponse response =
-                subject.findHistory(InstanceId.of(INSTANCE_ID), SCHEDULER_NAME, JOB_NAME, JOB_GROUP, null, 0, 1);
+        QuartzJobExecutionHistoryResponse response = subject.findHistory(
+                InstanceId.of(INSTANCE_ID),
+                SCHEDULER_NAME,
+                JOB_NAME,
+                JOB_GROUP,
+                new QuartzExecutionHistoryFilter(null, null, null, false),
+                0,
+                1);
 
         // then.
         assertThat(response.summary().medianDurationMillis()).isEqualTo(expectedMedian);
@@ -294,8 +320,14 @@ class DefaultQuartzExecutionHistoryServiceTest {
     @Test
     void findHistory_shouldReturnAnEmptyResponseWhenThereAreNoExecutions() {
         // when.
-        QuartzJobExecutionHistoryResponse response =
-                subject.findHistory(InstanceId.of(INSTANCE_ID), SCHEDULER_NAME, JOB_NAME, JOB_GROUP, null, 0, 10);
+        QuartzJobExecutionHistoryResponse response = subject.findHistory(
+                InstanceId.of(INSTANCE_ID),
+                SCHEDULER_NAME,
+                JOB_NAME,
+                JOB_GROUP,
+                new QuartzExecutionHistoryFilter(null, null, null, false),
+                0,
+                10);
 
         // then.
         assertThat(response).isEqualTo(new QuartzJobExecutionHistoryResponse(null, List.of(), List.of(), 0, 0, 10));
@@ -308,7 +340,13 @@ class DefaultQuartzExecutionHistoryServiceTest {
 
         // when.
         QuartzJobExecutionHistoryResponse response = subject.findHistory(
-                InstanceId.of(INSTANCE_ID), SCHEDULER_NAME, JOB_NAME, JOB_GROUP, QuartzJobExecutionType.MANUAL, 0, 10);
+                InstanceId.of(INSTANCE_ID),
+                SCHEDULER_NAME,
+                JOB_NAME,
+                JOB_GROUP,
+                new QuartzExecutionHistoryFilter(QuartzJobExecutionType.MANUAL, null, null, false),
+                0,
+                10);
 
         // then.
         assertThat(response.executions()).isEmpty();
@@ -321,7 +359,13 @@ class DefaultQuartzExecutionHistoryServiceTest {
     void findHistory_shouldRejectInvalidPageRequests(int page, int size) {
         // when / then.
         assertThatThrownBy(() -> subject.findHistory(
-                        InstanceId.of(INSTANCE_ID), SCHEDULER_NAME, JOB_NAME, JOB_GROUP, null, page, size))
+                        InstanceId.of(INSTANCE_ID),
+                        SCHEDULER_NAME,
+                        JOB_NAME,
+                        JOB_GROUP,
+                        new QuartzExecutionHistoryFilter(null, null, null, false),
+                        page,
+                        size))
                 .isInstanceOf(BadRequestException.class);
     }
 
@@ -329,7 +373,13 @@ class DefaultQuartzExecutionHistoryServiceTest {
     void findHistory_shouldRejectAnUnknownInstance() {
         // when / then.
         assertThatThrownBy(() -> subject.findHistory(
-                        InstanceId.of("unknown-instance"), SCHEDULER_NAME, JOB_NAME, JOB_GROUP, null, 0, 10))
+                        InstanceId.of("unknown-instance"),
+                        SCHEDULER_NAME,
+                        JOB_NAME,
+                        JOB_GROUP,
+                        new QuartzExecutionHistoryFilter(null, null, null, false),
+                        0,
+                        10))
                 .isInstanceOf(InstanceNotFoundException.class);
     }
 

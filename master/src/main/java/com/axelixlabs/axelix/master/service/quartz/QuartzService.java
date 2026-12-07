@@ -17,14 +17,12 @@
  */
 package com.axelixlabs.axelix.master.service.quartz;
 
-import org.jspecify.annotations.Nullable;
-
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobsRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerExecuteRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerParametersValidationResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobsResponse;
+import com.axelixlabs.axelix.master.domain.QuartzExecutionHistoryFilter;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
 import com.axelixlabs.axelix.master.service.transport.BadRequestException;
@@ -62,18 +60,18 @@ public interface QuartzService {
     void executeQuartzTrigger(InstanceId instanceId, QuartzTriggerExecuteRequest request);
 
     /**
-     * Returns a page of a job's executions across application instances, with statistics across all execution types.
+     * Returns a page of a job's executions across application instances, with statistics across the full job history.
      *
-     * @param type the execution type filter, or null for all types.
+     * @param filter the execution history filters.
      * @throws InstanceNotFoundException if the instance is unknown.
-     * @throws BadRequestException if the page is negative or the size is less than one.
+     * @throws BadRequestException if pagination is invalid or only one trigger identifier is provided.
      */
     QuartzJobExecutionHistoryResponse getExecutionHistory(
             InstanceId instanceId,
             String schedulerName,
             String jobName,
             String jobGroup,
-            @Nullable QuartzJobExecutionType type,
+            QuartzExecutionHistoryFilter filter,
             int page,
             int size);
 

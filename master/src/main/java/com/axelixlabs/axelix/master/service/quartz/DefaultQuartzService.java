@@ -26,7 +26,6 @@ import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.stereotype.Service;
 
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzJobs;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJob;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobsRequest;
@@ -37,6 +36,7 @@ import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecut
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobsResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobsResponse.Job;
 import com.axelixlabs.axelix.master.domain.ActuatorEndpoints;
+import com.axelixlabs.axelix.master.domain.QuartzExecutionHistoryFilter;
 import com.axelixlabs.axelix.master.domain.QuartzJobIdentity;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
@@ -138,10 +138,10 @@ public class DefaultQuartzService implements QuartzService {
             String schedulerName,
             String jobName,
             String jobGroup,
-            @Nullable QuartzJobExecutionType type,
+            QuartzExecutionHistoryFilter filter,
             int page,
             int size) {
-        return executionHistoryService.findHistory(instanceId, schedulerName, jobName, jobGroup, type, page, size);
+        return executionHistoryService.findHistory(instanceId, schedulerName, jobName, jobGroup, filter, page, size);
     }
 
     @Override

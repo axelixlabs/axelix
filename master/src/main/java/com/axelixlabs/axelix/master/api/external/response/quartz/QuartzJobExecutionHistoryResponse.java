@@ -27,8 +27,8 @@ import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 /**
  * A page of Quartz job executions across the instances of an application.
  *
- * @param summary         statistics across all execution types, absent when the job has no executions.
- * @param failuresByErrorType the failures across all execution types, grouped by error type.
+ * @param summary         statistics across the full job history, absent when the job has no executions.
+ * @param failuresByErrorType the failures across the full job history, grouped by error type.
  * @param executions      the executions on the requested page, most recent first.
  * @param totalExecutions the number of executions matching the filter across all pages.
  * @param page            the zero-based page number.

@@ -57,6 +57,8 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerExecuteRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerIntervalModifyRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerResumeRequest;
+import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
+import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse.Execution;
 import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
 import com.axelixlabs.axelix.master.domain.auth.Authority;
 import com.axelixlabs.axelix.master.domain.auth.DefaultRole;
@@ -200,39 +202,78 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
             assertSuccessfulCallback(MasterWebEndpoints.QUARTZ_EXECUTION_HISTORY_READ, viewer.getActor());
         }
 
-        @Test
-        void shouldFilterExecutionsBeforePaginationAndKeepTheJobStatistics() {
+        @ParameterizedTest
+        @MethodSource("com.axelixlabs.axelix.master.api.external.endpoint.instance.QuartzApiTest#historyFilters")
+        void shouldFilterExecutionsBeforePaginationAndKeepTheJobStatistics(
+                String filters, long totalExecutions, List<Instant> expectedStartTimes) {
             // given.
             Instant startedAt = Instant.parse("2026-11-26T08:00:00Z");
             executionResultRepository.saveAll(List.of(
-                    history("manual-1", startedAt, true, QuartzJobExecutionType.MANUAL, "jobs"),
+                    history("manual-1", startedAt, false, QuartzJobExecutionType.MANUAL, "jobs"),
                     history("scheduled", startedAt.plusSeconds(1), false, QuartzJobExecutionType.SCHEDULED, "jobs"),
-                    history("manual-2", startedAt.plusSeconds(2), true, QuartzJobExecutionType.MANUAL, "jobs")));
+                    history("manual-success", startedAt.plusSeconds(2), true, QuartzJobExecutionType.MANUAL, "jobs"),
+                    history(
+                            "other-trigger",
+                            startedAt.plusSeconds(3),
+                            false,
+                            QuartzJobExecutionType.MANUAL,
+                            "jobs",
+                            "simple",
+                            "triggers"),
+                    history(
+                            "other-group",
+                            startedAt.plusSeconds(4),
+                            false,
+                            QuartzJobExecutionType.MANUAL,
+                            "jobs",
+                            "cron",
+                            "other"),
+                    history("manual-2", startedAt.plusSeconds(5), false, QuartzJobExecutionType.MANUAL, "jobs")));
             IdentityAwareRestTestClient viewer = restClient.asViewer();
 
             // when.
-            EntityExchangeResult<String> response = viewer.get()
+            EntityExchangeResult<QuartzJobExecutionHistoryResponse> response = viewer.get()
                     .uri(
-                            "/api/external/quartz/{instanceId}/history?schedulerName=quartzScheduler&jobName=sample&jobGroup=jobs&type=MANUAL&page=1&size=1",
+                            "/api/external/quartz/{instanceId}/history?schedulerName=quartzScheduler&jobName=sample&jobGroup=jobs&page=1&size=1"
+                                    + filters,
                             instanceId)
                     .exchange()
-                    .returnResult(String.class);
+                    .returnResult(QuartzJobExecutionHistoryResponse.class);
 
             // then.
             assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
-            assertThatJson(response.getResponseBody())
-                    .when(IGNORING_EXTRA_FIELDS)
-                    .isEqualTo("""
-                    {
-                      "summary": {"totalRuns": 3, "failedRuns": 1},
-                      "failuresByErrorType": [{"errorType": "IllegalStateException", "count": 1}],
-                      "totalExecutions": 2,
-                      "page": 1,
-                      "size": 1,
-                      "executions": [{"startedAt": "2026-11-26T08:00:00Z", "success": true, "type": "MANUAL"}]
-                    }
-                    """);
+            QuartzJobExecutionHistoryResponse body = response.getResponseBody();
+            assertThat(body.summary().totalRuns()).isEqualTo(6);
+            assertThat(body.summary().failedRuns()).isEqualTo(5);
+            assertThat(body.failuresByErrorType())
+                    .extracting(QuartzJobExecutionHistoryResponse.FailuresByErrorType::count)
+                    .containsExactly(5L);
+            assertThat(body.totalExecutions()).isEqualTo(totalExecutions);
+            assertThat(body.page()).isEqualTo(1);
+            assertThat(body.size()).isEqualTo(1);
+            assertThat(body.executions())
+                    .extracting(Execution::startedAt)
+                    .containsExactlyElementsOf(expectedStartTimes);
             assertSuccessfulCallback(MasterWebEndpoints.QUARTZ_EXECUTION_HISTORY_READ, viewer.getActor());
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"triggerName=cron", "triggerGroup=triggers"})
+        void shouldRejectAnIncompleteTriggerFilter(String filter) {
+            // given.
+            IdentityAwareRestTestClient viewer = restClient.asViewer();
+
+            // when.
+            EntityExchangeResult<Void> response = viewer.get()
+                    .uri(
+                            "/api/external/quartz/{instanceId}/history?schedulerName=quartzScheduler&jobName=sample&jobGroup=jobs&"
+                                    + filter,
+                            instanceId)
+                    .exchange()
+                    .returnResult(Void.class);
+
+            // then.
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         }
 
         @ParameterizedTest
@@ -1056,6 +1097,18 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
         assertAccessDenied(target);
     }
 
+    static Stream<Arguments> historyFilters() {
+        Instant startedAt = Instant.parse("2026-11-26T08:00:00Z");
+        return Stream.of(
+                Arguments.of("&type=MANUAL", 5L, List.of(startedAt.plusSeconds(4))),
+                Arguments.of("&triggerName=cron&triggerGroup=triggers", 4L, List.of(startedAt.plusSeconds(2))),
+                Arguments.of("&failedOnly=true", 5L, List.of(startedAt.plusSeconds(4))),
+                Arguments.of(
+                        "&type=MANUAL&triggerName=cron&triggerGroup=triggers&failedOnly=true", 2L, List.of(startedAt)),
+                Arguments.of("&failedOnly=false", 6L, List.of(startedAt.plusSeconds(4))),
+                Arguments.of("&triggerName=missing&triggerGroup=triggers", 0L, List.of()));
+    }
+
     static Stream<Arguments> missingTriggerRequestFields() {
         return Stream.of("executeTrigger", "validateTriggerParameters")
                 .flatMap(operation -> Stream.of("schedulerName", "triggerName", "triggerGroup", "parameters")
@@ -1180,6 +1233,17 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
 
     private QuartzExecutionResult history(
             String id, Instant startedAt, boolean success, QuartzJobExecutionType type, String jobGroup) {
+        return history(id, startedAt, success, type, jobGroup, "cron", "triggers");
+    }
+
+    private QuartzExecutionResult history(
+            String id,
+            Instant startedAt,
+            boolean success,
+            QuartzJobExecutionType type,
+            String jobGroup,
+            String triggerName,
+            String triggerGroup) {
         return new QuartzExecutionResult(
                 id,
                 "com.axelixlabs",
@@ -1189,8 +1253,8 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                 "quartzScheduler",
                 "sample",
                 jobGroup,
-                "cron",
-                "triggers",
+                triggerName,
+                triggerGroup,
                 startedAt,
                 100,
                 success,

@@ -31,12 +31,12 @@ import org.jspecify.annotations.Nullable;
 
 import org.springframework.stereotype.Service;
 
-import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse.Execution;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse.FailuresByErrorType;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse.Summary;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
+import com.axelixlabs.axelix.master.domain.QuartzExecutionHistoryFilter;
 import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
 import com.axelixlabs.axelix.master.domain.QuartzJobIdentity;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
@@ -111,12 +111,15 @@ public class DefaultQuartzExecutionHistoryService implements QuartzExecutionHist
             String schedulerName,
             String jobName,
             String jobGroup,
-            @Nullable QuartzJobExecutionType type,
+            QuartzExecutionHistoryFilter filter,
             int page,
             int size)
             throws InstanceNotFoundException, BadRequestException {
         if (page < 0 || size < 1) {
             throw new BadRequestException("The page must be at least 0 and the size at least 1");
+        }
+        if ((filter.triggerName() == null) != (filter.triggerGroup() == null)) {
+            throw new BadRequestException("Trigger name and group must be provided together");
         }
         var instance = instanceRegistry.getOrThrow(instanceId);
 
@@ -127,9 +130,14 @@ public class DefaultQuartzExecutionHistoryService implements QuartzExecutionHist
                 jobName,
                 jobGroup);
 
-        List<QuartzExecutionResult> filtered = type == null
-                ? all
-                : all.stream().filter(execution -> execution.type() == type).toList();
+        List<QuartzExecutionResult> filtered = all.stream()
+                .filter(execution -> filter.type() == null || execution.type() == filter.type())
+                .filter(execution ->
+                        filter.triggerName() == null || filter.triggerName().equals(execution.triggerName()))
+                .filter(execution ->
+                        filter.triggerGroup() == null || filter.triggerGroup().equals(execution.triggerGroup()))
+                .filter(execution -> !filter.failedOnly() || !execution.success())
+                .toList();
         int from = (int) Math.min((long) page * size, filtered.size());
         int to = (int) Math.min((long) from + size, filtered.size());
         return new QuartzJobExecutionHistoryResponse(
