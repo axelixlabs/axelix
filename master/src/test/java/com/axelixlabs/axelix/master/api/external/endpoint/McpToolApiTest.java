@@ -54,6 +54,160 @@ public class McpToolApiTest extends AbstractProtectedEndpointTest {
             {
               "tools" : [
                   {
+                    "title": "Quartz Schedulers",
+                    "description": "Quartz Schedulers",
+                    "annotations": {
+                      "readOnlyHint": true,
+                      "destructiveHint": false,
+                      "idempotentHint": true,
+                      "openWorldHint": false
+                    },
+                    "status": "UP"
+                  },
+                  {
+                    "title": "Quartz Jobs",
+                    "description": "Quartz Jobs",
+                    "annotations": {
+                      "readOnlyHint": true,
+                      "destructiveHint": false,
+                      "idempotentHint": true,
+                      "openWorldHint": false
+                    },
+                    "status": "UP"
+                  },
+                  {
+                    "title": "Quartz Job Execution History",
+                    "description": "Quartz Job Execution History",
+                    "annotations": {
+                      "readOnlyHint": true,
+                      "destructiveHint": false,
+                      "idempotentHint": true,
+                      "openWorldHint": false
+                    },
+                    "status": "UP"
+                  },
+                  {
+                    "title": "Delete Quartz Job Execution History",
+                    "description": "Delete Quartz Job Execution History",
+                    "annotations": {
+                      "readOnlyHint": false,
+                      "destructiveHint": true,
+                      "idempotentHint": true,
+                      "openWorldHint": false
+                    },
+                    "status": "UP"
+                  },
+                  {
+                    "title": "Execute Quartz Job",
+                    "description": "Execute Quartz Job",
+                    "annotations": {
+                      "readOnlyHint": false,
+                      "destructiveHint": true,
+                      "idempotentHint": false,
+                      "openWorldHint": false
+                    },
+                    "status": "UP"
+                  },
+                  {
+                    "title": "Execute Quartz Trigger",
+                    "description": "Execute Quartz Trigger",
+                    "annotations": {
+                      "readOnlyHint": false,
+                      "destructiveHint": true,
+                      "idempotentHint": false,
+                      "openWorldHint": false
+                    },
+                    "status": "UP"
+                  },
+                  {
+                    "title": "Pause Quartz Job",
+                    "description": "Pause Quartz Job",
+                    "annotations": {
+                      "readOnlyHint": false,
+                      "destructiveHint": true,
+                      "idempotentHint": true,
+                      "openWorldHint": false
+                    },
+                    "status": "UP"
+                  },
+                  {
+                    "title": "Resume Quartz Job",
+                    "description": "Resume Quartz Job",
+                    "annotations": {
+                      "readOnlyHint": false,
+                      "destructiveHint": true,
+                      "idempotentHint": true,
+                      "openWorldHint": false
+                    },
+                    "status": "UP"
+                  },
+                  {
+                    "title": "Pause Quartz Trigger",
+                    "description": "Pause Quartz Trigger",
+                    "annotations": {
+                      "readOnlyHint": false,
+                      "destructiveHint": true,
+                      "idempotentHint": true,
+                      "openWorldHint": false
+                    },
+                    "status": "UP"
+                  },
+                  {
+                    "title": "Resume Quartz Trigger",
+                    "description": "Resume Quartz Trigger",
+                    "annotations": {
+                      "readOnlyHint": false,
+                      "destructiveHint": true,
+                      "idempotentHint": true,
+                      "openWorldHint": false
+                    },
+                    "status": "UP"
+                  },
+                  {
+                    "title": "Modify Quartz Trigger Cron Expression",
+                    "description": "Modify Quartz Trigger Cron Expression",
+                    "annotations": {
+                      "readOnlyHint": false,
+                      "destructiveHint": true,
+                      "idempotentHint": false,
+                      "openWorldHint": false
+                    },
+                    "status": "UP"
+                  },
+                  {
+                    "title": "Modify Quartz Trigger Interval",
+                    "description": "Modify Quartz Trigger Interval",
+                    "annotations": {
+                      "readOnlyHint": false,
+                      "destructiveHint": true,
+                      "idempotentHint": false,
+                      "openWorldHint": false
+                    },
+                    "status": "UP"
+                  },
+                  {
+                    "title": "Validate Quartz Cron Expression",
+                    "description": "Validate Quartz Cron Expression",
+                    "annotations": {
+                      "readOnlyHint": true,
+                      "destructiveHint": false,
+                      "idempotentHint": true,
+                      "openWorldHint": false
+                    },
+                    "status": "UP"
+                  },
+                  {
+                    "title": "Validate Quartz Trigger Parameters",
+                    "description": "Validate Quartz Trigger Parameters",
+                    "annotations": {
+                      "readOnlyHint": true,
+                      "destructiveHint": false,
+                      "idempotentHint": true,
+                      "openWorldHint": false
+                    },
+                    "status": "UP"
+                  },
+                  {
                     "title" : "Reset Loggers Level",
                     "description" : "Resets the logging level for a specific logger by its name",
                     "annotations" : {

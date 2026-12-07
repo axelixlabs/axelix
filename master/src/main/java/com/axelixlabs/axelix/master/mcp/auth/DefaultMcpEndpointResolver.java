@@ -53,7 +53,30 @@ public class DefaultMcpEndpointResolver implements McpEndpointResolver {
             Map.entry(McpEndpoints.CLEAR_SPECIFIC_CACHE_TOOL_NAME, McpEndpoints.CLEAR_SPECIFIC_CACHE),
             Map.entry(McpEndpoints.TRANSACTIONS_PROFILE_TOOL_NAME, McpEndpoints.TRANSACTIONS_PROFILE),
             Map.entry(McpEndpoints.ENTITIES_PROFILE_TOOL_NAME, McpEndpoints.ENTITIES_PROFILE),
-            Map.entry(McpEndpoints.LOG_ENTRIES_TAIL_TOOL_NAME, McpEndpoints.LOG_ENTRIES_TAIL));
+            Map.entry(McpEndpoints.LOG_ENTRIES_TAIL_TOOL_NAME, McpEndpoints.LOG_ENTRIES_TAIL),
+            Map.entry(McpEndpoints.QUARTZ_SCHEDULERS_TOOL_NAME, McpEndpoints.QUARTZ_SCHEDULERS),
+            Map.entry(McpEndpoints.QUARTZ_JOBS_TOOL_NAME, McpEndpoints.QUARTZ_JOBS),
+            Map.entry(McpEndpoints.QUARTZ_EXECUTION_HISTORY_TOOL_NAME, McpEndpoints.QUARTZ_EXECUTION_HISTORY),
+            Map.entry(
+                    McpEndpoints.DELETE_QUARTZ_EXECUTION_HISTORY_TOOL_NAME,
+                    McpEndpoints.DELETE_QUARTZ_EXECUTION_HISTORY),
+            Map.entry(McpEndpoints.EXECUTE_QUARTZ_JOB_TOOL_NAME, McpEndpoints.EXECUTE_QUARTZ_JOB),
+            Map.entry(McpEndpoints.EXECUTE_QUARTZ_TRIGGER_TOOL_NAME, McpEndpoints.EXECUTE_QUARTZ_TRIGGER),
+            Map.entry(McpEndpoints.PAUSE_QUARTZ_JOB_TOOL_NAME, McpEndpoints.PAUSE_QUARTZ_JOB),
+            Map.entry(McpEndpoints.RESUME_QUARTZ_JOB_TOOL_NAME, McpEndpoints.RESUME_QUARTZ_JOB),
+            Map.entry(McpEndpoints.PAUSE_QUARTZ_TRIGGER_TOOL_NAME, McpEndpoints.PAUSE_QUARTZ_TRIGGER),
+            Map.entry(McpEndpoints.RESUME_QUARTZ_TRIGGER_TOOL_NAME, McpEndpoints.RESUME_QUARTZ_TRIGGER),
+            Map.entry(
+                    McpEndpoints.MODIFY_QUARTZ_TRIGGER_CRON_EXPRESSION_TOOL_NAME,
+                    McpEndpoints.MODIFY_QUARTZ_TRIGGER_CRON_EXPRESSION),
+            Map.entry(
+                    McpEndpoints.MODIFY_QUARTZ_TRIGGER_INTERVAL_TOOL_NAME, McpEndpoints.MODIFY_QUARTZ_TRIGGER_INTERVAL),
+            Map.entry(
+                    McpEndpoints.VALIDATE_QUARTZ_CRON_EXPRESSION_TOOL_NAME,
+                    McpEndpoints.VALIDATE_QUARTZ_CRON_EXPRESSION),
+            Map.entry(
+                    McpEndpoints.VALIDATE_QUARTZ_TRIGGER_PARAMETERS_TOOL_NAME,
+                    McpEndpoints.VALIDATE_QUARTZ_TRIGGER_PARAMETERS));
 
     private final JsonMapper jsonMapper;
 
