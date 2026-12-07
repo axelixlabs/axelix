@@ -19,6 +19,7 @@ package nullability
 
 import com.sun.source.tree.AnnotatedTypeTree
 import com.sun.source.tree.AnnotationTree
+import com.sun.source.tree.ArrayTypeTree
 import com.sun.source.tree.AssignmentTree
 import com.sun.source.tree.CompilationUnitTree
 import com.sun.source.tree.ExpressionTree
@@ -95,9 +96,10 @@ object NullabilityWindowCheck {
         }
 
         private fun problem(variable: VariableTree): String? {
-            val annotations = variable.modifiers.annotations + typeAnnotations(variable.type)
-            val requiredSince = annotations.firstOrNull { it.isNamed("RequiredSince") } ?: return null
-            val nullable = annotations.firstOrNull { it.isNamed("Nullable") }
+            val requiredSince = (variable.modifiers.annotations + typeAnnotations(variable.type))
+                .firstOrNull { it.isNamed("RequiredSince") } ?: return null
+            // Nothing to reconsider without the @Nullable, so the @RequiredSince is not even looked at
+            if (!isNullable(variable)) return null
             val line = unit.lineMap.getLineNumber(positions.getStartPosition(unit, requiredSince))
             val location = "$fileName:$line:"
 
@@ -112,13 +114,24 @@ object NullabilityWindowCheck {
                 ?: return "$location @RequiredSince value '$since' of '${variable.name}' is not a valid Axelix " +
                     "version: expected 'major.minor' or 'major.minor.patch', for example '1.3'"
 
-            // Nothing to reconsider without the @Nullable
-            if (nullable == null) return null
             return if (CompatibilityWindow.hasPassed(currentVersion, sinceVersion)) {
                 "$location '${variable.name}' is required since $since and the compatibility window has passed " +
                     "for the version being built ($currentVersion): remove @Nullable and @RequiredSince"
             } else null
         }
+
+        /**
+         * Whether the variable itself is nullable. For an array, a @Nullable in front of the type is a TYPE_USE
+         * annotation of the element type (`@Nullable String[]`), so it does not make the field nullable, unlike the
+         * one of the array itself (`String @Nullable []`).
+         */
+        private fun isNullable(variable: VariableTree): Boolean {
+            val inModifiers = if (isArray(variable.type)) emptyList() else variable.modifiers.annotations
+            return (inModifiers + typeAnnotations(variable.type)).any { it.isNamed("Nullable") }
+        }
+
+        private fun isArray(type: Tree?): Boolean =
+            (if (type is AnnotatedTypeTree) type.underlyingType else type) is ArrayTypeTree
 
         /** The annotations of a type, e.g. `@Nullable` of `Outer.@Nullable Inner`. */
         private fun typeAnnotations(type: Tree?): List<AnnotationTree> =

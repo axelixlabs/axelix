@@ -79,6 +79,26 @@ class NullabilityWindowCheckTest {
         assertEquals(emptyList<String>(), check(field("@RequiredSince(\"1.3.0\")"), "9.9.0"))
     }
 
+    @ParameterizedTest // GH-1691
+    @ValueSource(strings = ["SINCE", "\"abc\"", "\"1.\" + \"3.0\""])
+    fun `a required since without a nullable is not validated either`(since: String) {
+        assertEquals(emptyList<String>(), check(field("@RequiredSince($since)"), "9.9.0"))
+    }
+
+    @Test // GH-1691
+    fun `a nullable element of an array does not make the field nullable`() {
+        val source = "class Sample {\n    @RequiredSince(\"1.3.0\") private @Nullable String[] names;\n}\n"
+
+        assertEquals(emptyList<String>(), check(source, "9.9.0"))
+    }
+
+    @Test // GH-1691
+    fun `a nullable array is judged`() {
+        val source = "class Sample {\n    @RequiredSince(\"1.3.0\") private String @Nullable [] names;\n}\n"
+
+        assertEquals(1, check(source, "1.7.0").size)
+    }
+
     @Test // GH-1691
     fun `a nullable without a required since is not judged`() {
         assertEquals(emptyList<String>(), check(field("@Nullable"), "9.9.0"))
