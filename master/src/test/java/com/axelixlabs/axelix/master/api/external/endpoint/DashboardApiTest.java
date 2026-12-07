@@ -237,8 +237,18 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
         assertThatJson(response.getResponseBody()).isEqualTo("""
                 [
-                  {"name":"com.example:service-a","springBootLine":"3.5.x","springFrameworkLine":"6.1.x","ossSupported":false},
-                  {"name":"com.example:service-b","springBootLine":"3.5.x","springFrameworkLine":"6.1.x","ossSupported":false}
+                  {
+                    "name": "com.example:service-a",
+                    "springBootLine": "3.5.x",
+                    "springFrameworkLine": "6.1.x",
+                    "ossSupported": false
+                  },
+                  {
+                    "name": "com.example:service-b",
+                    "springBootLine": "3.5.x",
+                    "springFrameworkLine": "6.1.x",
+                    "ossSupported": false
+                  }
                 ]
                 """);
         assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_SPRING_PORTFOLIO_APPLICATIONS, viewer.getActor());
@@ -277,6 +287,60 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
     }
 
     @Test
+    void shouldReturnJdkSupportLinesForTheReleasesInUse() {
+        // given.
+        deRegisterAll();
+        jdbcAggregateTemplate.insertAll(List.of(
+                languagesSnapshot("org.example", "worker", "24", JdkVendor.ADOPTIUM, null),
+                languagesSnapshot("org.example", "api", "24.0.1", JdkVendor.ADOPTIUM, null),
+                languagesSnapshot("org.example", "batch", "17", JdkVendor.TENCENT_KONA, null)));
+        scheduler.refresh();
+
+        // when.
+        EntityExchangeResult<String> response = restClient
+                .asViewer()
+                .get()
+                .uri("/api/external/dashboard/languages")
+                .exchange()
+                .returnResult(String.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThatJson(response.getResponseBody()).node("jdkVendors").isEqualTo("""
+                [
+                  {
+                    "vendor": "Eclipse Temurin",
+                    "applicationCount": 2,
+                    "applicationPercentage": 67,
+                    "lines": [
+                      {
+                        "release": 24,
+                        "releasedAt": "2025-03-20",
+                        "ossSupportEndsAt": "2025-09-22",
+                        "ossSupported": false,
+                        "applicationCount": 2
+                      }
+                    ]
+                  },
+                  {
+                    "vendor": "Tencent Kona",
+                    "applicationCount": 1,
+                    "applicationPercentage": 33,
+                    "lines": [
+                      {
+                        "release": 17,
+                        "releasedAt": "2021-11-04",
+                        "ossSupportEndsAt": null,
+                        "ossSupported": null,
+                        "applicationCount": 1
+                      }
+                    ]
+                  }
+                ]
+                """);
+    }
+
+    @Test
     void shouldReturnAllLanguageApplicationsOrderedByCoordinates() {
         // given.
         deRegisterAll();
@@ -295,8 +359,22 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
         assertThatJson(response.getResponseBody()).isEqualTo("""
                 [
-                  {"groupId":"org.a","artifactId":"worker","javaRelease":21,"javaVersion":"21","jdkVendor":"Unknown","ossSupported":null},
-                  {"groupId":"org.b","artifactId":"worker","javaRelease":17,"javaVersion":"17.0.12","jdkVendor":"Unknown","ossSupported":null}
+                  {
+                    "groupId": "org.a",
+                    "artifactId": "worker",
+                    "javaRelease": 21,
+                    "javaVersion": "21",
+                    "jdkVendor": "Unknown",
+                    "ossSupported": null
+                  },
+                  {
+                    "groupId": "org.b",
+                    "artifactId": "worker",
+                    "javaRelease": 17,
+                    "javaVersion": "17.0.12",
+                    "jdkVendor": "Unknown",
+                    "ossSupported": null
+                  }
                 ]
                 """);
         assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_LANGUAGES_APPLICATIONS, viewer.getActor());
@@ -343,17 +421,33 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
                 .node("applicationsWithRiskyDependencies")
                 .isEqualTo(2);
         assertThatJson(response.getResponseBody()).node("applicationsByStatus").isEqualTo("""
-                { "SUNSET": 1, "DORMANT": 2, "MAINTENANCE": 1, "ACTIVE": 1 }
+                {
+                  "SUNSET": 1,
+                  "DORMANT": 2,
+                  "MAINTENANCE": 1,
+                  "ACTIVE": 1
+                }
                 """);
         // and then. spring-core is not curated: it counts as a library, but has no status.
         assertThatJson(response.getResponseBody()).node("totalLibraries").isEqualTo(6);
         assertThatJson(response.getResponseBody()).node("librariesByStatus").isEqualTo("""
-                { "SUNSET": 1, "DORMANT": 1, "MAINTENANCE": 2, "ACTIVE": 1 }
+                {
+                  "SUNSET": 1,
+                  "DORMANT": 1,
+                  "MAINTENANCE": 2,
+                  "ACTIVE": 1
+                }
                 """);
         assertThatJson(response.getResponseBody())
                 .node("riskyLibrariesByEcosystem")
                 .isEqualTo("""
-                { "OBSERVABILITY": { "SUNSET": 1, "DORMANT": 1, "MAINTENANCE": 2 } }
+                {
+                  "OBSERVABILITY": {
+                    "SUNSET": 1,
+                    "DORMANT": 1,
+                    "MAINTENANCE": 2
+                  }
+                }
                 """);
         assertThatJson(response.getResponseBody()).node("computedAt").isPresent();
         assertThatJson(response.getResponseBody()).node("hasData").isAbsent();
@@ -447,12 +541,21 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
                 {
                   "libraries": [
                     {
-                      "library": { "groupId": "org.hdrhistogram", "artifactId": "HdrHistogram" },
+                      "library": {
+                        "groupId": "org.hdrhistogram",
+                        "artifactId": "HdrHistogram"
+                      },
                       "applicationCount": 2,
                       "share": 66.67,
                       "versions": [
-                        { "version": "2.2.2", "applicationCount": 1 },
-                        { "version": "2.1.12", "applicationCount": 1 }
+                        {
+                          "version": "2.2.2",
+                          "applicationCount": 1
+                        },
+                        {
+                          "version": "2.1.12",
+                          "applicationCount": 1
+                        }
                       ],
                       "status": "DORMANT",
                       "ecosystem": "OBSERVABILITY",
@@ -461,12 +564,21 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
                       "reference": "${json-unit.ignore}"
                     },
                     {
-                      "library": { "groupId": "com.example.platform", "artifactId": "platform-commons" },
+                      "library": {
+                        "groupId": "com.example.platform",
+                        "artifactId": "platform-commons"
+                      },
                       "applicationCount": 3,
                       "share": 100.0,
                       "versions": [
-                        { "version": "1.10.0", "applicationCount": 2 },
-                        { "version": "1.9.2", "applicationCount": 1 }
+                        {
+                          "version": "1.10.0",
+                          "applicationCount": 2
+                        },
+                        {
+                          "version": "1.9.2",
+                          "applicationCount": 1
+                        }
                       ],
                       "status": null,
                       "ecosystem": null,

@@ -40,9 +40,9 @@ import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot.Snapsho
 import com.axelixlabs.axelix.master.domain.Insights;
 import com.axelixlabs.axelix.master.domain.JavaVersion;
 import com.axelixlabs.axelix.master.domain.JdkVendor;
-import com.axelixlabs.axelix.master.domain.ecosystem.platform.Platform;
+import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformName;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformReleaseLine;
-import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository;
+import com.axelixlabs.axelix.master.service.ecosystem.platform.PlatformCatalog;
 import com.axelixlabs.axelix.master.utils.database.DatabaseMatrixTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -60,21 +60,17 @@ class DefaultLanguagesProfileServiceTest {
     private static final LocalDate TODAY = LocalDate.now(ZoneOffset.UTC);
 
     @Autowired
-    private HistoricalApplicationSnapshotRepository snapshotRepository;
+    private PlatformCatalog platformCatalog;
 
     @Autowired
     private JdbcAggregateTemplate jdbcAggregateTemplate;
 
-    private DefaultLanguagesProfileService subject;
+    @Autowired
+    private LanguagesProfileService subject;
 
     @BeforeEach
     void setUp() {
         jdbcAggregateTemplate.deleteAll(HistoricalApplicationSnapshot.class);
-
-        subject = new DefaultLanguagesProfileService(
-                snapshotRepository,
-                name -> new Platform(
-                        name, List.of(new PlatformReleaseLine("21", TODAY.minusYears(1), TODAY.plusYears(1), null))));
     }
 
     @Test
@@ -107,13 +103,13 @@ class DefaultLanguagesProfileServiceTest {
 
         assertThat(temurin.lines())
                 .containsExactly(
-                        new JdkReleaseLine(21, TODAY.minusYears(1), TODAY.plusYears(1), true, 1),
-                        new JdkReleaseLine(17, null, null, null, 1));
+                        catalogLine(PlatformName.ECLIPSE_TEMURIN, 21), catalogLine(PlatformName.ECLIPSE_TEMURIN, 17));
 
         JdkVendorUsage corretto = profile.jdkVendors().get(1);
         assertThat(corretto.vendor()).isEqualTo(JdkVendor.AMAZON_CORRETTO.getDisplayName());
         assertThat(corretto.applicationCount()).isEqualTo(1);
         assertThat(corretto.applicationPercentage()).isEqualTo(33);
+        assertThat(corretto.lines()).containsExactly(catalogLine(PlatformName.AMAZON_CORRETTO, 25));
 
         // Kotlin: two of three applications contain Kotlin, both on 2.2.
         assertThat(profile.languageMix()).isNotNull();
@@ -126,6 +122,21 @@ class DefaultLanguagesProfileServiceTest {
         assertThat(profile.kotlinReleases().getFirst().applicationPercentage()).isEqualTo(100);
 
         assertThat(profile.computedAt()).isBetween(before, Instant.now());
+    }
+
+    @Test
+    void shouldReportUnknownSupportForAReleaseMissingFromTheCatalog() {
+        // given.
+        jdbcAggregateTemplate.insert(snapshot("worker", TODAY, 99, JdkVendor.ADOPTIUM, null));
+
+        // when.
+        LanguagesProfileResponse profile = subject.getLanguagesProfile();
+
+        // then.
+        assertThat(profile.jdkVendors())
+                .singleElement()
+                .satisfies(vendor ->
+                        assertThat(vendor.lines()).containsExactly(new JdkReleaseLine(99, null, null, null, 1)));
     }
 
     @Test
@@ -180,6 +191,13 @@ class DefaultLanguagesProfileServiceTest {
         assertThat(profile.jdkVendors()).isEmpty();
         assertThat(profile.kotlinReleases()).isEmpty();
         assertThat(profile.computedAt()).isNotNull();
+    }
+
+    private JdkReleaseLine catalogLine(PlatformName platform, int release) {
+        PlatformReleaseLine line =
+                platformCatalog.find(platform).lineOf(Integer.toString(release)).orElseThrow();
+        return new JdkReleaseLine(
+                release, line.releasedAt(), line.ossSupportEndsAt(), line.ossSupportedAt(LocalDate.now()), 1);
     }
 
     private static HistoricalApplicationSnapshot snapshot(
