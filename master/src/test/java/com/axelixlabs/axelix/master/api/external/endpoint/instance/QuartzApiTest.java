@@ -517,6 +517,68 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
     }
 
     @Nested
+    class ValidateQuartzTriggerParameters {
+
+        @ParameterizedTest
+        @ValueSource(
+                strings = {"{\"valid\":true,\"message\":null}", "{\"valid\":false,\"message\":\"Invalid parameter\"}"})
+        void shouldProxyValidationResult(String body) throws InterruptedException {
+            // given.
+            server.enqueue(new MockResponse().setBody(body).addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE));
+            QuartzTriggerExecuteRequest payload = new QuartzTriggerExecuteRequest()
+                    .schedulerName("night shift")
+                    .triggerName("sample trigger")
+                    .triggerGroup("triggers")
+                    .parameters(Map.of("batchSize", "20"));
+            IdentityAwareRestTestClient viewer = restClient.asViewer();
+
+            // when.
+            EntityExchangeResult<String> response = viewer.post()
+                    .uri("/api/external/quartz/{instanceId}/validateTriggerParameters", instanceId)
+                    .body(payload)
+                    .exchange()
+                    .returnResult(String.class);
+
+            // then.
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+            assertThatJson(response.getResponseBody()).isEqualTo(body);
+            RecordedRequest request = server.takeRequest(5, TimeUnit.SECONDS);
+            assertThat(request.getMethod()).isEqualTo("POST");
+            assertThat(request.getPath()).isEqualTo("/actuator/axelix-quartz/validateTriggerParameters");
+            assertThatJson(request.getBody().readUtf8()).isEqualTo("""
+                    {"schedulerName":"night shift","triggerName":"sample trigger","triggerGroup":"triggers","parameters":{"batchSize":"20"}}
+                    """);
+            assertSuccessfulCallback(MasterWebEndpoints.QUARTZ_TRIGGER_PARAMETERS_VALIDATE, viewer.getActor());
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {400, 404, 500})
+        void shouldReportStarterErrors(int status) {
+            // given.
+            server.enqueue(new MockResponse().setResponseCode(status));
+            QuartzTriggerExecuteRequest payload = new QuartzTriggerExecuteRequest()
+                    .schedulerName("quartzScheduler")
+                    .triggerName("cron")
+                    .triggerGroup("triggers")
+                    .parameters(Map.of());
+
+            // when.
+            EntityExchangeResult<Void> response = restClient
+                    .asViewer()
+                    .post()
+                    .uri("/api/external/quartz/{instanceId}/validateTriggerParameters", instanceId)
+                    .body(payload)
+                    .exchange()
+                    .returnResult(Void.class);
+
+            // then.
+            assertThat(response.getStatus())
+                    .isEqualTo(status == 400 ? HttpStatus.BAD_REQUEST : HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @Nested
     class ExecuteQuartzTrigger {
 
         @Test
@@ -547,10 +609,15 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                     """);
             assertSuccessfulCallback(MasterWebEndpoints.QUARTZ_TRIGGER_EXECUTE, editor.getActor());
         }
+    }
+
+    @Nested
+    class TriggerRequestValidation {
 
         @ParameterizedTest
-        @ValueSource(strings = {"schedulerName", "triggerName", "triggerGroup", "parameters"})
-        void shouldRejectNullFieldsWithoutContactingStarter(String field) {
+        @MethodSource(
+                "com.axelixlabs.axelix.master.api.external.endpoint.instance.QuartzApiTest#missingTriggerRequestFields")
+        void shouldRejectNullFieldsWithoutContactingStarter(String operation, String field) {
             // given.
             Map<String, Object> payload = new HashMap<>(Map.of(
                     "schedulerName",
@@ -567,7 +634,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
             EntityExchangeResult<Void> response = restClient
                     .asEditor()
                     .post()
-                    .uri("/api/external/quartz/{instanceId}/executeTrigger", instanceId)
+                    .uri("/api/external/quartz/{instanceId}/{operation}", instanceId, operation)
                     .body(payload)
                     .exchange()
                     .returnResult(Void.class);
@@ -577,8 +644,9 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
             assertThat(server.getRequestCount()).isZero();
         }
 
-        @Test
-        void shouldRejectNullParameterValuesWithoutContactingStarter() {
+        @ParameterizedTest
+        @ValueSource(strings = {"executeTrigger", "validateTriggerParameters"})
+        void shouldRejectNullParameterValuesWithoutContactingStarter(String operation) {
             // given.
             Map<String, String> parameters = new HashMap<>();
             parameters.put("batchSize", null);
@@ -592,7 +660,7 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
             EntityExchangeResult<Void> response = restClient
                     .asEditor()
                     .post()
-                    .uri("/api/external/quartz/{instanceId}/executeTrigger", instanceId)
+                    .uri("/api/external/quartz/{instanceId}/{operation}", instanceId, operation)
                     .body(payload)
                     .exchange()
                     .returnResult(Void.class);
@@ -988,6 +1056,12 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
         assertAccessDenied(target);
     }
 
+    static Stream<Arguments> missingTriggerRequestFields() {
+        return Stream.of("executeTrigger", "validateTriggerParameters")
+                .flatMap(operation -> Stream.of("schedulerName", "triggerName", "triggerGroup", "parameters")
+                        .map(field -> Arguments.of(operation, field)));
+    }
+
     static Stream<Arguments> jobsRequests() {
         return Stream.of("quartzScheduler", "night shift", "night%20shift").flatMap(name -> {
             List<Double> successRates = name.equals("quartzScheduler")
@@ -1007,6 +1081,14 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                                 "/quartz/{instanceId}/jobs",
                                 HttpMethod.POST,
                                 new QuartzJobsRequest().schedulerName("quartzScheduler")),
+                        Arguments.of(
+                                "/quartz/{instanceId}/validateTriggerParameters",
+                                HttpMethod.POST,
+                                new QuartzTriggerExecuteRequest()
+                                        .schedulerName("quartzScheduler")
+                                        .triggerName("cron")
+                                        .triggerGroup("triggers")
+                                        .parameters(Map.of())),
                         Arguments.of(
                                 "/quartz/{instanceId}/validateCronExpression",
                                 HttpMethod.POST,
@@ -1156,6 +1238,9 @@ class QuartzApiTest extends AbstractProtectedEndpointTest {
                 new TestableMasterWebEndpoint(
                         MasterWebEndpoints.QUARTZ_TRIGGER_RESUME,
                         "/api/external/quartz/00000000-0000-0000-0000-000000000001/resumeTrigger"),
+                new TestableMasterWebEndpoint(
+                        MasterWebEndpoints.QUARTZ_TRIGGER_PARAMETERS_VALIDATE,
+                        "/api/external/quartz/00000000-0000-0000-0000-000000000001/validateTriggerParameters"),
                 new TestableMasterWebEndpoint(
                         MasterWebEndpoints.QUARTZ_CRON_EXPRESSION_VALIDATE,
                         "/api/external/quartz/00000000-0000-0000-0000-000000000001/validateCronExpression"));

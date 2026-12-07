@@ -350,6 +350,12 @@ public class EndpointProbersAutoConfiguration {
                 instanceRegistry, ActuatorEndpoints.VALIDATE_QUARTZ_CRON_EXPRESSION, tokenProvider, httpClient);
     }
 
+    @Bean
+    public ProxyingEndpointProber validateQuartzTriggerParametersEndpointProber() {
+        return new ProxyingEndpointProber(
+                instanceRegistry, ActuatorEndpoints.VALIDATE_QUARTZ_TRIGGER_PARAMETERS, tokenProvider, httpClient);
+    }
+
     // Scheduled tasks
     @Bean
     public ProxyingEndpointProber getScheduledTasksEndpointProber() {

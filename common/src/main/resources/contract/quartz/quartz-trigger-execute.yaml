@@ -3,14 +3,14 @@ info:
   title: quartz-trigger-execute
   version: ""
   description: |
-    Schemas for requesting a manual Quartz job execution using a trigger's parameters.
+    Schemas for requesting or validating a manual Quartz job execution using a trigger's parameters.
 components:
   schemas:
     QuartzTriggerExecuteRequest:
       x-axelix-produced-by: master
       x-axelix-introduced-in: 1.4.0
       type: object
-      description: A manual execution request with one-time trigger parameter overrides; stored data and schedules are unchanged.
+      description: A request to execute or validate a manual job launch with one-time trigger parameter overrides; stored data and schedules are unchanged.
       required:
         - schedulerName
         - triggerName

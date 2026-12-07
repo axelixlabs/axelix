@@ -325,6 +325,11 @@ public final class ApiPaths {
         public static final String EXECUTE_TRIGGER = "/quartz/{instanceId}/executeTrigger";
 
         /**
+         * Endpoint to validate Quartz trigger parameter overrides.
+         */
+        public static final String VALIDATE_TRIGGER_PARAMETERS = "/quartz/{instanceId}/validateTriggerParameters";
+
+        /**
          * Endpoint to pause all triggers associated with a Quartz job.
          */
         public static final String PAUSE_JOB = "/quartz/{instanceId}/pauseJob";

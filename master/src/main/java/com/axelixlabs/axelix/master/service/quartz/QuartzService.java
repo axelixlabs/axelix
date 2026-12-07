@@ -21,6 +21,8 @@ import org.jspecify.annotations.Nullable;
 
 import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobsRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerExecuteRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerParametersValidationResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobsResponse;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
@@ -43,6 +45,21 @@ public interface QuartzService {
      * @throws InstanceNotFoundException if the instance is unknown.
      */
     QuartzJobsResponse getQuartzJobs(InstanceId instanceId, QuartzJobsRequest request);
+
+    /**
+     * Validates parameter overrides for a manual trigger execution without running the job.
+     *
+     * @throws BadRequestException if required request fields or parameter values are missing.
+     */
+    QuartzTriggerParametersValidationResponse validateQuartzTriggerParameters(
+            InstanceId instanceId, QuartzTriggerExecuteRequest request);
+
+    /**
+     * Executes the trigger's job with parameter overrides.
+     *
+     * @throws BadRequestException if required request fields or parameter values are missing.
+     */
+    void executeQuartzTrigger(InstanceId instanceId, QuartzTriggerExecuteRequest request);
 
     /**
      * Returns a page of a job's executions across application instances, with statistics across all execution types.

@@ -156,6 +156,11 @@ public final class MasterWebEndpoints {
             () -> "quartz:write");
     public static final MasterWebEndpoint QUARTZ_CRON_EXPRESSION_VALIDATE = register(
             "quartz:cron-expression:validate", HttpMethod.POST, ApiPaths.QuartzApi.VALIDATE_CRON_EXPRESSION, null);
+    public static final MasterWebEndpoint QUARTZ_TRIGGER_PARAMETERS_VALIDATE = register(
+            "quartz:trigger:validate-parameters",
+            HttpMethod.POST,
+            ApiPaths.QuartzApi.VALIDATE_TRIGGER_PARAMETERS,
+            null);
 
     // Scheduled tasks
     public static final MasterWebEndpoint SCHEDULED_TASKS_READ =

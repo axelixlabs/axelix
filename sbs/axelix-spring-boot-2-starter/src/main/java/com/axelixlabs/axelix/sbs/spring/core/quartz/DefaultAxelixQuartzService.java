@@ -46,6 +46,7 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzJob;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobCurrentExecution;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzSchedulerMetadata;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTrigger;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerParametersValidationResponse;
 
 /**
  * Default implementation of {@link AxelixQuartzService}.
@@ -98,6 +99,29 @@ public class DefaultAxelixQuartzService implements AxelixQuartzService {
             return true;
         } catch (SchedulerException e) {
             throw new QuartzAccessException("Could not request Quartz job execution", e);
+        }
+    }
+
+    @Override
+    public QuartzTriggerParametersValidationResponse validateQuartzTriggerParameters(
+            String schedulerName, String triggerName, String triggerGroup, Map<String, String> parameters) {
+        Scheduler scheduler = findScheduler(schedulerName);
+        if (scheduler == null) {
+            return new QuartzTriggerParametersValidationResponse().valid(false).message("Quartz scheduler not found");
+        }
+        try {
+            Trigger trigger = scheduler.getTrigger(TriggerKey.triggerKey(triggerName, triggerGroup));
+            if (trigger == null) {
+                return new QuartzTriggerParametersValidationResponse()
+                        .valid(false)
+                        .message("Quartz trigger not found");
+            }
+            AxelixQuartzUtils.convertTriggerParameters(trigger.getJobDataMap(), parameters);
+            return new QuartzTriggerParametersValidationResponse().valid(true);
+        } catch (QuartzTriggerParameterException e) {
+            return new QuartzTriggerParametersValidationResponse().valid(false).message(e.getMessage());
+        } catch (SchedulerException e) {
+            throw new QuartzAccessException("Could not validate Quartz trigger parameters", e);
         }
     }
 

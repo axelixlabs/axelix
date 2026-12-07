@@ -133,6 +133,9 @@ public class ActuatorEndpoints implements Iterable<ActuatorEndpoint> {
     public static final ActuatorEndpoint VALIDATE_QUARTZ_CRON_EXPRESSION =
             endpoint("/axelix-quartz/validateCronExpression", HttpMethod.POST);
 
+    public static final ActuatorEndpoint VALIDATE_QUARTZ_TRIGGER_PARAMETERS =
+            endpoint("/axelix-quartz/validateTriggerParameters", HttpMethod.POST);
+
     // @Scheduled tasks
     public static final ActuatorEndpoint GET_SCHEDULED_TASKS = endpoint("/axelix-scheduled-tasks", HttpMethod.GET);
     public static final ActuatorEndpoint MODIFY_CRON_EXPRESSION_SCHEDULED_TASK =

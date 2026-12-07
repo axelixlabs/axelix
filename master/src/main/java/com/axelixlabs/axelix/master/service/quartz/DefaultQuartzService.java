@@ -18,6 +18,7 @@
 package com.axelixlabs.axelix.master.service.quartz;
 
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
@@ -29,6 +30,8 @@ import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzJobs;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJob;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobsRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerExecuteRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerParametersValidationResponse;
 import com.axelixlabs.axelix.common.domain.http.HttpPayload;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.api.external.response.quartz.QuartzJobsResponse;
@@ -41,6 +44,7 @@ import com.axelixlabs.axelix.master.service.serde.DefaultJacksonMessageDeseriali
 import com.axelixlabs.axelix.master.service.serde.JacksonMessageSerializationStrategy;
 import com.axelixlabs.axelix.master.service.serde.MessageDeserializationStrategy;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
+import com.axelixlabs.axelix.master.service.transport.BadRequestException;
 import com.axelixlabs.axelix.master.service.transport.EndpointInvoker;
 
 /**
@@ -54,6 +58,8 @@ public class DefaultQuartzService implements QuartzService {
     private final EndpointInvoker endpointInvoker;
     private final JacksonMessageSerializationStrategy serializationStrategy;
     private final MessageDeserializationStrategy<InstanceQuartzJobs> jobsDeserializationStrategy;
+    private final MessageDeserializationStrategy<QuartzTriggerParametersValidationResponse>
+            validationDeserializationStrategy;
     private final InstanceRegistry instanceRegistry;
     private final QuartzExecutionHistoryService executionHistoryService;
 
@@ -67,6 +73,8 @@ public class DefaultQuartzService implements QuartzService {
         this.serializationStrategy = serializationStrategy;
         this.jobsDeserializationStrategy =
                 new DefaultJacksonMessageDeserializationStrategy<>(objectMapper, InstanceQuartzJobs.class);
+        this.validationDeserializationStrategy = new DefaultJacksonMessageDeserializationStrategy<>(
+                objectMapper, QuartzTriggerParametersValidationResponse.class);
         this.instanceRegistry = instanceRegistry;
         this.executionHistoryService = executionHistoryService;
     }
@@ -101,6 +109,30 @@ public class DefaultQuartzService implements QuartzService {
     }
 
     @Override
+    public QuartzTriggerParametersValidationResponse validateQuartzTriggerParameters(
+            InstanceId instanceId, QuartzTriggerExecuteRequest request) {
+        validateTriggerParameterRequestFields(
+                request.getSchedulerName(),
+                request.getTriggerName(),
+                request.getTriggerGroup(),
+                request.getParameters());
+        HttpPayload payload = HttpPayload.json(serializationStrategy.serialize(request));
+        byte[] body = endpointInvoker.invoke(instanceId, ActuatorEndpoints.VALIDATE_QUARTZ_TRIGGER_PARAMETERS, payload);
+        return validationDeserializationStrategy.deserialize(body);
+    }
+
+    @Override
+    public void executeQuartzTrigger(InstanceId instanceId, QuartzTriggerExecuteRequest request) {
+        validateTriggerParameterRequestFields(
+                request.getSchedulerName(),
+                request.getTriggerName(),
+                request.getTriggerGroup(),
+                request.getParameters());
+        HttpPayload payload = HttpPayload.json(serializationStrategy.serialize(request));
+        endpointInvoker.invokeNoValue(instanceId, ActuatorEndpoints.EXECUTE_QUARTZ_TRIGGER, payload);
+    }
+
+    @Override
     public QuartzJobExecutionHistoryResponse getExecutionHistory(
             InstanceId instanceId,
             String schedulerName,
@@ -115,5 +147,19 @@ public class DefaultQuartzService implements QuartzService {
     @Override
     public void deleteExecutionHistory(InstanceId instanceId, String schedulerName, String jobName, String jobGroup) {
         executionHistoryService.deleteHistory(instanceId, schedulerName, jobName, jobGroup);
+    }
+
+    private void validateTriggerParameterRequestFields(
+            @Nullable String schedulerName,
+            @Nullable String triggerName,
+            @Nullable String triggerGroup,
+            @Nullable Map<String, String> parameters) {
+        if (schedulerName == null
+                || triggerName == null
+                || triggerGroup == null
+                || parameters == null
+                || parameters.values().stream().anyMatch(Objects::isNull)) {
+            throw new BadRequestException("Required Quartz trigger request fields or parameter values are missing");
+        }
     }
 }

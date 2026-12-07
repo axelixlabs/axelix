@@ -63,6 +63,7 @@ import org.quartz.TriggerBuilder;
 import org.quartz.TriggerKey;
 import org.quartz.impl.JobDetailImpl;
 import org.quartz.impl.RemoteScheduler;
+import org.quartz.impl.StdSchedulerFactory;
 import org.quartz.impl.triggers.DailyTimeIntervalTriggerImpl;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -78,6 +79,7 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzMisfirePolicy;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzSchedulerMetadata;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerParameter;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerParametersValidationResponse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -299,6 +301,74 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                         .extracting(execution -> execution.getType().getValue())
                         .containsExactlyInAnyOrder("UNKNOWN");
             });
+        }
+    }
+
+    @Nested
+    class ValidateQuartzTriggerParameters {
+
+        @ParameterizedTest
+        @MethodSource(
+                "com.axelixlabs.axelix.sbs.spring.core.quartz.DefaultAxelixQuartzServiceTest#triggerParameterValidations")
+        void shouldValidateParametersWithoutExecutingOrChangingTheTrigger(Map<String, String> parameters, boolean valid)
+                throws Exception {
+            // given.
+            JobDetail job = JobBuilder.newJob(TestJob.class)
+                    .withIdentity("validation", "service-test")
+                    .build();
+            Trigger trigger = TriggerBuilder.newTrigger()
+                    .withIdentity("validation", "service-test")
+                    .forJob(job)
+                    .usingJobData("batchSize", 100)
+                    .build();
+            standbyScheduler.scheduleJob(job, trigger);
+            standbyScheduler.pauseTrigger(trigger.getKey());
+            try {
+                // when.
+                QuartzTriggerParametersValidationResponse result = quartzService.validateQuartzTriggerParameters(
+                        "standbyScheduler", "validation", "service-test", parameters);
+
+                // then.
+                assertThat(result.getValid()).isEqualTo(valid);
+                if (!valid) {
+                    assertThat(result.getMessage()).isNotBlank();
+                }
+                assertThat(standbyScheduler.getTriggersOfJob(job.getKey()))
+                        .extracting(Trigger::getKey)
+                        .containsExactly(trigger.getKey());
+                assertThat(standbyScheduler.getTrigger(trigger.getKey()).getJobDataMap())
+                        .isEqualTo(trigger.getJobDataMap());
+                assertThat(standbyScheduler.getTriggerState(trigger.getKey())).isEqualTo(Trigger.TriggerState.PAUSED);
+            } finally {
+                standbyScheduler.deleteJob(job.getKey());
+            }
+        }
+
+        @ParameterizedTest
+        @MethodSource(
+                "com.axelixlabs.axelix.sbs.spring.core.quartz.DefaultAxelixQuartzServiceTest#missingTriggersForModification")
+        void shouldFailValidationWhenSchedulerOrTriggerIsMissing(String schedulerName, String name, String group) {
+            // when.
+            QuartzTriggerParametersValidationResponse result =
+                    quartzService.validateQuartzTriggerParameters(schedulerName, name, group, Map.of());
+
+            // then.
+            assertThat(result.getValid()).isFalse();
+            assertThat(result.getMessage()).isNotBlank();
+        }
+
+        @Test
+        void shouldReportSchedulerAccessErrors() throws Exception {
+            // given.
+            Scheduler closed = new StdSchedulerFactory().getScheduler();
+            String schedulerName = closed.getSchedulerName();
+            closed.shutdown();
+            AxelixQuartzService service = new DefaultAxelixQuartzService(List.of(closed), new AxelixQuartzAssembler());
+
+            // when / then.
+            assertThatThrownBy(
+                            () -> service.validateQuartzTriggerParameters(schedulerName, "trigger", "group", Map.of()))
+                    .isInstanceOf(QuartzAccessException.class);
         }
     }
 
@@ -694,6 +764,14 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                             quartzService.modifyQuartzTriggerInterval("standbyScheduler", name, "triggers", 60000))
                     .isInstanceOf(QuartzTriggerModificationException.class);
         }
+    }
+
+    static Stream<Arguments> triggerParameterValidations() {
+        return Stream.of(
+                Arguments.of(Map.of(), true),
+                Arguments.of(Map.of("batchSize", "20"), true),
+                Arguments.of(Map.of("batchSize", "invalid"), false),
+                Arguments.of(Map.of("unknown", "20"), false));
     }
 
     static Stream<Arguments> triggerParameters() {
