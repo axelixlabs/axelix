@@ -561,7 +561,7 @@
         },
         "JavaPortfolio": {
             "title": "Parc Java",
-            "subtitle": "Versions Java et builds JDK utilisés dans le parc",
+            "subtitle": "Versions de Java et builds du JDK utilisés dans le parc",
             "supportedHint": "le fournisseur continue de publier",
             "endedHint": "la période est close",
             "unknownHint": "aucune date de fin publiée",
