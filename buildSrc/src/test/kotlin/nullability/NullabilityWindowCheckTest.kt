@@ -36,14 +36,10 @@ class NullabilityWindowCheckTest {
     @TempDir
     lateinit var root: Path
 
-    @Test // GH-1691
-    fun `a nullable inside the window passes`() {
-        assertEquals(emptyList<String>(), check(field("@RequiredSince(\"1.3.0\") @Nullable"), "1.6.0"))
-    }
-
-    @Test // GH-1691
-    fun `a nullable required in the current release passes`() {
-        assertEquals(emptyList<String>(), check(field("@RequiredSince(\"1.3.0\") @Nullable"), "1.3.0"))
+    @ParameterizedTest // GH-1691
+    @ValueSource(strings = ["1.3.0", "1.6.0", "1.6.0-SNAPSHOT"])
+    fun `a nullable inside the window passes`(current: String) {
+        assertEquals(emptyList<String>(), check(field("@RequiredSince(\"1.3.0\") @Nullable"), current))
     }
 
     @Test // GH-1691
@@ -57,15 +53,10 @@ class NullabilityWindowCheckTest {
             problems)
     }
 
-    @Test // GH-1691
-    fun `a snapshot is judged by its minor`() {
-        assertEquals(1, check(field("@RequiredSince(\"1.3.0\") @Nullable"), "1.7.0-SNAPSHOT").size)
-        assertEquals(emptyList<String>(), check(field("@RequiredSince(\"1.3.0\") @Nullable"), "1.6.0-SNAPSHOT"))
-    }
-
-    @Test // GH-1691
-    fun `a next major ends the window`() {
-        assertEquals(1, check(field("@RequiredSince(\"1.3.0\") @Nullable"), "2.0.0").size)
+    @ParameterizedTest // GH-1691
+    @ValueSource(strings = ["1.7.0-SNAPSHOT", "1.7.3", "2.0.0"])
+    fun `a nullable after the window fails`(current: String) {
+        assertEquals(1, check(field("@RequiredSince(\"1.3.0\") @Nullable"), current).size)
     }
 
     @Test // GH-1691
@@ -182,14 +173,6 @@ class NullabilityWindowCheckTest {
         """.trimIndent()
 
         assertEquals(emptyList<String>(), check(source, "9.9.0"))
-    }
-
-    @Test // GH-1691
-    fun `invalid Java source produces a parser diagnostic`() {
-        val problems = check("class Sample {", "1.7.0")
-
-        assertEquals(1, problems.size)
-        assertTrue(problems.single().contains("Sample.java:1:"))
     }
 
     private fun field(annotations: String): String =

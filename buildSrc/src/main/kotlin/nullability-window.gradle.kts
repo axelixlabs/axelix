@@ -33,9 +33,7 @@ val checkNullabilityWindow = tasks.register<NullabilityWindowCheckTask>("checkNu
 sourceSets.configureEach {
     val buildDirectory = layout.buildDirectory.get().asFile
     checkNullabilityWindow.configure {
-        // The generated sources are not ours to maintain, i.e. openapi-generated pojos end up in the build directory,
-        // and we do not need to inspect them since they do not contain @RequiredSince annotations to check,
-        // they have their own checks by the sibling 'contracts' plugin.
+        // Generated sources (e.g. the openapi pojos) are not ours to maintain, and the sibling 'contracts' plugin checks them
         sources.from(allJava.matching { exclude { element -> element.file.toPath().startsWith(buildDirectory.toPath()) } })
     }
 }
