@@ -28,6 +28,6 @@
     }
 
     .Layout summary::after {
-        transition: transform 450ms ease-in-out;
+        transition: transform 300ms ease-in-out;
     }
 }
