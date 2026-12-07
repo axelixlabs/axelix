@@ -16,7 +16,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 export * from "./dashboard/dashboardSpringPortfolio";
-export * from "./dashboard/dashboardLanguages";
+export * from "./dashboard/javaPortfolio";
 export * from "./dashboard/dashboardDependencies";
 export * from "./transactional";
 export * from "./dependencies";

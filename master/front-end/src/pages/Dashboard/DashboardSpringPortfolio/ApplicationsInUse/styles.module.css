@@ -38,7 +38,7 @@
 }
 
 .Scroll {
-    --tp-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+    --tp-columns: minmax(0, 3.6fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
 
     overflow-x: auto;
 }

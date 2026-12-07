@@ -1,0 +1,121 @@
+.Card {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px;
+    border-radius: var(--axelix-border-radius-large);
+    border: 1px solid var(--axelix-grey-300);
+    box-shadow: var(--axelix-box-shadow-light);
+}
+
+.Header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.Eyebrow {
+    font-weight: var(--axelix-font-weight-semibold);
+    letter-spacing: 1px;
+    color: var(--axelix-grey-500);
+    text-transform: uppercase;
+}
+
+.TitleRow {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.Title {
+    font-weight: var(--axelix-font-weight-semibold);
+}
+
+.Descriptor {
+    color: var(--axelix-grey-500);
+}
+
+.Body {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+.DonutColumn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.Legend {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.VendorGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--axelix-grey-200);
+}
+
+.VendorGroup:first-child {
+    padding-top: 0;
+}
+
+.VendorGroup:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.VendorRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 12px;
+    align-items: center;
+}
+
+.VendorName {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.Dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.VendorLabel {
+    font-weight: var(--axelix-font-weight-semibold);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.Apps {
+    color: var(--axelix-grey-500);
+}
+
+.Share {
+    font-weight: var(--axelix-font-weight-semibold);
+}
+
+.FooterWrapper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--axelix-grey-300);
+    margin-top: auto;
+    color: var(--axelix-grey-500);
+}

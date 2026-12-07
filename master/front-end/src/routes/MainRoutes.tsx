@@ -26,7 +26,7 @@ import { AdministrationSiderMenu, DashboardSiderMenu, InstanceSiderMenu } from "
 
 const DashboardSpringPortfolio = Loadable(lazy(() => import("@/pages/Dashboard/DashboardSpringPortfolio")));
 const DashboardPersistence = Loadable(lazy(() => import("@/pages/Dashboard/DashboardPersistence")));
-const DashboardLanguages = Loadable(lazy(() => import("@/pages/Dashboard/DashboardLanguages")));
+const DashboardJava = Loadable(lazy(() => import("@/pages/Dashboard/DashboardJava")));
 const DashboardDependencies = Loadable(lazy(() => import("@/pages/Dashboard/DashboardDependencies")));
 const DependenciesAnalyzer = Loadable(lazy(() => import("@/pages/DependenciesAnalyzer")));
 const GarbageCollector = Loadable(lazy(() => import("@/pages/GarbageCollector")));
@@ -67,7 +67,8 @@ export const MainRoutes = () => {
                 <Route path="/dashboard" element={<MainLayout siderContent={<DashboardSiderMenu />} />}>
                     <Route index element={<Navigate to="spring-portfolio" replace />} />
                     <Route path="spring-portfolio" element={<DashboardSpringPortfolio />} />
-                    <Route path="languages" element={<DashboardLanguages />} />
+                    <Route path="java-portfolio" element={<DashboardJava />} />
+                    <Route path="languages" element={<Navigate to="/dashboard/java-portfolio" replace />} />
                     <Route path="persistence" element={<DashboardPersistence />} />
                     <Route path="dependencies" element={<DashboardDependencies />} />
                 </Route>

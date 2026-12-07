@@ -18,7 +18,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DashboardNoData, EmptyHandler, Loader, PagesFirstSection } from "@/components";
+import { DashboardNoData, EmptyHandler, Loader, PagesFirstSection, PortfolioSummary } from "@/components";
 import { fetchData } from "@/helpers";
 import { type IDashboardSpringPortfolioResponseBody, StatefulRequest } from "@/models";
 import { getDashboardSpringPortfolioData } from "@/services";
@@ -26,7 +26,6 @@ import { getDashboardSpringPortfolioData } from "@/services";
 import { ApplicationsInUse } from "./ApplicationsInUse";
 import { MaintenanceLadder } from "./MaintenanceLadder";
 import { PlatformDistributionCard } from "./PlatformDistributionCard";
-import { PortfolioSummary } from "./PortfolioSummary";
 import styles from "./styles.module.css";
 
 const DashboardSpringPortfolio = () => {
@@ -73,7 +72,18 @@ const DashboardSpringPortfolio = () => {
 
                 <PortfolioSummary
                     applicationsTotal={portfolio.applicationsTotal}
-                    applicationsFullyOssSupported={portfolio.applicationsFullyOssSupported}
+                    rows={[
+                        {
+                            count: portfolio.applicationsFullyOssSupported,
+                            ossSupported: true,
+                            hint: t("Dashboard.SpringPortfolio.supportedHint"),
+                        },
+                        {
+                            count: Math.max(portfolio.applicationsTotal - portfolio.applicationsFullyOssSupported, 0),
+                            ossSupported: false,
+                            hint: t("Dashboard.SpringPortfolio.unsupportedHint"),
+                        },
+                    ]}
                 />
             </div>
 

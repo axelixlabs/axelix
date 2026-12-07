@@ -18,14 +18,13 @@
 import { type SetStateAction, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { EmptyHandler, Loader, PageSearch } from "@/components";
+import { ApplicationsFooter, EmptyHandler, Loader, PageSearch } from "@/components";
 import { fetchData, matchesSpringSlice } from "@/helpers";
 import { type ISpringPortfolioApplication, type ISpringSlice, StatefulRequest } from "@/models";
 import { getSpringPortfolioApplications } from "@/services";
 import { SPRING_PORTFOLIO_APPLICATIONS_PAGE_SIZE } from "@/utils";
 
 import { ApplicationRow } from "./ApplicationRow";
-import { ApplicationsFooter } from "./ApplicationsFooter";
 import { ApplicationsHeader } from "./ApplicationsHeader";
 import { SpringSliceFilter } from "./SpringSliceFilter";
 import styles from "./styles.module.css";
@@ -106,6 +105,7 @@ export const ApplicationsInUse = () => {
 
                     <ApplicationsFooter
                         page={page}
+                        pageSize={SPRING_PORTFOLIO_APPLICATIONS_PAGE_SIZE}
                         shownApplications={rows.length}
                         matchingApplications={matchingApplications.length}
                         onPageChange={setPage}

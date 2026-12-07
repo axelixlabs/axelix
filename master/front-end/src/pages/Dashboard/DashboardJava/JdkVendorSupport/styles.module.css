@@ -1,0 +1,47 @@
+.MainWrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-left: 16px;
+}
+
+.Bar {
+    display: flex;
+    gap: 2px;
+    height: 6px;
+    border-radius: 3px;
+    overflow: hidden;
+    background-color: var(--axelix-grey-100);
+}
+
+.Segment {
+    height: 100%;
+}
+
+.Text {
+    color: var(--axelix-grey-500);
+}
+
+.SegmentSupported {
+    background-color: var(--axelix-green-600);
+}
+
+.SegmentEnded {
+    background-color: var(--axelix-red-600);
+}
+
+.SegmentNoData {
+    background-color: var(--axelix-grey-300);
+}
+
+.CountSupported {
+    color: var(--axelix-green-700);
+}
+
+.CountEnded {
+    color: var(--axelix-red-700);
+}
+
+.CountNoData {
+    color: var(--axelix-grey-500);
+}
