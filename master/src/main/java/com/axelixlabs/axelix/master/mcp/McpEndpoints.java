@@ -32,6 +32,7 @@ public final class McpEndpoints {
     public static final String CONFIG_PROPS_FEED_TOOL_NAME = "getInstanceConfigProps";
     public static final String CONDITIONS_FEED_TOOL_NAME = "getInstanceConditions";
     public static final String SCHEDULED_TASKS_FEED_TOOL_NAME = "getInstanceScheduledTasks";
+    public static final String EXECUTE_SCHEDULED_TASK_TOOL_NAME = "executeScheduledTask";
     public static final String WALLBOARD_TOOL_NAME = "getInstances";
     public static final String CACHES_FEED_TOOL_NAME = "getAllCaches";
     public static final String CLEAR_ALL_CACHES_TOOL_NAME = "clearAllCaches";
@@ -46,6 +47,7 @@ public final class McpEndpoints {
     public static final McpEndpoint CONFIG_PROPS = new DefaultMcpEndpoint(CONFIG_PROPS_FEED_TOOL_NAME);
     public static final McpEndpoint CONDITIONS = new DefaultMcpEndpoint(CONDITIONS_FEED_TOOL_NAME);
     public static final McpEndpoint SCHEDULED_TASKS = new DefaultMcpEndpoint(SCHEDULED_TASKS_FEED_TOOL_NAME);
+    public static final McpEndpoint EXECUTE_SCHEDULED_TASK = new DefaultMcpEndpoint(EXECUTE_SCHEDULED_TASK_TOOL_NAME);
     public static final McpEndpoint WALLBOARD = new DefaultMcpEndpoint(WALLBOARD_TOOL_NAME);
     public static final McpEndpoint ALL_CACHES = new DefaultMcpEndpoint(CACHES_FEED_TOOL_NAME);
     public static final McpEndpoint CLEAR_ALL_CACHES = new DefaultMcpEndpoint(CLEAR_ALL_CACHES_TOOL_NAME);

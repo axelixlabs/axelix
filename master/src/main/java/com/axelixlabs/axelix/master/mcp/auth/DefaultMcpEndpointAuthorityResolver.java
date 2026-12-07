@@ -44,7 +44,8 @@ public class DefaultMcpEndpointAuthorityResolver implements McpEndpointAuthority
     The ultimate solution for the problem I guess would be to store that kind of mapping in the database.
     */
     static {
-        MAPPING = new HashMap<>(2);
+        MAPPING = new HashMap<>(3);
+        MAPPING.put(McpEndpoints.EXECUTE_SCHEDULED_TASK, () -> "scheduled-tasks:write");
         MAPPING.put(McpEndpoints.CLEAR_ALL_CACHES, () -> "caches:clear");
         MAPPING.put(McpEndpoints.CLEAR_SPECIFIC_CACHE, () -> "caches:clear");
     }

@@ -24,10 +24,13 @@ import org.springframework.ai.mcp.annotation.McpTool.McpAnnotations;
 import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.stereotype.Service;
 
+import com.axelixlabs.axelix.common.contract.scheduledtask.ScheduledTaskExecuteRequest;
+import com.axelixlabs.axelix.common.domain.http.HttpPayload;
 import com.axelixlabs.axelix.master.domain.ActuatorEndpoints;
 import com.axelixlabs.axelix.master.domain.http.NoHttpPayload;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.mcp.McpEndpoints;
+import com.axelixlabs.axelix.master.service.serde.JacksonMessageSerializationStrategy;
 import com.axelixlabs.axelix.master.service.transport.EndpointInvoker;
 
 /**
@@ -41,8 +44,11 @@ import com.axelixlabs.axelix.master.service.transport.EndpointInvoker;
 public class ScheduledTasksMcpServerTools {
 
     private final EndpointInvoker endpointInvoker;
+    private final JacksonMessageSerializationStrategy serializationStrategy;
 
-    public ScheduledTasksMcpServerTools(EndpointInvoker endpointInvoker) {
+    public ScheduledTasksMcpServerTools(
+            EndpointInvoker endpointInvoker, JacksonMessageSerializationStrategy serializationStrategy) {
+        this.serializationStrategy = serializationStrategy;
         this.endpointInvoker = endpointInvoker;
     }
 
@@ -69,5 +75,27 @@ public class ScheduledTasksMcpServerTools {
                 endpointInvoker.invoke(
                         InstanceId.of(instanceId), ActuatorEndpoints.GET_SCHEDULED_TASKS, NoHttpPayload.INSTANCE),
                 StandardCharsets.UTF_8);
+    }
+
+    @McpTool(
+            name = McpEndpoints.EXECUTE_SCHEDULED_TASK_TOOL_NAME,
+            title = "Execute Scheduled Task",
+            description = """
+                    Run a Spring scheduled task immediately on one instance. Use getInstanceScheduledTasks
+                    on that instance to find the task's runnable.target. Each call requests another execution.
+                    """,
+            annotations =
+                    @McpAnnotations(
+                            title = "Run a scheduled task on one instance",
+                            readOnlyHint = false,
+                            destructiveHint = true,
+                            idempotentHint = false,
+                            openWorldHint = false))
+    public void executeScheduledTask(
+            @McpToolParam(description = "The instance ID") String instanceId,
+            @McpToolParam(description = "The exact runnable.target from getInstanceScheduledTasks") String taskId) {
+        HttpPayload payload =
+                HttpPayload.json(serializationStrategy.serialize(new ScheduledTaskExecuteRequest().trigger(taskId)));
+        endpointInvoker.invokeNoValue(InstanceId.of(instanceId), ActuatorEndpoints.EXECUTE_SCHEDULED_TASK, payload);
     }
 }

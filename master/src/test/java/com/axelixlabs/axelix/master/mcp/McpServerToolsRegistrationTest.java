@@ -53,6 +53,7 @@ class McpServerToolsRegistrationTest {
                         "getInstanceConfigProps",
                         "getInstanceConditions",
                         "getInstanceScheduledTasks",
+                        "executeScheduledTask",
                         "getInstances",
                         "getAllCaches",
                         "clearAllCaches",

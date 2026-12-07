@@ -45,6 +45,7 @@ public class DefaultMcpEndpointResolver implements McpEndpointResolver {
             Map.entry(McpEndpoints.CONFIG_PROPS_FEED_TOOL_NAME, McpEndpoints.CONFIG_PROPS),
             Map.entry(McpEndpoints.CONDITIONS_FEED_TOOL_NAME, McpEndpoints.CONDITIONS),
             Map.entry(McpEndpoints.SCHEDULED_TASKS_FEED_TOOL_NAME, McpEndpoints.SCHEDULED_TASKS),
+            Map.entry(McpEndpoints.EXECUTE_SCHEDULED_TASK_TOOL_NAME, McpEndpoints.EXECUTE_SCHEDULED_TASK),
             Map.entry(McpEndpoints.WALLBOARD_TOOL_NAME, McpEndpoints.WALLBOARD),
             Map.entry(McpEndpoints.CACHES_FEED_TOOL_NAME, McpEndpoints.ALL_CACHES),
             Map.entry(McpEndpoints.CLEAR_ALL_CACHES_TOOL_NAME, McpEndpoints.CLEAR_ALL_CACHES),

@@ -53,6 +53,15 @@ class DefaultMcpEndpointAuthorityResolverTest {
     }
 
     @Test
+    void shouldRequireScheduledTasksWriteAuthorityToExecuteTask() {
+        // when.
+        Optional<Authority> result = subject.resolve(McpEndpoints.EXECUTE_SCHEDULED_TASK);
+
+        // then.
+        assertThat(result.map(Authority::getName)).contains("scheduled-tasks:write");
+    }
+
+    @Test
     void shouldReturnEmptyWhenEndpointDoesNotRequireAuthority() {
         // given.
         // when.

@@ -208,6 +208,17 @@ public class McpToolApiTest extends AbstractProtectedEndpointTest {
                     "status" : "UP"
                   },
                   {
+                    "title" : "Execute Scheduled Task",
+                    "description" : "Run a scheduled task on one instance",
+                    "annotations" : {
+                      "readOnlyHint" : false,
+                      "destructiveHint" : true,
+                      "idempotentHint" : false,
+                      "openWorldHint" : false
+                    },
+                    "status" : "UP"
+                  },
+                  {
                     "title" : "Scheduled Tasks",
                     "description" : "List of all scheduled tasks inside this Spring Boot app",
                     "annotations" : {

@@ -269,8 +269,9 @@ abstract class AbstractMcpAuthorizationFilterTest {
             assertThat(response.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
         }
 
-        @Test
-        void shouldReturnForbiddenWhenUserIsNotAuthorizedForEndpoint() {
+        @ParameterizedTest
+        @ValueSource(strings = {"clearAllCaches", "executeScheduledTask"})
+        void shouldReturnForbiddenWhenUserIsNotAuthorizedForEndpoint(String toolName) {
             // given.
             String activeInstanceId = UUID.randomUUID().toString();
             String username = "viewer-user";
@@ -282,8 +283,7 @@ abstract class AbstractMcpAuthorizationFilterTest {
             headers.set(HttpHeaders.AUTHORIZATION, "Basic " + basicCredentials(username, password));
 
             // when.
-            EntityExchangeResult<String> response =
-                    postMcp(buildToolsCallRequest(activeInstanceId, "clearAllCaches"), headers);
+            EntityExchangeResult<String> response = postMcp(buildToolsCallRequest(activeInstanceId, toolName), headers);
 
             // then.
             assertThat(response.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
@@ -464,8 +464,9 @@ abstract class AbstractMcpAuthorizationFilterTest {
                             "Bearer resource_metadata=\"http://localhost:8080/api/external/mcp-oauth2/.well-known/oauth-protected-resource\"");
         }
 
-        @Test
-        void shouldReturnForbiddenWhenUserIsNotAuthorizedForEndpoint() {
+        @ParameterizedTest
+        @ValueSource(strings = {"clearAllCaches", "executeScheduledTask"})
+        void shouldReturnForbiddenWhenUserIsNotAuthorizedForEndpoint(String toolName) {
             // given.
             String activeInstanceId = UUID.randomUUID().toString();
             String token = "viewer-access-token";
@@ -478,8 +479,7 @@ abstract class AbstractMcpAuthorizationFilterTest {
             HttpHeaders headers = bearerAuthHeaders(token);
 
             // when.
-            EntityExchangeResult<String> response =
-                    postMcp(buildToolsCallRequest(activeInstanceId, "clearAllCaches"), headers);
+            EntityExchangeResult<String> response = postMcp(buildToolsCallRequest(activeInstanceId, toolName), headers);
 
             // then.
             assertThat(response.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
