@@ -303,6 +303,12 @@ public class EndpointProbersAutoConfiguration {
     }
 
     @Bean
+    public DiscardingAbstractEndpointProber executeQuartzTriggerEndpointProber() {
+        return new DiscardingAbstractEndpointProber(
+                instanceRegistry, ActuatorEndpoints.EXECUTE_QUARTZ_TRIGGER, tokenProvider, httpClient);
+    }
+
+    @Bean
     public DiscardingAbstractEndpointProber pauseQuartzJobEndpointProber() {
         return new DiscardingAbstractEndpointProber(
                 instanceRegistry, ActuatorEndpoints.PAUSE_QUARTZ_JOB, tokenProvider, httpClient);

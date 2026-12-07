@@ -20,10 +20,12 @@ package com.axelixlabs.axelix.sbs.spring.core.quartz;
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 import org.quartz.CronScheduleBuilder;
 import org.quartz.CronTrigger;
+import org.quartz.JobDataMap;
 import org.quartz.JobDetail;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobKey;
@@ -96,6 +98,28 @@ public class DefaultAxelixQuartzService implements AxelixQuartzService {
             return true;
         } catch (SchedulerException e) {
             throw new QuartzAccessException("Could not request Quartz job execution", e);
+        }
+    }
+
+    @Override
+    public boolean executeQuartzTrigger(
+            String schedulerName, String triggerName, String triggerGroup, Map<String, String> parameters) {
+        Scheduler scheduler = findScheduler(schedulerName);
+        if (scheduler == null) {
+            return false;
+        }
+        try {
+            Trigger trigger = scheduler.getTrigger(TriggerKey.triggerKey(triggerName, triggerGroup));
+            if (trigger == null) {
+                return false;
+            }
+            JobDataMap data =
+                    new JobDataMap(AxelixQuartzUtils.convertTriggerParameters(trigger.getJobDataMap(), parameters));
+            data.putAll(quartzAssembler.assembleManualExecutionData());
+            scheduler.triggerJob(trigger.getJobKey(), data);
+            return true;
+        } catch (SchedulerException e) {
+            throw new QuartzAccessException("Could not request Quartz trigger execution", e);
         }
     }
 

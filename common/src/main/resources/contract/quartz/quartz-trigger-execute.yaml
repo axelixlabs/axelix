@@ -1,0 +1,37 @@
+openapi: 3.1.0
+info:
+  title: quartz-trigger-execute
+  version: ""
+  description: |
+    Schemas for requesting a manual Quartz job execution using a trigger's parameters.
+components:
+  schemas:
+    QuartzTriggerExecuteRequest:
+      x-axelix-produced-by: master
+      x-axelix-introduced-in: 1.4.0
+      type: object
+      description: A manual execution request with one-time trigger parameter overrides; stored data and schedules are unchanged.
+      required:
+        - schedulerName
+        - triggerName
+        - triggerGroup
+        - parameters
+      properties:
+        schedulerName:
+          type: string
+          description: The name of the scheduler that owns the trigger.
+          x-axelix-introduced-in: 1.4.0
+        triggerName:
+          type: string
+          description: The name of the trigger supplying the job and parameters.
+          x-axelix-introduced-in: 1.4.0
+        triggerGroup:
+          type: string
+          description: The group of the trigger.
+          x-axelix-introduced-in: 1.4.0
+        parameters:
+          type: object
+          description: Overrides for existing non-null scalar trigger parameters, converted from text to their current Java types. An empty map uses the stored values.
+          x-axelix-introduced-in: 1.4.0
+          additionalProperties:
+            type: string

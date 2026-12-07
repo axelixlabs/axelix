@@ -21,7 +21,6 @@ import java.time.LocalTime;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 import org.quartz.CalendarIntervalTrigger;
@@ -45,23 +44,14 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzTrigger;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerParameter;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerType;
 
+import static com.axelixlabs.axelix.sbs.spring.core.quartz.AxelixQuartzUtils.MANUAL_EXECUTION_MARKER;
+
 /**
  * Assembles Quartz scheduler, job and trigger information.
  *
  * @author Nikita Kirillov
  */
 public class AxelixQuartzAssembler {
-
-    /**
-     * Parameter types supported for display and editing.
-     */
-    private static final Set<Class<?>> SUPPORTED_PARAMETER_TYPES = Set.of(
-            String.class, Boolean.class, Byte.class, Short.class, Integer.class, Long.class, Float.class, Double.class);
-
-    /**
-     * Identifies executions requested manually through Axelix.
-     */
-    private static final String MANUAL_EXECUTION_MARKER = "axelix.quartz.manualExecution";
 
     public QuartzJob assembleJob(JobDetail job, List<QuartzTrigger> triggers) {
         return new QuartzJob()
@@ -134,7 +124,7 @@ public class AxelixQuartzAssembler {
                 .filter(entry -> !MANUAL_EXECUTION_MARKER.equals(entry.getKey()))
                 .map(entry -> {
                     Object value = entry.getValue();
-                    boolean editable = value != null && SUPPORTED_PARAMETER_TYPES.contains(value.getClass());
+                    boolean editable = AxelixQuartzUtils.isEditableParameter(value);
                     return new QuartzTriggerParameter()
                             .name(entry.getKey())
                             .className(value == null ? null : value.getClass().getName())

@@ -320,6 +320,11 @@ public final class ApiPaths {
         public static final String EXECUTE_JOB = "/quartz/{instanceId}/execute";
 
         /**
+         * Endpoint to request a manual execution using a Quartz trigger's parameters.
+         */
+        public static final String EXECUTE_TRIGGER = "/quartz/{instanceId}/executeTrigger";
+
+        /**
          * Endpoint to pause all triggers associated with a Quartz job.
          */
         public static final String PAUSE_JOB = "/quartz/{instanceId}/pauseJob";

@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.master.api.external.endpoint.instance;
 
+import java.util.Objects;
+
 import org.jspecify.annotations.Nullable;
 
 import org.springframework.http.MediaType;
@@ -35,6 +37,7 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzJobPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobResumeRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobsRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerCronExpressionModifyRequest;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerExecuteRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerIntervalModifyRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerPauseRequest;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerResumeRequest;
@@ -120,6 +123,21 @@ public class QuartzApi {
             @PathVariable("instanceId") String instanceId, @RequestBody QuartzJobExecuteRequest request) {
         HttpPayload payload = HttpPayload.json(jacksonMessageSerializationStrategy.serialize(request));
         endpointInvoker.invokeNoValue(InstanceId.of(instanceId), ActuatorEndpoints.EXECUTE_QUARTZ_JOB, payload);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(path = ApiPaths.QuartzApi.EXECUTE_TRIGGER)
+    public ResponseEntity<Void> executeQuartzTrigger(
+            @PathVariable("instanceId") String instanceId, @RequestBody QuartzTriggerExecuteRequest request) {
+        if (request.getSchedulerName() == null
+                || request.getTriggerName() == null
+                || request.getTriggerGroup() == null
+                || request.getParameters() == null
+                || request.getParameters().values().stream().anyMatch(Objects::isNull)) {
+            return ResponseEntity.badRequest().build();
+        }
+        HttpPayload payload = HttpPayload.json(jacksonMessageSerializationStrategy.serialize(request));
+        endpointInvoker.invokeNoValue(InstanceId.of(instanceId), ActuatorEndpoints.EXECUTE_QUARTZ_TRIGGER, payload);
         return ResponseEntity.noContent().build();
     }
 

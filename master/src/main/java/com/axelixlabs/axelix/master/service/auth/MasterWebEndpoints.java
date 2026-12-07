@@ -134,6 +134,8 @@ public final class MasterWebEndpoints {
             register("quartz:jobs:read", HttpMethod.POST, ApiPaths.QuartzApi.JOBS, null);
     public static final MasterWebEndpoint QUARTZ_JOB_EXECUTE =
             register("quartz:job:execute", HttpMethod.POST, ApiPaths.QuartzApi.EXECUTE_JOB, () -> "quartz:write");
+    public static final MasterWebEndpoint QUARTZ_TRIGGER_EXECUTE = register(
+            "quartz:trigger:execute", HttpMethod.POST, ApiPaths.QuartzApi.EXECUTE_TRIGGER, () -> "quartz:write");
     public static final MasterWebEndpoint QUARTZ_JOB_PAUSE =
             register("quartz:job:pause", HttpMethod.POST, ApiPaths.QuartzApi.PAUSE_JOB, () -> "quartz:write");
     public static final MasterWebEndpoint QUARTZ_JOB_RESUME =

@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.quartz;
 
+import java.util.Map;
+
 import org.jspecify.annotations.Nullable;
 
 import com.axelixlabs.axelix.common.contract.quartz.InstanceQuartzJobs;
@@ -52,6 +54,21 @@ public interface AxelixQuartzService {
      * @throws QuartzAccessException if the execution cannot be requested.
      */
     boolean executeQuartzJob(String schedulerName, String jobName, String jobGroup);
+
+    /**
+     * Requests an immediate job execution with a trigger's parameters and one-time overrides.
+     * Stored parameters and schedules are unchanged.
+     *
+     * @param schedulerName the scheduler name.
+     * @param triggerName the trigger name.
+     * @param triggerGroup the trigger group.
+     * @param parameters overrides for existing scalar trigger parameters.
+     * @return whether execution was requested; false if the scheduler or trigger was not found.
+     * @throws QuartzTriggerParameterException if an override is unsupported or invalid.
+     * @throws QuartzAccessException if the execution cannot be requested.
+     */
+    boolean executeQuartzTrigger(
+            String schedulerName, String triggerName, String triggerGroup, Map<String, String> parameters);
 
     /**
      * Pauses a trigger without deleting it or interrupting a running job.
