@@ -18,13 +18,13 @@
 import { useTranslation } from "react-i18next";
 
 import { SliceFilter } from "@/components";
-import { formatSpringSliceRange, getJdkSliceVersions, isJdkSliceFullRange, normalizeJdkSlice } from "@/helpers";
-import type { IJdkApplication, IJdkSlice, TJdkSliceStatus } from "@/models";
+import { formatSpringSliceRange, isJdkSliceFullRange, normalizeJdkSlice } from "@/helpers";
+import type { IJdkSlice, TJdkSliceStatus } from "@/models";
 
 import { JdkSliceForm } from "./JdkSliceForm";
 
 interface IProps {
-    applications: IJdkApplication[];
+    versions: string[];
     vendorColors: Map<string, string>;
     slice: IJdkSlice | null;
     onChange: (slice: IJdkSlice | null) => void;
@@ -36,18 +36,16 @@ const STATUS_LABELS: Record<Exclude<TJdkSliceStatus, "ALL">, string> = {
     UNKNOWN: "Dashboard.Languages.statusUnknown",
 };
 
-export const JdkSliceFilter = ({ applications, vendorColors, slice, onChange }: IProps) => {
+export const JdkSliceFilter = ({ versions, vendorColors, slice, onChange }: IProps) => {
     const { t } = useTranslation();
 
     const changeSlice = (nextSlice: IJdkSlice | null): void => {
-        onChange(nextSlice && normalizeJdkSlice(applications, nextSlice));
+        onChange(nextSlice && normalizeJdkSlice(versions, nextSlice));
     };
-
-    const versions = getJdkSliceVersions(applications);
 
     const tags = slice
         ? [
-              ...(isJdkSliceFullRange(applications, slice)
+              ...(isJdkSliceFullRange(versions, slice)
                   ? []
                   : [
                         {
@@ -81,7 +79,7 @@ export const JdkSliceFilter = ({ applications, vendorColors, slice, onChange }: 
                 tags={tags}
                 renderForm={(close) => (
                     <JdkSliceForm
-                        applications={applications}
+                        versions={versions}
                         vendorColors={vendorColors}
                         slice={slice}
                         onApply={changeSlice}

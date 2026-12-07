@@ -15,18 +15,20 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ApplicationsFooter, PageSearch } from "@/components";
-import { matchesJdkSlice } from "@/helpers";
-import type { IJavaReleaseUsage, IJdkSlice, IJdkVendorUsage } from "@/models";
+import { ApplicationsFooter, EmptyHandler, Loader, PageSearch } from "@/components";
+import { fetchData } from "@/helpers";
 import {
-    DONUT_COLORS,
-    JDK_APPLICATIONS_MOCK,
-    LANGUAGES_APPLICATIONS_PAGE_SIZE,
-    LANGUAGES_UNKNOWN_COLOR,
-} from "@/utils";
+    type IJavaReleaseUsage,
+    type IJdkSlice,
+    type IJdkVendorUsage,
+    type ILanguageApplicationsPage,
+    StatefulRequest,
+} from "@/models";
+import { getLanguageApplications } from "@/services";
+import { DONUT_COLORS, LANGUAGES_APPLICATIONS_PAGE_SIZE, LANGUAGES_UNKNOWN_COLOR } from "@/utils";
 
 import { ApplicationRow } from "./ApplicationRow";
 import { JdkSliceFilter } from "./JdkSliceFilter";
@@ -50,14 +52,26 @@ export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
         jdkVendors.map((vendor, index) => [vendor.vendor, DONUT_COLORS[index % DONUT_COLORS.length]]),
     );
 
-    const query = search.trim().toLowerCase();
-    const matchingApplications = JDK_APPLICATIONS_MOCK.filter(
-        (application) =>
-            application.name.toLowerCase().includes(query) && (!slice || matchesJdkSlice(application, slice)),
-    );
+    const [request, setRequest] = useState(StatefulRequest.loading<ILanguageApplicationsPage>());
+    useEffect(() => {
+        let stale = false;
+        setRequest(StatefulRequest.loading<ILanguageApplicationsPage>());
+        fetchData<ILanguageApplicationsPage>(
+            (update) => !stale && setRequest(update),
+            () => getLanguageApplications(page - 1, LANGUAGES_APPLICATIONS_PAGE_SIZE, search, slice),
+        );
+        return () => {
+            stale = true;
+        };
+    }, [page, search, slice]);
 
-    const pageStart = (page - 1) * LANGUAGES_APPLICATIONS_PAGE_SIZE;
-    const rows = matchingApplications.slice(pageStart, pageStart + LANGUAGES_APPLICATIONS_PAGE_SIZE);
+    const rows = request.response?.applications ?? [];
+    const matchingApplications = request.response?.matchingApplications ?? 0;
+    const total = javaReleases.reduce((count, release) => count + release.applicationCount, 0);
+    const versions = javaReleases
+        .map(({ release }) => release)
+        .sort((a, b) => a - b)
+        .map(String);
 
     return (
         <>
@@ -74,11 +88,11 @@ export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
                                 setPage(1);
                                 setSearch(value);
                             }}
-                            addonAfter={`${matchingApplications.length} / ${JDK_APPLICATIONS_MOCK.length}`}
+                            addonAfter={`${matchingApplications} / ${total}`}
                             removeBottomGutter
                         />
                         <JdkSliceFilter
-                            applications={JDK_APPLICATIONS_MOCK}
+                            versions={versions}
                             vendorColors={jdkVendorColors}
                             slice={slice}
                             onChange={(nextSlice) => {
@@ -98,7 +112,7 @@ export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
 
                         {rows.map((application) => (
                             <ApplicationRow
-                                key={application.name}
+                                key={`${application.groupId}:${application.artifactId}`}
                                 application={application}
                                 javaReleaseColor={
                                     javaReleaseColors.get(application.javaRelease) ?? LANGUAGES_UNKNOWN_COLOR
@@ -108,7 +122,9 @@ export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
                             />
                         ))}
 
-                        {rows.length === 0 && (
+                        {request.loading && <Loader />}
+                        {request.error && <EmptyHandler isEmpty />}
+                        {request.response && rows.length === 0 && (
                             <div className={`TextSmall ${styles.NoMatch}`}>
                                 {t("Dashboard.Languages.noApplicationsMatch")}
                             </div>
@@ -119,7 +135,7 @@ export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
                         page={page}
                         pageSize={LANGUAGES_APPLICATIONS_PAGE_SIZE}
                         shownApplications={rows.length}
-                        matchingApplications={matchingApplications.length}
+                        matchingApplications={matchingApplications}
                         onPageChange={setPage}
                     />
                 </div>

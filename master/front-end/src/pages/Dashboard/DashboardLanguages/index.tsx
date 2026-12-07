@@ -19,10 +19,9 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DashboardNoData, EmptyHandler, Loader, PagesFirstSection, PortfolioSummary } from "@/components";
-import { fetchData } from "@/helpers";
+import { countJdkSupport, fetchData } from "@/helpers";
 import { type ILanguagesProfileResponseBody, StatefulRequest } from "@/models";
 import { getLanguagesProfileData } from "@/services";
-import { JDK_APPLICATIONS_MOCK, JDK_MAINTENANCE_WINDOW_MOCK } from "@/utils";
 
 import { ApplicationsInUse } from "./ApplicationsInUse";
 import { JavaCards } from "./JavaCards";
@@ -49,6 +48,8 @@ const DashboardLanguages = () => {
 
     const applicationsTotal = applicationsOnLts + applicationsOnNonLts;
 
+    const support = countJdkSupport(jdkVendors.flatMap((vendor) => vendor.lines));
+
     if (applicationsTotal === 0) {
         return (
             <>
@@ -71,20 +72,20 @@ const DashboardLanguages = () => {
                 />
 
                 <PortfolioSummary
-                    applicationsTotal={JDK_APPLICATIONS_MOCK.length}
+                    applicationsTotal={applicationsTotal}
                     rows={[
                         {
-                            count: JDK_APPLICATIONS_MOCK.filter(({ ossSupported }) => ossSupported === true).length,
+                            count: support.supported,
                             ossSupported: true,
                             hint: t("Dashboard.Languages.supportedHint"),
                         },
                         {
-                            count: JDK_APPLICATIONS_MOCK.filter(({ ossSupported }) => ossSupported === false).length,
+                            count: support.ended,
                             ossSupported: false,
                             hint: t("Dashboard.Languages.endedHint"),
                         },
                         {
-                            count: JDK_APPLICATIONS_MOCK.filter(({ ossSupported }) => ossSupported === null).length,
+                            count: support.noData,
                             ossSupported: null,
                             hint: t("Dashboard.Languages.unknownHint"),
                         },
@@ -101,7 +102,7 @@ const DashboardLanguages = () => {
                 />
             </div>
 
-            <JdkMaintenanceWindow vendors={JDK_MAINTENANCE_WINDOW_MOCK} />
+            <JdkMaintenanceWindow vendors={jdkVendors} />
 
             <ApplicationsInUse javaReleases={javaReleases} jdkVendors={jdkVendors} />
         </>

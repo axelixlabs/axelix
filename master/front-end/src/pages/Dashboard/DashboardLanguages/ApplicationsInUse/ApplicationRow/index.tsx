@@ -35,10 +35,12 @@ export const ApplicationRow = ({ application, javaReleaseColor, jdkVendorColor, 
     return (
         <>
             <div className={rowClassName}>
-                <span className={`TextSmall ${styles.Name}`}>{application.name}</span>
+                <span className={`TextSmall ${styles.Name}`}>
+                    {application.groupId ? `${application.groupId}:${application.artifactId}` : application.artifactId}
+                </span>
                 <span className={`TextSmall ${styles.Value}`}>
                     <span className={styles.Dot} style={{ backgroundColor: javaReleaseColor }} />
-                    {`${t("Dashboard.Languages.javaTitle")} ${application.javaRelease}`}
+                    {`${t("Dashboard.Languages.javaTitle")} ${application.javaVersion}`}
                 </span>
                 <span className={`TextSmall ${styles.Value}`}>
                     <span className={styles.Dot} style={{ backgroundColor: jdkVendorColor }} />

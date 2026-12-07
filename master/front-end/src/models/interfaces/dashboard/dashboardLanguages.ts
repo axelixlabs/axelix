@@ -22,8 +22,7 @@ export interface IJavaReleaseUsage {
     lts: boolean;
 }
 
-export interface IJdkVendorUsage {
-    vendor: string;
+export interface IJdkVendorUsage extends IJdkMaintenanceWindowVendor {
     applicationCount: number;
     applicationPercentage: number;
 }
@@ -70,8 +69,8 @@ export interface IJdkVendorSupport {
 
 export interface IJdkMaintenanceWindowLine {
     release: number;
-    releasedAt: string;
-    ossSupportEndsAt: string | null;
+    releasedAt: string | number[] | null;
+    ossSupportEndsAt: string | number[] | null;
     ossSupported: boolean | null;
     applicationCount: number;
 }
@@ -82,10 +81,19 @@ export interface IJdkMaintenanceWindowVendor {
 }
 
 export interface IJdkApplication {
-    name: string;
+    groupId: string;
+    artifactId: string;
+    javaVersion: string;
     javaRelease: number;
     jdkVendor: string;
     ossSupported: boolean | null;
+}
+
+export interface ILanguageApplicationsPage {
+    applications: IJdkApplication[];
+    matchingApplications: number;
+    page: number;
+    size: number;
 }
 
 export type TJdkSliceStatus = "ALL" | "SUPPORTED" | "ENDED" | "UNKNOWN";

@@ -21,9 +21,9 @@ import { type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { DistributionDonut } from "@/components/DistributionDonut";
-import { getJdkVendorShortName } from "@/helpers";
+import { countJdkSupport, getJdkVendorShortName } from "@/helpers";
 import type { IJdkVendorUsage } from "@/models";
-import { DONUT_COLORS, JDK_LINES_ANCHOR_ID, JDK_VENDOR_SUPPORT_MOCK } from "@/utils";
+import { DONUT_COLORS, JDK_LINES_ANCHOR_ID } from "@/utils";
 
 import { JdkVendorSupport } from "../JdkVendorSupport";
 
@@ -99,15 +99,7 @@ export const JdkVendorsCard = ({ applicationsTotal, jdkVendors, footerLeft }: IP
                                     <span className={styles.Share}>{vendor.applicationPercentage}%</span>
                                 </div>
 
-                                <JdkVendorSupport
-                                    support={
-                                        JDK_VENDOR_SUPPORT_MOCK[vendor.vendor] ?? {
-                                            supported: 0,
-                                            ended: 0,
-                                            noData: vendor.applicationCount,
-                                        }
-                                    }
-                                />
+                                <JdkVendorSupport support={countJdkSupport(vendor.lines)} />
                             </div>
                         ))}
                     </div>

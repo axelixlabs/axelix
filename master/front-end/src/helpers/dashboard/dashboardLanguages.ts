@@ -15,48 +15,31 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { IJdkApplication, IJdkSlice, TJdkSliceStatus } from "@/models";
+import type { IJdkMaintenanceWindowLine, IJdkSlice, IJdkVendorSupport } from "@/models";
 import { JDK_VENDOR_SHORT_NAMES } from "@/utils";
-
-export const getJdkSliceVersions = (applications: IJdkApplication[]): string[] => {
-    return [...new Set(applications.map((application) => application.javaRelease))]
-        .sort((left, right) => left - right)
-        .map(String);
-};
 
 export const getJdkVendorShortName = (vendor: string): string => {
     return JDK_VENDOR_SHORT_NAMES[vendor] ?? vendor;
 };
 
-export const getJdkSliceVendors = (applications: IJdkApplication[]): string[] => {
-    return [...new Set(applications.map((application) => application.jdkVendor))];
-};
-
-const jdkSliceStatusOf = (application: IJdkApplication): TJdkSliceStatus => {
-    if (application.ossSupported === null) {
-        return "UNKNOWN";
+export const countJdkSupport = (lines: IJdkMaintenanceWindowLine[]): IJdkVendorSupport => {
+    const counts = { supported: 0, ended: 0, noData: 0 };
+    for (const { ossSupported, applicationCount } of lines) {
+        if (ossSupported === null) {
+            counts.noData += applicationCount;
+        } else if (ossSupported) {
+            counts.supported += applicationCount;
+        } else {
+            counts.ended += applicationCount;
+        }
     }
-
-    return application.ossSupported ? "SUPPORTED" : "ENDED";
+    return counts;
 };
 
-export const matchesJdkSlice = (application: IJdkApplication, slice: IJdkSlice): boolean => {
-    return (
-        application.javaRelease >= Number(slice.from) &&
-        application.javaRelease <= Number(slice.to) &&
-        (slice.vendors.length === 0 || slice.vendors.includes(application.jdkVendor)) &&
-        (slice.status === "ALL" || slice.status === jdkSliceStatusOf(application))
-    );
-};
-
-export const isJdkSliceFullRange = (applications: IJdkApplication[], slice: IJdkSlice): boolean => {
-    const versions = getJdkSliceVersions(applications);
-
+export const isJdkSliceFullRange = (versions: string[], slice: IJdkSlice): boolean => {
     return slice.from === versions[0] && slice.to === versions[versions.length - 1];
 };
 
-export const normalizeJdkSlice = (applications: IJdkApplication[], slice: IJdkSlice): IJdkSlice | null => {
-    return slice.status === "ALL" && slice.vendors.length === 0 && isJdkSliceFullRange(applications, slice)
-        ? null
-        : slice;
+export const normalizeJdkSlice = (versions: string[], slice: IJdkSlice): IJdkSlice | null => {
+    return slice.status === "ALL" && slice.vendors.length === 0 && isJdkSliceFullRange(versions, slice) ? null : slice;
 };

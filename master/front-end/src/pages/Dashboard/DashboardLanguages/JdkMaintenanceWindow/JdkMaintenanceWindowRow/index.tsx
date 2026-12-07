@@ -32,7 +32,7 @@ interface IProps {
 export const JdkMaintenanceWindowRow = ({ vendor, line, position, rowClassName }: IProps) => {
     const { t } = useTranslation();
 
-    const releasedPosition = position(parseIsoDate(line.releasedAt).getTime());
+    const releasedPosition = line.releasedAt ? position(parseIsoDate(line.releasedAt).getTime()) : null;
     const endPosition = line.ossSupportEndsAt ? position(parseIsoDate(line.ossSupportEndsAt).getTime()) : null;
     const label = `${getJdkVendorShortName(vendor)} ${line.release}`;
 
@@ -51,20 +51,21 @@ export const JdkMaintenanceWindowRow = ({ vendor, line, position, rowClassName }
                     <span className={`TextUltraSmall ${styles.LineLabel}`}>{label}</span>
                 </span>
                 <span className={styles.Track}>
-                    {endPosition === null ? (
-                        <span className={styles.NoEndDate} style={{ left: `${releasedPosition}%` }} />
-                    ) : (
-                        <>
-                            <span className={styles.Unsupported} style={{ left: `${endPosition}%` }} />
-                            <span
-                                className={styles.Supported}
-                                style={{
-                                    left: `${releasedPosition}%`,
-                                    width: `${Math.max(endPosition - releasedPosition, 0)}%`,
-                                }}
-                            />
-                        </>
-                    )}
+                    {releasedPosition !== null &&
+                        (endPosition === null ? (
+                            <span className={styles.NoEndDate} style={{ left: `${releasedPosition}%` }} />
+                        ) : (
+                            <>
+                                <span className={styles.Unsupported} style={{ left: `${endPosition}%` }} />
+                                <span
+                                    className={styles.Supported}
+                                    style={{
+                                        left: `${releasedPosition}%`,
+                                        width: `${Math.max(endPosition - releasedPosition, 0)}%`,
+                                    }}
+                                />
+                            </>
+                        ))}
                 </span>
                 <span className={`TextUltraSmall ${styles.EndsCell} ${statusClassNames.ends}`}>
                     {line.ossSupportEndsAt

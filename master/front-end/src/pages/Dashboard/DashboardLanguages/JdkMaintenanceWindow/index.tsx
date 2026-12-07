@@ -34,11 +34,10 @@ export const JdkMaintenanceWindow = ({ vendors }: IProps) => {
 
     const today = new Date();
     const lines = vendors.flatMap((vendor) => vendor.lines);
-    const times = lines.flatMap((line) =>
-        line.ossSupportEndsAt
-            ? [parseIsoDate(line.releasedAt).getTime(), parseIsoDate(line.ossSupportEndsAt).getTime()]
-            : [parseIsoDate(line.releasedAt).getTime()],
-    );
+    const times = lines
+        .flatMap((line) => [line.releasedAt, line.ossSupportEndsAt])
+        .filter((date) => date !== null)
+        .map((date) => parseIsoDate(date).getTime());
 
     const startYear = new Date(Math.min(...times, today.getTime())).getFullYear();
     const endYear = new Date(Math.max(...times, today.getTime())).getFullYear() + 1;

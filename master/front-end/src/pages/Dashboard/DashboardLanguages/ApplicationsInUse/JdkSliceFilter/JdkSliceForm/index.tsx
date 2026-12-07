@@ -20,14 +20,13 @@ import { type CSSProperties, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { OssChip, SliceForm, VersionRange } from "@/components";
-import { getJdkSliceVendors, getJdkSliceVersions } from "@/helpers";
-import type { IJdkApplication, IJdkSlice, TJdkSliceStatus } from "@/models";
+import type { IJdkSlice, TJdkSliceStatus } from "@/models";
 import { LANGUAGES_UNKNOWN_COLOR } from "@/utils";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    applications: IJdkApplication[];
+    versions: string[];
     vendorColors: Map<string, string>;
     slice: IJdkSlice | null;
     onApply: (slice: IJdkSlice) => void;
@@ -35,10 +34,8 @@ interface IProps {
     onClose: () => void;
 }
 
-export const JdkSliceForm = ({ applications, vendorColors, slice, onApply, onClear, onClose }: IProps) => {
+export const JdkSliceForm = ({ versions, vendorColors, slice, onApply, onClear, onClose }: IProps) => {
     const { t } = useTranslation();
-
-    const versions = getJdkSliceVersions(applications);
 
     const [draft, setDraft] = useState<IJdkSlice>(
         () => slice ?? { from: versions[0], to: versions[versions.length - 1], vendors: [], status: "ALL" },
@@ -79,7 +76,7 @@ export const JdkSliceForm = ({ applications, vendorColors, slice, onApply, onCle
                         caption: t("Dashboard.Languages.columns.jdkVendor"),
                         content: (
                             <div className={styles.Vendors}>
-                                {getJdkSliceVendors(applications).map((vendor) => (
+                                {Array.from(vendorColors.keys()).map((vendor) => (
                                     <button
                                         key={vendor}
                                         type="button"
