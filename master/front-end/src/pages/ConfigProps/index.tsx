@@ -24,6 +24,7 @@ import { EPropertyTriageTag, type IConfigPropsBean, type IConfigPropsResponseBod
 import { getConfigPropsData } from "@/services";
 
 import { ConfigPropsTables } from "./ConfigPropsTables";
+import styles from "./styles.module.css";
 
 const ConfigProps = () => {
     const { instanceId } = useParams();
@@ -68,7 +69,11 @@ const ConfigProps = () => {
     return (
         <>
             <div className="PropertyToolbar">
-                <PageSearch addonAfter={addonAfter} setSearch={setSearch} />
+                <PageSearch
+                    addonAfter={addonAfter}
+                    setSearch={setSearch}
+                    searchWrapperClassName={styles.PageSearchModified}
+                />
                 <PropertyTriageFilters
                     counts={[{ triageTag: EPropertyTriageTag.DANGEROUS, count: dangerousCount }]}
                     selectedTags={triageTags}
