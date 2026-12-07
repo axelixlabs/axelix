@@ -208,6 +208,17 @@ public class McpToolApiTest extends AbstractProtectedEndpointTest {
                     "status" : "UP"
                   },
                   {
+                    "title" : "Scheduled Task Execution History",
+                    "description" : "Execution history of a scheduled task across application instances",
+                    "annotations" : {
+                      "readOnlyHint" : true,
+                      "destructiveHint" : false,
+                      "idempotentHint" : true,
+                      "openWorldHint" : false
+                    },
+                    "status" : "UP"
+                  },
+                  {
                     "title" : "Execute Scheduled Task",
                     "description" : "Run a scheduled task on one instance",
                     "annotations" : {

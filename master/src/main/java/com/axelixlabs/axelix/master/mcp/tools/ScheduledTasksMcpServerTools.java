@@ -19,6 +19,8 @@ package com.axelixlabs.axelix.master.mcp.tools;
 
 import java.nio.charset.StandardCharsets;
 
+import org.jspecify.annotations.Nullable;
+
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpTool.McpAnnotations;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -26,10 +28,12 @@ import org.springframework.stereotype.Service;
 
 import com.axelixlabs.axelix.common.contract.scheduledtask.ScheduledTaskExecuteRequest;
 import com.axelixlabs.axelix.common.domain.http.HttpPayload;
+import com.axelixlabs.axelix.master.api.external.response.scheduled.ScheduledTaskExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.domain.ActuatorEndpoints;
 import com.axelixlabs.axelix.master.domain.http.NoHttpPayload;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.mcp.McpEndpoints;
+import com.axelixlabs.axelix.master.service.scheduled.ScheduledTasksService;
 import com.axelixlabs.axelix.master.service.serde.JacksonMessageSerializationStrategy;
 import com.axelixlabs.axelix.master.service.transport.EndpointInvoker;
 
@@ -45,9 +49,13 @@ public class ScheduledTasksMcpServerTools {
 
     private final EndpointInvoker endpointInvoker;
     private final JacksonMessageSerializationStrategy serializationStrategy;
+    private final ScheduledTasksService scheduledTasksService;
 
     public ScheduledTasksMcpServerTools(
-            EndpointInvoker endpointInvoker, JacksonMessageSerializationStrategy serializationStrategy) {
+            EndpointInvoker endpointInvoker,
+            JacksonMessageSerializationStrategy serializationStrategy,
+            ScheduledTasksService scheduledTasksService) {
+        this.scheduledTasksService = scheduledTasksService;
         this.serializationStrategy = serializationStrategy;
         this.endpointInvoker = endpointInvoker;
     }
@@ -75,6 +83,32 @@ public class ScheduledTasksMcpServerTools {
                 endpointInvoker.invoke(
                         InstanceId.of(instanceId), ActuatorEndpoints.GET_SCHEDULED_TASKS, NoHttpPayload.INSTANCE),
                 StandardCharsets.UTF_8);
+    }
+
+    @McpTool(
+            name = McpEndpoints.SCHEDULED_TASK_HISTORY_TOOL_NAME,
+            title = "Scheduled Task Execution History",
+            description = """
+                    Read the recorded runs of a Spring scheduled task across all instances of the application.
+                    Use getInstanceScheduledTasks to find the task's runnable.target. Returns summary statistics,
+                    failures grouped by error type, and one page of executions, newest first.
+                    """,
+            annotations =
+                    @McpAnnotations(
+                            title = "Execution history of a scheduled task across application instances",
+                            readOnlyHint = true,
+                            destructiveHint = false,
+                            idempotentHint = true,
+                            openWorldHint = false))
+    public ScheduledTaskExecutionHistoryResponse getScheduledTaskExecutionHistory(
+            @McpToolParam(description = "An instance ID identifying the application") String instanceId,
+            @McpToolParam(description = "The exact runnable.target from getInstanceScheduledTasks") String taskId,
+            @McpToolParam(required = false, description = "Zero-based page number. Defaults to 0.") @Nullable
+                    Integer page,
+            @McpToolParam(required = false, description = "Executions per page, at least 1. Defaults to 30.") @Nullable
+                    Integer size) {
+        return scheduledTasksService.getExecutionHistory(
+                InstanceId.of(instanceId), taskId, page == null ? 0 : page, size == null ? 30 : size);
     }
 
     @McpTool(

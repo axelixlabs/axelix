@@ -156,6 +156,7 @@ class DefaultMcpEndpointResolverTest {
                 Arguments.of(McpEndpoints.CONFIG_PROPS_FEED_TOOL_NAME, McpEndpoints.CONFIG_PROPS),
                 Arguments.of(McpEndpoints.CONDITIONS_FEED_TOOL_NAME, McpEndpoints.CONDITIONS),
                 Arguments.of(McpEndpoints.SCHEDULED_TASKS_FEED_TOOL_NAME, McpEndpoints.SCHEDULED_TASKS),
+                Arguments.of(McpEndpoints.SCHEDULED_TASK_HISTORY_TOOL_NAME, McpEndpoints.SCHEDULED_TASK_HISTORY),
                 Arguments.of(McpEndpoints.EXECUTE_SCHEDULED_TASK_TOOL_NAME, McpEndpoints.EXECUTE_SCHEDULED_TASK),
                 Arguments.of(McpEndpoints.WALLBOARD_TOOL_NAME, McpEndpoints.WALLBOARD),
                 Arguments.of(McpEndpoints.CACHES_FEED_TOOL_NAME, McpEndpoints.ALL_CACHES),
