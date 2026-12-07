@@ -29,6 +29,7 @@ import com.axelixlabs.axelix.master.api.external.ApiPaths;
 import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependenciesDashboardResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyLibrariesResponse;
+import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguageApplication;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.PersistenceDashboardResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioApplication;
@@ -38,6 +39,7 @@ import com.axelixlabs.axelix.master.domain.ecosystem.projects.SupportStatus;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyAnalysisService;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyLibrariesQuery;
+import com.axelixlabs.axelix.master.service.ecosystem.LanguagesProfileService;
 import com.axelixlabs.axelix.master.service.ecosystem.SpringPortfolioService;
 
 /**
@@ -54,10 +56,14 @@ public class DashboardApi {
     private final DependencyAnalysisService dependencyAnalysisService;
     private final SpringPortfolioService springPortfolioService;
 
+    private final LanguagesProfileService languagesProfileService;
+
     public DashboardApi(
             DashboardService dashboardService,
             DependencyAnalysisService dependencyAnalysisService,
-            SpringPortfolioService springPortfolioService) {
+            SpringPortfolioService springPortfolioService,
+            LanguagesProfileService languagesProfileService) {
+        this.languagesProfileService = languagesProfileService;
         this.dashboardService = dashboardService;
         this.dependencyAnalysisService = dependencyAnalysisService;
         this.springPortfolioService = springPortfolioService;
@@ -125,5 +131,11 @@ public class DashboardApi {
     @GetMapping(path = ApiPaths.DashboardApi.LANGUAGES)
     public LanguagesProfileResponse getLanguagesProfile() {
         return dashboardService.getLanguagesProfile();
+    }
+
+    /** Returns the services and the OSS support status of their JDK releases. */
+    @GetMapping(path = ApiPaths.DashboardApi.LANGUAGES_APPLICATIONS)
+    public List<LanguageApplication> getLanguageApplications() {
+        return languagesProfileService.getApplications();
     }
 }

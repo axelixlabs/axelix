@@ -23,12 +23,14 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 import org.springframework.data.jdbc.repository.query.Query;
+import org.springframework.data.relational.core.mapping.Embedded;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
 
 import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot.SnapshotId;
+import com.axelixlabs.axelix.master.domain.JavaVersion;
 import com.axelixlabs.axelix.master.domain.JdkVendor;
 
 /**
@@ -152,15 +154,13 @@ public interface HistoricalApplicationSnapshotRepository
      * {@code group_id} + {@code artifact_id}) only the most recent snapshot is taken into account, so that a service
      * is represented exactly once.
      *
-     * @return one row per service, holding its Java feature release, JDK vendor, Kotlin version (or {@code null}) and
-     *         the {@code date} of that most recent snapshot.
+     * @return one row per service, holding its Java feature release, JDK vendor, Kotlin version (or {@code null}) and coordinates.
      */
     @Query("""
             SELECT
-                s.java_feature AS java_version,
+                s.group_id, s.artifact_id, s.java_feature, s.java_interim, s.java_update, s.java_patch,
                 s.jdk_vendor AS jdk_vendor,
-                s.kotlin_version AS kotlin_version,
-                s.date AS date
+                s.kotlin_version AS kotlin_version
             FROM historical_application_snapshots s
             WHERE s.date = (
                 SELECT MAX(latest.date)
@@ -193,13 +193,18 @@ public interface HistoricalApplicationSnapshotRepository
     /**
      * The JVM languages profile of a single service, taken from its most recent snapshot.
      *
-     * @param javaVersion   the Java feature release the service ran on (e.g. {@code 21}, {@code 25}).
+     * @param javaVersion   the Java runtime version the service reported.
      * @param jdkVendor     the vendor of the JDK distribution the service ran on.
      * @param kotlinVersion the Kotlin version the service ran on, or {@code null} if it does not use Kotlin.
-     * @param date          the date of the service's most recent snapshot.
+     * @param groupId       the service group id.
+     * @param artifactId    the service artifact id.
      */
     record ApplicationLanguages(
-            int javaVersion, JdkVendor jdkVendor, @Nullable String kotlinVersion, LocalDate date) {}
+            String groupId,
+            String artifactId,
+            @Embedded(onEmpty = Embedded.OnEmpty.USE_EMPTY) JavaVersion javaVersion,
+            JdkVendor jdkVendor,
+            @Nullable String kotlinVersion) {}
 
     /**
      * The latest starter version reported by a single service within a time window.

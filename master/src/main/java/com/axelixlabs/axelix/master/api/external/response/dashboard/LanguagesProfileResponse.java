@@ -18,6 +18,7 @@
 package com.axelixlabs.axelix.master.api.external.response.dashboard;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
@@ -75,7 +76,16 @@ public record LanguagesProfileResponse(
      * @param applicationCount      the number of applications on this vendor's build
      * @param applicationPercentage the share of the fleet's applications on this vendor's build
      */
-    public record JdkVendorUsage(String vendor, int applicationCount, int applicationPercentage) {}
+    public record JdkVendorUsage(
+            String vendor, int applicationCount, int applicationPercentage, List<JdkReleaseLine> lines) {}
+
+    /** A feature release in use. Dates and support status are unknown when the catalog has no applicable policy. */
+    public record JdkReleaseLine(
+            int release,
+            @Nullable LocalDate releasedAt,
+            @Nullable LocalDate ossSupportEndsAt,
+            @Nullable Boolean ossSupported,
+            int applicationCount) {}
 
     /**
      * How many applications run a given Kotlin release.

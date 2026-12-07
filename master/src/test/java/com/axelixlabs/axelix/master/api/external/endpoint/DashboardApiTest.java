@@ -250,8 +250,8 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
         // latest snapshot per service.
         deRegisterAll();
         jdbcAggregateTemplate.insertAll(List.of(
-                languagesSnapshot("com.example", "a", 25, JdkVendor.BELLSOFT_LIBERICA, null),
-                languagesSnapshot("com.example", "b", 21, JdkVendor.ADOPTIUM, "2.1.0")));
+                languagesSnapshot("com.example", "a", "25", JdkVendor.BELLSOFT_LIBERICA, null),
+                languagesSnapshot("com.example", "b", "21", JdkVendor.ADOPTIUM, "2.1.0")));
 
         // when.
         scheduler.refresh();
@@ -274,6 +274,32 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
         assertThatJson(response.getResponseBody()).node("computedAt").isPresent();
         assertThatJson(response.getResponseBody()).node("hasData").isAbsent();
         assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_LANGUAGES, viewer.getActor());
+    }
+
+    @Test
+    void shouldReturnAllLanguageApplicationsOrderedByCoordinates() {
+        // given.
+        deRegisterAll();
+        jdbcAggregateTemplate.insertAll(List.of(
+                languagesSnapshot("org.b", "worker", "17.0.12", JdkVendor.UNKNOWN, null),
+                languagesSnapshot("org.a", "worker", "21", JdkVendor.UNKNOWN, null)));
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
+
+        // when.
+        EntityExchangeResult<String> response = viewer.get()
+                .uri("/api/external/dashboard/languages/applications")
+                .exchange()
+                .returnResult(String.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThatJson(response.getResponseBody()).isEqualTo("""
+                [
+                  {"groupId":"org.a","artifactId":"worker","javaRelease":21,"javaVersion":"21","jdkVendor":"Unknown","ossSupported":null},
+                  {"groupId":"org.b","artifactId":"worker","javaRelease":17,"javaVersion":"17.0.12","jdkVendor":"Unknown","ossSupported":null}
+                ]
+                """);
+        assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_LANGUAGES_APPLICATIONS, viewer.getActor());
     }
 
     @Test
@@ -564,7 +590,11 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
     }
 
     private static HistoricalApplicationSnapshot languagesSnapshot(
-            String groupId, String artifactId, int javaVersion, JdkVendor jdkVendor, @Nullable String kotlinVersion) {
+            String groupId,
+            String artifactId,
+            String javaVersion,
+            JdkVendor jdkVendor,
+            @Nullable String kotlinVersion) {
         return new HistoricalApplicationSnapshot(
                 new HistoricalApplicationSnapshot.SnapshotId(groupId, artifactId, LocalDate.now(ZoneOffset.UTC)),
                 new Insights(
@@ -576,7 +606,7 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
                         new Insights.SpringFramework(false),
                         new PersistenceInsights().transactions(List.of())),
                 new HistoricalApplicationSnapshot.Versions(
-                        "1.0.0", "3.5.2", "6.2.1", new JavaVersion(javaVersion, 0, 0, 0), jdkVendor, kotlinVersion));
+                        "1.0.0", "3.5.2", "6.2.1", JavaVersion.parse(javaVersion), jdkVendor, kotlinVersion));
     }
 
     private Instance registeredInstanceOf(String groupId, String artifactId) {

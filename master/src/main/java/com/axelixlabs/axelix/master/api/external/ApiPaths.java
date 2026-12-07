@@ -178,6 +178,8 @@ public final class ApiPaths {
          * Endpoint to retrieve the fleet-wide languages profile (Java releases, JDK builds and Kotlin adoption).
          */
         public static final String LANGUAGES = "/dashboard/languages";
+
+        public static final String LANGUAGES_APPLICATIONS = LANGUAGES + "/applications";
     }
 
     public static final class LoggersApi {

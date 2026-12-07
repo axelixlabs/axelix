@@ -33,12 +33,15 @@ import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
 import com.axelixlabs.axelix.common.domain.insights.GarbageCollector;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse.JavaReleaseUsage;
+import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse.JdkReleaseLine;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse.JdkVendorUsage;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot.SnapshotId;
 import com.axelixlabs.axelix.master.domain.Insights;
 import com.axelixlabs.axelix.master.domain.JavaVersion;
 import com.axelixlabs.axelix.master.domain.JdkVendor;
+import com.axelixlabs.axelix.master.domain.ecosystem.platform.Platform;
+import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformReleaseLine;
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository;
 import com.axelixlabs.axelix.master.utils.database.DatabaseMatrixTest;
 
@@ -68,7 +71,10 @@ class DefaultLanguagesProfileServiceTest {
     void setUp() {
         jdbcAggregateTemplate.deleteAll(HistoricalApplicationSnapshot.class);
 
-        subject = new DefaultLanguagesProfileService(snapshotRepository);
+        subject = new DefaultLanguagesProfileService(
+                snapshotRepository,
+                name -> new Platform(
+                        name, List.of(new PlatformReleaseLine("21", TODAY.minusYears(1), TODAY.plusYears(1), null))));
     }
 
     @Test
@@ -98,6 +104,11 @@ class DefaultLanguagesProfileServiceTest {
         assertThat(temurin.vendor()).isEqualTo(JdkVendor.ADOPTIUM.getDisplayName());
         assertThat(temurin.applicationCount()).isEqualTo(2);
         assertThat(temurin.applicationPercentage()).isEqualTo(67);
+
+        assertThat(temurin.lines())
+                .containsExactly(
+                        new JdkReleaseLine(21, TODAY.minusYears(1), TODAY.plusYears(1), true, 1),
+                        new JdkReleaseLine(17, null, null, null, 1));
 
         JdkVendorUsage corretto = profile.jdkVendors().get(1);
         assertThat(corretto.vendor()).isEqualTo(JdkVendor.AMAZON_CORRETTO.getDisplayName());
