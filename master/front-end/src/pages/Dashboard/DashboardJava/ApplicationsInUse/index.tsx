@@ -27,8 +27,8 @@ import {
     type IJdkVendorUsage,
     StatefulRequest,
 } from "@/models";
-import { getLanguageApplications } from "@/services";
-import { DONUT_COLORS, LANGUAGES_APPLICATIONS_PAGE_SIZE, LANGUAGES_UNKNOWN_COLOR } from "@/utils";
+import { getJavaPortfolioApplications } from "@/services";
+import { DONUT_COLORS, JAVA_PORTFOLIO_APPLICATIONS_PAGE_SIZE, JAVA_PORTFOLIO_UNKNOWN_COLOR } from "@/utils";
 
 import { ApplicationRow } from "./ApplicationRow";
 import { JdkSliceFilter } from "./JdkSliceFilter";
@@ -54,7 +54,7 @@ export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
 
     const [request, setRequest] = useState(StatefulRequest.loading<IJdkApplication[]>());
     useEffect(() => {
-        fetchData(setRequest, getLanguageApplications);
+        fetchData(setRequest, getJavaPortfolioApplications);
     }, []);
 
     if (request.loading) {
@@ -67,8 +67,8 @@ export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
 
     const applications = request.response!;
     const matchingApplications = filterJdkApplications(applications, search, slice);
-    const start = (page - 1) * LANGUAGES_APPLICATIONS_PAGE_SIZE;
-    const rows = matchingApplications.slice(start, start + LANGUAGES_APPLICATIONS_PAGE_SIZE);
+    const start = (page - 1) * JAVA_PORTFOLIO_APPLICATIONS_PAGE_SIZE;
+    const rows = matchingApplications.slice(start, start + JAVA_PORTFOLIO_APPLICATIONS_PAGE_SIZE);
     const versions = javaReleases
         .map(({ release }) => release)
         .sort((a, b) => a - b)
@@ -78,8 +78,8 @@ export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
         <>
             <div className={styles.MainWrapper}>
                 <div className={`TextUltraSmall ${styles.CaptionRow}`}>
-                    <span className={styles.Caption}>{t("Dashboard.Languages.applicationsInUseTitle")}</span>
-                    <span>{t("Dashboard.Languages.applicationsInUseHint")}</span>
+                    <span className={styles.Caption}>{t("Dashboard.JavaPortfolio.applicationsInUseTitle")}</span>
+                    <span>{t("Dashboard.JavaPortfolio.applicationsInUseHint")}</span>
                 </div>
 
                 <div className={styles.Table}>
@@ -105,10 +105,10 @@ export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
 
                     <div className={styles.Scroll}>
                         <div className={`TextUltraSmall ${styles.Row} ${styles.HeaderRow}`}>
-                            <span>{t("Dashboard.Languages.columns.application")}</span>
-                            <span>{t("Dashboard.Languages.columns.javaVersion")}</span>
-                            <span>{t("Dashboard.Languages.columns.jdkVendor")}</span>
-                            <span>{t("Dashboard.Languages.columns.status")}</span>
+                            <span>{t("Dashboard.JavaPortfolio.columns.application")}</span>
+                            <span>{t("Dashboard.JavaPortfolio.columns.javaVersion")}</span>
+                            <span>{t("Dashboard.JavaPortfolio.columns.jdkVendor")}</span>
+                            <span>{t("Dashboard.JavaPortfolio.columns.status")}</span>
                         </div>
 
                         {rows.map((application) => (
@@ -116,23 +116,25 @@ export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
                                 key={`${application.groupId}:${application.artifactId}`}
                                 application={application}
                                 javaReleaseColor={
-                                    javaReleaseColors.get(application.javaRelease) ?? LANGUAGES_UNKNOWN_COLOR
+                                    javaReleaseColors.get(application.javaRelease) ?? JAVA_PORTFOLIO_UNKNOWN_COLOR
                                 }
-                                jdkVendorColor={jdkVendorColors.get(application.jdkVendor) ?? LANGUAGES_UNKNOWN_COLOR}
+                                jdkVendorColor={
+                                    jdkVendorColors.get(application.jdkVendor) ?? JAVA_PORTFOLIO_UNKNOWN_COLOR
+                                }
                                 rowClassName={styles.Row}
                             />
                         ))}
 
                         {rows.length === 0 && (
                             <div className={`TextSmall ${styles.NoMatch}`}>
-                                {t("Dashboard.Languages.noApplicationsMatch")}
+                                {t("Dashboard.JavaPortfolio.noApplicationsMatch")}
                             </div>
                         )}
                     </div>
 
                     <ApplicationsFooter
                         page={page}
-                        pageSize={LANGUAGES_APPLICATIONS_PAGE_SIZE}
+                        pageSize={JAVA_PORTFOLIO_APPLICATIONS_PAGE_SIZE}
                         shownApplications={rows.length}
                         matchingApplications={matchingApplications.length}
                         onPageChange={setPage}

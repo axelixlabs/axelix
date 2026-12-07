@@ -554,9 +554,9 @@
             "readTheDocs": "Read the docs",
             "lastScan": "Last scan {{date}}"
         },
-        "Languages": {
-            "title": "Languages Profile",
-            "subtitle": "JVM languages, Java releases and JDK builds in use across the estate",
+        "JavaPortfolio": {
+            "title": "Java Portfolio",
+            "subtitle": "Java releases and JDK builds in use across the estate",
             "supportedHint": "vendor releases continue",
             "endedHint": "window has closed",
             "unknownHint": "no end date published",
@@ -597,7 +597,6 @@
             "noApplicationsMatch": "No applications match these filters.",
             "detectedAcrossApplications": "Detected at runtime across <0>{{count}}</0> applications",
             "noApplicationsTitle": "No applications discovered",
-            "noApplicationsText": "The profiles of the languages used in the ecosystem are detected at runtime. They appear here once the first app registers with Axelix Master.",
             "readTheDocs": "Read the docs",
             "appsRecorded": "<0>{{count}}</0> apps recorded"
         },

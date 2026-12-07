@@ -16,9 +16,10 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { Menu } from "antd";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
 
-import { DependencyHealthIcon, LanguagesUsageIcon, PersistenceIcon, SpringPortfolioIcon } from "@/assets";
+import { DependencyHealthIcon, JavaPortfolioIcon, PersistenceIcon, SpringPortfolioIcon } from "@/assets";
 import type { ISiderMenuItem, TMenuItem } from "@/models";
 
 const createMenuItems = (items: ISiderMenuItem[]): TMenuItem[] => {
@@ -29,7 +30,7 @@ const createMenuItems = (items: ISiderMenuItem[]): TMenuItem[] => {
     }));
 };
 
-const getDashboardItems = (): TMenuItem[] => {
+const getDashboardItems = (javaPortfolioTitle: string): TMenuItem[] => {
     const items: ISiderMenuItem[] = [
         {
             path: "/dashboard/spring-portfolio",
@@ -37,9 +38,9 @@ const getDashboardItems = (): TMenuItem[] => {
             label: "Spring Portfolio",
         },
         {
-            path: "/dashboard/languages",
-            icon: <LanguagesUsageIcon />,
-            label: "Languages Usage",
+            path: "/dashboard/java-portfolio",
+            icon: <JavaPortfolioIcon />,
+            label: javaPortfolioTitle,
         },
         {
             path: "/dashboard/persistence",
@@ -57,7 +58,10 @@ const getDashboardItems = (): TMenuItem[] => {
 };
 
 export const DashboardSiderMenu = () => {
+    const { t } = useTranslation();
     const { pathname } = useLocation();
 
-    return <Menu selectedKeys={[pathname]} mode="inline" items={getDashboardItems()} />;
+    return (
+        <Menu selectedKeys={[pathname]} mode="inline" items={getDashboardItems(t("Dashboard.JavaPortfolio.title"))} />
+    );
 };

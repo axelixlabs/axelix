@@ -554,9 +554,9 @@
             "readTheDocs": "Dokumentation lesen",
             "lastScan": "Letzte Erfassung: {{date}}"
         },
-        "Languages": {
-            "title": "Sprachenprofil",
-            "subtitle": "JVM-Sprachen, Java-Releases und JDK-Builds in den überwachten Anwendungen",
+        "JavaPortfolio": {
+            "title": "Java-Portfolio",
+            "subtitle": "Java-Releases und JDK-Builds in den überwachten Anwendungen",
             "supportedHint": "Anbieter-Releases laufen weiter",
             "endedHint": "Zeitraum ist abgelaufen",
             "unknownHint": "kein Enddatum veröffentlicht",
@@ -597,7 +597,6 @@
             "noApplicationsMatch": "Keine Anwendungen entsprechen diesen Filtern.",
             "detectedAcrossApplications": "Zur Laufzeit in <0>{{count}}</0> Anwendungen erkannt",
             "noApplicationsTitle": "Keine Anwendungen erkannt",
-            "noApplicationsText": "Die verwendeten Sprachen werden zur Laufzeit ermittelt. Die Sprachprofile erscheinen hier, sobald sich die erste Anwendung bei Axelix Master registriert.",
             "readTheDocs": "Dokumentation lesen",
             "appsRecorded": "<0>{{count}}</0> Anwendungen erfasst"
         },

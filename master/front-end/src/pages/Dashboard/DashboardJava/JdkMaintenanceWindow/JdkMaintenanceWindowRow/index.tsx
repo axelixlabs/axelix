@@ -70,7 +70,7 @@ export const JdkMaintenanceWindowRow = ({ vendor, line, position, rowClassName }
                 <span className={`TextUltraSmall ${styles.EndsCell} ${statusClassNames.ends}`}>
                     {line.ossSupportEndsAt
                         ? formatMonthYear(line.ossSupportEndsAt)
-                        : t("Dashboard.Languages.noEndDate")}
+                        : t("Dashboard.JavaPortfolio.noEndDate")}
                 </span>
                 <span className={`TextUltraSmall ${styles.AppsCell} ${statusClassNames.apps}`}>
                     {line.applicationCount}

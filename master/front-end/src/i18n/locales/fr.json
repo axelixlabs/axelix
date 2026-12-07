@@ -559,9 +559,9 @@
             "readTheDocs": "Lire la documentation",
             "lastScan": "Dernière analyse le {{date}}"
         },
-        "Languages": {
-            "title": "Profil des langages",
-            "subtitle": "Langages JVM, versions Java et builds JDK utilisés dans le parc",
+        "JavaPortfolio": {
+            "title": "Parc Java",
+            "subtitle": "Versions Java et builds JDK utilisés dans le parc",
             "supportedHint": "le fournisseur continue de publier",
             "endedHint": "la période est close",
             "unknownHint": "aucune date de fin publiée",
@@ -602,7 +602,6 @@
             "noApplicationsMatch": "Aucune application ne correspond à ces filtres.",
             "detectedAcrossApplications": "Détecté à l’exécution dans <0>{{count}}</0> applications",
             "noApplicationsTitle": "Aucune application découverte",
-            "noApplicationsText": "Les profils des langages utilisés dans l’écosystème sont détectés à l’exécution. Ils apparaissent ici dès que la première application s’enregistre auprès d’Axelix Master.",
             "readTheDocs": "Lire la documentation",
             "appsRecorded": "<0>{{count}}</0> applications enregistrées"
         },

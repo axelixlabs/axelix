@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next";
 
 import { OssChip, SliceForm, VersionRange } from "@/components";
 import type { IJdkSlice, TJdkSliceStatus } from "@/models";
-import { LANGUAGES_UNKNOWN_COLOR } from "@/utils";
+import { JAVA_PORTFOLIO_UNKNOWN_COLOR } from "@/utils";
 
 import styles from "./styles.module.css";
 
@@ -53,8 +53,8 @@ export const JdkSliceForm = ({ versions, vendorColors, slice, onApply, onClear, 
     return (
         <>
             <SliceForm
-                title={t("Dashboard.Languages.jdkSlice")}
-                description={t("Dashboard.Languages.jdkSliceDescription")}
+                title={t("Dashboard.JavaPortfolio.jdkSlice")}
+                description={t("Dashboard.JavaPortfolio.jdkSliceDescription")}
                 style={{ "--tp-versions-count": versions.length } as CSSProperties}
                 onApply={() => onApply(draft)}
                 onClear={onClear}
@@ -73,7 +73,7 @@ export const JdkSliceForm = ({ versions, vendorColors, slice, onApply, onClear, 
                     },
                     {
                         key: "vendors",
-                        caption: t("Dashboard.Languages.columns.jdkVendor"),
+                        caption: t("Dashboard.JavaPortfolio.columns.jdkVendor"),
                         content: (
                             <div className={styles.Vendors}>
                                 {Array.from(vendorColors.keys()).map((vendor) => (
@@ -87,7 +87,8 @@ export const JdkSliceForm = ({ versions, vendorColors, slice, onApply, onClear, 
                                         <span
                                             className={styles.Dot}
                                             style={{
-                                                backgroundColor: vendorColors.get(vendor) ?? LANGUAGES_UNKNOWN_COLOR,
+                                                backgroundColor:
+                                                    vendorColors.get(vendor) ?? JAVA_PORTFOLIO_UNKNOWN_COLOR,
                                             }}
                                         />
                                         {vendor}
@@ -98,7 +99,7 @@ export const JdkSliceForm = ({ versions, vendorColors, slice, onApply, onClear, 
                     },
                     {
                         key: "status",
-                        caption: t("Dashboard.Languages.columns.status"),
+                        caption: t("Dashboard.JavaPortfolio.columns.status"),
                         content: (
                             <Segmented<TJdkSliceStatus>
                                 block
@@ -109,17 +110,17 @@ export const JdkSliceForm = ({ versions, vendorColors, slice, onApply, onClear, 
                                     {
                                         value: "SUPPORTED",
                                         label: <OssChip ossSupported className={styles.StatusChip} />,
-                                        title: t("Dashboard.Languages.statusSupported"),
+                                        title: t("Dashboard.JavaPortfolio.statusSupported"),
                                     },
                                     {
                                         value: "ENDED",
                                         label: <OssChip ossSupported={false} className={styles.StatusChip} />,
-                                        title: t("Dashboard.Languages.statusEnded"),
+                                        title: t("Dashboard.JavaPortfolio.statusEnded"),
                                     },
                                     {
                                         value: "UNKNOWN",
                                         label: <OssChip ossSupported={null} className={styles.StatusChip} />,
-                                        title: t("Dashboard.Languages.statusUnknown"),
+                                        title: t("Dashboard.JavaPortfolio.statusUnknown"),
                                     },
                                 ]}
                             />

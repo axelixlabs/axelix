@@ -20,31 +20,31 @@ import { useTranslation } from "react-i18next";
 
 import { DashboardNoData, EmptyHandler, Loader, PagesFirstSection, PortfolioSummary } from "@/components";
 import { countJdkSupport, fetchData } from "@/helpers";
-import { type ILanguagesProfileResponseBody, StatefulRequest } from "@/models";
-import { getLanguagesProfileData } from "@/services";
+import { type IJavaPortfolioResponseBody, StatefulRequest } from "@/models";
+import { getJavaPortfolioData } from "@/services";
 
 import { ApplicationsInUse } from "./ApplicationsInUse";
 import { JavaCards } from "./JavaCards";
 import { JdkMaintenanceWindow } from "./JdkMaintenanceWindow";
 import styles from "./styles.module.css";
 
-const DashboardLanguages = () => {
+const DashboardJava = () => {
     const { t } = useTranslation();
-    const [languagesProfile, setLanguagesProfile] = useState(StatefulRequest.loading<ILanguagesProfileResponseBody>());
+    const [javaPortfolio, setJavaPortfolio] = useState(StatefulRequest.loading<IJavaPortfolioResponseBody>());
 
     useEffect(() => {
-        fetchData(setLanguagesProfile, () => getLanguagesProfileData());
+        fetchData(setJavaPortfolio, () => getJavaPortfolioData());
     }, []);
 
-    if (languagesProfile.loading) {
+    if (javaPortfolio.loading) {
         return <Loader />;
     }
 
-    if (languagesProfile.error) {
+    if (javaPortfolio.error) {
         return <EmptyHandler isEmpty />;
     }
 
-    const { applicationsOnLts, applicationsOnNonLts, javaReleases, jdkVendors } = languagesProfile.response!;
+    const { applicationsOnLts, applicationsOnNonLts, javaReleases, jdkVendors } = javaPortfolio.response!;
 
     const applicationsTotal = applicationsOnLts + applicationsOnNonLts;
 
@@ -54,8 +54,8 @@ const DashboardLanguages = () => {
         return (
             <>
                 <PagesFirstSection
-                    title={t("Dashboard.Languages.title")}
-                    subtitle={t("Dashboard.Languages.subtitle")}
+                    title={t("Dashboard.JavaPortfolio.title")}
+                    subtitle={t("Dashboard.JavaPortfolio.subtitle")}
                 />
 
                 <DashboardNoData />
@@ -67,8 +67,8 @@ const DashboardLanguages = () => {
         <>
             <div className={styles.FirstSectionWrapper}>
                 <PagesFirstSection
-                    title={t("Dashboard.Languages.title")}
-                    subtitle={t("Dashboard.Languages.subtitle")}
+                    title={t("Dashboard.JavaPortfolio.title")}
+                    subtitle={t("Dashboard.JavaPortfolio.subtitle")}
                 />
 
                 <PortfolioSummary
@@ -77,17 +77,17 @@ const DashboardLanguages = () => {
                         {
                             count: support.supported,
                             ossSupported: true,
-                            hint: t("Dashboard.Languages.supportedHint"),
+                            hint: t("Dashboard.JavaPortfolio.supportedHint"),
                         },
                         {
                             count: support.ended,
                             ossSupported: false,
-                            hint: t("Dashboard.Languages.endedHint"),
+                            hint: t("Dashboard.JavaPortfolio.endedHint"),
                         },
                         {
                             count: support.noData,
                             ossSupported: null,
-                            hint: t("Dashboard.Languages.unknownHint"),
+                            hint: t("Dashboard.JavaPortfolio.unknownHint"),
                         },
                     ]}
                 />
@@ -109,4 +109,4 @@ const DashboardLanguages = () => {
     );
 };
 
-export default DashboardLanguages;
+export default DashboardJava;

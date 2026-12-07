@@ -31,9 +31,9 @@ interface IProps {
 }
 
 const STATUS_LABELS: Record<Exclude<TJdkSliceStatus, "ALL">, string> = {
-    SUPPORTED: "Dashboard.Languages.statusSupported",
-    ENDED: "Dashboard.Languages.statusEnded",
-    UNKNOWN: "Dashboard.Languages.statusUnknown",
+    SUPPORTED: "Dashboard.JavaPortfolio.statusSupported",
+    ENDED: "Dashboard.JavaPortfolio.statusEnded",
+    UNKNOWN: "Dashboard.JavaPortfolio.statusUnknown",
 };
 
 export const JdkSliceFilter = ({ versions, vendorColors, slice, onChange }: IProps) => {
@@ -50,7 +50,7 @@ export const JdkSliceFilter = ({ versions, vendorColors, slice, onChange }: IPro
                   : [
                         {
                             key: "range",
-                            label: `${t("Dashboard.Languages.javaTitle")} ${formatSpringSliceRange(slice.from, slice.to)}`,
+                            label: `${t("Dashboard.JavaPortfolio.javaTitle")} ${formatSpringSliceRange(slice.from, slice.to)}`,
                             onClear: () =>
                                 changeSlice({ ...slice, from: versions[0], to: versions[versions.length - 1] }),
                         },
@@ -75,7 +75,7 @@ export const JdkSliceFilter = ({ versions, vendorColors, slice, onChange }: IPro
     return (
         <>
             <SliceFilter
-                label={t("Dashboard.Languages.jdkSlice")}
+                label={t("Dashboard.JavaPortfolio.jdkSlice")}
                 tags={tags}
                 renderForm={(close) => (
                     <JdkSliceForm

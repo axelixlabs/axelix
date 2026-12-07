@@ -52,14 +52,14 @@ export const JdkMaintenanceWindow = ({ vendors }: IProps) => {
     return (
         <>
             <div id={JDK_LINES_ANCHOR_ID} className={`TextUltraSmall ${styles.Header}`}>
-                <div className={styles.SectionTitle}>{t("Dashboard.Languages.maintenanceWindowTitle")}</div>
-                <div>{t("Dashboard.Languages.maintenanceWindowHint")}</div>
+                <div className={styles.SectionTitle}>{t("Dashboard.JavaPortfolio.maintenanceWindowTitle")}</div>
+                <div>{t("Dashboard.JavaPortfolio.maintenanceWindowHint")}</div>
             </div>
 
             <div className={styles.MainWrapper}>
                 <div className={styles.Content}>
                     <div className={`TextUltraSmall ${styles.Row} ${styles.HeaderRow}`}>
-                        <span className={styles.HeaderCell}>{t("Dashboard.Languages.line")}</span>
+                        <span className={styles.HeaderCell}>{t("Dashboard.JavaPortfolio.line")}</span>
                         <span className={styles.Axis}>
                             {years.map((year) => (
                                 <span
@@ -72,10 +72,10 @@ export const JdkMaintenanceWindow = ({ vendors }: IProps) => {
                             ))}
                         </span>
                         <span className={`${styles.HeaderCell} ${styles.HeaderRight}`}>
-                            {t("Dashboard.Languages.ossEnds")}
+                            {t("Dashboard.JavaPortfolio.ossEnds")}
                         </span>
                         <span className={`${styles.HeaderCell} ${styles.HeaderRight}`}>
-                            {t("Dashboard.Languages.apps")}
+                            {t("Dashboard.JavaPortfolio.apps")}
                         </span>
                     </div>
 
@@ -106,11 +106,11 @@ export const JdkMaintenanceWindow = ({ vendors }: IProps) => {
                     <div className={`TextUltraSmall ${styles.Legend}`}>
                         <span className={styles.LegendItem}>
                             <span className={styles.LegendSupported} />
-                            {t("Dashboard.Languages.legendSupported")}
+                            {t("Dashboard.JavaPortfolio.legendSupported")}
                         </span>
                         <span className={styles.LegendItem}>
                             <span className={styles.LegendUnsupported} />
-                            {t("Dashboard.Languages.legendUnsupported")}
+                            {t("Dashboard.JavaPortfolio.legendUnsupported")}
                         </span>
                     </div>
                 </div>

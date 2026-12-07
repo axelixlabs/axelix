@@ -15,12 +15,22 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { apiFetch } from "@/api";
+export const DONUT_COLORS = ["#2DD4BF", "#A78BFA", "#F59E0B", "#FB7185", "#4B9EFF"];
 
-export const getLanguagesProfileData = () => {
-    return apiFetch.get("/dashboard/languages");
+export const JAVA_PORTFOLIO_UNKNOWN_COLOR = "var(--axelix-grey-400)";
+
+export const JDK_LINES_ANCHOR_ID = "jdk-lines";
+
+export const JDK_VENDOR_SHORT_NAMES: Record<string, string> = {
+    "Eclipse Temurin": "Temurin",
+    "Amazon Corretto": "Corretto",
+    "Azul Zulu": "Zulu",
+    "BellSoft Liberica": "Liberica",
+    "Microsoft Build of OpenJDK": "Microsoft",
+    "IBM Semeru": "Semeru",
+    "Alibaba Dragonwell": "Dragonwell",
+    "Tencent Kona": "Kona",
+    "JetBrains Runtime": "JetBrains",
 };
 
-export const getLanguageApplications = () => {
-    return apiFetch.get("/dashboard/languages/applications");
-};
+export const JAVA_PORTFOLIO_APPLICATIONS_PAGE_SIZE = 10;

@@ -42,13 +42,13 @@ export const JdkVendorsCard = ({ applicationsTotal, jdkVendors, footerLeft }: IP
         <>
             <div className={styles.Card}>
                 <div className={styles.Header}>
-                    <div className={`TextUltraSmall ${styles.Eyebrow}`}>{t("Dashboard.Languages.jdkEyebrow")}</div>
+                    <div className={`TextUltraSmall ${styles.Eyebrow}`}>{t("Dashboard.JavaPortfolio.jdkEyebrow")}</div>
                     <div className={styles.TitleRow}>
-                        <div className={styles.Title}>{t("Dashboard.Languages.jdkCardTitle")}</div>
+                        <div className={styles.Title}>{t("Dashboard.JavaPortfolio.jdkCardTitle")}</div>
                         <div className={`TextUltraSmall ${styles.Descriptor}`}>
                             <Trans
                                 t={t}
-                                i18nKey="Dashboard.Languages.vendorsAcrossApplications"
+                                i18nKey="Dashboard.JavaPortfolio.vendorsAcrossApplications"
                                 values={{ vendors: jdkVendors.length, apps: applicationsTotal }}
                                 components={[<b key="0" />, <b key="1" />]}
                             />
@@ -66,7 +66,7 @@ export const JdkVendorsCard = ({ applicationsTotal, jdkVendors, footerLeft }: IP
                             centreTop={topJdkVendor ? `${topJdkVendor.applicationPercentage}%` : "—"}
                             centreBottom={
                                 topJdkVendor
-                                    ? t("Dashboard.Languages.onVendor", {
+                                    ? t("Dashboard.JavaPortfolio.onVendor", {
                                           vendor: getJdkVendorShortName(topJdkVendor.vendor),
                                       })
                                     : ""

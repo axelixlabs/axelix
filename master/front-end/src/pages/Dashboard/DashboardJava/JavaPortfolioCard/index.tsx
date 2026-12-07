@@ -18,7 +18,7 @@
 import { type ReactNode } from "react";
 
 import { DistributionDonut } from "@/components/DistributionDonut";
-import type { ILanguagesDonutSegment, ILanguagesLegendRow } from "@/models";
+import type { IJavaDonutSegment, IJavaLegendRow } from "@/models";
 
 import styles from "./styles.module.css";
 
@@ -26,16 +26,16 @@ interface IProps {
     eyebrow: string;
     title: string;
     descriptor: ReactNode;
-    segments: ILanguagesDonutSegment[];
+    segments: IJavaDonutSegment[];
     centreTop: string;
     centreBottom: string;
-    rows: ILanguagesLegendRow[];
+    rows: IJavaLegendRow[];
     summary?: { label: string; value: string };
     footerLeft: ReactNode;
     footerRight?: string;
 }
 
-export const LanguageProfileCard = ({
+export const JavaPortfolioCard = ({
     eyebrow,
     title,
     descriptor,

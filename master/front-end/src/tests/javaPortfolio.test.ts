@@ -20,7 +20,7 @@ import { describe, expect, it } from "vitest";
 import { filterJdkApplications } from "@/helpers";
 import type { IJdkApplication, IJdkSlice } from "@/models";
 
-describe("Languages Profile application filters", () => {
+describe("Java Portfolio application filters", () => {
     const applications: IJdkApplication[] = [
         {
             groupId: "org.a",

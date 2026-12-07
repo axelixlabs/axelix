@@ -21,8 +21,8 @@ import { Trans, useTranslation } from "react-i18next";
 import type { IJavaReleaseUsage, IJdkVendorUsage } from "@/models";
 import { DONUT_COLORS } from "@/utils";
 
+import { JavaPortfolioCard } from "../JavaPortfolioCard";
 import { JdkVendorsCard } from "../JdkVendorsCard";
-import { LanguageProfileCard } from "../LanguageProfileCard";
 
 interface IProps {
     applicationsTotal: number;
@@ -43,7 +43,7 @@ export const JavaCards = ({ applicationsTotal, applicationsOnLts, javaReleases, 
     const detectedFooter = (count: number): JSX.Element => (
         <Trans
             t={t}
-            i18nKey="Dashboard.Languages.detectedAcrossApplications"
+            i18nKey="Dashboard.JavaPortfolio.detectedAcrossApplications"
             values={{ count }}
             components={[<b key="0" />]}
         />
@@ -51,13 +51,13 @@ export const JavaCards = ({ applicationsTotal, applicationsOnLts, javaReleases, 
 
     return (
         <>
-            <LanguageProfileCard
-                eyebrow={t("Dashboard.Languages.javaEyebrow")}
-                title={t("Dashboard.Languages.javaCardTitle")}
+            <JavaPortfolioCard
+                eyebrow={t("Dashboard.JavaPortfolio.javaEyebrow")}
+                title={t("Dashboard.JavaPortfolio.javaCardTitle")}
                 descriptor={
                     <Trans
                         t={t}
-                        i18nKey="Dashboard.Languages.releasesInUse"
+                        i18nKey="Dashboard.JavaPortfolio.releasesInUse"
                         values={{ count: javaReleases.length, apps: applicationsTotal }}
                         components={[<b key="0" />, <b key="1" />]}
                     />
@@ -68,15 +68,15 @@ export const JavaCards = ({ applicationsTotal, applicationsOnLts, javaReleases, 
                 }))}
                 centreTop={centreTop(newestJavaRelease)}
                 centreBottom={
-                    newestJavaRelease ? t("Dashboard.Languages.onJava", { release: newestJavaRelease.release }) : ""
+                    newestJavaRelease ? t("Dashboard.JavaPortfolio.onJava", { release: newestJavaRelease.release }) : ""
                 }
                 summary={{
-                    label: t("Dashboard.Languages.ltsReleases"),
+                    label: t("Dashboard.JavaPortfolio.ltsReleases"),
                     value: `${applicationsOnLts} · ${percentageOf(applicationsOnLts, applicationsTotal)}%`,
                 }}
                 rows={javaReleases.map((release, index) => ({
                     color: DONUT_COLORS[index % DONUT_COLORS.length],
-                    label: `${t("Dashboard.Languages.javaTitle")} ${release.release}`,
+                    label: `${t("Dashboard.JavaPortfolio.javaTitle")} ${release.release}`,
                     cells: [`${release.applicationCount}`, `${release.applicationPercentage}%`],
                 }))}
                 footerLeft={detectedFooter(applicationsTotal)}

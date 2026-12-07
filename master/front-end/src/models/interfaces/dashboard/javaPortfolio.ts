@@ -27,36 +27,21 @@ export interface IJdkVendorUsage extends IJdkMaintenanceWindowVendor {
     applicationPercentage: number;
 }
 
-export interface IKotlinReleaseUsage {
-    release: string;
-    applicationCount: number;
-    applicationPercentage: number;
-}
-
-export interface ILanguageMix {
-    javaOnlyApplications: number;
-    javaOnlyPercentage: number;
-    kotlinApplications: number;
-    kotlinPercentage: number;
-}
-
-export interface ILanguagesProfileResponseBody {
+export interface IJavaPortfolioResponseBody {
     applicationsOnLts: number;
     applicationsOnNonLts: number;
     javaReleases: IJavaReleaseUsage[];
     jdkVendors: IJdkVendorUsage[];
-    languageMix: ILanguageMix | null;
-    kotlinReleases: IKotlinReleaseUsage[];
     computedAt: string;
 }
 
-export interface ILanguagesLegendRow {
+export interface IJavaLegendRow {
     color: string;
     label: string;
     cells: string[];
 }
 
-export interface ILanguagesDonutSegment {
+export interface IJavaDonutSegment {
     value: number;
     color: string;
 }

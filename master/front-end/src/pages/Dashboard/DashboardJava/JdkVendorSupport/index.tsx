@@ -34,19 +34,19 @@ export const JdkVendorSupport = ({ support }: IProps) => {
     const parts = [
         {
             count: support.supported,
-            i18nKey: "Dashboard.Languages.supportedApps",
+            i18nKey: "Dashboard.JavaPortfolio.supportedApps",
             segmentClassName: styles.SegmentSupported,
             countClassName: styles.CountSupported,
         },
         {
             count: support.ended,
-            i18nKey: "Dashboard.Languages.endedApps",
+            i18nKey: "Dashboard.JavaPortfolio.endedApps",
             segmentClassName: styles.SegmentEnded,
             countClassName: styles.CountEnded,
         },
         {
             count: support.noData,
-            i18nKey: "Dashboard.Languages.noDataApps",
+            i18nKey: "Dashboard.JavaPortfolio.noDataApps",
             segmentClassName: styles.SegmentNoData,
             countClassName: styles.CountNoData,
         },
