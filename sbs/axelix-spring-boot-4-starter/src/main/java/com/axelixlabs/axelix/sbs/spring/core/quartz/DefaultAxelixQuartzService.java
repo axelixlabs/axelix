@@ -135,6 +135,7 @@ public class DefaultAxelixQuartzService implements AxelixQuartzService {
                 throw new QuartzTriggerModificationException("Only CronTriggers support cron expression updates");
             }
             CronTrigger updated = cron.getTriggerBuilder()
+                    .startNow()
                     .withSchedule(CronScheduleBuilder.cronScheduleNonvalidatedExpression(cronExpression)
                             .inTimeZone(cron.getTimeZone()))
                     .build();
@@ -165,6 +166,7 @@ public class DefaultAxelixQuartzService implements AxelixQuartzService {
                         "Only infinitely repeating SimpleTriggers support interval updates");
             }
             SimpleTrigger updated = simple.getTriggerBuilder()
+                    .startNow()
                     .withSchedule(SimpleScheduleBuilder.simpleSchedule()
                             .withIntervalInMilliseconds(intervalMillis)
                             .withRepeatCount(simple.getRepeatCount()))

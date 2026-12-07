@@ -22,6 +22,8 @@ import java.rmi.registry.Registry;
 import java.rmi.server.UnicastRemoteObject;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -43,6 +45,7 @@ import org.quartz.CronTrigger;
 import org.quartz.DailyTimeIntervalScheduleBuilder;
 import org.quartz.Job;
 import org.quartz.JobBuilder;
+import org.quartz.JobDataMap;
 import org.quartz.JobDetail;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
@@ -72,6 +75,7 @@ import com.axelixlabs.axelix.common.contract.quartz.QuartzJobCurrentExecution;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzJobExecutionType;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzMisfirePolicy;
 import com.axelixlabs.axelix.common.contract.quartz.QuartzSchedulerMetadata;
+import com.axelixlabs.axelix.common.contract.quartz.QuartzTriggerParameter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -300,6 +304,47 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
     class GetQuartzJobs {
 
         @ParameterizedTest
+        @MethodSource("com.axelixlabs.axelix.sbs.spring.core.quartz.DefaultAxelixQuartzServiceTest#triggerParameters")
+        void shouldReturnTriggerParameters(
+                @Nullable Object value, @Nullable String className, @Nullable String expectedValue, boolean editable)
+                throws Exception {
+            // given.
+            JobDetail job = JobBuilder.newJob(TestJob.class)
+                    .withIdentity("parameters", "service-test")
+                    .usingJobData("job-only", "not a trigger parameter")
+                    .build();
+            JobDataMap parameters = new JobDataMap();
+            parameters.put("parameter", value);
+            parameters.put("axelix.quartz.manualExecution", "true");
+            standbyScheduler.scheduleJob(
+                    job,
+                    TriggerBuilder.newTrigger()
+                            .withIdentity("parameters", "service-test")
+                            .forJob(job)
+                            .usingJobData(parameters)
+                            .build());
+            try {
+                // when.
+                InstanceQuartzJobs result = quartzService.getQuartzJobs("standbyScheduler");
+
+                // then.
+                assertThat(result.getJobs())
+                        .filteredOn(metadata -> metadata.getName().equals("parameters"))
+                        .singleElement()
+                        .satisfies(metadata -> assertThat(metadata.getTriggers())
+                                .singleElement()
+                                .satisfies(trigger -> assertThat(trigger.getParameters())
+                                        .containsExactly(new QuartzTriggerParameter()
+                                                .name("parameter")
+                                                .className(className)
+                                                .value(expectedValue)
+                                                .editable(editable))));
+            } finally {
+                standbyScheduler.deleteJob(job.getKey());
+            }
+        }
+
+        @ParameterizedTest
         @MethodSource("com.axelixlabs.axelix.sbs.spring.core.quartz.DefaultAxelixQuartzServiceTest#jobBehaviorFlags")
         void shouldReturnJobsWithCurrentExecutions(boolean durable, boolean persistJobData) throws Exception {
             // given.
@@ -325,6 +370,9 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
                         assertThat(metadata.getGroup()).isEqualTo("current-executions");
                         assertThat(metadata.getDurable()).isEqualTo(durable);
                         assertThat(metadata.getPersistJobDataAfterExecution()).isEqualTo(persistJobData);
+                        assertThat(metadata.getTriggers())
+                                .allSatisfy(trigger ->
+                                        assertThat(trigger.getParameters()).isEmpty());
                     });
             assertThat(result.getExecutions())
                     .filteredOn(execution -> currentJobName.equals(execution.getJobName()))
@@ -440,16 +488,28 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
             standbyScheduler.rescheduleJob(cronTriggerForModification.getKey(), cronTriggerForModification);
         }
 
-        @Test
-        void shouldModifySchedule() throws Exception {
+        @ParameterizedTest
+        @ValueSource(longs = {-3600, 3600})
+        void shouldModifySchedule(long startOffsetSeconds) throws Exception {
+            // given.
+            standbyScheduler.rescheduleJob(
+                    cronTriggerForModification.getKey(),
+                    cronTriggerForModification
+                            .getTriggerBuilder()
+                            .startAt(Date.from(Instant.now().plusSeconds(startOffsetSeconds)))
+                            .build());
+            Date beforeUpdate = Date.from(Instant.now().truncatedTo(ChronoUnit.SECONDS));
+
             // when.
             boolean updated = quartzService.modifyQuartzTriggerCronExpression(
                     "standbyScheduler", cronTriggerForModification.getKey().getName(), "triggers", "0/10 * * * * ?");
+            Date afterUpdate = new Date();
+
             // then.
             assertThat(updated).isTrue();
-            assertThat(((CronTrigger) standbyScheduler.getTrigger(cronTriggerForModification.getKey()))
-                            .getCronExpression())
-                    .isEqualTo("0/10 * * * * ?");
+            CronTrigger trigger = (CronTrigger) standbyScheduler.getTrigger(cronTriggerForModification.getKey());
+            assertThat(trigger.getCronExpression()).isEqualTo("0/10 * * * * ?");
+            assertThat(trigger.getStartTime()).isAfterOrEqualTo(beforeUpdate).isBeforeOrEqualTo(afterUpdate);
         }
 
         @ParameterizedTest
@@ -500,16 +560,29 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
             standbyScheduler.rescheduleJob(simpleTriggerForModification.getKey(), simpleTriggerForModification);
         }
 
-        @Test
-        void shouldModifySchedule() throws Exception {
+        @ParameterizedTest
+        @ValueSource(longs = {-3600, 3600})
+        void shouldModifySchedule(long startOffsetSeconds) throws Exception {
+            // given.
+            standbyScheduler.rescheduleJob(
+                    simpleTriggerForModification.getKey(),
+                    simpleTriggerForModification
+                            .getTriggerBuilder()
+                            .startAt(Date.from(Instant.now().plusSeconds(startOffsetSeconds)))
+                            .build());
+            Date beforeUpdate = new Date();
+
             // when.
             boolean updated = quartzService.modifyQuartzTriggerInterval(
                     "standbyScheduler", simpleTriggerForModification.getKey().getName(), "triggers", 160000);
+            Date afterUpdate = new Date();
+
             // then.
             assertThat(updated).isTrue();
-            assertThat(((SimpleTrigger) standbyScheduler.getTrigger(simpleTriggerForModification.getKey()))
-                            .getRepeatInterval())
-                    .isEqualTo(160000);
+            SimpleTrigger trigger = (SimpleTrigger) standbyScheduler.getTrigger(simpleTriggerForModification.getKey());
+            assertThat(trigger.getRepeatInterval()).isEqualTo(160000);
+            assertThat(trigger.getStartTime()).isAfterOrEqualTo(beforeUpdate).isBeforeOrEqualTo(afterUpdate);
+            assertThat(trigger.getNextFireTime()).isEqualTo(trigger.getStartTime());
         }
 
         @ParameterizedTest
@@ -529,6 +602,27 @@ class DefaultAxelixQuartzServiceTest extends AbstractQuartzSharedContextTest {
             assertThatThrownBy(() ->
                             quartzService.modifyQuartzTriggerInterval("standbyScheduler", name, "triggers", 60000))
                     .isInstanceOf(QuartzTriggerModificationException.class);
+        }
+    }
+
+    static Stream<Arguments> triggerParameters() {
+        return Stream.of(
+                Arguments.of("EU", "java.lang.String", "EU", true),
+                Arguments.of(true, "java.lang.Boolean", "true", true),
+                Arguments.of((byte) 7, "java.lang.Byte", "7", true),
+                Arguments.of((short) 42, "java.lang.Short", "42", true),
+                Arguments.of(100, "java.lang.Integer", "100", true),
+                Arguments.of(Long.MAX_VALUE, "java.lang.Long", "9223372036854775807", true),
+                Arguments.of(1.5F, "java.lang.Float", "1.5", true),
+                Arguments.of(2.5D, "java.lang.Double", "2.5", true),
+                Arguments.of(new UnsupportedParameter(), UnsupportedParameter.class.getName(), null, false),
+                Arguments.of(null, null, null, false));
+    }
+
+    static class UnsupportedParameter {
+        @Override
+        public String toString() {
+            throw new AssertionError("Unsupported parameter must not be converted to text");
         }
     }
 

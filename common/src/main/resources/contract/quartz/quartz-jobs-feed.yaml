@@ -84,13 +84,14 @@ components:
       x-axelix-produced-by: starter
       x-axelix-introduced-in: 1.4.0
       type: object
-      description: A Quartz trigger with its state and schedule.
+      description: A Quartz trigger with its state, schedule, and parameters.
       required:
         - name
         - group
         - type
         - state
         - misfirePolicy
+        - parameters
       properties:
         name:
           type: string
@@ -156,6 +157,37 @@ components:
         endTimeOfDay:
           type: [string, 'null']
           description: The daily interval trigger's end time in ISO local time format.
+          x-axelix-introduced-in: 1.4.0
+        parameters:
+          type: array
+          description: The current entries in the trigger's job data map, excluding job-level parameters and the Axelix manual execution marker.
+          x-axelix-introduced-in: 1.4.0
+          items:
+            $ref: '#/components/schemas/QuartzTriggerParameter'
+    QuartzTriggerParameter:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.4.0
+      type: object
+      description: A trigger parameter with its Java type and supported scalar value.
+      required:
+        - name
+        - editable
+      properties:
+        name:
+          type: string
+          description: The parameter name.
+          x-axelix-introduced-in: 1.4.0
+        className:
+          type: [string, 'null']
+          description: The fully qualified Java class name, or null when the value is null.
+          x-axelix-introduced-in: 1.4.0
+        value:
+          type: [string, 'null']
+          description: The String, Boolean, Byte, Short, Integer, Long, Float, or Double value as text; null for unsupported types or null values.
+          x-axelix-introduced-in: 1.4.0
+        editable:
+          type: boolean
+          description: Whether the value is non-null and has a supported scalar type.
           x-axelix-introduced-in: 1.4.0
     QuartzTriggerType:
       x-axelix-produced-by: starter
