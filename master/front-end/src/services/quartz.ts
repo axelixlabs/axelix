@@ -71,12 +71,6 @@ export const validateQuartzCronExpression = (instanceId: string, cronExpression:
     });
 };
 
-export const validateQuartzSimpleTriggerInterval = (interval: number) => {
-    return apiFetch.post<{ valid: boolean }>(`quartz/validateSimpleTriggerInterval`, {
-        interval: interval,
-    });
-};
-
 export const deleteQuartzJobHistory = (
     instanceId: string,
     schedulerName: string,

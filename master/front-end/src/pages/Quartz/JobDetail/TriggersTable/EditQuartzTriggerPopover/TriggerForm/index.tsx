@@ -23,12 +23,7 @@ import { useParams } from "react-router";
 
 import { extractErrorCode } from "@/helpers";
 import { EQuartzTriggerType, type IErrorResponse, type IQuartzTrigger, StatelessRequest } from "@/models";
-import {
-    modifyQuartzCronExpression,
-    modifyQuartzInterval,
-    validateQuartzCronExpression,
-    validateQuartzSimpleTriggerInterval,
-} from "@/services";
+import { modifyQuartzCronExpression, modifyQuartzInterval, validateQuartzCronExpression } from "@/services";
 
 import { TriggerField } from "./TriggerField";
 import { TriggerPreview } from "./TriggerPreview";
@@ -51,21 +46,13 @@ export const TriggerForm = ({ schedulerName, trigger, typeBadge, initialValue, o
     const { message } = App.useApp();
     const isCron = trigger.type === EQuartzTriggerType.CRON;
     const [value, setValue] = useState(initialValue);
-    const [isValid, setIsValid] = useState(true);
+    const [isCronValid, setIsCronValid] = useState(true);
     const validationRequestId = useRef(0);
     const [updateRequest, setUpdateRequest] = useState(StatelessRequest.inactive());
 
     const normalizedValue = value.trim();
 
-    const validate = async (value: string): Promise<boolean> => {
-        if (isCron) {
-            return validateQuartzCronExpression(instanceId!, value).then((response) => response.data.valid);
-        }
-
-        return (
-            isIntervalValid(value) && validateQuartzSimpleTriggerInterval(Number(value)).then(({ data }) => data.valid)
-        );
-    };
+    const isValid = isCron ? isCronValid : isIntervalValid(normalizedValue);
 
     const updateTrigger = (value: string) => {
         const identity = {
@@ -79,13 +66,13 @@ export const TriggerForm = ({ schedulerName, trigger, typeBadge, initialValue, o
     };
 
     const handleValueChange = (newValue: string): void => {
-        if (newValue.trim() !== normalizedValue) {
+        if (isCron && newValue.trim() !== normalizedValue) {
             const requestId = ++validationRequestId.current;
             const isCurrentRequest = (): boolean => requestId === validationRequestId.current;
-            setIsValid(false);
-            validate(newValue.trim())
-                .then((valid) => isCurrentRequest() && setIsValid(valid))
-                .catch(() => isCurrentRequest() && setIsValid(false));
+            setIsCronValid(false);
+            validateQuartzCronExpression(instanceId!, newValue.trim())
+                .then(({ data }) => isCurrentRequest() && setIsCronValid(data.valid))
+                .catch(() => isCurrentRequest() && setIsCronValid(false));
         }
 
         setValue(newValue);
