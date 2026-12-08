@@ -126,21 +126,25 @@ export const CreateUser = ({ localAuthEnabled, usersCount, fetchUsers }: IProps)
     );
 
     const passwordVisibility = { visible: passwordVisible, onVisibleChange: setPasswordVisible };
-    const createUserButton = (
-        <Button type="primary" onClick={() => setModalOpen(true)} disabled={!localAuthEnabled}>
-            {t("Users.createUser")}
-        </Button>
-    );
+    const buttonLabel = t("Users.createUser");
+
+    if (!localAuthEnabled) {
+        return (
+            <HintTooltip placement="left" content={t("Users.localUserCreationDisabled")}>
+                <span>
+                    <Button type="primary" disabled>
+                        {buttonLabel}
+                    </Button>
+                </span>
+            </HintTooltip>
+        );
+    }
 
     return (
         <>
-            {localAuthEnabled ? (
-                createUserButton
-            ) : (
-                <HintTooltip placement="left" textSize="body" content={t("Users.localUserCreationDisabled")}>
-                    <span>{createUserButton}</span>
-                </HintTooltip>
-            )}
+            <Button type="primary" onClick={() => setModalOpen(true)}>
+                {buttonLabel}
+            </Button>
 
             <Modal
                 open={modalOpen}
