@@ -1,0 +1,34 @@
+---
+title: Upgrades
+description: "Die Seite „Upgrades“ zeigt, welche Starter-Versionen Ihre Dienste verwenden und wie weit Sie Axelix Master aktualisieren können, ohne dass einer von ihnen aus dem Kompatibilitätsfenster fällt."
+---
+
+<ReleasedInNotice version="1.4.0" />
+
+Master unterstützt Starter aus den letzten vier Minor-Releases, das eigene mitgezählt. Wenn Sie Master zu weit nach vorn aktualisieren, fallen Dienste mit einem älteren Starter aus diesem [Kompatibilitätsfenster](../../more/upgrading.mdx#das-kompatibilitätsfenster), und ihre Zusammenarbeit mit Master ist nicht mehr garantiert. Die Seite **Upgrades** unter **Verwaltung** zeigt, wie weit Sie Master heute aktualisieren können und welche Dienste Sie davon abhalten.
+
+Jeder angemeldete Benutzer kann die Seite öffnen. Der Reiter **Verwaltung** erscheint jedoch nur für das integrierte Super-Admin-Konto, weil nur dieses die Berechtigung `users:read` hat.
+
+## Was die Seite zeigt
+
+Master erstellt die Seite aus den Starter-Versionen, die Dienste bei ihrer Registrierung in den letzten 30 Tagen gemeldet haben. Externe Aufrufe erfolgen nicht. Jeder Dienst zählt einmal, mit der zuletzt gemeldeten Starter-Version, unabhängig davon, wie viele Instanzen er hat.
+
+**Upgrade-Spielraum** nennt die neueste Master-Version, die noch alle erfassten Dienste unterstützt, zum Beispiel `Master 1.5 unterstützt alle erfassten Dienste`, und die älteste verwendete Starter-Version. Darunter zeigt eine Skala das Kompatibilitätsfenster Ihres aktuellen Master: Für jedes Minor-Release im Fenster sehen Sie, wie viele Dienste einen Starter dieser Version verwenden. Daneben listet die Skala die Master-Versionen auf, auf die Sie sicher aktualisieren können. Wenn schon das nächste Minor-Release einen Dienst zurücklassen würde, meldet die Seite, dass keine der angezeigten Zielversionen alle erfassten Dienste unterstützt.
+
+**Starter-Versionen** zeigt, wie sich Ihre Dienste auf die Minor-Versionen des Starters verteilen, mit Anzahl und Anteil der Dienste je Version.
+
+**Erfasste Dienste** listet alle Dienste mit Artifact-ID, Group-ID, genauer Starter-Version und dem Tag, an dem Master den Dienst zuletzt gesehen hat. Die Liste beginnt mit den ältesten Starter-Versionen, sodass die Dienste, die Ihr Upgrade begrenzen, zuerst stehen. Um den Spielraum zu vergrößern, aktualisieren Sie den Starter in diesen Diensten.
+
+Solange sich kein Dienst mit dem Axelix-Starter im Klassenpfad registriert hat, gibt es keine Versionen zum Vergleichen, und die Seite erklärt, wie die Erfassung beginnt.
+
+## Wie die sichere Zielversion berechnet wird
+
+Eine Master-Version unterstützt einen Dienst, wenn beide dieselbe Hauptversion haben und der Starter des Dienstes nicht neuer als Master und höchstens drei Minor-Releases älter ist. Es zählen nur Haupt- und Minor-Version, Patch-Versionen spielen keine Rolle. Master `1.6` unterstützt zum Beispiel die Starter `1.3` bis `1.6`. Ein Upgrade auf `1.6` ist nur sicher, wenn kein erfasster Dienst einen Starter `1.2` oder älter verwendet.
+
+Die Seite prüft die nächsten vier Minor-Releases nach Ihrem aktuellen Master. Eine Zielversion gilt als sicher, wenn sie alle erfassten Dienste unterstützt.
+
+## Verwandte Themen
+
+- [Axelix aktualisieren](../../more/upgrading.mdx)
+- [Kompatibilität und Versionierung](../../more/compatibility-and-versioning.mdx)
+- [Benutzer](./users.mdx)

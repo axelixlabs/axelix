@@ -1,0 +1,72 @@
+---
+title: Usuarios
+description: "La pantalla Users muestra quién puede iniciar sesión en Axelix Master, qué roles tiene cada cuenta y cuándo se utilizó por última vez. Aquí se crean, editan, suspenden y eliminan cuentas."
+---
+
+El acceso a Axelix debe corresponder a la composición del equipo: las personas nuevas reciben una cuenta con los roles adecuados y quienes se van o cambian de equipo la pierden. La pantalla **Users** de la sección **Administration** ayuda a controlarlo. Muestra todas las cuentas, sus roles y su actividad reciente, de modo que es fácil detectar cuentas que ya nadie utiliza.
+
+La pestaña **Administration** y la pantalla **Users** solo aparecen para cuentas con el permiso `users:read`. Para crear, editar, suspender o eliminar cuentas también se necesita `users:manage`. De forma predeterminada, ambos permisos solo los incluye el rol integrado `SUPER_ADMIN`. Consulte [Roles y permisos](../../setting-up-master-ui/authentication/authentication.mdx#roles-and-authorities) para ver la tabla completa de concesiones.
+
+## Qué muestra la página [#what-the-page-shows]
+
+El resumen de la parte superior indica cuántas cuentas tiene Master y cómo se reparten entre cuentas locales y OIDC, cuántas tienen el rol `ADMIN`, cuántas están suspendidas y cuántas están inactivas.
+
+Debajo, la tabla muestra cada cuenta con su nombre de usuario, estado, roles, origen y última actividad. Cada cuenta tiene uno de estos tres estados:
+
+- **Active**: el usuario puede iniciar sesión.
+- **Dormant**: el usuario puede iniciar sesión, pero no lo ha hecho en 90 días o más. Un usuario que nunca ha iniciado sesión no se considera inactivo.
+- **Suspended**: el usuario no puede iniciar sesión hasta que un administrador reactive la cuenta.
+
+El origen indica de dónde procede la cuenta. Las cuentas **Local** se crean en Axelix. Las cuentas **OIDC Provider** se crean automáticamente cuando alguien inicia sesión por primera vez a través de su proveedor de identidad.
+
+Puede buscar una cuenta por nombre, nombre de usuario o correo electrónico y acotar la lista por estado, rol y origen. Por ejemplo, filtre por **Dormant** para encontrar cuentas que quizá ya no sean necesarias. Haga clic en una cuenta para abrir su [perfil](#user-profile).
+
+## Crear un usuario [#creating-a-user]
+
+Elija **Create User** para añadir una cuenta local. El botón solo aparece cuando la autenticación local está habilitada en Master (`axelix.master.auth.options.local.enabled=true`). En las instalaciones solo con OIDC está oculto, porque allí las cuentas proceden del proveedor de identidad.
+
+Una cuenta nueva necesita un nombre de usuario, una contraseña y al menos un rol: `VIEWER`, `EDITOR` o `ADMIN`. El nombre de usuario debe ser único, porque el usuario inicia sesión con él. Si indica un correo electrónico, también debe ser único. Para obtener una contraseña segura, elija **Generate**. El nombre, los apellidos y el correo electrónico son opcionales.
+
+## Perfil de usuario [#user-profile]
+
+El perfil muestra los datos de la cuenta, su estado y la hora del último inicio de sesión. También enumera los roles de la cuenta y los permisos que otorgan. Los permisos concedidos aparecen junto a los que la cuenta no tiene, para que vea de un vistazo qué puede y qué no puede hacer este usuario.
+
+### Editar una cuenta local [#editing-a-local-account]
+
+Para cambiar el nombre, los apellidos, el nombre de usuario, el correo electrónico o la contraseña de una cuenta local, elija **Edit user**. Si cambia el nombre de usuario, a partir de ese momento el usuario inicia sesión con el nuevo. Para conservar la contraseña actual, deje vacíos los campos de contraseña. Master nunca almacena la contraseña en texto plano, por lo que no puede mostrar la actual.
+
+Una cuenta OIDC no se puede editar aquí, porque sus datos proceden del proveedor de identidad.
+
+### Cambiar roles [#changing-roles]
+
+Para cambiar los roles de una cuenta, elija **Change roles**, seleccione los roles y confirme. La cuenta debe conservar al menos un rol. El usuario obtiene todos los permisos de los roles seleccionados y el cambio surte efecto la próxima vez que inicie sesión.
+
+En una cuenta OIDC, Master vuelve a asignar los roles según la asignación de su proveedor de identidad en cada inicio de sesión, por lo que un cambio hecho aquí no se mantiene. Consulte [Sesiones OIDC](#oidc-sessions).
+
+### Suspender un usuario [#suspending-a-user]
+
+Si alguien debe perder el acceso pero puede que necesite su cuenta más adelante, elija **Suspend** en lugar de eliminarla. Un usuario suspendido no puede iniciar sesión, y la cuenta y sus roles se mantienen. Para devolver el acceso, elija **Reactivate**.
+
+Solo se pueden suspender cuentas locales. Para bloquear a un usuario OIDC, revoque su acceso en el proveedor de identidad.
+
+### Eliminar un usuario [#deleting-a-user]
+
+Elija **Delete user** para eliminar una cuenta de forma definitiva. No se puede deshacer: la cuenta se elimina de la base de datos de Master.
+
+Eliminar una cuenta OIDC solo borra su registro en Axelix y no impide que esa persona vuelva a iniciar sesión. La próxima vez que inicie sesión a través del proveedor de identidad, Master creará una cuenta nueva. Para bloquear a un usuario OIDC, revoque su acceso en el proveedor de identidad.
+
+:::warning
+**Delete user** no se puede deshacer. Si la cuenta puede volver a ser necesaria, suspéndala.
+:::
+
+## Sesiones OIDC [#oidc-sessions]
+
+Cuando OIDC está habilitado, un inicio de sesión correcto en el navegador crea o actualiza una cuenta OIDC en la base de datos de Master. Master actualiza la hora del último inicio de sesión, guarda el nombre, los apellidos y el correo electrónico de la respuesta `userinfo` de OIDC cuando están presentes, y muestra la cuenta en la tabla con el origen **OIDC Provider**.
+
+En cada inicio de sesión OIDC, Master vuelve a evaluar `axelix.master.auth.options.oauth2.role-attribute-path` y actualiza la asignación de roles guardada con ese resultado. Las cuentas OIDC aparecen en esta pantalla, pero sus roles efectivos siguen procediendo de la asignación de su proveedor de identidad.
+
+:::warning
+Si un nombre de usuario OIDC coincide con una cuenta local existente, Master rechaza el inicio de sesión en lugar de combinar las identidades. Resuelva el conflicto en el proveedor de identidad o cambie antes el nombre de la cuenta local.
+:::
+
+Para conocer toda la configuración de autenticación, consulte [Autenticación](../../setting-up-master-ui/authentication/authentication.mdx).

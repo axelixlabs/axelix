@@ -22,6 +22,13 @@ const config = {
                 destination: `/${locale}/:path*`,
                 permanent: false,
             })),
+            // The Users page moved into the Administration section
+            { source: "/ui-guide/users", destination: "/ui-guide/administration/users", permanent: false },
+            ...prefixedLocales.map((locale) => ({
+                source: `/${locale}/ui-guide/users`,
+                destination: `/${locale}/ui-guide/administration/users`,
+                permanent: false,
+            })),
         ];
     },
 };

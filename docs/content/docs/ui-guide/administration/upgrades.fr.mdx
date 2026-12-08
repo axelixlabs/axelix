@@ -1,0 +1,58 @@
+---
+title: Upgrades
+description: "L’écran Upgrades indique quelles versions du starter utilisent vos services et jusqu’où vous pouvez
+              mettre à niveau Axelix Master sans qu’aucun d’eux ne sorte de la fenêtre de compatibilité."
+---
+
+<ReleasedInNotice version="1.4.0" />
+
+Master prend en charge les starters des quatre dernières versions mineures, la sienne comprise. Si vous mettez Master à
+niveau trop loin, les services qui utilisent encore un starter plus ancien sortent de cette [fenêtre de
+compatibilité](../../more/upgrading.mdx#fenêtre-de-compatibilité), et leur fonctionnement avec Master n’est plus garanti.
+L’écran **Upgrades** de l’onglet **Administration** indique jusqu’où vous pouvez mettre Master à niveau aujourd’hui et
+quels services vous en empêchent.
+
+Tout utilisateur connecté peut ouvrir la page. Cependant, l’onglet **Administration** n’apparaît que pour le compte
+super-administrateur intégré, car lui seul dispose de l’autorité `users:read`.
+
+## Contenu de la page
+
+Master construit la page à partir des versions du starter que les services ont communiquées lors de leur
+enregistrement au cours des 30 derniers jours. Il n’effectue aucun appel externe. Chaque service est compté une seule
+fois, avec la dernière version du starter qu’il a communiquée, quel que soit son nombre d’instances.
+
+**Upgrade headroom** indique la version de Master la plus récente qui prend encore en charge tous les services
+observés, par exemple `Master 1.5 supports every observed service`, ainsi que la plus ancienne version du starter
+utilisée. En dessous, une échelle présente la fenêtre de compatibilité de votre Master actuel : pour chaque version
+mineure de la fenêtre, le nombre de services qui utilisent un starter de cette version. À côté de la fenêtre, l’échelle
+liste les versions de Master vers lesquelles vous pouvez migrer sans risque. Si même la version mineure suivante
+laissait un service de côté, la page indique qu’aucune des versions cibles affichées ne prend en charge tous les
+services observés.
+
+**Starter versions** montre comment vos services se répartissent entre les versions mineures du starter, avec le nombre
+et la part de services pour chacune.
+
+**Observed services** liste tous les services avec leur artifact ID, leur group ID, la version exacte du starter et le
+jour où Master les a vus pour la dernière fois. La liste commence par les versions du starter les plus anciennes : les
+services qui limitent votre mise à niveau apparaissent donc en premier. Pour élargir la marge, mettez à niveau le
+starter de ces services.
+
+Tant qu’aucun service ne s’est enregistré avec le starter Axelix dans son classpath, la page n’a aucune version à
+comparer et explique comment le suivi commence.
+
+## Calcul de la version cible sûre
+
+Une version de Master prend en charge un service lorsque les deux ont la même version majeure et que le starter du
+service n’est pas plus récent que Master et a au plus trois versions mineures de retard. Seules les parties majeure et
+mineure de la version comptent : les versions de correctif n’ont aucune incidence. Par exemple, Master `1.6` prend en
+charge les starters `1.3` à `1.6`. Passer à `1.6` n’est sûr que si aucun service observé n’utilise un starter `1.2` ou
+plus ancien.
+
+La page vérifie les quatre versions mineures qui suivent votre Master actuel. Une version cible est considérée comme
+sûre lorsqu’elle prend en charge tous les services observés.
+
+## Voir aussi
+
+- [Mise à niveau d’Axelix](../../more/upgrading.mdx)
+- [Compatibilité et versionnement](../../more/compatibility-and-versioning.mdx)
+- [Utilisateurs](./users.mdx)

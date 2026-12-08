@@ -1,0 +1,53 @@
+---
+title: Yükseltmeler
+description: "Upgrades ekranı, servislerinizin hangi starter sürümlerini kullandığını ve hiçbirini uyumluluk aralığının
+              dışında bırakmadan Axelix Master'ı ne kadar yükseltebileceğinizi gösterir."
+---
+
+<ReleasedInNotice version="1.4.0" />
+
+Master, kendi sürümü dahil son dört minör sürümün starter'larını destekler. Master'ı fazla ileri yükseltirseniz eski
+starter kullanan servisler bu [uyumluluk aralığının](../../more/upgrading.mdx#the-compatibility-window) dışında kalır ve
+Master ile çalışmaları artık garanti edilmez. **Administration** altındaki **Upgrades** ekranı, Master'ı bugün ne kadar
+yükseltebileceğinizi ve hangi servislerin buna engel olduğunu gösterir.
+
+Oturum açmış her kullanıcı sayfayı açabilir. Ancak **Administration** sekmesi yalnızca yerleşik süper yönetici
+hesabında görünür, çünkü `users:read` yetkisine yalnızca bu hesap sahiptir.
+
+## Sayfa neleri gösterir? [#what-the-page-shows]
+
+Master sayfayı, servislerin son 30 gün içinde kayıt olurken bildirdiği starter sürümlerinden oluşturur. Harici çağrı
+yapmaz. Her servis, kaç örneği olursa olsun, bildirdiği en son starter sürümüyle bir kez sayılır.
+
+**Upgrade headroom**, gözlemlenen tüm servisleri hâlâ destekleyen en yeni Master sürümünü, örneğin
+`Master 1.5 supports every observed service`, ve kullanımdaki en eski starter sürümünü gösterir. Altında bir ölçek,
+mevcut Master'ınızın uyumluluk aralığını gösterir: aralıktaki her minör sürüm için o sürümden starter kullanan servis
+sayısı. Aralığın yanında ölçek, güvenle yükseltebileceğiniz Master sürümlerini listeler. Bir sonraki minör sürüm bile
+bir servisi geride bırakacaksa sayfa, gösterilen hedef sürümlerin hiçbirinin gözlemlenen tüm servisleri desteklemediğini
+belirtir.
+
+**Starter versions**, servislerinizin starter'ın minör sürümlerine nasıl dağıldığını, her sürümdeki servis sayısı ve
+payıyla gösterir.
+
+**Observed services**, tüm servisleri artifact ID'si, group ID'si, tam starter sürümü ve Master'ın onu son gördüğü
+günle listeler. Liste en eski starter sürümleriyle başlar; böylece yükseltmenizi sınırlayan servisler en üstte yer
+alır. Yükseltme payını genişletmek için bu servislerdeki starter'ı yükseltin.
+
+Hiçbir servis classpath'inde Axelix starter'ı ile kayıt olmadığı sürece sayfanın karşılaştıracak sürümü yoktur ve
+izlemenin nasıl başladığını açıklar.
+
+## Güvenli hedef sürüm nasıl hesaplanır? [#how-the-safe-target-is-calculated]
+
+Bir Master sürümü, ikisinin ana sürümü aynıysa ve servisin starter'ı Master'dan yeni değilse ve ondan en fazla üç minör
+sürüm eskiyse o servisi destekler. Sürümün yalnızca ana ve minör kısımları dikkate alınır, yama sürümleri bir fark
+yaratmaz. Örneğin Master `1.6`, `1.3` ile `1.6` arasındaki starter'ları destekler. `1.6` sürümüne yükseltmek ancak
+gözlemlenen hiçbir servis `1.2` veya daha eski bir starter kullanmıyorsa güvenlidir.
+
+Sayfa, mevcut Master'ınızdan sonraki dört minör sürümü kontrol eder. Bir hedef sürüm, gözlemlenen tüm servisleri
+destekliyorsa güvenli sayılır.
+
+## İlgili sayfalar [#related]
+
+- [Axelix'i yükseltme](../../more/upgrading.mdx)
+- [Uyumluluk ve sürümlendirme](../../more/compatibility-and-versioning.mdx)
+- [Kullanıcılar](./users.mdx)

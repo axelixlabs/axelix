@@ -1,0 +1,5 @@
+{
+    "title": "Администрирование",
+    "defaultOpen": false,
+    "pages": ["upgrades", "users", "roles"]
+}

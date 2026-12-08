@@ -1,0 +1,40 @@
+---
+title: Rôles et permissions
+description: "L’écran Rôles et permissions présente les rôles intégrés d’Axelix Master, ce que chaque rôle permet à
+              un utilisateur et combien de comptes le possèdent."
+---
+
+<ReleasedInNotice version="1.3.0" />
+
+Avant d’attribuer un rôle à quelqu’un, vous devez savoir ce qu’il lui permet. L’écran **Rôles et permissions** de
+l’onglet **Administration** répond à cette question pour chaque rôle intégré. Il indique aussi combien de comptes
+possèdent chaque rôle, ce qui vous permet de voir d’un coup d’œil combien de personnes disposent d’un accès étendu.
+
+L’écran n’apparaît que pour les comptes qui disposent de l’autorité `users:read`. Par défaut, seul le rôle intégré
+`SUPER_ADMIN` la possède. L’écran est en lecture seule : les rôles s’attribuent aux comptes sur l’écran
+[Utilisateurs](./users.mdx#modifier-les-rôles).
+
+## Contenu de la page
+
+La page liste les trois rôles intégrés, du plus privilégié au moins privilégié. Pour chaque rôle, vous pouvez voir :
+
+- Combien de comptes le possèdent. Un compte qui a plusieurs rôles est compté pour chacun d’eux.
+- À quoi sert le rôle.
+- Quelles actions il débloque.
+
+Chaque rôle s’appuie sur le précédent :
+
+- `VIEWER` donne un accès en lecture seule aux applications, aux tableaux de bord et aux murs de supervision. Il ne
+  permet rien modifier.
+- `EDITOR` ajoute les opérations à l’exécution : activer, désactiver et exécuter les tâches planifiées, vider, activer
+  et désactiver les caches, déclencher le ramasse-miettes et activer ou désactiver la surveillance des journaux du GC.
+- `ADMIN` permet tout ce que permet un éditeur. Il permet en plus de lire les valeurs des propriétés sur les écrans
+  **Propriétés** et **Propriétés de configuration** et de télécharger des dumps de tas.
+
+`SUPER_ADMIN` ne figure pas dans la liste, car ce rôle appartient uniquement au compte super-administrateur intégré. Il
+possède toutes les autorités, y compris la gestion des utilisateurs, et ne peut pas être attribué à d’autres comptes.
+
+## Voir aussi
+
+- [Utilisateurs](./users.mdx)
+- [Authentification](../../setting-up-master-ui/authentication/authentication.mdx)

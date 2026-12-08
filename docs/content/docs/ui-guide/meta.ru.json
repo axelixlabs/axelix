@@ -1,4 +1,4 @@
 {
     "title": "Гид по UI",
-    "pages": ["dashboard", "wallboard", "service-profile", "users", "mcp"]
+    "pages": ["dashboard", "wallboard", "service-profile", "administration", "mcp"]
 }

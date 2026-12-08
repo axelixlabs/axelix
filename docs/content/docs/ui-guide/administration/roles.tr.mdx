@@ -1,0 +1,39 @@
+---
+title: Roller ve izinler
+description: "Roles & permissions ekranı, Axelix Master'ın yerleşik rollerini, her rolün kullanıcıya neye izin
+              verdiğini ve kaç hesabın bu role sahip olduğunu gösterir."
+---
+
+<ReleasedInNotice version="1.3.0" />
+
+Birine rol vermeden önce o rolün neye izin verdiğini bilmeniz gerekir. **Administration** altındaki **Roles &
+permissions** ekranı bu soruyu her yerleşik rol için yanıtlar. Ayrıca her role kaç hesabın sahip olduğunu gösterir;
+böylece geniş erişimi olan kişi sayısını bir bakışta görürsünüz.
+
+Ekran yalnızca `users:read` yetkisine sahip hesaplarda görünür. Varsayılan olarak bu yetki yalnızca yerleşik
+`SUPER_ADMIN` rolünde bulunur. Ekran salt okunurdur: rolleri hesaplara [Users](./users.mdx#changing-roles) ekranında
+atarsınız.
+
+## Sayfa neleri gösterir? [#what-the-page-shows]
+
+Sayfa, en yetkiliden en az yetkiliye doğru üç yerleşik rolü listeler. Her rol için şunları görebilirsiniz:
+
+- Kaç hesabın bu role sahip olduğu. Birden fazla rolü olan bir hesap her birinde sayılır.
+- Rolün ne için olduğu.
+- Hangi işlemlere izin verdiği.
+
+Her rol bir öncekinin üzerine kurulur:
+
+- `VIEWER`, uygulamalara, panolara ve wallboard'lara salt okunur erişim verir. Hiçbir şeyi değiştiremez.
+- `EDITOR`, çalışma zamanı işlemlerini ekler: zamanlanmış görevleri etkinleştirme, devre dışı bırakma ve çalıştırma,
+  önbellekleri temizleme ve açıp kapatma, çöp toplamayı başlatma ve GC günlüğü izlemeyi açıp kapatma.
+- `ADMIN`, bir editörün yapabildiği her şeyi yapabilir. Ayrıca **Properties** ve **Configuration Properties**
+  ekranlarında özellik değerlerini okuyabilir ve heap dump indirebilir.
+
+`SUPER_ADMIN` listede yer almaz, çünkü bu rol yalnızca yerleşik süper yönetici hesabına aittir. Kullanıcı yönetimi
+dahil tüm yetkilere sahiptir ve başka hesaplara atanamaz.
+
+## İlgili sayfalar [#related]
+
+- [Kullanıcılar](./users.mdx)
+- [Kimlik doğrulama](../../setting-up-master-ui/authentication/authentication.mdx)

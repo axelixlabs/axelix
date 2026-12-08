@@ -1,0 +1,111 @@
+---
+title: Utilisateurs
+description: "L’écran Utilisateurs indique qui peut se connecter à Axelix Master, quels rôles possède chaque compte et quand il
+              a été utilisé pour la dernière fois. C’est ici que vous créez, modifiez, suspendez et supprimez des comptes."
+---
+
+L’accès à Axelix doit suivre la composition de l’équipe : les nouveaux arrivants reçoivent un compte avec les bons rôles, et
+ceux qui partent ou changent d’équipe le perdent. L’écran **Utilisateurs** de la section **Administration** vous aide à le
+suivre. Il présente tous les comptes, leurs rôles et leur activité récente, ce qui permet de repérer les comptes que plus
+personne n’utilise.
+
+L’onglet **Administration** et l’écran **Utilisateurs** n’apparaissent que pour les comptes disposant de l’autorité
+`users:read`. Pour créer, modifier, suspendre ou supprimer des comptes, il faut aussi `users:manage`. Par défaut, ces deux
+autorités ne sont incluses que dans le rôle intégré `SUPER_ADMIN`. Consultez [Rôles et
+autorités](../../setting-up-master-ui/authentication/authentication.mdx#rôles-et-autorités) pour connaître le tableau complet
+des attributions.
+
+## Contenu de la page
+
+La synthèse en haut de la page indique combien de comptes compte Master et leur répartition entre comptes locaux et OIDC,
+combien possèdent le rôle `ADMIN`, combien sont suspendus et combien sont inactifs.
+
+En dessous, le tableau liste chaque compte avec son nom d’utilisateur, son statut, ses rôles, son origine et sa dernière
+activité. Chaque compte a l’un des trois statuts suivants :
+
+- **Actif** : l’utilisateur peut se connecter.
+- **Inactif** : l’utilisateur peut se connecter, mais ne l’a pas fait depuis 90 jours ou plus. Un utilisateur qui ne s’est
+  jamais connecté n’est pas considéré comme inactif.
+- **Suspendu** : l’utilisateur ne peut pas se connecter tant qu’un administrateur n’a pas réactivé le compte.
+
+L’origine indique d’où vient le compte. Les comptes **Local** sont créés dans Axelix. Les comptes **Fournisseur OIDC** sont
+créés automatiquement lorsqu’une personne se connecte pour la première fois via votre fournisseur d’identité.
+
+Vous pouvez rechercher un compte par nom, nom d’utilisateur ou adresse e-mail, et restreindre la liste par statut, rôle et
+origine. Par exemple, filtrez sur **Inactif** pour trouver les comptes qui ne sont peut-être plus nécessaires. Cliquez sur un
+compte pour ouvrir son [profil](#profil-utilisateur).
+
+## Création d’un utilisateur
+
+Choisissez **Créer un utilisateur** pour ajouter un compte local. Le bouton n’apparaît que lorsque l’authentification locale
+est activée dans Master (`axelix.master.auth.options.local.enabled=true`). Dans les déploiements uniquement OIDC, il est
+masqué, car les comptes y proviennent du fournisseur d’identité.
+
+Un nouveau compte a besoin d’un nom d’utilisateur, d’un mot de passe et d’au moins un rôle : `VIEWER`, `EDITOR` ou `ADMIN`.
+Le nom d’utilisateur doit être unique, car l’utilisateur s’en sert pour se connecter. Si vous indiquez une adresse e-mail, elle doit
+elle aussi être unique. Pour obtenir un mot de passe robuste,
+choisissez **Générer**. Le prénom, le nom et l’adresse e-mail sont facultatifs.
+
+## Profil utilisateur
+
+Le profil présente les informations du compte, son statut et l’heure de la dernière connexion. Il liste aussi les rôles du
+compte et les permissions qu’ils accordent. Les permissions accordées figurent à côté de celles que le compte n’a pas, pour
+voir d’un coup d’œil ce que cet utilisateur peut faire ou non.
+
+### Modifier un compte local
+
+Pour modifier le prénom, le nom, le nom d’utilisateur, l’adresse e-mail ou le mot de passe d’un compte local, choisissez
+**Modifier l’utilisateur**. Si vous changez le nom d’utilisateur, l’utilisateur se connecte désormais avec le nouveau. Pour
+conserver le mot de passe actuel, laissez les champs de mot de passe vides. Master ne stocke jamais le mot de passe en clair
+et ne peut donc pas afficher le mot de passe actuel.
+
+Un compte OIDC ne peut pas être modifié ici, car ses informations proviennent du fournisseur d’identité.
+
+### Modifier les rôles
+
+Pour modifier les rôles d’un compte, choisissez **Modifier les rôles**, sélectionnez les rôles et confirmez. Le compte doit
+conserver au moins un rôle. L’utilisateur obtient toutes les permissions des rôles sélectionnés, et la modification prend
+effet à sa prochaine connexion.
+
+Pour un compte OIDC, Master réattribue les rôles à chaque connexion à partir du mappage de votre fournisseur d’identité : une
+modification faite ici n’est donc pas conservée. Voir [Sessions OIDC](#sessions-oidc).
+
+### Suspendre un utilisateur
+
+Si une personne doit perdre l’accès mais que son compte peut encore servir, choisissez **Suspendre** plutôt que de le
+supprimer. Un utilisateur suspendu ne peut pas se connecter, et le compte ainsi que ses rôles restent inchangés. Pour rendre
+l’accès, choisissez **Réactiver**.
+
+Seuls les comptes locaux peuvent être suspendus. Pour bloquer un utilisateur OIDC, révoquez son accès dans votre fournisseur
+d’identité.
+
+### Supprimer un utilisateur
+
+Choisissez **Supprimer l’utilisateur** pour supprimer définitivement un compte. Cette action est irréversible : le compte est
+supprimé de la base de données de Master.
+
+Supprimer un compte OIDC ne retire que son enregistrement dans Axelix et n’empêche pas la personne de se reconnecter. À sa
+prochaine connexion via le fournisseur d’identité, Master lui crée un nouveau compte. Pour bloquer un utilisateur OIDC,
+révoquez son accès dans le fournisseur d’identité.
+
+:::warning
+**Supprimer l’utilisateur** est irréversible. Si le compte peut encore servir, suspendez-le plutôt.
+:::
+
+## Sessions OIDC
+
+Lorsque OIDC est activé, une connexion réussie dans le navigateur crée ou met à jour un compte OIDC dans la base de données de
+Master. Master met à jour l’heure de la dernière connexion, enregistre le prénom, le nom et l’adresse e-mail issus de la
+réponse OIDC `userinfo` lorsqu’ils sont présents, et affiche le compte dans le tableau avec l’origine **Fournisseur OIDC**.
+
+À chaque connexion OIDC, Master réévalue `axelix.master.auth.options.oauth2.role-attribute-path` et met à jour l’attribution
+de rôles enregistrée en fonction de ce résultat. Les comptes OIDC apparaissent donc sur cet écran, mais leurs rôles effectifs
+proviennent toujours du mappage de votre fournisseur d’identité.
+
+:::warning
+Si un nom d’utilisateur OIDC correspond à un compte local existant, Master refuse la connexion au lieu de fusionner les
+identités. Résolvez le conflit dans le fournisseur d’identité ou renommez d’abord le compte local.
+:::
+
+Pour une présentation complète de la configuration de l’authentification, consultez
+[Authentification](../../setting-up-master-ui/authentication/authentication.mdx).
