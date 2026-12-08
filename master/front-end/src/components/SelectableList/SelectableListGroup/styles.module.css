@@ -36,3 +36,26 @@ details[open] > .GroupTitle::after {
     outline: 2px solid var(--axelix-green-600);
     outline-offset: -2px;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+    .Group::details-content {
+        display: grid;
+        grid-template-rows: 0fr;
+        overflow: hidden;
+        transition:
+            grid-template-rows 300ms ease-in-out,
+            content-visibility 300ms allow-discrete;
+    }
+
+    .Group[open]::details-content {
+        grid-template-rows: 1fr;
+    }
+
+    .GroupItems {
+        min-height: 0;
+    }
+
+    .GroupTitle::after {
+        transition: transform 300ms ease-in-out;
+    }
+}

@@ -26,12 +26,12 @@ interface IProps {
 
 export const SelectableListGroup = ({ title, count, children }: PropsWithChildren<IProps>) => {
     return (
-        <details hidden={count === 0} open>
+        <details className={styles.Group} hidden={count === 0} open>
             <summary className={styles.GroupTitle}>
                 {title} · {count}
             </summary>
 
-            {children}
+            <div className={styles.GroupItems}>{children}</div>
         </details>
     );
 };
