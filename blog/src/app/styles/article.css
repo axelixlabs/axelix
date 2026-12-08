@@ -109,6 +109,16 @@ body:has(.art-layout) {
   min-width: 0;
   overflow-wrap: break-word;
 }
+.art-layout figure.shiki {
+  background-color: #fafbfc;
+  border-color: var(--line-2);
+  box-shadow: none;
+}
+.art-layout figure.shiki > div:has(> figcaption) {
+  background-color: var(--paper);
+  color: var(--ink-3);
+  font-weight: 500;
+}
 /* Body links. The global `a` reset (base.css: color: inherit) leaves fumadocs'
    bare <a> uncolored, so without this the article body renders links as plain
    ink-black text. Heading anchors (the <a> fumadocs injects into h2–h6) are

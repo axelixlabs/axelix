@@ -32,6 +32,21 @@ const calloutVariant: Record<string, "info" | "warn" | "error" | "success"> = {
   error: "error",
 };
 
+// Fumadocs supplies brand icons for Kotlin, C++ and Bash.
+const codeLanguages: Record<string, { name: string; icon?: icons.LucideIcon }> = {
+  bash: { name: "Bash" },
+  cpp: { name: "C++" },
+  dockerfile: { name: "Dockerfile", icon: icons.Container },
+  java: { name: "Java", icon: icons.Coffee },
+  json: { name: "JSON", icon: icons.Braces },
+  kotlin: { name: "Kotlin" },
+  properties: { name: "Properties", icon: icons.Settings2 },
+  sql: { name: "SQL", icon: icons.Database },
+  text: { name: "Plain text", icon: icons.FileText },
+  plaintext: { name: "Plain text", icon: icons.FileText },
+  yaml: { name: "YAML", icon: icons.ListTree },
+};
+
 export function getMDXComponents(components?: MDXComponents): MDXComponents {
   const mdxComponents = {
     // All lucide icons available as MDX tags (parity with the reference).
@@ -61,11 +76,20 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
   return {
     ...mdxComponents,
     // Code blocks → fumadocs-ui CodeBlock card (border, language, copy button).
-    pre: ({ ref: _ref, ...props }: any) => (
-      <CodeBlock {...props}>
-        <Pre>{props.children}</Pre>
-      </CodeBlock>
-    ),
+    pre: ({ ref: _ref, children, title, icon, ...props }: any) => {
+      const language = props["data-language"] ?? "plaintext";
+      const name = codeLanguages[language]?.name ?? language;
+      const Icon = codeLanguages[language]?.icon;
+      return (
+        <CodeBlock
+          {...props}
+          title={title ? `${name} · ${title}` : name}
+          icon={Icon ? <Icon size={16} aria-hidden="true" /> : icon}
+        >
+          <Pre>{children}</Pre>
+        </CodeBlock>
+      );
+    },
     // Code-tab labels (e.g. Java | Kotlin) sit flush by default; add breathing
     // room between the triggers. `axx-code-tabs` scopes the active-tab styling
     // in global.css to code blocks only (not generic <Tabs>).

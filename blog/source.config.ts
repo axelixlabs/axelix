@@ -4,6 +4,7 @@ import {
   remarkImage,
   remarkMdxFiles,
   remarkMdxMermaid,
+  rehypeCodeDefaultOptions,
 } from "fumadocs-core/mdx-plugins";
 import { defineCollections, defineConfig, frontmatterSchema } from "fumadocs-mdx/config";
 import lastModified from "fumadocs-mdx/plugins/last-modified";
@@ -60,6 +61,18 @@ export default defineConfig({
   // slugs, TOC, GFM, code tabs): `:::` admonitions, image/basePath handling,
   // .mdx includes, ```mermaid blocks, and npm→pnpm/yarn/bun command conversion.
   mdxOptions: {
+    rehypeCodeOptions: {
+      ...rehypeCodeDefaultOptions,
+      transformers: [
+        ...(rehypeCodeDefaultOptions.transformers ?? []),
+        {
+          name: "blog-code-language",
+          pre(node) {
+            node.properties["data-language"] = this.options.lang;
+          },
+        },
+      ],
+    },
     remarkPlugins: [
       remarkDirective,
       remarkDirectiveAdmonition,
