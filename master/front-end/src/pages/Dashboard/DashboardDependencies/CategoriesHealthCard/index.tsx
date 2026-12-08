@@ -32,7 +32,6 @@ interface IProps {
     riskyLibrariesByEcosystem: TEcosystemSupportStatusCounts;
     activeEcosystems: EDependencyEcosystem[];
     onToggle: (ecosystem: EDependencyEcosystem) => void;
-    onShowAll: () => void;
     computedAtLabel: string;
 }
 
@@ -44,14 +43,12 @@ export const CategoriesHealthCard = ({
     riskyLibrariesByEcosystem,
     activeEcosystems,
     onToggle,
-    onShowAll,
     computedAtLabel,
 }: IProps) => {
     const { t } = useTranslation();
 
     const ranked = rankEcosystems(riskyLibrariesByEcosystem);
     const top = ranked.slice(0, TOP_CATEGORIES);
-    const hidden = ranked.length - top.length;
     const max = Math.max(1, ...top.map(({ total }) => total));
 
     return (
@@ -89,12 +86,6 @@ export const CategoriesHealthCard = ({
                                 onToggle={() => onToggle(category.ecosystem)}
                             />
                         ))}
-
-                        {hidden > 0 && (
-                            <button type="button" className={`TextUltraSmall ${styles.More}`} onClick={onShowAll}>
-                                {t("Dashboard.Dependencies.moreCategories", { count: hidden })}
-                            </button>
-                        )}
                     </div>
                 </div>
             </HealthCard>

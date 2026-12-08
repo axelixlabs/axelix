@@ -638,8 +638,6 @@
             "categoriesDescriptor": "<0>{{risky}}</0> bibliothèques utilisées sur <1>{{total}}</1> présentent un risque opérationnel",
             "topCategories": "Principales catégories",
             "noRiskyCategories": "Aucune catégorie ne contient de bibliothèque à risque",
-            "moreCategories_one": "+{{count}} catégorie supplémentaire · voir le tableau",
-            "moreCategories_other": "+{{count}} catégories supplémentaires · voir le tableau",
             "categoriesFooter": "Statut déclaré par le projet d’origine ou observé par Axelix",
             "librariesCaption": "Bibliothèques utilisées",
             "librariesLegend": "Le statut concerne le projet de la bibliothèque, pas une version · Part = applications qui résolvent la bibliothèque",
@@ -668,8 +666,7 @@
                 "olderVersions_many": "+ {{count}} versions antérieures · {{applications}} applications"
             },
             "footer": "{{from}}–{{to}} sur {{total}} bibliothèques",
-            "noMatch": "Aucune bibliothèque correspondante",
-            "moreCategories_many": "+{{count}} catégories supplémentaires · voir le tableau"
+            "noMatch": "Aucune bibliothèque correspondante"
         },
         "Persistence": {
             "title": "Tableau de bord de la persistance",

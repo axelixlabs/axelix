@@ -104,7 +104,6 @@ const DashboardDependencies = () => {
                         riskyLibrariesByEcosystem={riskyLibrariesByEcosystem}
                         activeEcosystems={activeEcosystems}
                         onToggle={toggleEcosystem}
-                        onShowAll={() => setActiveEcosystems([])}
                         computedAtLabel={computedAtLabel}
                     />
                 </div>

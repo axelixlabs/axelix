@@ -633,8 +633,6 @@
             "categoriesDescriptor": "<0>{{risky}}</0> von <1>{{total}}</1> verwendeten Bibliotheken stellen ein Betriebsrisiko dar",
             "topCategories": "Wichtigste Kategorien",
             "noRiskyCategories": "Keine Kategorie enthält eine Bibliothek mit erhöhtem Risiko",
-            "moreCategories_one": "+{{count}} weitere Kategorie · siehe Tabelle",
-            "moreCategories_other": "+{{count}} weitere Kategorien · siehe Tabelle",
             "categoriesFooter": "Status laut Projekt oder von Axelix ermittelt",
             "librariesCaption": "Verwendete Bibliotheken",
             "librariesLegend": "Der Status gilt für das Bibliotheksprojekt insgesamt. Der Anteil gibt an, welcher Prozentsatz der Anwendungen die Bibliothek auflöst.",

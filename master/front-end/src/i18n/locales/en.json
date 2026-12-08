@@ -633,8 +633,6 @@
             "categoriesDescriptor": "<0>{{risky}}</0> of <1>{{total}}</1> libraries in use represent an operational risk",
             "topCategories": "Top categories",
             "noRiskyCategories": "No category has a risky library",
-            "moreCategories_one": "+{{count}} more category · see table",
-            "moreCategories_other": "+{{count}} more categories · see table",
             "categoriesFooter": "Status as declared upstream or observed by Axelix",
             "librariesCaption": "Libraries in use",
             "librariesLegend": "Status applies to the project behind the library, not a version · Share = applications that resolve the library",
