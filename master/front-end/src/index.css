@@ -49,6 +49,13 @@ body {
     color: var(--axelix-grey-900);
 }
 
+@supports (scrollbar-gutter: stable) {
+    body {
+        /* The root already reserves the scrollbar space that Ant Design subtracts when a modal opens. */
+        min-width: 100%;
+    }
+}
+
 ul,
 ol {
     list-style: none;
