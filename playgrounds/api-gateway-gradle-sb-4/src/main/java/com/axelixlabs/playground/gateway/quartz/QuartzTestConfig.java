@@ -4,10 +4,12 @@ import org.quartz.CronScheduleBuilder;
 import org.quartz.JobBuilder;
 import org.quartz.JobDetail;
 import org.quartz.SimpleScheduleBuilder;
+import org.quartz.Trigger;
 import org.quartz.TriggerBuilder;
-import org.springframework.boot.quartz.autoconfigure.SchedulerFactoryBeanCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+import org.springframework.scheduling.quartz.SchedulerFactoryBean;
 
 /**
  * Quartz jobs for checking schedules and execution history in Axelix.
@@ -58,8 +60,11 @@ public class QuartzTestConfig {
     }
 
     @Bean
-    public SchedulerFactoryBeanCustomizer quartzTriggers() {
-        return factory -> factory.setTriggers(
+    @Primary
+    public SchedulerFactoryBean regularScheduler(JobDetail loggingJobDetail, JobDetail failingJobDetail) {
+        return scheduler(
+                "api-gateway-regular",
+                new JobDetail[] {loggingJobDetail, failingJobDetail},
                 TriggerBuilder.newTrigger()
                         .withIdentity("playground-interval-trigger", "playground")
                         .forJob("playground-job", "playground")
@@ -79,7 +84,14 @@ public class QuartzTestConfig {
                         .forJob("failing-job", "playground")
                         .usingJobData("sleepMillis", 150L)
                         .withSchedule(CronScheduleBuilder.cronSchedule("0/30 * * * * ?"))
-                        .build(),
+                        .build());
+    }
+
+    @Bean
+    public SchedulerFactoryBean retryScheduler(JobDetail retryingJobDetail, JobDetail longRunningJobDetail) {
+        return scheduler(
+                "api-gateway-retry",
+                new JobDetail[] {retryingJobDetail, longRunningJobDetail},
                 TriggerBuilder.newTrigger()
                         .withIdentity("retrying-trigger", "playground")
                         .forJob("retrying-job", "playground")
@@ -96,5 +108,13 @@ public class QuartzTestConfig {
                                 .withIntervalInMinutes(5)
                                 .repeatForever())
                         .build());
+    }
+
+    private SchedulerFactoryBean scheduler(String name, JobDetail[] jobs, Trigger... triggers) {
+        SchedulerFactoryBean factory = new SchedulerFactoryBean();
+        factory.setSchedulerName(name);
+        factory.setJobDetails(jobs);
+        factory.setTriggers(triggers);
+        return factory;
     }
 }
