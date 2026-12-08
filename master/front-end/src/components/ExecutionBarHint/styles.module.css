@@ -1,0 +1,16 @@
+.Details {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 4px 12px;
+    margin: 0;
+}
+
+.Details dt {
+    color: var(--axelix-grey-300);
+}
+
+.Details dd {
+    margin: 0;
+    font-weight: var(--axelix-font-weight-medium);
+    overflow-wrap: anywhere;
+}

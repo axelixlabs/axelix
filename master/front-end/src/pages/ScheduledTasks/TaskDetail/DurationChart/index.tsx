@@ -18,7 +18,7 @@
 import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 
-import { HintTooltip } from "@/components";
+import { ExecutionBarHint, HintTooltip } from "@/components";
 import { formatTransactionDuration } from "@/helpers";
 import type { IScheduledTaskExecutionRecord } from "@/models";
 
@@ -43,14 +43,6 @@ export const DurationChart = ({ executions }: IProps) => {
     const lastStartedAt = dayjs(runs[runs.length - 1].startedAt);
     const axisFormat = firstStartedAt.isSame(lastStartedAt, "day") ? "HH:mm:ss" : "DD.MM HH:mm";
 
-    const renderBarHint = (run: IScheduledTaskExecutionRecord) => (
-        <>
-            <div>{dayjs(run.startedAt).format("DD.MM HH:mm:ss")}</div>
-            <div>{formatTransactionDuration(run.durationMillis)}</div>
-            <div>{run.success ? t("ExecutionHistory.succeeded") : (run.errorType ?? t("ExecutionHistory.failed"))}</div>
-        </>
-    );
-
     return (
         <div className={styles.MainWrapper}>
             <div className={styles.Header}>
@@ -67,7 +59,7 @@ export const DurationChart = ({ executions }: IProps) => {
 
             <div className={styles.Bars}>
                 {runs.map((run) => (
-                    <HintTooltip key={`${run.startedAt}-${run.instanceId}`} content={renderBarHint(run)}>
+                    <HintTooltip key={`${run.startedAt}-${run.instanceId}`} content={<ExecutionBarHint run={run} />}>
                         <span
                             className={`${styles.Bar} ${run.success ? styles.BarOk : styles.BarBad}`}
                             style={{ height: `${getBarHeight(run.durationMillis, maxDurationMillis)}px` }}

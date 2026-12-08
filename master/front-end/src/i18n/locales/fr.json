@@ -339,6 +339,8 @@
         "started": "Début",
         "instance": "Instance",
         "duration": "Durée",
+        "when": "Quand",
+        "howLong": "Durée",
         "result": "Résultat",
         "succeeded": "Réussie",
         "executionsShown": "{{from}}–{{to}} sur {{total}} exécutions",

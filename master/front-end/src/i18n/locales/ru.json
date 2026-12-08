@@ -339,6 +339,8 @@
         "started": "Начало",
         "instance": "Инстанс",
         "duration": "Длительность",
+        "when": "Когда",
+        "howLong": "Длительность",
         "result": "Результат",
         "succeeded": "Успешно",
         "executionsShown": "{{from}}–{{to}} из {{total}} запусков",
