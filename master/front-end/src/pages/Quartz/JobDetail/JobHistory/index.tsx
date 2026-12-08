@@ -60,7 +60,8 @@ export const JobHistory = ({ schedulerName, job, enabled, onChange }: IProps) =>
     return (
         <>
             <ExecutionHistoryOverview
-                history={history.response!}
+                summary={summary}
+                executions={executions}
                 enabled={enabled}
                 durationHint={t("Quartz.durationHint")}
             />

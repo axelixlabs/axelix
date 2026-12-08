@@ -15,21 +15,22 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { IQuartzJobHistoryResponseBody, IScheduledTaskHistoryResponse } from "@/models";
+import type { IExecutionHistoryRecord, IExecutionHistorySummary } from "@/models";
 
 import { DurationChart } from "./DurationChart";
 import { ExecutionStats } from "./ExecutionStats";
 import styles from "./styles.module.css";
 
 interface IProps {
-    history: IQuartzJobHistoryResponseBody | IScheduledTaskHistoryResponse;
+    summary: IExecutionHistorySummary | null;
+    executions: IExecutionHistoryRecord[];
     enabled: boolean;
     durationHint: string;
 }
 
-export const ExecutionHistoryOverview = ({ history, enabled, durationHint }: IProps) => (
+export const ExecutionHistoryOverview = ({ summary, executions, enabled, durationHint }: IProps) => (
     <div className={styles.Panel}>
-        <ExecutionStats summary={history.summary} enabled={enabled} />
-        {history.summary && <DurationChart executions={history.executions} durationHint={durationHint} />}
+        <ExecutionStats summary={summary} enabled={enabled} />
+        {summary && <DurationChart executions={executions} durationHint={durationHint} />}
     </div>
 );

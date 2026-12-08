@@ -20,12 +20,12 @@ import { useTranslation } from "react-i18next";
 
 import { ExecutionBarHint, HintTooltip } from "@/components";
 import { formatTransactionDuration } from "@/helpers";
-import type { IQuartzJobExecutionRecord, IScheduledTaskExecutionRecord } from "@/models";
+import type { IExecutionHistoryRecord } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    executions: (IQuartzJobExecutionRecord | IScheduledTaskExecutionRecord)[];
+    executions: IExecutionHistoryRecord[];
     durationHint: string;
 }
 
@@ -72,10 +72,7 @@ export const DurationChart = ({ executions, durationHint }: IProps) => {
                         key={`${run.startedAt}-${run.instanceId}`}
                         onDarkSurface
                         content={
-                            <ExecutionBarHint
-                                run={run}
-                                launchType={"type" in run && run.type ? t(`Quartz.launchType.${run.type}`) : undefined}
-                            />
+                            <ExecutionBarHint run={run} launchType={run.type && t(`Quartz.launchType.${run.type}`)} />
                         }
                     >
                         <span

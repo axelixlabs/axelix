@@ -20,14 +20,12 @@ import { useTranslation } from "react-i18next";
 import { getSuccessRateClass } from "@/components";
 import successRateStyles from "@/components/SuccessRate/successRate.module.css";
 import { formatRelativeTime, formatTransactionDuration } from "@/helpers";
-import type { IQuartzJobHistorySummary, IScheduledTaskHistorySummary } from "@/models";
+import type { IExecutionHistorySummary } from "@/models";
 
 import styles from "./styles.module.css";
 
-type THistorySummary = (IQuartzJobHistorySummary | IScheduledTaskHistorySummary) & { medianDurationMillis?: number };
-
 interface IProps {
-    summary: THistorySummary | null;
+    summary: IExecutionHistorySummary | null;
     enabled: boolean;
 }
 
@@ -49,7 +47,7 @@ const STAT_LABEL_KEYS = {
 const formatOptionalDuration = (durationMillis?: number): string | undefined =>
     durationMillis === undefined ? undefined : formatTransactionDuration(durationMillis);
 
-const getStats = (summary: THistorySummary, enabled: boolean, language: string): IStat[] => {
+const getStats = (summary: IExecutionHistorySummary, enabled: boolean, language: string): IStat[] => {
     const successRate = Math.floor(summary.successRate);
 
     return [

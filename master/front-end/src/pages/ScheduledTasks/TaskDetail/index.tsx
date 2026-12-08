@@ -61,7 +61,8 @@ export const TaskDetail = ({ item, onChange }: IProps) => {
             <TaskHeader item={item} onChange={onChange} />
 
             <ExecutionHistoryOverview
-                history={history.response!}
+                summary={summary}
+                executions={executions}
                 enabled={item.task.enabled}
                 durationHint={t("ScheduledTasks.durationHint")}
             />
