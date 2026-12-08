@@ -29,6 +29,14 @@ Darunter werden Spring Boot und Spring Framework getrennt dargestellt. Für beid
 
 Der letzte Abschnitt zeigt den OSS-Supportzeitraum jeder verwendeten Versionslinie auf einer Zeitachse: Veröffentlichung, Ende des OSS-Supports und Anzahl der Anwendungen. So erkennen Sie, wie viel Zeit bis zum Supportende der nächsten Versionslinien bleibt.
 
+## Verwendete Anwendungen
+
+<ReleasedInNotice version="1.4.0" />
+
+Die Tabelle **Verwendete Anwendungen** zeigt, auf welchen Versionslinien von Spring Boot und Spring Framework jede Anwendung läuft und ob sie OSS-Support erhält. Wie in der Zusammenfassung gilt eine Anwendung nur dann als unterstützt, wenn beide Versionslinien noch OSS-Updates erhalten. Anwendungen werden mit ihren Maven-Koordinaten angezeigt, zum Beispiel `com.example:orders-service`. Ist in einem Gradle-Projekt kein `group` gesetzt, wird die Anwendung nur mit dem Projektnamen angezeigt.
+
+Sie können eine Anwendung nach ihrem Namen suchen. Der Filter **Spring-Ausschnitt** grenzt die Liste nach der Version von Spring Boot oder Spring Framework und nach dem OSS-Supportstatus ein.
+
 ## Funktionsweise
 
 Master zeichnet die Spring-Boot- und Spring-Framework-Versionen jeder Anwendung einmal täglich auf und verwendet den neuesten Datensatz. Eine Anwendung wird unabhängig von der Anzahl ihrer Instanzen einmal gezählt. Meldet eine Anwendung keine Daten mehr, bleibt sie mit ihren zuletzt gemeldeten Versionen auf der Seite.

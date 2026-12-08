@@ -41,6 +41,17 @@ La dernière partie présente sur une chronologie la période de support OSS de 
 support OSS se termine ou s’est terminé, et le nombre d’applications qui l’exécutent. Elle indique combien de temps il reste avant que les prochaines lignes
 ne soient plus prises en charge.
 
+## Applications utilisées
+
+<ReleasedInNotice version="1.4.0" />
+
+Le tableau **Applications utilisées** indique sur quelles lignes de Spring Boot et de Spring Framework s’exécute chaque application et si elle
+bénéficie du support OSS. Comme dans la synthèse, une application n’est considérée comme prise en charge que si ses deux lignes reçoivent encore des
+mises à jour OSS. Les applications apparaissent sous leurs coordonnées Maven, par exemple `com.example:orders-service`. Si `group` n’est pas défini
+dans un projet Gradle, l’application apparaît uniquement sous le nom du projet.
+
+Vous pouvez rechercher une application par son nom. Le filtre **Tranche Spring** restreint la liste selon la version de Spring Boot ou de Spring Framework et le statut du support OSS.
+
 ## Fonctionnement
 
 Master enregistre les versions de Spring Boot et Spring Framework de chaque application une fois par jour et utilise le dernier enregistrement.

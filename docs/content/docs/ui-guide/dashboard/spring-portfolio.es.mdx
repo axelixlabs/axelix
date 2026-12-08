@@ -29,6 +29,14 @@ Debajo se muestran Spring Boot y Spring Framework por separado. Para cada uno se
 
 La última parte muestra en una línea temporal el periodo de soporte OSS de cada línea utilizada: cuándo se publicó, cuándo termina o terminó el soporte y cuántas aplicaciones la utilizan. Permite ver cuánto falta para que las siguientes líneas queden sin soporte.
 
+## Aplicaciones en uso [#applications-in-use]
+
+<ReleasedInNotice version="1.4.0" />
+
+La tabla **Applications in use** muestra en qué líneas de Spring Boot y Spring Framework se ejecuta cada aplicación y si tiene soporte OSS. Igual que en el resumen, una aplicación solo se considera con soporte cuando ambas líneas siguen recibiendo actualizaciones OSS. Las aplicaciones aparecen con sus coordenadas Maven, por ejemplo `com.example:orders-service`. Si un proyecto Gradle no tiene `group` definido, la aplicación aparece solo con el nombre del proyecto.
+
+Puede buscar una aplicación por su nombre. El filtro **Spring slice** acota la lista por versión de Spring Boot o Spring Framework y por estado del soporte OSS.
+
 ## Cómo funciona [#how-it-works]
 
 Master registra las versiones de Spring Boot y Spring Framework de cada aplicación una vez al día y utiliza el último registro. Cada aplicación cuenta una vez, independientemente del número de instancias que ejecute. Una aplicación que deja de enviar información permanece en la página con las últimas versiones que comunicó.

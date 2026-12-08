@@ -41,6 +41,17 @@ The last part shows the OSS support window of every line in use on a timeline: w
 OSS support ends or ended, and how many applications run on it. It shows how much time is left before the next lines
 go out of support.
 
+## Applications in use
+
+<ReleasedInNotice version="1.4.0" />
+
+The **Applications in use** table shows which Spring Boot and Spring Framework lines each application runs on, and
+whether it is OSS supported. As in the summary, an application counts as supported only when both lines still receive
+OSS updates. Applications are listed by their Maven coordinates, for example `com.example:orders-service`. When a Gradle
+project has no `group` set, the application is listed by its project name alone.
+
+You can search for an application by name. The **Spring slice** filter narrows the list down by Spring Boot or Spring Framework version and by OSS support status.
+
 ## How it works
 
 Master records the Spring Boot and Spring Framework versions of each application once a day and uses the latest record.
