@@ -1,0 +1,66 @@
+---
+title: Java Portfolio
+description: "The Java Portfolio dashboard shows which Java releases and JDK builds the applications in the fleet run on,
+              and which of them no longer get free updates from their JDK vendor."
+---
+
+<ReleasedInNotice version="1.4.0" />
+
+<ScreenshotsNotice text="Screenshots show the latest minor release of Axelix.">
+
+![java portfolio dashboard](/img/feature/dashboard/dashboard-java-portfolio.png)
+
+</ScreenshotsNotice>
+
+***Java Portfolio as presented in Axelix UI***
+
+Every JDK build has its own support schedule. Java 21 from Eclipse Temurin and Java 21 from Amazon Corretto get free
+updates, security fixes included, until different dates, and after that date the vendor stops publishing them. In a
+fleet where applications run on different Java releases from different vendors, it is hard to keep track of which of
+them are already past this date. Java Portfolio answers this for the whole fleet at once.
+
+The page is read-only and available to every authenticated user: **VIEWER**, **EDITOR**, **ADMIN**, and **SUPER_ADMIN**
+can all open it. See [Roles and
+authorities](../../setting-up-master-ui/authentication/authentication.mdx#roles-and-authorities) for the full
+role/authority matrix.
+
+## What the page shows
+
+A summary on top shows how many applications the fleet has and splits them into three groups: the JDK still gets free
+updates from its vendor, the support window has closed, or the vendor hasn't published an end date.
+
+Below, the page shows:
+
+- How the applications are spread across Java releases, for example Java `21` or `25`, and how many of them run on an
+  LTS release.
+- Which JDK vendors the applications run on, for example Eclipse Temurin, Amazon Corretto, or Azul Zulu, and for each
+  vendor, how many of its applications are supported, out of support, or have no data.
+
+The last part shows the support window of every JDK line in use on a timeline. A line is a vendor and a Java release,
+for example Temurin 21. For each line, you can see when it was released, when its free updates end or ended, and how
+many applications run on it.
+
+## Applications in use
+
+The **Applications in use** table shows the Java version, the JDK vendor, and the support status of each application.
+Applications are listed by their Maven coordinates, for example `com.example:orders-service`. When a Gradle project has
+no `group` set, the application is listed by its project name alone.
+
+You can search for an application by name. The **JDK slice** filter narrows the list down by Java release, JDK vendor,
+and support status.
+
+## How it works
+
+Master detects the Java version and the JDK vendor of each application at runtime. It records them once a day and uses
+the latest record. An application counts once however many instances it runs. An application that stopped reporting
+stays on the page with the data it last reported.
+
+The support dates come from the schedules published by each JDK vendor. Axelix knows the schedules of Oracle, Eclipse
+Temurin, Amazon Corretto, Azul Zulu, BellSoft Liberica, Microsoft Build of OpenJDK, Red Hat, IBM Semeru, SapMachine,
+GraalVM, Alibaba Dragonwell, Tencent Kona, and JetBrains Runtime. A JDK that Axelix doesn't recognize is shown as
+Unknown. Its applications, like those on a line without a published end date, fall into the no-data group.
+
+## See also
+
+- [Spring Portfolio](./spring-portfolio.mdx)
+- [Wallboard](../wallboard.mdx)
