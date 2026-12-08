@@ -31,16 +31,19 @@ import { useTranslation } from "react-i18next";
 
 import { StyledTag } from "@/components";
 import { formatQuartzFireTime, getMisfireInstructionName, getQuartzTriggerSchedule } from "@/helpers";
-import { EQuartzTriggerState, EQuartzTriggerType, type IQuartzTrigger } from "@/models";
+import { EQuartzTriggerState, EQuartzTriggerType, type IQuartzJob, type IQuartzTrigger } from "@/models";
 
 import shared from "../../../shared.module.css";
 import { EditQuartzTriggerPopover } from "../EditQuartzTriggerPopover";
+import { RunTriggerButton } from "../RunTriggerButton";
 import { TriggerStatusSwitch } from "../TriggerStatusSwitch";
 import styles from "../styles.module.css";
 
 interface IProps {
     schedulerName: string;
     trigger: IQuartzTrigger;
+    job: IQuartzJob;
+    clustered: boolean;
     onChange: () => Promise<void>;
 }
 
@@ -61,7 +64,7 @@ const STATE_VIEWS: Record<EQuartzTriggerState, { icon: ReactNode; className: str
     [EQuartzTriggerState.NONE]: { icon: <MinusCircleOutlined />, className: styles.StatePaused },
 };
 
-export const TriggerRow = ({ schedulerName, trigger, onChange }: IProps) => {
+export const TriggerRow = ({ schedulerName, trigger, job, clustered, onChange }: IProps) => {
     const { t, i18n } = useTranslation();
 
     const detailsId = useId();
@@ -138,6 +141,13 @@ export const TriggerRow = ({ schedulerName, trigger, onChange }: IProps) => {
                 </td>
                 <td>
                     <div className={styles.Controls}>
+                        <RunTriggerButton
+                            schedulerName={schedulerName}
+                            job={job}
+                            trigger={trigger}
+                            clustered={clustered}
+                            onChange={onChange}
+                        />
                         <TriggerStatusSwitch schedulerName={schedulerName} trigger={trigger} onChange={onChange} />
                         <EditQuartzTriggerPopover
                             schedulerName={schedulerName}

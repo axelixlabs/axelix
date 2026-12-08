@@ -33,6 +33,47 @@ import { formatInterval, getCronDescription } from "./scheduledTasks";
 
 export const getSimpleClassName = (className: string): string => className.slice(className.lastIndexOf(".") + 1);
 
+const INTEGER_WIDTHS = new Map([
+    ["java.lang.Byte", 8],
+    ["java.lang.Short", 16],
+    ["java.lang.Integer", 32],
+    ["java.lang.Long", 64],
+]);
+
+// Float.valueOf and Double.valueOf accept decimal and hexadecimal literals, type suffixes and Java trim whitespace.
+const JAVA_FLOAT =
+    /^[+-]?(?:NaN|Infinity|(?:(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?|0[xX](?:[a-fA-F0-9]+(?:\.[a-fA-F0-9]*)?|\.[a-fA-F0-9]+)[pP][+-]?[0-9]+)[fFdD]?)$/;
+
+export const isQuartzParameterValueValid = (className: string | null | undefined, value: string): boolean => {
+    if (className === "java.lang.String") {
+        return true;
+    }
+    if (className === "java.lang.Boolean") {
+        return /^(true|false)$/iu.test(value);
+    }
+    if (className === "java.lang.Float" || className === "java.lang.Double") {
+        // eslint-disable-next-line no-control-regex -- Java String.trim() removes U+0000 through U+0020.
+        return JAVA_FLOAT.test(value.replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, ""));
+    }
+
+    const bits = INTEGER_WIDTHS.get(className ?? "");
+    if (!bits || !/^[+-]?[\p{Nd}]+$/u.test(value) || /[\uD800-\uDFFF]/.test(value)) {
+        return false;
+    }
+
+    // Java parses decimal digits one UTF-16 character at a time. BigInt needs ASCII digits.
+    const normalized = value.replace(/(?![0-9])\p{Nd}/gu, (digit) => {
+        const code = digit.charCodeAt(0);
+        let zero = code;
+        while (/\p{Nd}/u.test(String.fromCharCode(zero - 1))) {
+            zero--;
+        }
+        return String((code - zero) % 10);
+    });
+    const integer = BigInt(normalized);
+    return BigInt.asIntN(bits, integer) === integer;
+};
+
 export const getQuartzJobKey = ({ group, name }: Pick<IQuartzJob, "group" | "name">): string =>
     JSON.stringify([group, name]);
 

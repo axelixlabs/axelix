@@ -39,7 +39,7 @@ export const JobDetail = ({ schedulerName, job, clustered, executions, onChange 
             {executions.map((execution) => (
                 <RunningExecution key={execution.executionId} execution={execution} />
             ))}
-            <TriggersTable schedulerName={schedulerName} triggers={job.triggers} onChange={onChange} />
+            <TriggersTable schedulerName={schedulerName} job={job} clustered={clustered} onChange={onChange} />
             <JobHistory
                 schedulerName={schedulerName}
                 job={job}

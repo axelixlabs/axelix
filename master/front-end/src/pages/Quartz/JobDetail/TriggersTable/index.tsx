@@ -20,24 +20,26 @@ import { DownOutlined, UpOutlined } from "@ant-design/icons";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { IQuartzTrigger } from "@/models";
+import type { IQuartzJob } from "@/models";
 
 import { TriggerRow } from "./TriggerRow";
 import styles from "./styles.module.css";
 
 interface IProps {
     schedulerName: string;
-    triggers: IQuartzTrigger[];
+    job: IQuartzJob;
+    clustered: boolean;
     onChange: () => Promise<void>;
 }
 
 const COLLAPSED_TRIGGERS_COUNT = 3;
 
-export const TriggersTable = ({ schedulerName, triggers, onChange }: IProps) => {
+export const TriggersTable = ({ schedulerName, job, clustered, onChange }: IProps) => {
     const { t } = useTranslation();
 
     const [showAll, setShowAll] = useState(false);
 
+    const { triggers } = job;
     const hiddenCount = triggers.length - COLLAPSED_TRIGGERS_COUNT;
     const visibleTriggers = showAll ? triggers : triggers.slice(0, COLLAPSED_TRIGGERS_COUNT);
 
@@ -57,6 +59,8 @@ export const TriggersTable = ({ schedulerName, triggers, onChange }: IProps) => 
                         <TriggerRow
                             key={`${trigger.group}.${trigger.name}`}
                             schedulerName={schedulerName}
+                            job={job}
+                            clustered={clustered}
                             trigger={trigger}
                             onChange={onChange}
                         />

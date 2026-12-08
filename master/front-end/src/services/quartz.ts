@@ -49,6 +49,11 @@ export const executeQuartzJob = (instanceId: string, body: IQuartzJobActionReque
     return apiFetch.post(`quartz/${instanceId}/execute`, body);
 };
 
+type TTriggerExecution = IQuartzTriggerActionRequestBody & { parameters: Record<string, string> };
+
+export const executeQuartzTrigger = (instanceId: string, body: TTriggerExecution) =>
+    apiFetch.post(`quartz/${instanceId}/executeTrigger`, body);
+
 export const pauseQuartzJob = (instanceId: string, body: IQuartzJobActionRequestBody) => {
     return apiFetch.post(`quartz/${instanceId}/pauseJob`, body);
 };

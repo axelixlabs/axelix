@@ -148,6 +148,12 @@ export interface IQuartzTrigger {
      * The daily interval trigger's end time in ISO local time format
      */
     endTimeOfDay?: string;
+    parameters?: {
+        name: string;
+        className?: string | null;
+        value?: string | null;
+        editable: boolean;
+    }[];
 }
 
 /**

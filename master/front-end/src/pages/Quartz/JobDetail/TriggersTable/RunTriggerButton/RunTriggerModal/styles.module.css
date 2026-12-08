@@ -1,0 +1,116 @@
+.Container.Container {
+    padding: 0;
+    overflow: hidden;
+}
+
+.Header.Header {
+    margin: 0;
+    padding: 16px 48px 0 24px;
+    overflow-wrap: anywhere;
+}
+
+.Subtitle,
+.Hint {
+    margin: 0;
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-600);
+}
+
+.Subtitle {
+    padding: 4px 24px 16px;
+}
+
+.Columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: 60vh;
+    overflow: auto;
+    border-block: 1px solid var(--axelix-grey-200);
+}
+
+.Editor,
+.Summary {
+    padding: 20px 24px;
+}
+
+.Summary {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    background: var(--axelix-grey-50);
+    border-inline-start: 1px solid var(--axelix-grey-200);
+}
+
+.Fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 8px;
+}
+
+.Row {
+    display: contents;
+}
+
+.Row span,
+.Row input,
+.Preview,
+.Header code {
+    font-family: var(--axelix-font-family-code);
+    overflow-wrap: anywhere;
+}
+
+.Preview,
+.ClusterNote {
+    padding: 10px;
+    border-radius: var(--axelix-border-radius-large);
+    font-size: var(--axelix-font-size-caption);
+}
+
+.Preview {
+    display: grid;
+    gap: 6px;
+    white-space: pre-wrap;
+    border: 1px solid var(--axelix-grey-200);
+    background-color: var(--axelix-white);
+}
+
+.ClusterNote {
+    background-color: var(--axelix-green-50);
+    color: var(--axelix-green-700);
+}
+
+.Footer.Footer {
+    margin: 0;
+    padding: 16px 24px;
+}
+
+.EditorError {
+    margin: 12px 24px;
+}
+
+.FieldError {
+    grid-column: 2;
+}
+
+.FieldError,
+.EditorError,
+.Error {
+    color: var(--axelix-red-700);
+}
+
+@media (width <= 600px) {
+    .Columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .Summary {
+        border-inline-start: 0;
+        border-top: 1px solid var(--axelix-grey-200);
+    }
+}
+
+.StoredValue {
+    margin-inline-start: var(--axelix-space-2);
+    color: var(--axelix-grey-600);
+}
