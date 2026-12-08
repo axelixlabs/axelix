@@ -73,6 +73,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Integration tests for {@link ScheduledTasksApi}.
  *
  * @author Sergey Cherkasov
+ * @author Nikita Kirillov
  * @since 28.08.2025
  */
 public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
@@ -586,6 +587,44 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
     }
 
     @Test
+    void shouldDeleteExecutionHistory() {
+        // given.
+        String taskId = "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.fixedRateTask";
+        executionResultRepository.save(execution(
+                "test-object-factory-app",
+                activeInstanceId,
+                taskId,
+                Instant.parse("2026-11-01T10:00:00Z"),
+                100,
+                null,
+                null));
+
+        // when.
+        var editor = restClient.asEditor();
+        EntityExchangeResult<Void> response = editor.delete()
+                .uri("/api/external/scheduled-tasks/{instanceId}/history?taskId={taskId}", activeInstanceId, taskId)
+                .exchange()
+                .returnResult(Void.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(executionResultRepository.findAll()).isEmpty();
+        assertSuccessfulCallback(MasterWebEndpoints.SCHEDULED_TASK_EXECUTION_HISTORY_DELETE, editor.getActor());
+    }
+
+    @Test
+    void shouldRejectUnknownInstanceOnDeleteExecutionHistory() {
+        EntityExchangeResult<String> response = restClient
+                .asEditor()
+                .delete()
+                .uri("/api/external/scheduled-tasks/{instanceId}/history?taskId=task", "unknown-instance")
+                .exchange()
+                .returnResult(String.class);
+
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void shouldReturnBadRequestForUnregisteredInstanceOnGetExecutionHistory() {
         // when.
         EntityExchangeResult<String> response = restClient
@@ -1007,6 +1046,9 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                         "/api/external/scheduled-tasks/00000000-0000-0000-0000-000000000001"),
                 new TestableMasterWebEndpoint(
                         MasterWebEndpoints.SCHEDULED_TASK_EXECUTION_HISTORY_READ,
+                        "/api/external/scheduled-tasks/00000000-0000-0000-0000-000000000001/history?taskId=task"),
+                new TestableMasterWebEndpoint(
+                        MasterWebEndpoints.SCHEDULED_TASK_EXECUTION_HISTORY_DELETE,
                         "/api/external/scheduled-tasks/00000000-0000-0000-0000-000000000001/history?taskId=task"),
                 new TestableMasterWebEndpoint(
                         MasterWebEndpoints.SCHEDULED_TASK_ENABLE,

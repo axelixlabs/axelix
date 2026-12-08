@@ -20,6 +20,7 @@ package com.axelixlabs.axelix.master.api.external.endpoint.instance;
 import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.support.CronExpression;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -141,6 +142,13 @@ public class ScheduledTasksApi {
 
         HttpPayload payload = HttpPayload.json(jacksonMessageSerializationStrategy.serialize(request));
         endpointInvoker.invokeNoValue(InstanceId.of(instanceId), ActuatorEndpoints.EXECUTE_SCHEDULED_TASK, payload);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping(path = ApiPaths.ScheduledTasksApi.EXECUTION_HISTORY)
+    public ResponseEntity<Void> deleteExecutionHistory(
+            @PathVariable("instanceId") String instanceId, @RequestParam("taskId") String taskId) {
+        scheduledTasksService.deleteExecutionHistory(InstanceId.of(instanceId), taskId);
         return ResponseEntity.noContent().build();
     }
 }

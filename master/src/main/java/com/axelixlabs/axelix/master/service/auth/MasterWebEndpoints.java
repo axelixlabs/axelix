@@ -170,6 +170,11 @@ public final class MasterWebEndpoints {
             HttpMethod.GET,
             ApiPaths.ScheduledTasksApi.EXECUTION_HISTORY,
             null);
+    public static final MasterWebEndpoint SCHEDULED_TASK_EXECUTION_HISTORY_DELETE = register(
+            "scheduled-task:delete-execution-history",
+            HttpMethod.DELETE,
+            ApiPaths.ScheduledTasksApi.EXECUTION_HISTORY,
+            () -> "scheduled-tasks:write");
     public static final MasterWebEndpoint SCHEDULED_TASK_ENABLE = register(
             "scheduled-task:enable",
             HttpMethod.POST,

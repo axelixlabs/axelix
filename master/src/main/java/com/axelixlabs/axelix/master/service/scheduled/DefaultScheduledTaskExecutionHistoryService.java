@@ -37,7 +37,9 @@ import com.axelixlabs.axelix.master.api.external.response.scheduled.ScheduledTas
 import com.axelixlabs.axelix.master.api.external.response.scheduled.ScheduledTaskExecutionHistoryResponse.Summary;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.ScheduledTaskExecutionResult;
+import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.repository.ScheduledTaskExecutionResultRepository;
+import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
 
 /**
  * Default implementation for interface {@code ScheduledTaskExecutionHistoryService}
@@ -51,10 +53,12 @@ public class DefaultScheduledTaskExecutionHistoryService implements ScheduledTas
     private static final double P95 = 0.95;
 
     private final ScheduledTaskExecutionResultRepository executionResultRepository;
+    private final InstanceRegistry instanceRegistry;
 
     public DefaultScheduledTaskExecutionHistoryService(
-            ScheduledTaskExecutionResultRepository executionResultRepository) {
+            ScheduledTaskExecutionResultRepository executionResultRepository, InstanceRegistry instanceRegistry) {
         this.executionResultRepository = executionResultRepository;
+        this.instanceRegistry = instanceRegistry;
     }
 
     @Override
@@ -84,6 +88,13 @@ public class DefaultScheduledTaskExecutionHistoryService implements ScheduledTas
                         HashMap::new,
                         (rates, stats) -> rates.put(stats.taskId(), stats.successful() * 100.0 / stats.total()),
                         HashMap::putAll);
+    }
+
+    @Override
+    public void deleteHistory(InstanceId instanceId, String taskId) {
+        var instance = instanceRegistry.getOrThrow(instanceId);
+        executionResultRepository.deleteHistory(
+                instance.applicationId().groupId(), instance.applicationId().artifactId(), taskId);
     }
 
     @Override

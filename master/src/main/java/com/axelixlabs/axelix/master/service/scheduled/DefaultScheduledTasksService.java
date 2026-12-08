@@ -179,4 +179,9 @@ public class DefaultScheduledTasksService implements ScheduledTasksService {
 
         return scheduledTaskExecutionHistoryService.findHistory(instance.applicationId(), taskId, page, size);
     }
+
+    @Override
+    public void deleteExecutionHistory(InstanceId instanceId, String taskId) {
+        scheduledTaskExecutionHistoryService.deleteHistory(instanceId, taskId);
+    }
 }
