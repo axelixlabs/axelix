@@ -19,16 +19,13 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
-import { EmptyExecutionHistory, EmptyHandler, FailuresByType, Loader } from "@/components";
+import { EmptyExecutionHistory, EmptyHandler, ExecutionHistoryOverview, FailuresByType, Loader } from "@/components";
 import { fetchData } from "@/helpers";
 import { type IQuartzJob, type IQuartzJobHistoryResponseBody, StatefulRequest } from "@/models";
 import { deleteQuartzJobHistory, getQuartzJobHistory } from "@/services";
 
-import { DurationChart } from "./DurationChart";
-import { ExecutionStats } from "./ExecutionStats";
 import { HistoryFooter } from "./HistoryFooter";
 import { JobExecutions } from "./JobExecutions";
-import styles from "./styles.module.css";
 
 interface IProps {
     schedulerName: string;
@@ -62,10 +59,11 @@ export const JobHistory = ({ schedulerName, job, enabled, onChange }: IProps) =>
 
     return (
         <>
-            <div className={styles.Panel}>
-                <ExecutionStats summary={summary} enabled={enabled} />
-                {summary && <DurationChart executions={executions} />}
-            </div>
+            <ExecutionHistoryOverview
+                history={history.response!}
+                enabled={enabled}
+                durationHint={t("Quartz.durationHint")}
+            />
 
             {summary ? (
                 <>

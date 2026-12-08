@@ -19,15 +19,13 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
-import { EmptyExecutionHistory, EmptyHandler, FailuresByType, Loader } from "@/components";
+import { EmptyExecutionHistory, EmptyHandler, ExecutionHistoryOverview, FailuresByType, Loader } from "@/components";
 import { fetchData } from "@/helpers";
 import { type IScheduledTaskHistoryResponse, StatefulRequest, type TScheduledTaskItem } from "@/models";
 import { getScheduledTaskHistory } from "@/services";
 
-import { DurationChart } from "./DurationChart";
 import { TaskExecutions } from "./TaskExecutions";
 import { TaskHeader } from "./TaskHeader";
-import { TaskStats } from "./TaskStats";
 import styles from "./styles.module.css";
 
 interface IProps {
@@ -62,11 +60,14 @@ export const TaskDetail = ({ item, onChange }: IProps) => {
         >
             <TaskHeader item={item} onChange={onChange} />
 
-            <TaskStats summary={summary} enabled={item.task.enabled} />
+            <ExecutionHistoryOverview
+                history={history.response!}
+                enabled={item.task.enabled}
+                durationHint={t("ScheduledTasks.durationHint")}
+            />
 
             {summary ? (
                 <>
-                    <DurationChart executions={executions} />
                     <FailuresByType failures={failuresByErrorType} />
                     <TaskExecutions executions={executions} />
                 </>

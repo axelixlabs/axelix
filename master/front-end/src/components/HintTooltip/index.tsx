@@ -33,18 +33,26 @@ interface IProps {
      * Tooltip position relative to the trigger.
      */
     placement?: TooltipPlacement;
+
+    onDarkSurface?: boolean;
 }
 
 /**
  * A neutral, design-aligned tooltip: a dark surface with light text, distinct from the accented
  * {@link InfoTooltip}. The trigger is provided as children.
  */
-export const HintTooltip = ({ children, content, placement = "top" }: PropsWithChildren<IProps>) => {
+export const HintTooltip = ({
+    children,
+    content,
+    placement = "top",
+    onDarkSurface = false,
+}: PropsWithChildren<IProps>) => {
     return (
         <Tooltip
             title={<div className={`TextUltraSmall ${styles.Content}`}>{content}</div>}
             placement={placement}
-            color={palette.grey[900]}
+            color={onDarkSurface ? palette.grey[700] : palette.grey[900]}
+            classNames={{ container: onDarkSurface ? styles.OnDarkSurface : undefined }}
             styles={{ container: { padding: 0 } }}
         >
             {children}

@@ -6,3 +6,7 @@
     padding: 15px;
     text-wrap: pretty;
 }
+
+.OnDarkSurface {
+    border: 1px solid var(--axelix-grey-500);
+}
