@@ -212,14 +212,8 @@
         "garbageCollector": "Ramasse-miettes"
     },
     "UnavailableFeature": {
-        "notUsedTitle": "Non utilisé par cette application",
         "notAvailableTitle": "Indisponible pour cette instance",
-        "caches": "Axelix n’a trouvé aucun bean <0>CacheManager</0> ; aucun cache n’est donc à afficher.",
-        "scheduled-tasks": "Axelix n’a trouvé aucune méthode <0>@Scheduled</0> ; aucune tâche n’est donc à afficher.",
-        "entities-map": "Axelix n’a trouvé aucune entité JPA ; aucune carte n’est donc à afficher.",
-        "transactions": "Axelix n’a trouvé aucun bean <0>PlatformTransactionManager</0> ; aucune transaction n’est donc à afficher.",
-        "quartz": "Axelix n’a trouvé aucun bean Quartz <0>Scheduler</0> ; aucun job n’est donc à afficher.",
-        "dependency-analysis": "Son starter Axelix est antérieur à la version 1.2 et ne transmet pas les dépendances."
+        "description": "Il est possible qu’Axelix n’ait pas détecté cette fonctionnalité ou que la version du starter Axelix utilisée par l’application ne la prenne pas en charge."
     },
     "Caches": {
         "clearAll": "Vider tous les caches",

@@ -212,14 +212,8 @@
         "garbageCollector": "Сборщик Мусора"
     },
     "UnavailableFeature": {
-        "notUsedTitle": "Не используется этим приложением",
         "notAvailableTitle": "Недоступно для этого инстанса",
-        "caches": "Axelix не нашёл бин <0>CacheManager</0>, поэтому кэшей нет.",
-        "scheduled-tasks": "Axelix не нашёл методов с <0>@Scheduled</0>, поэтому задач нет.",
-        "entities-map": "Axelix не нашёл JPA-сущностей, поэтому карты нет.",
-        "transactions": "Axelix не нашёл бин <0>PlatformTransactionManager</0>, поэтому транзакций нет.",
-        "quartz": "Axelix не нашёл бин Quartz <0>Scheduler</0>, поэтому заданий нет.",
-        "dependency-analysis": "Его стартер Axelix старше 1.2 и не сообщает зависимости."
+        "description": "Возможно, Axelix не обнаружил эту функцию или приложение использует версию стартера Axelix, которая её не поддерживает."
     },
     "Caches": {
         "clearAll": "Очистить все кэши",

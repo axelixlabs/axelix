@@ -16,42 +16,22 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import type { PropsWithChildren } from "react";
-import { Trans, useTranslation } from "react-i18next";
-
-import { EInstanceFeature } from "@/models";
+import { useTranslation } from "react-i18next";
 
 import { HintTooltip } from "../HintTooltip";
 
 import styles from "./styles.module.css";
 
-interface IProps {
-    /**
-     * The feature the instance does not have.
-     */
-    feature: EInstanceFeature;
-}
-
-/**
- * Explains, on hover, why a sider entry is greyed out: the instance does not have the feature behind it.
- */
-export const UnavailableFeatureTooltip = ({ feature, children }: PropsWithChildren<IProps>) => {
+export const UnavailableFeatureTooltip = ({ children }: PropsWithChildren) => {
     const { t } = useTranslation();
-
-    // Unlike the rest, the dependencies are never absent from an application, only from the starters older than 1.2
-    const titleKey =
-        feature === EInstanceFeature.DEPENDENCY_ANALYSIS
-            ? "UnavailableFeature.notAvailableTitle"
-            : "UnavailableFeature.notUsedTitle";
 
     return (
         <HintTooltip
             placement="right"
             content={
                 <>
-                    <span className={styles.Title}>{t(titleKey)}</span>
-                    <span>
-                        <Trans t={t} i18nKey={`UnavailableFeature.${feature}`} components={[<code key="0" />]} />
-                    </span>
+                    <span className={styles.Title}>{t("UnavailableFeature.notAvailableTitle")}</span>
+                    <span>{t("UnavailableFeature.description")}</span>
                 </>
             }
         >

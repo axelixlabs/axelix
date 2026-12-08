@@ -212,14 +212,8 @@
         "garbageCollector": "Garbage Collector"
     },
     "UnavailableFeature": {
-        "notUsedTitle": "Von dieser Anwendung nicht verwendet",
         "notAvailableTitle": "Für diese Instanz nicht verfügbar",
-        "caches": "Axelix hat keine Bean vom Typ <0>CacheManager</0> gefunden. Daher können keine Caches angezeigt werden.",
-        "scheduled-tasks": "Axelix hat keine <0>@Scheduled</0>-Methoden gefunden. Daher können keine Aufgaben angezeigt werden.",
-        "entities-map": "Axelix hat keine JPA-Entitäten gefunden. Daher kann keine Entitätenübersicht angezeigt werden.",
-        "transactions": "Axelix hat keine Bean vom Typ <0>PlatformTransactionManager</0> gefunden. Daher können keine Transaktionen angezeigt werden.",
-        "quartz": "Axelix hat keine Quartz-Bean vom Typ <0>Scheduler</0> gefunden. Daher können keine Jobs angezeigt werden.",
-        "dependency-analysis": "Diese Instanz verwendet einen Axelix-Starter vor Version 1.2. Starter-Versionen vor 1.2 melden keine Abhängigkeiten."
+        "description": "Möglicherweise hat Axelix diese Funktion nicht erkannt oder die Anwendung verwendet eine Version des Axelix-Starters, die diese Funktion nicht unterstützt."
     },
     "Caches": {
         "clearAll": "Alle Caches leeren",

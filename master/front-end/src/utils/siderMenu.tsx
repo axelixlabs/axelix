@@ -49,7 +49,7 @@ const createMenuItems = (items: ISiderMenuItem[], availableFeatures: EInstanceFe
                 key: path,
                 icon: icon,
                 disabled: true,
-                label: <UnavailableFeatureTooltip feature={feature}>{label}</UnavailableFeatureTooltip>,
+                label: <UnavailableFeatureTooltip>{label}</UnavailableFeatureTooltip>,
             };
         }
 
