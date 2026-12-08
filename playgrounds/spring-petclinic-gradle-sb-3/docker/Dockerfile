@@ -1,5 +1,5 @@
 # Stage: Spring Boot layer extraction for CDS-friendly runtime layout
-FROM eclipse-temurin:17 AS training
+FROM eclipse-temurin:20-jdk AS training
 
 WORKDIR /application
 
@@ -13,7 +13,7 @@ RUN java \
     --destination extracted
 
 # Stage: final runtime image
-FROM eclipse-temurin:17
+FROM eclipse-temurin:20-jdk
 
 WORKDIR /application
 
