@@ -1,4 +1,8 @@
 /* ===================== ARTICLE PAGE ===================== */
+body:has(.art-layout) {
+  background-color: var(--paper);
+}
+
 .art-top {
   padding: 28px 0 0;
 }
@@ -101,6 +105,7 @@
    code line forces horizontal overflow on narrow screens; the code scrolls
    inside its own fumadocs viewport once the column is constrained. */
 .art-layout > .prose {
+  --tw-prose-body: #171717;
   min-width: 0;
   overflow-wrap: break-word;
 }
