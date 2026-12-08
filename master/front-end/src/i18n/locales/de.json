@@ -981,6 +981,7 @@
         "deleteOidcModalNote": "Dieser Benutzer wird über einen externen OIDC-Anbieter bereitgestellt. Durch das Löschen wird lediglich sein Metadatensatz in Axelix entfernt. Der Benutzer kann sich weiterhin anmelden. Meldet er sich erneut über den OIDC-Anbieter an, wird ein neuer Benutzerdatensatz erstellt.",
         "accessLog": "Zugriffsprotokoll",
         "createUser": "Benutzer erstellen",
+        "localUserCreationDisabled": "Das Erstellen lokaler Benutzer ist in Axelix Master deaktiviert.",
         "userCreated": "Benutzer wurde erstellt",
         "userEdited": "Benutzerdaten wurden aktualisiert",
         "userDeleted": "Benutzer wurde gelöscht",

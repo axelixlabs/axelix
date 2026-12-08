@@ -20,6 +20,7 @@ import type { AxiosError } from "axios";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { HintTooltip } from "@/components";
 import { extractErrorCode } from "@/helpers";
 import {
     ERoles,
@@ -33,6 +34,11 @@ import { createUser } from "@/services";
 import styles from "./styles.module.css";
 
 interface IProps {
+    /**
+     * Whether local user creation is enabled in Axelix Master
+     */
+    localAuthEnabled: boolean;
+
     /**
      * Total number of users, shown in the modal subtitle
      */
@@ -57,7 +63,7 @@ const generatePassword = (): string => {
 
 const toNullable = (value: string | undefined): string | null => value?.trim() || null;
 
-export const CreateUser = ({ usersCount, fetchUsers }: IProps) => {
+export const CreateUser = ({ localAuthEnabled, usersCount, fetchUsers }: IProps) => {
     const { t } = useTranslation();
     const { message } = App.useApp();
 
@@ -120,11 +126,24 @@ export const CreateUser = ({ usersCount, fetchUsers }: IProps) => {
     );
 
     const passwordVisibility = { visible: passwordVisible, onVisibleChange: setPasswordVisible };
+    const buttonLabel = t("Users.createUser");
+
+    if (!localAuthEnabled) {
+        return (
+            <HintTooltip placement="left" content={t("Users.localUserCreationDisabled")}>
+                <span>
+                    <Button type="primary" disabled>
+                        {buttonLabel}
+                    </Button>
+                </span>
+            </HintTooltip>
+        );
+    }
 
     return (
         <>
             <Button type="primary" onClick={() => setModalOpen(true)}>
-                {t("Users.createUser")}
+                {buttonLabel}
             </Button>
 
             <Modal

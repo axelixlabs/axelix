@@ -992,6 +992,7 @@
         "deleteOidcModalNote": "Cet utilisateur est provisionné par un fournisseur OIDC externe. Sa suppression efface uniquement son enregistrement de métadonnées dans Axelix et ne l’empêche pas de se reconnecter. S’il s’authentifie de nouveau auprès du fournisseur OIDC, un nouvel enregistrement utilisateur sera créé.",
         "accessLog": "Journal des accès",
         "createUser": "Créer un utilisateur",
+        "localUserCreationDisabled": "La création d’utilisateurs locaux est désactivée dans Axelix Master.",
         "userCreated": "Utilisateur créé",
         "userEdited": "Données utilisateur mises à jour",
         "userDeleted": "Utilisateur supprimé",
