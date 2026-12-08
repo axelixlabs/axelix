@@ -58,8 +58,26 @@ public class QuartzTestConfig {
     }
 
     @Bean
+    public JobDetail paymentJobDetail() {
+        return JobBuilder.newJob(PaymentQuartzBatchJob.class)
+                .withIdentity("processPendingPayments", "playground")
+                .usingJobData("date", "")
+                .withDescription("Simulates processing pending payments for an optional date (YYYY-MM-DD)")
+                .storeDurably()
+                .build();
+    }
+
+    @Bean
     public SchedulerFactoryBeanCustomizer quartzTriggers() {
         return factory -> factory.setTriggers(
+                TriggerBuilder.newTrigger()
+                        .withIdentity("pending-payments-trigger", "playground")
+                        .forJob("processPendingPayments", "playground")
+                        .usingJobData("date", "")
+                        .withSchedule(SimpleScheduleBuilder.simpleSchedule()
+                                .withIntervalInSeconds(1)
+                                .repeatForever())
+                        .build(),
                 TriggerBuilder.newTrigger()
                         .withIdentity("playground-interval-trigger", "playground")
                         .forJob("playground-job", "playground")
