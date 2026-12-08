@@ -49,4 +49,13 @@ public interface ScheduledTasksService {
      * @throws BadRequestException       when the page or the size is out of bounds.
      */
     ScheduledTaskExecutionHistoryResponse getExecutionHistory(InstanceId instanceId, String taskId, int page, int size);
+
+    /**
+     * Deletes the task's execution history across all instances of the application.
+     *
+     * @param instanceId the instance whose application the task belongs to.
+     * @param taskId     the id of the task.
+     * @throws InstanceNotFoundException when the instance is not known to this Axelix Master.
+     */
+    void deleteExecutionHistory(InstanceId instanceId, String taskId);
 }

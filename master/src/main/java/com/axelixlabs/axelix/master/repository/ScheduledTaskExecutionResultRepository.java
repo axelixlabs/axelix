@@ -58,6 +58,19 @@ public interface ScheduledTaskExecutionResultRepository
             @Param("groupId") String groupId, @Param("artifactId") String artifactId, @Param("taskId") String taskId);
 
     /**
+     * Deletes the history of the task across all instances of the application.
+     *
+     * @return the number of deleted executions.
+     */
+    @Modifying
+    @Query("""
+        DELETE FROM scheduled_task_execution_results
+        WHERE group_id = :groupId AND artifact_id = :artifactId AND task_id = :taskId
+        """)
+    int deleteHistory(
+            @Param("groupId") String groupId, @Param("artifactId") String artifactId, @Param("taskId") String taskId);
+
+    /**
      * @return the number of the deleted executions.
      */
     @Modifying

@@ -111,6 +111,20 @@ class ScheduledTaskExecutionResultRepositoryTest {
     }
 
     @Test
+    void deleteHistory_shouldDeleteOnlyTheTaskHistoryOfTheApplication() {
+        var startedAt = Instant.parse("2026-09-27T10:00:00Z");
+        var target = execution("com.axelixlabs", "sample-app", "com.example.Job#run()", startedAt);
+        var otherTask = execution("com.axelixlabs", "sample-app", "com.example.Other#run()", startedAt);
+        var otherApplication = execution("com.axelixlabs", "other-app", "com.example.Job#run()", startedAt);
+        subject.saveAll(List.of(target, otherTask, otherApplication));
+
+        int deleted = subject.deleteHistory("com.axelixlabs", "sample-app", "com.example.Job#run()");
+
+        assertThat(deleted).isEqualTo(1);
+        assertThat(subject.findAll()).containsExactlyInAnyOrder(otherTask, otherApplication);
+    }
+
+    @Test
     void deleteStartedBefore_shouldDeleteTheOlderExecutionsOnly() {
         var threshold = Instant.parse("2026-09-27T10:00:00Z");
         var expired = execution("com.axelixlabs", "sample-app", "com.example.Job#run()", threshold.minusMillis(1));

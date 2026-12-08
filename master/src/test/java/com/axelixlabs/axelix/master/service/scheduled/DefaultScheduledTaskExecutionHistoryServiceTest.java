@@ -35,10 +35,15 @@ import com.axelixlabs.axelix.master.api.external.response.scheduled.ScheduledTas
 import com.axelixlabs.axelix.master.api.external.response.scheduled.ScheduledTaskExecutionHistoryResponse.Summary;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.ScheduledTaskExecutionResult;
+import com.axelixlabs.axelix.master.domain.instance.InstanceId;
+import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
 import com.axelixlabs.axelix.master.repository.ScheduledTaskExecutionResultRepository;
+import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
+import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
 import com.axelixlabs.axelix.master.utils.database.DatabaseMatrixTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Integration tests for {@link DefaultScheduledTaskExecutionHistoryService}.
@@ -48,6 +53,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DatabaseMatrixTest
 class DefaultScheduledTaskExecutionHistoryServiceTest {
 
+    private static final String INSTANCE_ID = "3c994958-924f-4a12-87d0-a8782e97af10";
     private static final Instant STARTED_AT = Instant.parse("2026-09-27T10:00:00.123Z");
     private static final ApplicationId APPLICATION_ID = new ApplicationId("com.axelixlabs", "sample-app");
     private static final String TASK_ID = "com.example.Job.run#fixedDelay0";
@@ -58,9 +64,18 @@ class DefaultScheduledTaskExecutionHistoryServiceTest {
     @Autowired
     private ScheduledTaskExecutionResultRepository repository;
 
+    @Autowired
+    private InstanceRegistry instanceRegistry;
+
     @BeforeEach
+    void setUp() {
+        instanceRegistry.register(
+                TestInstanceFactory.create(INSTANCE_ID, APPLICATION_ID.groupId(), APPLICATION_ID.artifactId()));
+    }
+
     @AfterEach
     void cleanup() {
+        instanceRegistry.deRegister(InstanceId.of(INSTANCE_ID));
         repository.deleteAll();
     }
 
@@ -110,6 +125,58 @@ class DefaultScheduledTaskExecutionHistoryServiceTest {
     void findHistory_shouldBeEmptyWhenTheTaskHasNoExecutions() {
         assertThat(subject.findHistory(APPLICATION_ID, TASK_ID, 0, 10))
                 .isEqualTo(new ScheduledTaskExecutionHistoryResponse(null, List.of(), List.of(), 0, 0, 10));
+    }
+
+    @Test
+    void deleteHistory_shouldOnlyDeleteTheTaskHistoryAcrossApplicationInstances() {
+        // given.
+        repository.saveAll(List.of(
+                execution(1),
+                new ScheduledTaskExecutionResult(
+                        "other-task",
+                        APPLICATION_ID.groupId(),
+                        APPLICATION_ID.artifactId(),
+                        "instance-2",
+                        "instance-2-name",
+                        "other-task",
+                        STARTED_AT,
+                        100,
+                        true,
+                        ScheduledTaskLaunchType.SCHEDULED,
+                        null,
+                        null),
+                new ScheduledTaskExecutionResult(
+                        "other-app",
+                        APPLICATION_ID.groupId(),
+                        "other-app",
+                        "instance-3",
+                        "instance-3-name",
+                        TASK_ID,
+                        STARTED_AT,
+                        100,
+                        true,
+                        ScheduledTaskLaunchType.SCHEDULED,
+                        null,
+                        null)));
+
+        // when.
+        subject.deleteHistory(InstanceId.of(INSTANCE_ID), TASK_ID);
+
+        // then.
+        assertThat(repository.findAll())
+                .extracting(ScheduledTaskExecutionResult::id)
+                .containsExactlyInAnyOrder("other-task", "other-app");
+    }
+
+    @Test
+    void deleteHistory_shouldRejectAnUnknownInstance() {
+        repository.save(execution(1));
+
+        assertThatThrownBy(() -> subject.deleteHistory(InstanceId.of("unknown-instance"), TASK_ID))
+                .isInstanceOf(InstanceNotFoundException.class);
+        assertThat(repository.findAll())
+                .extracting(ScheduledTaskExecutionResult::id)
+                .containsExactly("execution-1");
     }
 
     @Test

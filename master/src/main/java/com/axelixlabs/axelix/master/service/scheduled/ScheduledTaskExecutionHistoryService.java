@@ -23,6 +23,7 @@ import java.util.Set;
 import com.axelixlabs.axelix.master.api.external.response.scheduled.ScheduledTaskExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.ScheduledTaskExecutionResult;
+import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 
 /**
  * The service managing the persistent history of the scheduled task executions delivered by the
@@ -56,4 +57,13 @@ public interface ScheduledTaskExecutionHistoryService {
      *         its executions, the most recent first.
      */
     ScheduledTaskExecutionHistoryResponse findHistory(ApplicationId applicationId, String taskId, int page, int size);
+
+    /**
+     * Deletes the task's execution history across all instances of the application.
+     *
+     * @param instanceId an instance of the application whose task history is deleted.
+     * @param taskId     the id of the task.
+     * @throws com.axelixlabs.axelix.master.exception.InstanceNotFoundException if the instance is unknown.
+     */
+    void deleteHistory(InstanceId instanceId, String taskId);
 }
