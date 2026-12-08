@@ -109,6 +109,7 @@ public class DefaultScheduledTasksService implements ScheduledTasksService {
                                 methodName(task.getRunnable()),
                                 task.getExpression(),
                                 task.getEnabled(),
+                                task.getNextExecutionTime(),
                                 successRates.get(task.getRunnable().getTarget())))
                         .toList(),
                 tasks.getFixedDelay().stream()
@@ -119,6 +120,7 @@ public class DefaultScheduledTasksService implements ScheduledTasksService {
                                 task.getInterval(),
                                 task.getInitialDelay(),
                                 task.getEnabled(),
+                                task.getNextExecutionTime(),
                                 successRates.get(task.getRunnable().getTarget())))
                         .toList(),
                 tasks.getFixedRate().stream()
@@ -129,6 +131,7 @@ public class DefaultScheduledTasksService implements ScheduledTasksService {
                                 task.getInterval(),
                                 task.getInitialDelay(),
                                 task.getEnabled(),
+                                task.getNextExecutionTime(),
                                 successRates.get(task.getRunnable().getTarget())))
                         .toList(),
                 tasks.getCustom().stream()
@@ -138,6 +141,7 @@ public class DefaultScheduledTasksService implements ScheduledTasksService {
                                 methodName(task.getRunnable()),
                                 task.getTrigger(),
                                 task.getEnabled(),
+                                task.getNextExecutionTime(),
                                 successRates.get(task.getRunnable().getTarget())))
                         .toList());
     }

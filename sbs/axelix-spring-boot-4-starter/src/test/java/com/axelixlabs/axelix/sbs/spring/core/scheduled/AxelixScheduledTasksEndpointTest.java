@@ -60,6 +60,7 @@ import com.axelixlabs.axelix.sbs.spring.core.utils.auth.ProtectedEndpointTests;
 
 import static com.axelixlabs.axelix.sbs.spring.core.IgnoreTestContextArchitecture.POTENTIAL_CONTEXT_MUTATION;
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
+import static net.javacrumbs.jsonunit.core.Option.TREATING_NULL_AS_ABSENT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -425,6 +426,10 @@ class AxelixScheduledTasksEndpointTest {
             assertThatJson(task).node("runnable.target").isEqualTo(FIXED_DELAY_TASK_ID_FOR_EXECUTE);
             assertThatJson(task).node("interval").isEqualTo(2000000000);
             assertThatJson(task).node("enabled").isEqualTo(false);
+            assertThatJson(task)
+                    .when(TREATING_NULL_AS_ABSENT)
+                    .node("nextExecutionTime")
+                    .isAbsent();
         });
         await().atMost(Duration.ofSeconds(5)).until(() -> manualFixedDelayFlag);
     }
@@ -446,6 +451,14 @@ class AxelixScheduledTasksEndpointTest {
             assertThatJson(task).node("runnable.target").isEqualTo(FIXED_RATE_TASK_ID_FOR_EXECUTE);
             assertThatJson(task).node("interval").isEqualTo(2000000000);
             assertThatJson(task).node("enabled").isEqualTo(true);
+            assertThatJson(task)
+                    .node("nextExecutionTime")
+                    .isNumber()
+                    .satisfies(value -> assertThat(value.longValueExact())
+                            .isBetween(
+                                    System.currentTimeMillis()
+                                            + Duration.ofDays(1).toMillis(),
+                                    System.currentTimeMillis() + 2000000000L));
         });
         await().atMost(Duration.ofSeconds(5)).until(() -> manualFixedRateFlag);
     }

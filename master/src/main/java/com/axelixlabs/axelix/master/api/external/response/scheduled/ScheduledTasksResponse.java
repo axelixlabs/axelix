@@ -35,6 +35,7 @@ public record ScheduledTasksResponse(
             String methodName,
             String expression,
             boolean enabled,
+            @Nullable Long nextExecutionTime,
             @Nullable Double successRate) {}
 
     /**
@@ -48,6 +49,7 @@ public record ScheduledTasksResponse(
             long interval,
             long initialDelay,
             boolean enabled,
+            @Nullable Long nextExecutionTime,
             @Nullable Double successRate) {}
 
     /**
@@ -61,6 +63,7 @@ public record ScheduledTasksResponse(
             long interval,
             long initialDelay,
             boolean enabled,
+            @Nullable Long nextExecutionTime,
             @Nullable Double successRate) {}
 
     public record CustomTask(
@@ -69,5 +72,6 @@ public record ScheduledTasksResponse(
             String methodName,
             String trigger,
             boolean enabled,
+            @Nullable Long nextExecutionTime,
             @Nullable Double successRate) {}
 }

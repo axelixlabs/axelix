@@ -60,6 +60,11 @@ components:
           type: string
           description: The cron expression that drives the task.
           x-axelix-introduced-in: 1.2.0
+        nextExecutionTime:
+          type: [integer, 'null']
+          format: int64
+          description: Estimated next execution time in milliseconds since the Unix epoch, or null when no future execution time is available.
+          x-axelix-introduced-in: 1.4.0
         enabled:
           type: boolean
           description: Whether the task is currently enabled.
@@ -89,6 +94,11 @@ components:
           format: int64
           description: The delay, in milliseconds, before the first execution.
           x-axelix-introduced-in: 1.2.0
+        nextExecutionTime:
+          type: [integer, 'null']
+          format: int64
+          description: Estimated next execution time in milliseconds since the Unix epoch, or null when no future execution time is available.
+          x-axelix-introduced-in: 1.4.0
         enabled:
           type: boolean
           description: Whether the task is currently enabled.
@@ -118,6 +128,11 @@ components:
           format: int64
           description: The delay, in milliseconds, before the first execution.
           x-axelix-introduced-in: 1.2.0
+        nextExecutionTime:
+          type: [integer, 'null']
+          format: int64
+          description: Estimated next execution time in milliseconds since the Unix epoch, or null when no future execution time is available.
+          x-axelix-introduced-in: 1.4.0
         enabled:
           type: boolean
           description: Whether the task is currently enabled.
@@ -140,6 +155,11 @@ components:
           type: string
           description: The string representation of the custom trigger that drives the task.
           x-axelix-introduced-in: 1.2.0
+        nextExecutionTime:
+          type: [integer, 'null']
+          format: int64
+          description: Estimated next execution time in milliseconds since the Unix epoch, or null when no future execution time is available.
+          x-axelix-introduced-in: 1.4.0
         enabled:
           type: boolean
           description: Whether the task is currently enabled.

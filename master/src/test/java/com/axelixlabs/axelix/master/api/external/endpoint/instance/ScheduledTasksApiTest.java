@@ -88,6 +88,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
               "methodName": "alive",
               "expression": "*/2 * * * * *",
               "enabled": true,
+              "nextExecutionTime": 1796742000000,
               "successRate": null
             },
             {
@@ -96,6 +97,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
               "methodName": "cronTask",
               "expression": "*/5 * * * * *",
               "enabled": true,
+              "nextExecutionTime": null,
               "successRate": null
             },
             {
@@ -104,6 +106,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
               "methodName": "cronTask",
               "expression": "*/2 * * * * *",
               "enabled": true,
+              "nextExecutionTime": null,
               "successRate": null
             }
           ],
@@ -115,6 +118,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
               "interval": 2000,
               "initialDelay": 0,
               "enabled": true,
+              "nextExecutionTime": null,
               "successRate": null
             }
           ],
@@ -126,6 +130,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
               "interval": 2000,
               "initialDelay": 100,
               "enabled": false,
+              "nextExecutionTime": null,
               "successRate": null
             }
           ],
@@ -136,6 +141,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
               "methodName": "lambda",
               "trigger": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig$CustomTrigger@4323cbe0",
               "enabled": false,
+              "nextExecutionTime": null,
               "successRate": null
             }
           ]
@@ -176,6 +182,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                     "runnable": {
                       "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.alive"
                     },
+                    "nextExecutionTime": 1796742000000,
                     "expression": "*/2 * * * * *",
                     "enabled": true
                 },

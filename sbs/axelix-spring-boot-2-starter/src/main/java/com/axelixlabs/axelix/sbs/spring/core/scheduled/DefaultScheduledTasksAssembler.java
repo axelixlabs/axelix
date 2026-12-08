@@ -98,7 +98,8 @@ public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler {
                         .className(runnable.getClassName())
                         .methodName(runnable.getMethodName()))
                 .expression(task.getExpression())
-                .enabled(runnable.isEnabled());
+                .enabled(runnable.isEnabled())
+                .nextExecutionTime(runnable.nextExecutionTime());
     }
 
     private ScheduledFixedRateTask assembleFixedRateTask(FixedRateTask task, ScheduledAnnotationRunnable runnable) {
@@ -109,7 +110,8 @@ public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler {
                         .methodName(runnable.getMethodName()))
                 .interval(task.getInterval())
                 .initialDelay(task.getInitialDelay())
-                .enabled(runnable.isEnabled());
+                .enabled(runnable.isEnabled())
+                .nextExecutionTime(runnable.nextExecutionTime());
     }
 
     private ScheduledFixedDelayTask assembleFixedDelayMap(FixedDelayTask task, ScheduledAnnotationRunnable runnable) {
@@ -120,7 +122,8 @@ public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler {
                         .methodName(runnable.getMethodName()))
                 .interval(task.getInterval())
                 .initialDelay(task.getInitialDelay())
-                .enabled(runnable.isEnabled());
+                .enabled(runnable.isEnabled())
+                .nextExecutionTime(runnable.nextExecutionTime());
     }
 
     private ScheduledCustomTask assembleCustomMap(TriggerTask task, ScheduledAnnotationRunnable runnable) {
@@ -130,6 +133,7 @@ public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler {
                         .className(runnable.getClassName())
                         .methodName(runnable.getMethodName()))
                 .trigger(task.getTrigger().toString())
-                .enabled(runnable.isEnabled());
+                .enabled(runnable.isEnabled())
+                .nextExecutionTime(runnable.nextExecutionTime());
     }
 }

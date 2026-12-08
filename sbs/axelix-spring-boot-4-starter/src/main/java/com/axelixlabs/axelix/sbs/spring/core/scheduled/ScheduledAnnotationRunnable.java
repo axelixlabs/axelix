@@ -21,6 +21,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Objects;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 import org.jspecify.annotations.Nullable;
 
@@ -153,6 +154,15 @@ public final class ScheduledAnnotationRunnable implements SchedulingAwareRunnabl
     public synchronized boolean isEnabled() {
         ScheduledFuture<?> future = getFuture();
         return future != null && !future.isCancelled();
+    }
+
+    synchronized @Nullable Long nextExecutionTime() {
+        ScheduledFuture<?> future = getFuture();
+        if (future == null || future.isDone()) {
+            return null;
+        }
+        long delay = future.getDelay(TimeUnit.MILLISECONDS);
+        return delay > 0 ? System.currentTimeMillis() + delay : null;
     }
 
     synchronized void cancel(boolean interrupt) {
