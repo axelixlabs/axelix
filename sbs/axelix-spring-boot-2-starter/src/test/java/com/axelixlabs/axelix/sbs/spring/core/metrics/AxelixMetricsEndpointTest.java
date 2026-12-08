@@ -57,6 +57,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @author Nikita Kirillov
  * @author Sergey Cherkasov
+ * @author Denis Ukhanov
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({
@@ -127,6 +128,46 @@ class AxelixMetricsEndpointTest {
         assertThat(metricProfile.getName()).isEqualTo(metricName);
         assertThat(metricProfile.getBaseUnit()).isEqualTo(MegabytesMemoryBaseUnit.INSTANCE.getDisplayName());
         assertThat(metricProfile.getMeasurements().get(0).getValue()).isCloseTo(5.22, Percentage.withPercentage(1));
+    }
+
+    @Test
+    // GH-2093
+    void shouldFindMetricByTagValueContainingComma() {
+        // given.
+        String metricName = "gh2093.tagged.metric";
+
+        // when.
+        ResponseEntity<MetricProfile> response = testRestTemplate
+                .asMaster()
+                .getForEntity(
+                        "/actuator/axelix-metrics/{metric}?tag={tag}", MetricProfile.class, metricName, "env:dev,host");
+
+        // then.
+        assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(response.getBody().getMeasurements()).hasSize(1);
+        assertThat(response.getBody().getMeasurements().get(0).getValue()).isEqualTo(5.0);
+    }
+
+    @Test
+    // GH-2093
+    void shouldFindMetricBySeveralTagValuesWhereOneContainsComma() {
+        // given.
+        String metricName = "gh2093.tagged.metric";
+
+        // when.
+        ResponseEntity<MetricProfile> response = testRestTemplate
+                .asMaster()
+                .getForEntity(
+                        "/actuator/axelix-metrics/{metric}?tag={envTag}&tag={regionTag}",
+                        MetricProfile.class,
+                        metricName,
+                        "env:dev,host",
+                        "region:eu");
+
+        // then.
+        assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(response.getBody().getMeasurements()).hasSize(1);
+        assertThat(response.getBody().getMeasurements().get(0).getValue()).isEqualTo(5.0);
     }
 
     @Test
@@ -234,6 +275,18 @@ class AxelixMetricsEndpointTest {
                                 )
                         .baseUnit("bytes")
                         .register(registry);
+
+                // GH-2093: a tag value that itself contains a comma
+                Counter.builder("gh2093.tagged.metric")
+                        .tag("env", "dev,host")
+                        .tag("region", "eu")
+                        .register(registry)
+                        .increment(5);
+                Counter.builder("gh2093.tagged.metric")
+                        .tag("env", "dev")
+                        .tag("region", "eu")
+                        .register(registry)
+                        .increment(2);
             };
         }
     }

@@ -23,6 +23,7 @@ import java.util.Map;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -42,6 +43,7 @@ import com.axelixlabs.axelix.master.service.transport.EndpointInvoker;
  *
  * @since 19.11.2025
  * @author Nikita Kirillov
+ * @author Denis Ukhanov
  */
 @ExternalApiRestController
 public class MetricsApi {
@@ -63,10 +65,13 @@ public class MetricsApi {
     public ResponseEntity<byte[]> getSingleMetric(
             @PathVariable("instanceId") String instanceId,
             @PathVariable("metric") String metric,
-            @RequestParam(value = "tag", required = false) List<String> tags) {
+            @RequestParam MultiValueMap<String, String> parameters) {
+
+        // MultiValueMap preserves tag values containing commas, see GH-2093.
+        List<String> tags = parameters.getOrDefault("tag", List.of());
 
         List<QueryParameter<?>> queryParameters = new ArrayList<>();
-        if (tags != null && !tags.isEmpty()) {
+        if (!tags.isEmpty()) {
             queryParameters.add(new MultiValueQueryParameter("tag", tags));
         }
 

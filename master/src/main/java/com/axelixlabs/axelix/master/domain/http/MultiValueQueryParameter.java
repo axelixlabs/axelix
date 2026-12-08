@@ -23,12 +23,13 @@ import java.util.stream.Collectors;
 import com.axelixlabs.axelix.common.domain.http.QueryParameter;
 
 /**
- * The {@link QueryParameter} that can have multiple values. Renders to a
- * comma separated values string, e.g. {@code key=value1,value2,value3}. The correct
- * way to pass multivalued params in HTTP is not defined in any kind of RFC standard,
- * so we're just choosing this option.
+ * The {@link QueryParameter} that can have multiple values. Renders to repeated values, e.g.
+ * {@code key=value1&key=value2&key=value3}. Comma-joined values are deliberately not used: a comma
+ * may be a regular character inside a single value, so it cannot serve as the values delimiter
+ * (GH-2093).
  *
  * @author Mikhail Polivakha
+ * @author Denis Ukhanov
  */
 public class MultiValueQueryParameter implements QueryParameter<List<String>> {
 
@@ -54,9 +55,8 @@ public class MultiValueQueryParameter implements QueryParameter<List<String>> {
     public String toEncodedString() {
         String encodedKey = QueryParameter.encodeUrlComponent(key());
 
-        String encodedValue =
-                value().stream().map(QueryParameter::encodeUrlComponent).collect(Collectors.joining(","));
-
-        return encodedKey + "=" + encodedValue;
+        return value().stream()
+                .map(singleValue -> encodedKey + "=" + QueryParameter.encodeUrlComponent(singleValue))
+                .collect(Collectors.joining("&"));
     }
 }

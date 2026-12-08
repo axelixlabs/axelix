@@ -52,6 +52,7 @@ import static com.axelixlabs.axelix.sbs.spring.core.utils.StringUtils.emptyIfNul
  * @since 18.11.2025
  * @author Nikita Kirillov
  * @author Mikhail Polivakha
+ * @author Denis Ukhanov
  */
 @Endpoint(id = "axelix-metrics")
 public class AxelixMetricsEndpoint {
@@ -88,8 +89,8 @@ public class AxelixMetricsEndpoint {
     // Spring Boot 3 does not recognize the Jspecify's @Nullable here, but we still need to tell
     // Spring that tags are optional
     @ReadOperation
-    public MetricProfile metric(@Selector String requiredMetricName, @Nullable List<String> tag) {
-        MetricDescriptor originalDescriptor = delegate.metric(requiredMetricName, tag);
+    public MetricProfile metric(@Selector String requiredMetricName, @Nullable Object tag) {
+        MetricDescriptor originalDescriptor = delegate.metric(requiredMetricName, toTags(tag));
 
         TransformedMeasurements measurements =
                 getMeasurements(emptyIfNull(originalDescriptor.getBaseUnit()), originalDescriptor);
@@ -100,6 +101,20 @@ public class AxelixMetricsEndpoint {
                 .baseUnit(measurements.baseUnit())
                 .measurements(measurements.measurements())
                 .validTagCombinations(getValidTagCombinations(requiredMetricName));
+    }
+
+    /**
+     * Actuator passes the tag parameter either as a single value or as a collection of values.
+     * See GH-2093.
+     */
+    private static List<String> toTags(@Nullable Object tag) {
+        if (tag == null) {
+            return List.of();
+        }
+        if (tag instanceof String) {
+            return List.of((String) tag);
+        }
+        return ((Collection<?>) tag).stream().map(Object::toString).collect(Collectors.toList());
     }
 
     private TransformedMeasurements getMeasurements(String baseUnit, MetricDescriptor originalDescriptor) {
