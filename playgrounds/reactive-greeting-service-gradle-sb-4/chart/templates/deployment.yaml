@@ -36,6 +36,10 @@ spec:
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: "{{ .Values.profiles }}"
+            - name: PAYGRID_HOST
+              value: "https://eu-west.paygrid.example.com"
+            - name: DEPLY_ENV
+              value: "dev"
             - name: AXELIX_SBS_AUTH_JWT_ALGORITHM
               value: {{ .Values.axelix.sbs.auth.jwt.algorithm | quote }}
             - name: AXELIX_SBS_AUTH_JWT_SIGNING_KEY
