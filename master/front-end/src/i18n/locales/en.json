@@ -983,6 +983,7 @@
         "deleteOidcModalNote": "This user is provisioned via an external OIDC provider. Deleting the user only removes their metadata record in Axelix — it does not prevent them from logging in again. If they authenticate through the OIDC provider once more, a new user record will be created.",
         "accessLog": "Access Log",
         "createUser": "Create User",
+        "localUserCreationDisabled": "Local user creation is disabled in Axelix Master.",
         "userCreated": "User created successfully",
         "userEdited": "User data updated successfully",
         "userDeleted": "User deleted successfully",
