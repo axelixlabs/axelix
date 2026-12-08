@@ -24,7 +24,7 @@ import { Copy, EmptyHandler, Loader } from "@/components";
 import { fetchData } from "@/helpers";
 import { type IDetailsCardRecord, type IDetailsResponseBody, StatefulRequest } from "@/models";
 import { getDetailsData } from "@/services";
-import { VALUE_TRANSFORMERS } from "@/utils";
+import { formatDetailsTimestamp } from "@/utils";
 
 import { DetailsCard } from "./DetailsCard";
 import { DetailsHeader } from "./DetailsFirstSection";
@@ -90,7 +90,7 @@ const Details = () => {
             </>
         ),
         authorEmail: code(git.authorEmail, styles.CodeMuted),
-        commitTimestamp: code(VALUE_TRANSFORMERS.commitTimestamp(git.commitTimestamp)),
+        commitTimestamp: code(formatDetailsTimestamp(git.commitTimestamp)),
     });
 
     const osRecords = records({
@@ -121,7 +121,7 @@ const Details = () => {
         artifact: copyable(code(build.artifact, styles.CodeStrong), build.artifact),
         version: code(build.version, styles.CodeStrong),
         group: code(build.group, styles.CodeMuted),
-        time: code(build.time),
+        time: code(formatDetailsTimestamp(build.time)),
     });
 
     return (

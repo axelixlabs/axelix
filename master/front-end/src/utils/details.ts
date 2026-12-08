@@ -15,19 +15,19 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import dayjs from "dayjs";
-
 import { EExportableComponent } from "@/models";
 
-export const VALUE_TRANSFORMERS: { [key: string]: (value: string) => string } = {
-    commitTimestamp: (timestamp: string) => {
-        const unixEpochTime = Number(timestamp);
-        if (Number.isFinite(unixEpochTime)) {
-            return dayjs(unixEpochTime).format("YYYY-MM-DD HH:mm:ss");
-        } else {
-            return timestamp;
-        }
-    },
+export const formatDetailsTimestamp = (timestamp: string) => {
+    if (!timestamp) {
+        return timestamp;
+    }
+
+    const date = new Date(/^-?\d+$/.test(timestamp) ? Number(timestamp) : timestamp);
+    if (Number.isNaN(date.getTime())) {
+        return timestamp;
+    }
+
+    return date.toISOString().slice(0, 19).replace("T", " ") + " UTC";
 };
 
 /**
