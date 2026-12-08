@@ -1,0 +1,181 @@
+---
+title: "DataDog State of Java 2026. The Most Important Takeaways"
+date: 2026-12-07
+authors: ["Mikhail Polivakha"]
+tags: ["Java", "Spring Boot"]
+heroImagePath: /posts/datadog-state-of-java-2026/preview.png
+description: "Datadog has released State of Java 2026. Reports like this are usually built from community surveys, but Datadog took a different route: it collected profiles of hundreds of thousands of running Java services and matched them against incoming request metrics."
+---
+
+Hi everyone! Datadog has released [State of Java 2026](https://www.datadoghq.com/state-of-java/).
+
+Reports like this are usually put together the following way: someone creates a questionnaire, then runs a survey in the community, sums up the data and publishes the results. There is always a certain skepticism toward surveys, because it is unclear how honestly a person answered. On top of that, when a person is asked, say, a question like:
+
+> Which GC are you running in production?
+
+Some people may simply get lost and say, for example, CMS, even though [CMS was dropped from OpenJDK core quite a while ago](https://openjdk.org/jeps/363). The person might not even have wanted to lie, they just sincerely did not know and wanted to name what they believed was the default GC. I have seen this quite often.
+
+But APMs like Datadog have the opportunity to come at it from another angle. They collected profiles of hundreds of thousands of **running** Java services and matched them against incoming request metrics. The main snapshot was taken on June 15, 2026. [State of Java, Datadog](https://www.datadoghq.com/state-of-java/)
+
+The report itself is great, I recommend checking it out. I would rather like to share a number of my own opinions about this report, while drawing parallels with [State of Java from JetBrains](https://lp.jetbrains.com/the-state-of-java-2025/) and with the survey from [Azul](https://resources.wisdominterface.com/wp-content/uploads/2025/03/ASSET-State-of-Java-2025.pdf).
+
+I hope someone finds it interesting. Well, let's get started.
+
+### 96 % of production services run on LTS
+
+In 2017, Java switched to releases every six months. Almost ten years have passed. If we look at what actually runs in people's production:
+
+| JDK | Share of services |
+| --- | --- |
+| 8 | 7 % |
+| 11 | 9 % |
+| 17 | 31 % |
+| 21 | 40 % |
+| 25 | 9 % |
+
+Note that **96 % of Java services in the Datadog sample run on one of the five LTS versions**. This is actually a pretty important insight. You may ask: why?
+
+Speaking in practical terms, LTS gives you the ability to update the JDK for critical CVE patches and bugfixes, while planning the move to the next major version separately. In other words, by being on an LTS version you are guaranteed to get support for many years (roughly 5+ years) from (almost\*) any vendor, even from Temurin, and that support can often be extended as well, as was done for Java 8.
+
+But for non-LTS Java versions, things look different.
+
+Let's take as an example two adjacent versions of [JDK distributions](https://www.oracle.com/java/technologies/java-se-support-roadmap.html) from Oracle (other vendors have their own timelines):
+
+| Oracle JDK version | Release | End of Premier Support |
+| --- | --- | --- |
+| 24 (non-LTS) | March 2025 | September 2025 |
+| 25 (LTS) | September 2025 | September 2030 |
+
+For the 24th feature version of Java, support within OSS is provided, as is often the case, for only half a year, i.e. strictly speaking until the release of the next feature version of Java, i.e. until 25. But for the 25th, Oracle specifies five years, because Java 25 is an LTS.
+
+Quite often, organizations use Java versions from different vendors and of different versions depending on the platform. If you would like to be able to see on a single dashboard which Java versions you use, their support timelines, etc., you can install Axelix, [it will give you the full picture of what is going on with your Java versions, their support statuses, etc.](https://axelix.io/docs/ui-guide/wallboard). This is available for free.
+
+![Axelix Java Profile UI](/posts/datadog-state-of-java-2026/java-profile-ui.png)
+
+*Axelix Java Profile UI*
+
+### How "slow" is Java?
+
+Datadog has [a good comparison](https://www.datadoghq.com/state-of-java/#1). For each service, they took the most frequent incoming operation and calculated its p99.
+
+Say your service has a p99 of 230 ms. This means that roughly 99 out of 100 requests complete within 230 ms. Then the services were grouped by JDK version, and within each group the median of these p99 values was taken. The median is often used in such cases to guard against outliers, which heavily affect the mean.
+
+| JDK | Median p99 |
+| --- | --- |
+| 8 | 230 ms |
+| 11 | 145 ms |
+| 17 | 83 ms |
+| 21 | 64 ms |
+
+One could object that on Java 8 we have, say, an old application server, while on 21 it is a completely different stack. Fine, let's take only Spring applications, with Boot and without it.
+
+**On Java 8 we get 333 ms, on Java 21 just 61 ms**, and the request rate in these groups is comparable. The difference is more than fivefold.
+
+Nevertheless, this is, after all, still not entirely fair. **It is important to understand that these are, after all, different applications and different operations**, and it is incorrect to compare them. I would not promise a team, based on this chart, that after replacing the base image their own request would speed up from 333 to 61 ms. But even setting this fact aside, we have to admit that over the decade Java services, by and large, have become significantly more performant.
+
+This speaks to the benefit of updates, even without any goal of using new features, etc.
+
+Well, but still, can we somehow figure out then how much the JVM itself has gained? Yes, actually, of course yes, we can. For this there are, for example, [SPECjbb 2015 measurements by Stefan Johansson](https://inside.java/2023/12/14/gc-getting-better-jdk21/) (one of the ZGC developers).
+
+There you can already take the same workload, keep G1 and change the JDK:
+
+| JDK with G1, 16 GB heap | Maximum throughput (max-jOPS) | Throughput under latency constraints (critical-jOPS) |
+| --- | --- | --- |
+| 8 | 100 % | 100 % |
+| 17 | ≈145 % | ≈206 % |
+| 21 | ≈147 % | ≈212 % |
+
+100 % in each column is the G1 result on JDK 8. I rounded the values for 17 and 21 based on the author's charts. That is, under latency constraints on the same test, JDK 21 with G1 handles roughly **twice the load**. Yes, the result is more modest, but you have to agree it is still impressive. [Charts and conditions of the SPECjbb 2015 measurements](https://kstefanj.github.io/2023/12/13/jdk-21-the-gcs-keep-getting-better.html).
+
+As a reminder, G1 has, since fairly recently, been the default GC essentially everywhere. So the numbers above will most likely be relevant to your deployment.
+
+It is in this sense that "Java is slow" has long since been a myth. Even for the very same application, it matters which generation of HotSpot executes its bytecode.
+
+### How many requests do you get in your busiest hour?
+
+Here is a metric that, in fact, very few people provide in reports. Many thanks to DataDog. For each Java web service, the guys took **the busiest hour within the day of measurement**. Then they counted requests for the main incoming operation, summed across all replicas.
+
+The takeaway: **52 % of services got less than one request per second.** And only about 7 % reached a hundred requests per second. [Traffic distribution at Datadog](https://www.datadoghq.com/state-of-java/#6)
+
+This is the reality, you see. Just the reality. Here we need to try to understand why it is so.
+
+Perhaps there is a historical effect here too. When HotSpot was less performant (GC in particular), teams could initially choose a different stack for especially latency-sensitive parts. There existed (and still exist) a whole set of startups that simply used the slogan:
+
+> It's like X, only written in C++/Rust and significantly faster
+
+I am not making this up, here are a couple of examples:
+
+- Scylla. The main selling point was: it's like Cassandra, only Cassandra is on Java and "slow", while Scylla is on C++ and "faster".
+- RedPanda. The main selling point was: it's like Kafka, only Kafka is on Java and "slow", while RedPanda is on C++ and "faster".
+
+You feel it, right? That is, the fact that GC in Java could do STW, and that the Java runtime used to warm up to peak performance, where it could outperform other languages (or could not) — that is exactly what entire startups grew on.
+
+All in all, in my view, this is simply the specifics of the fact that people used not to dare to write real Highload in Java. I do not want to judge right now whether this is good or bad, but definitely, the runtime used to be less performant, especially the GC, and part of the industry grew on that.
+
+**The main question: will this change in the future?**
+
+Honestly, I don't know.
+
+With the arrival of AI agents, I think it is not so clear-cut. On the one hand, we now have Virtual Threads, a very performant runtime, and Project Valhalla is on the way. So the groundwork is good. On the other hand, overcoming the market sentiment that you can't write highload in Java will take a long time, and other languages and platforms are not standing still either.
+
+In short, we'll see. But right now we have a clear fact: **most Java workloads handle an extremely small load**.
+
+### Is Spring Boot really that popular?
+
+A good acquaintance of mine once said:
+
+> There is no Java without Spring
+
+This was largely said for effect, and these words should not be taken literally. Of course, there are other platforms.
+
+But still, this statement raises the question: *how much Spring is there, really? How many server-side Java deployments get by without it?* Well, we have a clear answer.
+
+According to Datadog, [71 % of services](https://www.datadoghq.com/state-of-java/#7) for which the framework could be determined run on Spring Boot. Another 7 % use Spring without Boot (most likely older deployments). That is, roughly speaking, Spring has occupied close to 80% of server-side Java in total:
+
+![Shares among services with a recognized framework](/posts/datadog-state-of-java-2026/framework-shares.png)
+
+*Shares among services with a recognized framework*
+
+That is really serious.
+
+For comparison, in JetBrains' [The State of Java 2025](https://lp.jetbrains.com/the-state-of-java-2025/#which-web-frameworks-do-you-use), to the question "Which web frameworks do you use?" **about 65** % answered Spring.
+
+For Boot itself, the most direct estimate here is Datadog's. In the JetBrains questionnaire, Spring is a general category, and a single developer can use several frameworks at once.
+
+**All in all, I think it is fair to say with relative confidence that Spring is ~70% of the backend**. Datadog, in mid-2026, got roughly ~ 75 % Spring on the backend (Boot and non-Boot), and to be fair, JetBrains had almost the same numbers before 2025.
+
+All in all, there is of course confidence in Spring Boot's leadership. To be fair, I will say that there is a State of Java report from Azul where the numbers differ significantly:
+
+![State of Java Azul 2025](/posts/datadog-state-of-java-2026/azul-state-of-java-2025.png)
+
+*State of Java Azul 2025*
+
+How exactly this came out this way at Azul is hard to say, because that same Dropwizard is, well, a very niche technology today, and how it ended up *above* (!) Quarkus I find it hard to answer.
+
+All in all, I am highly skeptical of Azul's data. But for the sake of completeness, I have included this data too.
+
+If you would like to understand relatively quickly which versions of Spring and Spring Boot you use in your ecosystem and how widely, Axelix can help you here too. Again, this is all available in OSS, it's free:
+
+![Distribution of Spring and Spring Boot versions across the ecosystem](/posts/datadog-state-of-java-2026/spring-versions-distribution.png)
+
+*Distribution of Spring and Spring Boot versions across the ecosystem*
+
+### Are we going to rewrite it in Rust?
+
+In conclusion, I would like to touch on the following question. There are now a lot of materials online about how this or that platform was rewritten in Rust and thereby gained improvements in performance, in memory footprint, etc.
+
+I constantly hear the sentiment that this Spring Boot of yours is ~~crap~~, we'll rewrite everything in Rust now and be happy.
+
+This is all great, of course, but based on the numbers above, it is worth realizing one thing: **by and large, Spring Boot services are not highload at all, and for them squeezing out extra latency numbers is probably not a top business priority**.
+
+And it is important to understand that we were looking at data from Datadog. Datadog is an APM, and APM stands for application performance monitoring. Once again, *performance*.
+
+That is, Datadog and any other APM solutions are bought precisely for comprehensive analysis of performance problems. Some performance problems can also be found with Open Source tools, such as Axelix, for example, but Datadog is a separate, large and paid solution. So we should also discount the fact that Datadog's sample is, *most likely*, skewed toward solutions for which performance matters.
+
+**Therefore, in the coming years, I do not expect a mass rewrite of Spring Boot services in Rust.**
+
+With AI agents, porting code has become easier. But if a service receives a request once every few seconds during its busiest hour, I would first ask: where exactly is the JVM getting in our way?
+
+Say that out of a 200 ms response, 180 ms is spent waiting for the database. How much of the remaining 20 ms do we expect to win back, and what will it change for the user? Memory is a separate conversation. If we have hundreds of replicas and each one takes half as much memory after the migration, the savings can already be calculated and compared with the cost of the rewrite. That kind of argument in favor of Rust I understand, but is it enough to make conservative enterprises massively rewrite their codebases? **My opinion is no, it is not enough**.
+
+Good luck, everyone!
