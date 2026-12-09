@@ -35,6 +35,9 @@ runs, so a failing job stands out without opening it. A rate of 90% or more coun
 When you select a task, the page shows its full class name and its schedule in plain words, such as "Every 3 seconds".
 For a cron task, the expression itself appears next to the description.
 
+Starting in 1.4.0, **Next run** shows when the task runs next on the instance you opened. It is hidden when the task is
+disabled or has no run scheduled at the moment.
+
 ## Execution history
 
 <ReleasedInNotice version="1.3.0" />
@@ -60,7 +63,7 @@ keeps repeating or failures are unrelated.
 The **Executions** table lists the same last 30 runs with the start time, the instance that ran the task, the duration,
 and the result. Switch to **Failed** to see only the failed runs.
 
-The history does not refresh on its own while the page is open. To see new runs, select the task again. Until Master
+The history does not refresh on its own while the page is open. To see new runs, open another task and come back, or reload the page. Until Master
 receives the first run of a task, the page shows **No execution data for this task** instead of the history.
 
 ### Execution history retention

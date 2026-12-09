@@ -27,6 +27,8 @@ Se puede buscar por nombre de clase o método. Junto a cada tarea se muestra su 
 
 Al seleccionar una tarea, la página muestra el nombre completo de su clase y su programación en lenguaje natural, como "Every 3 seconds". Para una tarea cron, la expresión también aparece junto a la descripción.
 
+A partir de 1.4.0, **Next run** muestra cuándo se ejecutará la tarea la próxima vez en la instancia abierta. No aparece si la tarea está desactivada o si en ese momento no tiene ninguna ejecución programada.
+
 ## Historial de ejecuciones [#execution-history]
 
 <ReleasedInNotice version="1.3.0" />
@@ -44,7 +46,7 @@ Cuando una tarea ha fallado, **Failures by error type** agrupa los fallos por cl
 
 La tabla **Executions** enumera las mismas últimas 30 ejecuciones con la hora de inicio, la instancia que ejecutó la tarea, la duración y el resultado. Cambie a **Failed** para ver solo las ejecuciones fallidas.
 
-El historial no se actualiza automáticamente mientras la página está abierta. Para ver nuevas ejecuciones, vuelva a seleccionar la tarea. Hasta que Master recibe la primera ejecución de una tarea, la página muestra **No execution data for this task** en lugar del historial.
+El historial no se actualiza automáticamente mientras la página está abierta. Para ver nuevas ejecuciones, abra otra tarea y vuelva, o recargue la página. Hasta que Master recibe la primera ejecución de una tarea, la página muestra **No execution data for this task** en lugar del historial.
 
 ### Conservación del historial de ejecuciones [#execution-history-retention]
 

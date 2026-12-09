@@ -1,0 +1,147 @@
+---
+title: Quartz
+description: "La página Quartz enumera los jobs de todos los planificadores Quartz de una aplicación Spring Boot y muestra sus disparadores y el resultado de sus ejecuciones recientes. También permite pausar y reanudar disparadores, cambiar una programación y ejecutar un job bajo demanda."
+---
+
+<ReleasedInNotice version="1.4.0" />
+
+<ScreenshotsNotice text="Las capturas muestran la última versión menor de Axelix.">
+
+![Job de Quartz con disparadores e historial](/img/feature/quartz/quartz-main-page.png)
+
+</ScreenshotsNotice>
+
+***Quartz tal como aparece en la interfaz de Axelix***
+
+Un job de Quartz se ejecuta en segundo plano, y su programación depende de disparadores que pueden quedar en pausa, bloqueados o en estado de error. Normalmente solo se nota cuando dejan de aparecer los resultados del job. Esta página muestra todos los jobs de un planificador Quartz, el estado de cada disparador y cómo han ido las ejecuciones recientes. Además, permite cambiar una programación sin volver a desplegar la aplicación.
+
+La página aparece cuando la aplicación tiene un bean `Scheduler` de Quartz. Spring Boot lo crea automáticamente en cuanto `spring-boot-starter-quartz` está en el classpath, así que no hay nada que configurar en Axelix.
+
+Pausar y reanudar disparadores, editar un disparador, ejecutar un job y eliminar su historial requiere el permiso `quartz:write`, concedido a los roles integrados **EDITOR**, **ADMIN** y **SUPER_ADMIN**. Los usuarios que no tienen este permiso ven los mismos controles, pero Axelix los mantiene deshabilitados y explica el motivo al pasar el cursor.
+
+## Qué muestra la página [#what-the-page-shows]
+
+Una aplicación puede ejecutar varios planificadores Quartz, por lo que se elige uno en la parte superior de la lista de jobs. Junto al nombre aparece su estado, de modo que se ve si está iniciado, en espera o detenido. Abra **Details** para ver cómo está configurado el planificador: la versión de Quartz, el job store y si es persistente y está en clúster, el pool de hilos y su tamaño, cuándo se inició el planificador y cuántos jobs ha ejecutado.
+
+Los jobs se agrupan por su grupo de jobs de Quartz. Se pueden buscar por nombre o clase, o cambiar a **Running** para ver solo los jobs que se están ejecutando en este momento y cuánto lleva cada ejecución. Junto a cada job se muestra su porcentaje de éxito entre las ejecuciones almacenadas, para identificar los que fallan sin abrirlos. Un porcentaje del 90% o más se considera saludable. Cuando algunos o todos los disparadores de un job están en pausa, el job aparece marcado, por ejemplo con **2/3 paused**.
+
+Al seleccionar un job, la página muestra el nombre completo de su clase y su descripción. Mientras el job se ejecuta, un banner **Running now** indica qué disparador lo lanzó, cuándo empezó y cuánto tiempo lleva en ejecución.
+
+### Comportamiento del job [#job-behavior]
+
+Quartz cambia la forma en que se ejecuta un job según cuatro ajustes. Haga clic en **Details** junto al nombre del job para ver cuáles utiliza:
+
+- **Concurrent execution disallowed** (`@DisallowConcurrentExecution`): una nueva ejecución espera a que termine la actual.
+- **Requests recovery**: si la aplicación se detiene durante una ejecución, Quartz vuelve a ejecutar el job tras un reinicio o en otro nodo del clúster. Solo funciona con un job store persistente.
+- **Persist job data after execution** (`@PersistJobDataAfterExecution`): los cambios que el job hace en sus propios datos se guardan para la siguiente ejecución.
+- **Durable**: el job sigue almacenado cuando se elimina su último disparador.
+
+Los ajustes que difieren del valor predeterminado de Quartz aparecen resaltados, para ver de un vistazo qué tiene de particular este job.
+
+### Disparadores [#triggers]
+
+Un job de Quartz puede tener muchos disparadores, y cada uno tiene su propia programación y su propio estado. La página enumera los disparadores del job con su tipo (**Cron**, **Simple**, **Calendar interval**, **Daily time interval** o **Custom**) y la programación en lenguaje natural, por ejemplo "Every 45 sec". En un disparador cron, la expresión aparece junto a la descripción, y su zona horaria se muestra al pasar el cursor. Si un job tiene más de tres disparadores, el resto queda oculto tras **Show N more triggers**.
+
+Despliegue un disparador para ver su estado, la hora del disparo anterior y del siguiente y su instrucción de misfire. La instrucción de misfire indica a Quartz qué hacer con un disparo perdido, por ejemplo mientras el disparador estaba en pausa. El estado explica por qué un disparador se dispara o no:
+
+- **Normal**: el disparador se dispara según su programación.
+- **Paused**: el disparador no se dispara hasta que se reanuda.
+- **Blocked**: el disparador espera a que termine la ejecución en curso de este job.
+- **Error**: Quartz no pudo ejecutar el job, por ejemplo porque no encontró la clase del job. El disparador no se dispara hasta que se restablece.
+- **Complete**: el disparador no tiene más horas de disparo.
+
+## Historial de ejecuciones [#execution-history]
+
+Cada ejecución de un job se registra con su disparador y su tipo de lanzamiento:
+
+- **Scheduled**: un disparador se disparó según su programación.
+- **Manual**: alguien pulsó **Run now**.
+- **Recovery**: Quartz volvió a ejecutar el job porque la aplicación se detuvo durante una ejecución.
+- **Retry**: el job pidió a Quartz que lo volviera a disparar de inmediato.
+
+Master recopila las ejecuciones de todas las instancias de la aplicación, de modo que el historial de un job se comparte entre instancias. El resumen abarca todas las ejecuciones almacenadas:
+
+- **Last run**: cuánto tiempo ha pasado desde que comenzó la última ejecución.
+- **Success**: la proporción de ejecuciones que terminaron sin una excepción.
+- **Failed**: el número de ejecuciones que lanzaron una excepción.
+- **Avg**, **Median** y **p95**: la duración media y mediana de una ejecución, y la duración dentro de la cual termina el 95% de las ejecuciones. Un p95 muy superior a la mediana indica que algunas ejecuciones se atascan de vez en cuando.
+
+El gráfico **Duration** muestra las últimas 30 ejecuciones, de la más antigua a la más reciente, con las fallidas marcadas. La altura de las barras no es lineal, por lo que las ejecuciones cortas siguen siendo visibles junto a una excepcionalmente lenta. Pase el cursor por una barra para ver cuándo comenzó la ejecución, cuánto duró, su tipo de lanzamiento y el tipo de error si falló.
+
+Cuando un job ha fallado, **Failures by error type** agrupa los fallos por clase de excepción, primero los más frecuentes. Para cada grupo se ve el último mensaje de error y cuándo ocurrió. Así se aprecia de un vistazo si se repite una misma causa o si los fallos no están relacionados.
+
+La tabla **Executions** enumera las mismas 30 últimas ejecuciones con la hora de inicio y de fin, la duración, el tipo de lanzamiento, el disparador, la instancia que ejecutó el job y el resultado. Puede limitarla a uno o varios disparadores o tipos de lanzamiento, y cambiar a **Failed** para ver solo las ejecuciones fallidas.
+
+El historial no se actualiza solo mientras la página está abierta. Para ver ejecuciones nuevas, abra otro job y vuelva, o recargue la página. Hasta que Master reciba la primera ejecución de un job, la página muestra **No execution data for this job** en lugar del historial.
+
+### Eliminar el historial [#delete-the-history]
+
+Pulse **Delete history…** y confirme para eliminar de Master todas las ejecuciones registradas del job, por ejemplo después de corregir un error, para que el porcentaje de éxito empiece de cero. El historial se elimina para todas las instancias de la aplicación. El job y sus disparadores no cambian.
+
+### Conservación del historial de ejecuciones [#execution-history-retention]
+
+Master guarda el historial en su base de datos y elimina las ejecuciones antiguas según una programación. Estas propiedades de Master controlan cuánto historial se conserva:
+
+| Propiedad                                             | Valor predeterminado | Descripción                                                                         |
+|-------------------------------------------------------|----------------------|-------------------------------------------------------------------------------------|
+| `axelix.master.quartz.history.retention`              | `30d`                | Cuánto tiempo conserva Master una ejecución. Las más antiguas se eliminan en la siguiente limpieza. |
+| `axelix.master.quartz.history.max-executions-per-job` | `50`                 | Cuántas de las últimas ejecuciones conserva Master para cada job.                   |
+| `axelix.master.quartz.history.cleanup.schedule`       | `0 */10 * * * *`     | La expresión cron del proceso de limpieza. De forma predeterminada, se ejecuta cada 10 minutos. |
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+axelix.master.quartz.history.retention=7d
+axelix.master.quartz.history.max-executions-per-job=100
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+axelix:
+  master:
+    quartz:
+      history:
+        retention: 7d
+        max-executions-per-job: 100
+```
+
+  </Tab>
+</Tabs>
+
+## Gestión de jobs y disparadores [#managing-jobs-and-triggers]
+
+Estas acciones se aplican al planificador seleccionado de la instancia que ha abierto.
+
+### Pausar o reanudar un disparador [#pause-or-resume-a-trigger]
+
+Use el interruptor **ON** / **OFF** de un disparador para que deje de dispararse, por ejemplo mientras un sistema posterior está en mantenimiento. Axelix pide confirmación primero. Pausar no detiene una ejecución que ya está en curso.
+
+Al reanudar un disparador, Axelix muestra su instrucción de misfire y la hora del siguiente disparo. Quartz aplica la instrucción de misfire a los disparos que se perdieron durante la pausa, así que revísela antes de pulsar **Resume trigger**. El interruptor está deshabilitado para los disparadores en estado **Error** o **Complete**.
+
+### Pausar o reanudar todos los disparadores de un job [#pause-or-resume-all-triggers-of-a-job]
+
+Pulse **Pause all triggers** para pausar todos los disparadores del job a la vez, y **Resume all** para reactivarlos. Ambas acciones piden confirmación. Los disparos perdidos siguen la instrucción de misfire de cada disparador.
+
+### Editar un disparador [#edit-a-trigger]
+
+Pulse **Edit trigger** para cambiar cuándo se dispara el disparador. La nueva programación se aplica de inmediato, sin reiniciar la aplicación.
+
+- Para un disparador cron, introduzca una nueva expresión de seis o siete campos: segundo, minuto, hora, día del mes, mes, día de la semana y un año opcional. Axelix comprueba la expresión mientras escribe. La vista previa muestra cuándo se disparará (**Runs:**) o por qué la expresión no es válida (**Invalid:**).
+- Para un disparador simple que se repite indefinidamente, introduzca el nuevo intervalo como un número entero de milisegundos mayor que 0.
+
+**Apply trigger** permanece deshabilitado hasta que el valor sea válido y distinto del actual. Los demás tipos de disparadores, y los disparadores simples con un número fijo de repeticiones, no se pueden editar.
+
+### Ejecutar un job ahora [#run-a-job-now]
+
+Pulse **Run now** y confirme para ejecutar el job una vez, de inmediato. Sus disparadores mantienen su programación, por lo que resulta útil para reintentar una ejecución fallida o comprobar una corrección sin esperar al siguiente disparo. La ejecución aparece en el historial como **Manual**.
+
+Cuando el planificador está en clúster, Axelix envía una sola solicitud y Quartz elige el nodo que ejecuta el job. Si el job no permite la ejecución concurrente y hay una ejecución en curso, la nueva espera a que termine.
+
+## Véase también [#see-also]
+
+- [Tareas programadas](./scheduled-tasks.mdx)
+- [Autenticación](../../setting-up-master-ui/authentication/authentication.mdx)
+- [Configuración de Master](../../setting-up-master-ui/configuring-master/configuring-master.mdx)

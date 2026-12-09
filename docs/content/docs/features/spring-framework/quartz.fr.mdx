@@ -1,0 +1,208 @@
+---
+title: Quartz
+description: "La page Quartz répertorie les jobs de chaque planificateur Quartz d’une application Spring Boot, montre
+              leurs déclencheurs et le déroulement de leurs exécutions récentes. Vous pouvez également suspendre et
+              reprendre des déclencheurs, modifier une planification et exécuter un job à la demande."
+---
+
+<ReleasedInNotice version="1.4.0" />
+
+<ScreenshotsNotice text="Les captures d’écran correspondent à la dernière version mineure d’Axelix.">
+
+![Job Quartz avec ses déclencheurs et son historique](/img/feature/quartz/quartz-main-page.png)
+
+</ScreenshotsNotice>
+
+***Quartz dans l’interface Axelix***
+
+Un job Quartz s’exécute en arrière-plan, et sa planification repose sur des déclencheurs qui peuvent être en pause,
+bloqués ou en erreur. En général, on ne s’en aperçoit que lorsque les résultats du job manquent. Cette page montre tous
+les jobs d’un planificateur Quartz, l’état de chaque déclencheur et le déroulement des exécutions récentes. Elle permet
+aussi de modifier une planification sans redéploiement.
+
+La page apparaît lorsque l’application possède un bean Quartz `Scheduler`. Spring Boot le crée automatiquement dès que
+`spring-boot-starter-quartz` est dans le classpath : il n’y a donc rien à configurer dans Axelix.
+
+Suspendre et reprendre des déclencheurs, modifier un déclencheur, exécuter un job et supprimer son historique
+nécessitent l’autorisation `quartz:write`. Les rôles intégrés **EDITOR**, **ADMIN** et **SUPER_ADMIN** l’accordent.
+Les utilisateurs sans cette autorisation voient les mêmes contrôles, mais Axelix les laisse désactivés et en explique la
+raison dans une info-bulle au survol.
+
+## Contenu de la page
+
+Une application peut exécuter plusieurs planificateurs Quartz : vous en choisissez un en haut de la liste des jobs. Son
+statut s’affiche à côté du nom, ce qui indique s’il est démarré, en veille ou arrêté. Ouvrez **Détails** pour voir sa
+configuration : la version de Quartz, le job store et s’il est persistant et en cluster, le pool de threads et sa
+taille, l’heure de démarrage du planificateur et le nombre de jobs qu’il a exécutés.
+
+Les jobs sont regroupés par groupe de jobs Quartz. Vous pouvez les rechercher par nom ou par classe, ou passer à
+**En cours** pour ne voir que les jobs en cours d’exécution et la durée de chaque exécution jusqu’ici. À côté de chaque
+job, la page affiche son taux de réussite sur les exécutions stockées, si bien qu’un job en échec se remarque sans
+l’ouvrir. Un taux de 90 % ou plus est considéré comme sain. Lorsque certains ou tous les déclencheurs d’un job sont en
+pause, le job est marqué, par exemple **2/3 en pause**.
+
+Lorsque vous sélectionnez un job, la page affiche le nom complet de sa classe et sa description. Pendant que le job
+s’exécute, un bandeau **En cours d'exécution** indique quel déclencheur l’a lancé, quand l’exécution a commencé et
+depuis combien de temps elle dure.
+
+### Comportement du job
+
+Quartz modifie l’exécution d’un job selon quatre paramètres. Cliquez sur **Détails** à côté du nom du job pour voir
+ceux qu’il utilise :
+
+- **Exécution concurrente interdite** (`@DisallowConcurrentExecution`) : une nouvelle exécution attend la fin de
+  l’exécution en cours.
+- **Demande la reprise** : si l’application s’arrête pendant une exécution, Quartz relance le job après un redémarrage
+  ou sur un autre nœud du cluster. Cela ne fonctionne qu’avec un job store persistant.
+- **Conserver les données du job après exécution** (`@PersistJobDataAfterExecution`) : les modifications que le job
+  apporte à ses propres données sont conservées pour l’exécution suivante.
+- **Durable** : le job reste stocké lorsque son dernier déclencheur est supprimé.
+
+Les paramètres qui diffèrent de la valeur par défaut de Quartz sont mis en évidence : vous voyez d’un coup d’œil ce qui
+distingue ce job.
+
+### Déclencheurs
+
+Un job Quartz peut avoir plusieurs déclencheurs, chacun avec sa propre planification et son propre état. La page liste
+les déclencheurs du job avec leur type (**Cron**, **Simple**, **Calendar interval**, **Daily time interval** ou
+**Personnalisé**) et la planification en clair, par exemple « Toutes les 45 s ». Pour un déclencheur cron, l’expression
+s’affiche à côté de la description, et son fuseau horaire apparaît au survol. Si un job a plus de trois déclencheurs,
+les autres sont masqués derrière **Afficher N déclencheurs de plus**.
+
+Dépliez un déclencheur pour voir son état, les heures du déclenchement précédent et suivant, et son instruction de
+misfire. L’instruction de misfire indique à Quartz quoi faire d’un déclenchement manqué, par exemple pendant que le
+déclencheur était en pause. L’état explique pourquoi un déclencheur se déclenche ou non :
+
+- **Normal** : le déclencheur se déclenche selon sa planification.
+- **En pause** : le déclencheur ne se déclenche pas tant que vous ne le reprenez pas.
+- **Bloqué** : le déclencheur attend la fin de l’exécution en cours de ce job.
+- **Erreur** : Quartz n’a pas pu exécuter le job, par exemple parce que la classe du job est introuvable. Le
+  déclencheur ne se déclenche plus tant qu’il n’est pas réinitialisé.
+- **Terminé** : le déclencheur n’a plus d’heures de déclenchement.
+
+## Historique d’exécution
+
+Chaque exécution d’un job est enregistrée avec son déclencheur et son type de lancement :
+
+- **Planifiée** : un déclencheur s’est déclenché selon sa planification.
+- **Manuelle** : quelqu’un a cliqué sur **Exécuter maintenant**.
+- **Récupération** : Quartz a relancé le job après l’arrêt de l’application pendant une exécution.
+- **Nouvelle tentative** : le job a demandé à Quartz de le relancer immédiatement.
+
+Master collecte les exécutions de toutes les instances de l’application : l’historique d’un job est donc partagé entre
+les instances. Le résumé couvre toutes les exécutions stockées :
+
+- **Dernière exécution** : il y a combien de temps la dernière exécution a commencé.
+- **Réussites** : la part des exécutions terminées sans exception.
+- **Échecs** : le nombre d’exécutions qui ont levé une exception.
+- **Moy.**, **Médiane** et **p95** : la durée moyenne et médiane d’une exécution, et la durée dans laquelle tiennent
+  95 % des exécutions. Un p95 très supérieur à la médiane signifie que certaines exécutions se bloquent de temps en
+  temps.
+
+Le graphique **Durée** montre les 30 dernières exécutions, de la plus ancienne à la plus récente, en marquant celles en
+échec. La hauteur des barres n’est pas linéaire, de sorte que les exécutions courtes restent visibles à côté d’une
+exécution lente isolée. Survolez une barre pour voir quand l’exécution a commencé, combien de temps elle a duré, son
+type de lancement et le type d’erreur en cas d’échec.
+
+Lorsqu’un job a échoué, **Échecs par type d’erreur** regroupe les échecs par classe d’exception, les plus fréquents en
+premier. Pour chaque groupe, vous voyez le dernier message d’erreur et quand il s’est produit. Vous savez ainsi d’un
+coup d’œil si une même cause se répète ou si les échecs sont sans rapport.
+
+Le tableau **Exécutions** liste les mêmes 30 dernières exécutions avec l’heure de début et de fin, la durée, le type de
+lancement, le déclencheur, l’instance qui a exécuté le job et le résultat. Vous pouvez le restreindre à un ou plusieurs
+déclencheurs ou types de lancement, et passer à **En échec** pour ne voir que les exécutions en échec.
+
+L’historique ne se rafraîchit pas tout seul tant que la page est ouverte. Pour voir les nouvelles exécutions, ouvrez un
+autre job puis revenez, ou rechargez la page. Tant que Master n’a reçu aucune exécution d’un job, la page affiche
+**Aucune donnée d'exécution pour ce job** à la place de l’historique.
+
+### Supprimer l’historique
+
+Cliquez sur **Supprimer l'historique…** et confirmez pour retirer de Master toutes les exécutions enregistrées du job,
+par exemple après avoir corrigé un bug, pour que le taux de réussite reparte de zéro. L’historique est supprimé pour
+toutes les instances de l’application. Le job lui-même et ses déclencheurs ne changent pas.
+
+### Rétention de l’historique d’exécution
+
+Master conserve l’historique dans sa base de données et supprime les anciennes exécutions selon une planification. Ces
+propriétés de Master déterminent la quantité d’historique conservée :
+
+| Propriété                                             | Défaut           | Description                                                                        |
+|-------------------------------------------------------|------------------|------------------------------------------------------------------------------------|
+| `axelix.master.quartz.history.retention`              | `30d`            | Durée pendant laquelle Master conserve une exécution. Les plus anciennes sont supprimées au nettoyage suivant. |
+| `axelix.master.quartz.history.max-executions-per-job` | `50`             | Nombre des dernières exécutions que Master conserve pour chaque job.               |
+| `axelix.master.quartz.history.cleanup.schedule`       | `0 */10 * * * *` | Expression cron de la tâche de nettoyage. Par défaut, elle s’exécute toutes les 10 minutes. |
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+axelix.master.quartz.history.retention=7d
+axelix.master.quartz.history.max-executions-per-job=100
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+axelix:
+  master:
+    quartz:
+      history:
+        retention: 7d
+        max-executions-per-job: 100
+```
+
+  </Tab>
+</Tabs>
+
+## Gestion des jobs et des déclencheurs
+
+Ces actions s’appliquent au planificateur sélectionné de l’instance que vous avez ouverte.
+
+### Suspendre ou reprendre un déclencheur
+
+Utilisez l’interrupteur **ACTIVÉ** / **DÉSACTIVÉ** d’un déclencheur pour l’empêcher de se déclencher, par exemple
+pendant la maintenance d’un système en aval. Axelix demande d’abord une confirmation. La suspension n’arrête pas une
+exécution déjà en cours.
+
+Lorsque vous reprenez un déclencheur, Axelix affiche son instruction de misfire et l’heure du prochain déclenchement.
+Quartz applique l’instruction de misfire aux déclenchements manqués pendant la pause : vérifiez-la donc avant de cliquer
+sur **Reprendre le déclencheur**. L’interrupteur est désactivé pour les déclencheurs à l’état **Erreur** ou **Terminé**.
+
+### Suspendre ou reprendre tous les déclencheurs d’un job
+
+Cliquez sur **Suspendre tous les déclencheurs** pour mettre en pause tous les déclencheurs du job d’un coup, et sur
+**Tout reprendre** pour les réactiver. Les deux actions demandent une confirmation. Les déclenchements manqués suivent
+l’instruction de misfire de chaque déclencheur.
+
+### Modifier un déclencheur
+
+Cliquez sur **Modifier le déclencheur** pour changer le moment où il se déclenche. La nouvelle planification prend
+effet immédiatement, sans redémarrer l’application.
+
+- Pour un déclencheur cron, saisissez une nouvelle expression de six ou sept champs : seconde, minute, heure, jour du
+  mois, mois, jour de la semaine et une année facultative. Axelix vérifie l’expression pendant la saisie. L’aperçu
+  indique quand le déclencheur se déclenchera (**Exécutions :**) ou pourquoi l’expression est incorrecte
+  (**Invalide :**).
+- Pour un déclencheur simple qui se répète indéfiniment, saisissez le nouvel intervalle sous forme d’un nombre entier
+  de millisecondes supérieur à 0.
+
+**Appliquer le déclencheur** reste désactivé tant que la valeur n’est pas valide ou qu’elle est identique à la valeur actuelle. Les
+autres types de déclencheurs, ainsi que les déclencheurs simples avec un nombre de répétitions fixe, ne sont pas
+modifiables.
+
+### Exécuter un job maintenant
+
+Cliquez sur **Exécuter maintenant** et confirmez pour exécuter le job une fois, immédiatement. Ses déclencheurs
+conservent leur planification : c’est utile pour relancer une exécution en échec ou vérifier un correctif sans attendre
+le prochain déclenchement. L’exécution apparaît dans l’historique comme **Manuelle**.
+
+Lorsque le planificateur est en cluster, Axelix envoie une seule requête, et Quartz choisit le nœud qui exécute le job.
+Si le job interdit l’exécution concurrente et qu’une exécution est en cours, la nouvelle attend qu’elle se termine.
+
+## Voir aussi
+
+- [Tâches planifiées](./scheduled-tasks.mdx)
+- [Authentification](../../setting-up-master-ui/authentication/authentication.mdx)
+- [Configuration de Master](../../setting-up-master-ui/configuring-master/configuring-master.mdx)

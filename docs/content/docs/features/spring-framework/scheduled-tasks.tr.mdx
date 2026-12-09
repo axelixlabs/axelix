@@ -27,6 +27,8 @@ Listede sınıf veya metot adına göre arama yapabilirsiniz. Sayfa her görevin
 
 Bir görevi seçtiğinizde sayfa tam sınıf adını ve zamanlamasını, örneğin “Every 3 seconds” gibi anlaşılır sözlerle gösterir. Cron görevlerinde açıklamanın yanında ifadenin kendisi yer alır.
 
+1.4.0 sürümünden itibaren **Next run**, görevin açtığınız örnekte bir sonraki çalışma zamanını gösterir. Görev devre dışıysa veya şu anda planlanmış bir çalıştırması yoksa bu bilgi gizlenir.
+
 ## Çalıştırma geçmişi [#execution-history]
 
 <ReleasedInNotice version="1.3.0" />
@@ -44,7 +46,7 @@ Bir görev başarısız olduğunda **Failures by error type**, hataları en sık
 
 **Executions** tablosu aynı son 30 çalıştırmayı başlangıç zamanı, görevi çalıştıran örnek, süre ve sonuçla birlikte listeler. Yalnızca başarısız çalıştırmaları görmek için **Failed** seçeneğine geçin.
 
-Sayfa açıkken geçmiş kendiliğinden yenilenmez. Yeni çalıştırmaları görmek için görevi yeniden seçin. Master bir görevin ilk çalıştırmasını alana kadar sayfa geçmiş yerine **No execution data for this task** ifadesini gösterir.
+Sayfa açıkken geçmiş kendiliğinden yenilenmez. Yeni çalıştırmaları görmek için başka bir görevi açıp geri dönün veya sayfayı yeniden yükleyin. Master bir görevin ilk çalıştırmasını alana kadar sayfa geçmiş yerine **No execution data for this task** ifadesini gösterir.
 
 ### Çalıştırma geçmişinin saklanması [#execution-history-retention]
 

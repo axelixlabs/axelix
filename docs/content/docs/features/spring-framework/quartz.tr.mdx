@@ -1,0 +1,147 @@
+---
+title: Quartz
+description: "Quartz sayfası, bir Spring Boot uygulamasındaki tüm Quartz zamanlayıcılarının job'larını listeler, tetikleyicilerini ve son çalıştırmaların nasıl sonuçlandığını gösterir. Tetikleyicileri duraklatıp sürdürebilir, bir zamanlamayı değiştirebilir ve bir job'ı isteğe bağlı çalıştırabilirsiniz."
+---
+
+<ReleasedInNotice version="1.4.0" />
+
+<ScreenshotsNotice text="Ekran görüntüleri Axelix’in en son minör sürümünü gösterir.">
+
+![Tetikleyicileri ve geçmişiyle bir Quartz job'ı](/img/feature/quartz/quartz-main-page.png)
+
+</ScreenshotsNotice>
+
+***Axelix arayüzünde Quartz***
+
+Bir Quartz job'ı arka planda çalışır ve zamanlaması, duraklatılmış, engellenmiş veya hata durumunda kalmış olabilecek tetikleyicilerde tanımlıdır. Bu durum genellikle ancak job'ın sonuçları ortaya çıkmadığında fark edilir. Bu sayfa bir Quartz zamanlayıcısının tüm job'larını, her tetikleyicinin durumunu ve son çalıştırmaların nasıl sonuçlandığını gösterir. Ayrıca yeniden dağıtım yapmadan bir zamanlamayı değiştirmenizi sağlar.
+
+Sayfa, uygulamada bir Quartz `Scheduler` bean'i olduğunda görünür. Classpath'te `spring-boot-starter-quartz` bulunduğunda Spring Boot bu bean'i kendisi oluşturur; bu yüzden Axelix'te yapılandırılacak bir şey yoktur.
+
+Tetikleyicileri duraklatmak ve sürdürmek, bir tetikleyiciyi düzenlemek, bir job'ı çalıştırmak ve geçmişini silmek, yerleşik **EDITOR**, **ADMIN** ve **SUPER_ADMIN** rollerinin sağladığı `quartz:write` yetkisini gerektirir. Bu yetkisi olmayan kullanıcılar aynı kontrolleri görür, ancak Axelix bunları devre dışı tutar ve üzerine gelindiğinde araç ipucunda nedenini açıklar.
+
+## Sayfada gösterilenler [#what-the-page-shows]
+
+Bir uygulama birden fazla Quartz zamanlayıcısı çalıştırabilir; bu yüzden job listesinin üst kısmında birini seçersiniz. Adının yanında durumu gösterilir; böylece başlatılmış mı, beklemede mi yoksa kapatılmış mı olduğunu görürsünüz. Zamanlayıcının nasıl kurulduğunu görmek için **Details** bölümünü açın: Quartz sürümü, job store ve kalıcı olup olmadığı ve kümede çalışıp çalışmadığı, iş parçacığı havuzu ve boyutu, zamanlayıcının başlama zamanı ve kaç job çalıştırdığı.
+
+Job'lar Quartz job gruplarına göre gruplanır. Onları ada veya sınıfa göre arayabilir ya da yalnızca şu anda çalışan job'ları ve her çalıştırmanın ne kadar sürdüğünü görmek için **Running** sekmesine geçebilirsiniz. Sayfa her job'ın yanında kayıtlı çalıştırmaların başarı oranını gösterir; böylece hata veren bir job açılmadan fark edilir. %90 veya üzeri oran sağlıklı kabul edilir. Bir job'ın tetikleyicilerinin bir kısmı veya tamamı duraklatıldığında job işaretlenir, örneğin **2/3 paused**.
+
+Bir job seçtiğinizde sayfa, sınıfının tam adını ve açıklamasını gösterir. Job çalışırken **Running now** başlığı, onu hangi tetikleyicinin başlattığını, ne zaman başladığını ve ne kadar süredir çalıştığını gösterir.
+
+### Job davranışı [#job-behavior]
+
+Quartz, bir job'ın nasıl çalışacağını dört ayara göre değiştirir. Job'ın bunlardan hangilerini kullandığını görmek için job adının yanındaki **Details** düğmesine tıklayın:
+
+- **Concurrent execution disallowed** (`@DisallowConcurrentExecution`): yeni bir çalıştırma, mevcut çalıştırma bitene kadar bekler.
+- **Requests recovery**: uygulama bir çalıştırma sırasında durursa Quartz, job'ı yeniden başlatmadan sonra veya kümedeki başka bir düğümde tekrar çalıştırır. Yalnızca kalıcı bir job store ile çalışır.
+- **Persist job data after execution** (`@PersistJobDataAfterExecution`): job'ın kendi verilerinde yaptığı değişiklikler bir sonraki çalıştırma için saklanır.
+- **Durable**: son tetikleyicisi kaldırıldığında job saklanmaya devam eder.
+
+Quartz varsayılanından farklı olan ayarlar vurgulanır; böylece bu job'ı neyin özel kıldığını bir bakışta görürsünüz.
+
+### Tetikleyiciler [#triggers]
+
+Bir Quartz job'ının birçok tetikleyicisi olabilir ve her birinin kendi zamanlaması ve durumu vardır. Sayfa, job'ın tetikleyicilerini türleriyle (**Cron**, **Simple**, **Calendar interval**, **Daily time interval** veya **Custom**) ve zamanlamayı düz bir dille, örneğin "Every 45 sec" şeklinde listeler. Cron tetikleyicisinde ifade açıklamanın yanında görünür, saat dilimi ise üzerine gelindiğinde gösterilir. Bir job'ın üçten fazla tetikleyicisi varsa geri kalanlar **Show N more triggers** düğmesinin arkasında gizlenir.
+
+Durumunu, önceki ve sonraki tetiklenme zamanlarını ve misfire talimatını görmek için bir tetikleyiciyi genişletin. Misfire talimatı, örneğin tetikleyici duraklatılmışken kaçırılan bir tetiklenmeyle Quartz'ın ne yapacağını belirler. Durum, bir tetikleyicinin neden tetiklendiğini veya tetiklenmediğini açıklar:
+
+- **Normal**: tetikleyici zamanlamasına göre tetiklenir.
+- **Paused**: tetikleyici, siz onu sürdürene kadar tetiklenmez.
+- **Blocked**: tetikleyici, bu job'ın devam eden çalıştırmasının bitmesini bekler.
+- **Error**: Quartz job'ı çalıştıramadı, örneğin job sınıfı bulunamadığı için. Tetikleyici sıfırlanana kadar tetiklenmez.
+- **Complete**: tetikleyicinin başka tetiklenme zamanı yoktur.
+
+## Çalıştırma geçmişi [#execution-history]
+
+Bir job'ın her çalıştırması, tetikleyicisi ve başlatma türüyle birlikte kaydedilir:
+
+- **Scheduled**: bir tetikleyici zamanlamasına göre tetiklendi.
+- **Manual**: biri **Run now** düğmesine tıkladı.
+- **Recovery**: uygulama bir çalıştırma sırasında durduğu için Quartz job'ı yeniden çalıştırdı.
+- **Retry**: job, Quartz'tan kendisini hemen yeniden tetiklemesini istedi.
+
+Master, uygulamanın tüm örneklerinden çalıştırmaları toplar; dolayısıyla bir job'ın geçmişi örnekler arasında ortaktır. Özet tüm kayıtlı çalıştırmaları kapsar:
+
+- **Last run**: en son çalıştırmanın ne kadar önce başladığı.
+- **Success**: istisna atmadan tamamlanan çalıştırmaların oranı.
+- **Failed**: istisna atan çalıştırmaların sayısı.
+- **Avg**, **Median** ve **p95**: ortalama ve medyan çalıştırma süresi ile çalıştırmaların %95'inin sığdığı süre. p95'in medyanın çok üzerinde olması, bazı çalıştırmaların zaman zaman takıldığı anlamına gelir.
+
+**Duration** grafiği son 30 çalıştırmayı eskiden yeniye doğru gösterir ve başarısız olanları işaretler. Çubuk yüksekliği doğrusal değildir; böylece kısa çalıştırmalar yavaş bir aykırı değerin yanında da görünür kalır. Çalıştırmanın ne zaman başladığını, ne kadar sürdüğünü, başlatma türünü ve başarısız olduysa hata türünü görmek için bir çubuğun üzerine gelin.
+
+Bir job başarısız olduğunda **Failures by error type**, hataları istisna sınıfına göre gruplar; en sık olanlar önce gelir. Her grup için son hata mesajını ve ne zaman oluştuğunu görürsünüz. Böylece tek bir nedenin mi tekrarlandığını yoksa hataların birbiriyle ilgisiz mi olduğunu bir bakışta anlarsınız.
+
+**Executions** tablosu aynı son 30 çalıştırmayı başlangıç ve bitiş zamanı, süre, başlatma türü, tetikleyici, job'ı çalıştıran örnek ve sonuçla birlikte listeler. Tabloyu bir veya daha fazla tetikleyiciye ya da başlatma türüne göre daraltabilir, yalnızca başarısız çalıştırmaları görmek için **Failed** seçeneğine geçebilirsiniz.
+
+Sayfa açıkken geçmiş kendiliğinden yenilenmez. Yeni çalıştırmaları görmek için başka bir job'ı açıp geri dönün veya sayfayı yeniden yükleyin. Master bir job'ın ilk çalıştırmasını alana kadar sayfa, geçmiş yerine **No execution data for this job** mesajını gösterir.
+
+### Geçmişi silme [#delete-the-history]
+
+Job'ın kayıtlı tüm çalıştırmalarını Master'dan kaldırmak için **Delete history…** düğmesine tıklayıp onaylayın; örneğin bir hatayı düzelttikten sonra başarı oranının sıfırdan başlamasını istediğinizde. Geçmiş, uygulamanın tüm örnekleri için silinir. Job'ın kendisi ve tetikleyicileri değişmez.
+
+### Çalıştırma geçmişinin saklanması [#execution-history-retention]
+
+Master geçmişi kendi veritabanında tutar ve eski çalıştırmaları bir zamanlamaya göre siler. Ne kadar geçmiş tutulacağını şu Master özellikleri belirler:
+
+| Özellik                                               | Varsayılan       | Açıklama                                                                          |
+|-------------------------------------------------------|------------------|-----------------------------------------------------------------------------------|
+| `axelix.master.quartz.history.retention`              | `30d`            | Master'ın bir çalıştırmayı ne kadar süre tuttuğu. Daha eski çalıştırmalar bir sonraki temizlikte silinir. |
+| `axelix.master.quartz.history.max-executions-per-job` | `50`             | Master'ın her job için tuttuğu en son çalıştırma sayısı.                          |
+| `axelix.master.quartz.history.cleanup.schedule`       | `0 */10 * * * *` | Temizlik işinin cron ifadesi. Varsayılan olarak 10 dakikada bir çalışır.          |
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+axelix.master.quartz.history.retention=7d
+axelix.master.quartz.history.max-executions-per-job=100
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+axelix:
+  master:
+    quartz:
+      history:
+        retention: 7d
+        max-executions-per-job: 100
+```
+
+  </Tab>
+</Tabs>
+
+## Job'ları ve tetikleyicileri yönetme [#managing-jobs-and-triggers]
+
+Bu eylemler, açtığınız örneğin seçili zamanlayıcısına uygulanır.
+
+### Bir tetikleyiciyi duraklatma veya sürdürme [#pause-or-resume-a-trigger]
+
+Bir tetikleyicinin tetiklenmesini durdurmak için **ON** / **OFF** anahtarını kullanın; örneğin bağlı bir sistem bakımdayken. Axelix önce onay ister. Duraklatma, zaten devam eden bir çalıştırmayı durdurmaz.
+
+Bir tetikleyiciyi sürdürdüğünüzde Axelix, misfire talimatını ve sonraki tetiklenme zamanını gösterir. Quartz, misfire talimatını tetikleyicinin duraklatılmışken kaçırdığı tetiklenmelere uygular; bu yüzden **Resume trigger** düğmesine tıklamadan önce talimatı kontrol edin. **Error** veya **Complete** durumundaki tetikleyiciler için anahtar devre dışıdır.
+
+### Bir job'ın tüm tetikleyicilerini duraklatma veya sürdürme [#pause-or-resume-all-triggers-of-a-job]
+
+Job'ın tüm tetikleyicilerini tek seferde duraklatmak için **Pause all triggers**, yeniden etkinleştirmek için **Resume all** düğmesine tıklayın. Her iki eylem de onay ister. Kaçırılan tetiklenmeler her tetikleyicinin kendi misfire talimatına göre işlenir.
+
+### Bir tetikleyiciyi düzenleme [#edit-a-trigger]
+
+Tetikleyicinin ne zaman tetikleneceğini değiştirmek için **Edit trigger** düğmesine tıklayın. Yeni zamanlama, uygulamayı yeniden başlatmadan hemen geçerli olur.
+
+- Cron tetikleyicisi için altı veya yedi alandan oluşan yeni bir ifade girin: saniye, dakika, saat, ayın günü, ay, haftanın günü ve isteğe bağlı yıl. Axelix ifadeyi siz yazarken denetler. Önizleme, tetikleyicinin ne zaman tetikleneceğini (**Runs:**) veya ifadenin neden hatalı olduğunu (**Invalid:**) gösterir.
+- Sonsuza kadar tekrarlanan bir simple tetikleyici için yeni aralığı 0'dan büyük bir tam sayı olarak milisaniye cinsinden girin.
+
+**Apply trigger**, değer geçerli olana ve mevcut değerden farklı olana kadar devre dışı kalır. Diğer tetikleyici türleri ve sabit tekrar sayısına sahip simple tetikleyiciler düzenlenemez.
+
+### Bir job'ı hemen çalıştırma [#run-a-job-now]
+
+Job'ı hemen bir kez çalıştırmak için **Run now** düğmesine tıklayıp onaylayın. Tetikleyicileri zamanlamalarını korur; bu yüzden başarısız bir çalıştırmayı yeniden denemek veya bir düzeltmeyi bir sonraki tetiklenmeyi beklemeden kontrol etmek için kullanışlıdır. Çalıştırma geçmişte **Manual** olarak görünür.
+
+Zamanlayıcı kümede çalışıyorsa Axelix tek bir istek gönderir ve job'ı hangi düğümün çalıştıracağını Quartz seçer. Job eşzamanlı çalıştırmaya izin vermiyorsa ve bir çalıştırma devam ediyorsa, yeni çalıştırma onun bitmesini bekler.
+
+## Ayrıca bkz. [#see-also]
+
+- [Zamanlanmış görevler](./scheduled-tasks.mdx)
+- [Kimlik doğrulama](../../setting-up-master-ui/authentication/authentication.mdx)
+- [Master'ı yapılandırma](../../setting-up-master-ui/configuring-master/configuring-master.mdx)
