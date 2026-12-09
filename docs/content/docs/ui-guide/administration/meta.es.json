@@ -1,0 +1,5 @@
+{
+    "title": "Administración",
+    "defaultOpen": false,
+    "pages": ["upgrades", "users", "roles"]
+}

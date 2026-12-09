@@ -1,0 +1,105 @@
+---
+title: Users
+description: "The Users screen shows who can sign in to Axelix Master, which roles each account has, and when each
+              account was last used. Here you create, edit, suspend, and delete accounts."
+---
+
+Access to Axelix should follow the team: new people get an account with the right roles, and people who leave or
+change teams lose it. The **Users** screen under **Administration** is where you keep track of this. It shows every
+account, its roles, and its recent activity, so you can spot accounts nobody uses anymore.
+
+The **Administration** tab and the **Users** screen appear only for accounts that hold the `users:read` authority. To
+create, edit, suspend, or delete accounts, you also need `users:manage`. By default, both authorities come only with the
+built-in `SUPER_ADMIN` role. See [Roles and
+authorities](../../setting-up-master-ui/authentication/authentication.mdx#roles-and-authorities) for the full grant table.
+
+## What the page shows
+
+The summary on top shows how many accounts Master has and how they split between local and OIDC accounts, how many of
+them hold the `ADMIN` role, how many are suspended, and how many are dormant.
+
+Below, the table lists every account with its username, status, roles, origin, and last activity. Each account has one
+of three statuses:
+
+- **Active**: the user can sign in.
+- **Dormant**: the user can sign in but hasn't done so for 90 days or more. A user who has never signed in isn't
+  counted as dormant.
+- **Suspended**: the user can't sign in until an administrator reactivates the account.
+
+The origin tells you where the account comes from. **Local** accounts are created in Axelix. **OIDC Provider** accounts
+are created automatically when someone signs in through your identity provider for the first time.
+
+To find an account, search by name, username, or email. You can also narrow the list down by status, role, and origin.
+For example, filter by **Dormant** to find accounts that may no longer be needed. Click an account to open its
+[profile](#user-profile).
+
+## Creating a user
+
+Choose **Create User** to add a local account. The button appears only when local authentication is enabled in Master
+(`axelix.master.auth.options.local.enabled=true`). In OIDC-only deployments it is hidden, because accounts there come
+from the identity provider.
+
+A new account needs a username, a password, and at least one role: `VIEWER`, `EDITOR`, or `ADMIN`. The username must be
+unique, because the user signs in with it. The email, when you set one, must be unique too. To get a strong password, choose **Generate**. The first name, last name, and
+email are optional.
+
+## User Profile
+
+The profile shows the account details, its status, and the time of the last sign-in. It also lists the account's roles
+and the permissions they give. Granted permissions are listed together with the ones the account doesn't have, so you
+can see at a glance what this user can and can't do.
+
+### Editing a local account
+
+To change the first name, last name, username, email, or password of a local account, choose **Edit user**. When you
+change the username, the user signs in with the new one from then on. To keep the current password, leave the password
+fields empty. Master never stores the password in clear text, so it can't show the current one.
+
+You can't edit an OIDC account here, because its details come from the identity provider.
+
+### Changing roles
+
+To change which roles an account has, choose **Change roles**, select the roles, and confirm. The account must keep at
+least one role. The user gets every permission granted by the selected roles, and the change takes effect the next time
+they sign in.
+
+For an OIDC account, Master reassigns the roles from your identity provider's mapping on every sign-in, so a change made
+here doesn't last. See [OIDC sessions](#oidc-sessions).
+
+### Suspending a user
+
+When someone should lose access but you may need their account later, choose **Suspend** instead of deleting it. A
+suspended user can't sign in, and the account and its roles stay as they are. To give access back, choose
+**Reactivate**.
+
+Only local accounts can be suspended. To block an OIDC user, revoke their access in your identity provider.
+
+### Deleting a user
+
+Choose **Delete user** to remove an account for good. There is no undo: the account is removed from Master's database.
+
+Deleting an OIDC account removes only its record in Axelix, so it doesn't stop that person from signing in. The next
+time they sign in through the identity provider, Master creates a new account for them. To block an OIDC user, revoke
+their access in the identity provider.
+
+:::warning
+**Delete user** can't be undone. If you might need the account again, suspend it instead.
+:::
+
+## OIDC sessions
+
+When OIDC is enabled, a successful browser sign-in creates or updates an OIDC account in Master's database. Master
+updates the last sign-in time, stores the first name, last name, and email from the OIDC `userinfo` payload when they
+are present, and shows the account in the table with the **OIDC Provider** origin.
+
+On every OIDC sign-in, Master re-evaluates `axelix.master.auth.options.oauth2.role-attribute-path` and refreshes the
+stored role assignment from that result. OIDC accounts show up on this screen, but their effective roles still come
+from your identity-provider mapping.
+
+:::warning
+If an OIDC username matches an existing local account, Master rejects the sign-in instead of merging the identities.
+Resolve the collision in the identity provider or rename the local account first.
+:::
+
+For the full picture of how authentication is wired, see
+[Authentication](../../setting-up-master-ui/authentication/authentication.mdx).

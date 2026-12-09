@@ -1,0 +1,102 @@
+---
+title: Kullanıcılar
+description: "Users ekranı, Axelix Master'a kimlerin giriş yapabildiğini, her hesabın hangi rollere sahip olduğunu ve en son ne zaman kullanıldığını gösterir. Hesaplar burada oluşturulur, düzenlenir, askıya alınır ve silinir."
+---
+
+Axelix erişimi ekibin yapısına uygun olmalıdır: yeni katılanlar doğru rollere sahip bir hesap alır, ayrılanlar veya ekip
+değiştirenler hesaplarını kaybeder. **Administration** bölümündeki **Users** ekranı bunu takip etmenize yardımcı olur. Tüm
+hesapları, rollerini ve son etkinliklerini gösterir; böylece artık kimsenin kullanmadığı hesapları kolayca fark edersiniz.
+
+**Administration** sekmesi ve **Users** ekranı yalnızca `users:read` yetkisine sahip hesaplara görünür. Hesap oluşturmak,
+düzenlemek, askıya almak veya silmek için ayrıca `users:manage` yetkisi gerekir. Varsayılan olarak her iki yetki de yalnızca
+yerleşik `SUPER_ADMIN` rolünde bulunur. Tam yetki tablosu için [Roller ve yetkiler](../../setting-up-master-ui/authentication/authentication.mdx#roles-and-authorities) bölümüne bakın.
+
+## Sayfa neleri gösterir? [#what-the-page-shows]
+
+Üstteki özet, Master'da kaç hesap olduğunu ve bunların yerel ve OIDC hesapları arasında nasıl dağıldığını, kaçının `ADMIN`
+rolüne sahip olduğunu, kaçının askıya alındığını ve kaçının pasif olduğunu gösterir.
+
+Altındaki tablo her hesabı kullanıcı adı, durum, roller, kaynak ve son etkinlik bilgisiyle listeler. Her hesabın üç
+durumdan biri vardır:
+
+- **Active**: Kullanıcı giriş yapabilir.
+- **Dormant**: Kullanıcı giriş yapabilir ancak 90 gün veya daha uzun süredir yapmamıştır. Hiç giriş yapmamış kullanıcı
+  pasif sayılmaz.
+- **Suspended**: Bir yönetici hesabı yeniden etkinleştirene kadar kullanıcı giriş yapamaz.
+
+Kaynak, hesabın nereden geldiğini gösterir. **Local** hesaplar Axelix'te oluşturulur. **OIDC Provider** hesapları, biri
+kimlik sağlayıcınız üzerinden ilk kez giriş yaptığında otomatik olarak oluşturulur.
+
+Bir hesabı ada, kullanıcı adına veya e-postaya göre arayabilir, listeyi duruma, role ve kaynağa göre daraltabilirsiniz.
+Örneğin, artık gerekmeyebilecek hesapları bulmak için **Dormant** ile filtreleyin. Hesabın [profilini](#user-profile)
+açmak için üzerine tıklayın.
+
+## Kullanıcı oluşturma [#creating-a-user]
+
+Yerel bir hesap eklemek için **Create User** düğmesini seçin. Düğme yalnızca Master'da yerel kimlik doğrulama etkin
+olduğunda görünür (`axelix.master.auth.options.local.enabled=true`). Yalnızca OIDC kullanılan kurulumlarda gizlidir, çünkü
+oradaki hesaplar kimlik sağlayıcıdan gelir.
+
+Yeni bir hesap için kullanıcı adı, parola ve en az bir rol gerekir: `VIEWER`, `EDITOR` veya `ADMIN`. Kullanıcı bu adla giriş
+yaptığından kullanıcı adı benzersiz olmalıdır. E-posta
+girilirse o da benzersiz olmalıdır. Güçlü bir parola için **Generate** seçin. Ad, soyad ve e-posta isteğe
+bağlıdır.
+
+## Kullanıcı profili [#user-profile]
+
+Profil, hesap bilgilerini, durumunu ve son giriş zamanını gösterir. Ayrıca hesabın rollerini ve bu rollerin verdiği
+yetkileri listeler. Verilen yetkiler, hesabın sahip olmadığı yetkilerle birlikte gösterilir; böylece bu kullanıcının neler
+yapıp neler yapamayacağını bir bakışta görürsünüz.
+
+### Yerel bir hesabı düzenleme [#editing-a-local-account]
+
+Yerel bir hesabın adını, soyadını, kullanıcı adını, e-postasını veya parolasını değiştirmek için **Edit user** seçin.
+Kullanıcı adını değiştirirseniz kullanıcı bundan sonra yeni adla giriş yapar. Mevcut parolayı korumak için parola alanlarını
+boş bırakın. Master parolayı hiçbir zaman açık metin olarak saklamaz, bu yüzden mevcut parolayı gösteremez.
+
+OIDC hesabı burada düzenlenemez, çünkü bilgileri kimlik sağlayıcıdan gelir.
+
+### Rolleri değiştirme [#changing-roles]
+
+Bir hesabın rollerini değiştirmek için **Change roles** seçin, rolleri işaretleyin ve onaylayın. Hesapta en az bir rol
+kalmalıdır. Kullanıcı seçilen rollerin verdiği tüm yetkileri alır ve değişiklik bir sonraki girişinde geçerli olur.
+
+OIDC hesabında Master, her girişte rolleri kimlik sağlayıcınızdaki eşlemeye göre yeniden atar; bu nedenle burada yapılan
+değişiklik kalıcı olmaz. Bkz. [OIDC oturumları](#oidc-sessions).
+
+### Kullanıcıyı askıya alma [#suspending-a-user]
+
+Birinin erişimi kalkmalı ama hesabı ileride gerekebilecekse, silmek yerine **Suspend** seçin. Askıya alınan kullanıcı giriş
+yapamaz; hesap ve rolleri olduğu gibi kalır. Erişimi geri vermek için **Reactivate** seçin.
+
+Yalnızca yerel hesaplar askıya alınabilir. Bir OIDC kullanıcısını engellemek için kimlik sağlayıcınızda erişimini kaldırın.
+
+### Kullanıcıyı silme [#deleting-a-user]
+
+Bir hesabı kalıcı olarak kaldırmak için **Delete user** seçin. Bu işlem geri alınamaz: hesap Master'ın veritabanından
+silinir.
+
+OIDC hesabını silmek yalnızca Axelix'teki kaydını kaldırır ve o kişinin yeniden giriş yapmasını engellemez. Kimlik sağlayıcı
+üzerinden bir sonraki girişte Master onun için yeni bir hesap oluşturur. Bir OIDC kullanıcısını engellemek için kimlik
+sağlayıcıda erişimini kaldırın.
+
+:::warning
+**Delete user** geri alınamaz. Hesap yeniden gerekebilecekse onun yerine askıya alın.
+:::
+
+## OIDC oturumları [#oidc-sessions]
+
+OIDC etkin olduğunda, tarayıcıda başarılı bir giriş Master veritabanında bir OIDC hesabı oluşturur veya günceller. Master son
+giriş zamanını günceller, varsa OIDC `userinfo` yanıtındaki adı, soyadı ve e-postayı kaydeder ve hesabı tabloda
+**OIDC Provider** kaynağıyla gösterir.
+
+Her OIDC girişinde Master `axelix.master.auth.options.oauth2.role-attribute-path` değerini yeniden değerlendirir ve kayıtlı
+rol atamasını bu sonuca göre günceller. OIDC hesapları bu ekranda görünür, ancak geçerli rolleri yine kimlik sağlayıcınızdaki
+eşlemeden gelir.
+
+:::warning
+Bir OIDC kullanıcı adı mevcut bir yerel hesapla eşleşirse Master kimlikleri birleştirmek yerine girişi reddeder. Çakışmayı
+kimlik sağlayıcıda çözün veya önce yerel hesabın adını değiştirin.
+:::
+
+Kimlik doğrulamanın nasıl bağlandığını ayrıntılı öğrenmek için [Kimlik doğrulama](../../setting-up-master-ui/authentication/authentication.mdx) sayfasına bakın.

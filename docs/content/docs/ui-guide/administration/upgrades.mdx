@@ -1,0 +1,54 @@
+---
+title: Upgrades
+description: "The Upgrades screen shows which starter versions your services run and how far you can upgrade Axelix
+              Master without leaving any of them outside the compatibility window."
+---
+
+<ReleasedInNotice version="1.4.0" />
+
+Master supports starters from the last four minor releases, counting its own. When you upgrade Master too far ahead,
+services that still run an older starter fall out of this [compatibility
+window](../../more/upgrading.mdx#the-compatibility-window), and they are no longer guaranteed to work with it. The
+**Upgrades** screen under **Administration** shows how far you can upgrade Master today and which services hold you
+back.
+
+Every signed-in user can open the page. However, the **Administration** tab appears only for the built-in super-admin
+account, because only it holds the `users:read` authority.
+
+## What the page shows
+
+Master builds the page from the starter versions that services reported when they registered over the last 30 days. It
+makes no external calls. Each service counts once, with the latest starter version it reported, however many instances
+it runs.
+
+**Upgrade headroom** names the newest Master version that still supports every observed service, for example
+`Master 1.5 supports every observed service`, along with the oldest starter version in use. Below it, a scale shows the
+compatibility window of your current Master: for each minor release in the window, how many services run a starter
+from it. Next to the window, the scale lists the Master versions you can safely upgrade to. If even the next minor
+release would leave a service behind, the page says that no shown target supports every observed service.
+
+**Starter versions** shows how your services split across starter minor versions, with the number and share of
+services on each.
+
+**Observed services** lists every service with its artifact ID, group ID, exact starter version, and the day Master
+last saw it. The list starts with the oldest starter versions, so the services that limit your upgrade come first. To
+widen the headroom, upgrade the starter in these services.
+
+Until a service registers with the Axelix starter on its classpath, the page has no versions to compare and explains
+how tracking starts.
+
+## How the safe target is calculated
+
+A Master version supports a service when both have the same major version, and the service's starter is no newer than
+Master and at most three minor releases older. Only the major and minor parts of a version count, so patch versions
+make no difference. For example, Master `1.6` supports starters `1.3` through `1.6`. Upgrading to `1.6` is safe only
+when no observed service runs a `1.2` starter or older.
+
+The page checks the next four minor releases after your current Master. A target counts as safe when it supports every
+observed service.
+
+## Related
+
+- [Upgrading Axelix](../../more/upgrading.mdx)
+- [Compatibility & Versioning](../../more/compatibility-and-versioning.mdx)
+- [Users](./users.mdx)

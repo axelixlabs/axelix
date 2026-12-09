@@ -1,0 +1,38 @@
+---
+title: Roles & permissions
+description: "The Roles & permissions screen shows the built-in roles of Axelix Master, what each role lets a user do,
+              and how many accounts hold it."
+---
+
+<ReleasedInNotice version="1.3.0" />
+
+Before you give someone a role, you need to know what it lets them do. The **Roles & permissions** screen under
+**Administration** answers this for every built-in role. It also shows how many accounts hold each role, so you can see
+at a glance how many people have broad access.
+
+The screen appears only for accounts that hold the `users:read` authority. By default, only the built-in `SUPER_ADMIN`
+role has it. The screen is read-only: you assign roles to accounts on the [Users](./users.mdx#changing-roles) screen.
+
+## What the page shows
+
+The page lists the three built-in roles, from the most privileged to the least. For each role, you can see:
+
+- How many accounts hold it. An account with several roles counts toward each of them.
+- What the role is for.
+- Which actions it unlocks.
+
+Each role builds on the one below it:
+
+- `VIEWER` gives read-only access to applications, dashboards, and wallboards. It can't change anything.
+- `EDITOR` adds runtime operations: it can enable, disable, and run scheduled tasks, clear and toggle caches, and
+  trigger garbage collection or turn GC log monitoring on and off.
+- `ADMIN` can do everything an editor can. It can also read property values on the **Properties** and **Configuration
+  Properties** screens and download heap dumps.
+
+`SUPER_ADMIN` isn't on the list, because it belongs only to the built-in super-admin account. It holds every authority,
+including user management, and you can't assign it to other accounts.
+
+## Related
+
+- [Users](./users.mdx)
+- [Authentication](../../setting-up-master-ui/authentication/authentication.mdx)

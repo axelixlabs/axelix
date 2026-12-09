@@ -1,0 +1,31 @@
+---
+title: Rollen und Berechtigungen
+description: "Die Seite „Rollen und Berechtigungen“ zeigt die integrierten Rollen von Axelix Master, was jede Rolle einem Benutzer erlaubt und wie viele Konten sie haben."
+---
+
+<ReleasedInNotice version="1.3.0" />
+
+Bevor Sie jemandem eine Rolle geben, müssen Sie wissen, was sie erlaubt. Die Seite **Rollen und Berechtigungen** unter **Verwaltung** beantwortet das für jede integrierte Rolle. Sie zeigt außerdem, wie viele Konten jede Rolle haben, sodass Sie auf einen Blick sehen, wie viele Personen weitreichenden Zugriff haben.
+
+Die Seite erscheint nur für Konten mit der Berechtigung `users:read`. Standardmäßig hat sie nur die integrierte Rolle `SUPER_ADMIN`. Die Seite ist schreibgeschützt: Rollen weisen Sie Konten auf der Seite [Benutzer](./users.mdx#rollen-ändern) zu.
+
+## Was die Seite zeigt
+
+Die Seite listet die drei integrierten Rollen auf, von der mächtigsten zur am wenigsten mächtigen. Für jede Rolle sehen Sie:
+
+- Wie viele Konten sie haben. Ein Konto mit mehreren Rollen zählt bei jeder davon.
+- Wofür die Rolle gedacht ist.
+- Welche Aktionen sie freischaltet.
+
+Jede Rolle baut auf der vorherigen auf:
+
+- `VIEWER` gibt Lesezugriff auf Anwendungen, Dashboards und Wallboards. Ändern kann sie nichts.
+- `EDITOR` fügt Laufzeitoperationen hinzu: geplante Aufgaben aktivieren, deaktivieren und ausführen, Caches leeren und ein- oder ausschalten sowie Garbage Collection auslösen und die GC-Protokollüberwachung ein- oder ausschalten.
+- `ADMIN` kann alles, was ein Editor kann. Zusätzlich liest sie Eigenschaftswerte auf den Seiten **Eigenschaften** und **Konfigurationseigenschaften** und lädt Heap-Dumps herunter.
+
+`SUPER_ADMIN` steht nicht in der Liste, weil diese Rolle nur zum integrierten Super-Admin-Konto gehört. Sie hat alle Berechtigungen, einschließlich der Benutzerverwaltung, und lässt sich anderen Konten nicht zuweisen.
+
+## Verwandte Themen
+
+- [Benutzer](./users.mdx)
+- [Authentifizierung](../../setting-up-master-ui/authentication/authentication.mdx)

@@ -1,0 +1,72 @@
+---
+title: Benutzer
+description: "Der Bildschirm Benutzer zeigt, wer sich bei Axelix Master anmelden kann, welche Rollen jedes Konto hat und wann es zuletzt verwendet wurde. Hier erstellen, bearbeiten, sperren und löschen Sie Konten."
+---
+
+Der Zugriff auf Axelix sollte zur Zusammensetzung des Teams passen: Neue Kolleginnen und Kollegen erhalten ein Konto mit den passenden Rollen, und wer das Team verlässt oder wechselt, verliert es. Dabei hilft der Bildschirm **Benutzer** im Bereich **Verwaltung**. Er zeigt alle Konten, ihre Rollen und ihre letzte Aktivität, sodass Sie Konten erkennen, die niemand mehr verwendet.
+
+Der Tab **Verwaltung** und der Bildschirm **Benutzer** erscheinen nur für Konten mit der Berechtigung `users:read`. Um Konten zu erstellen, zu bearbeiten, zu sperren oder zu löschen, benötigen Sie zusätzlich `users:manage`. Standardmäßig gehören beide Berechtigungen ausschließlich zur integrierten Rolle `SUPER_ADMIN`. Die vollständige Zuweisungstabelle finden Sie unter [Rollen und Berechtigungen](../../setting-up-master-ui/authentication/authentication.mdx#rollen-und-berechtigungen).
+
+## Was die Seite zeigt
+
+Die Zusammenfassung oben zeigt, wie viele Konten Master hat und wie sie sich auf lokale und OIDC-Konten verteilen, wie viele davon die Rolle `ADMIN` haben, wie viele gesperrt und wie viele inaktiv sind.
+
+Darunter listet die Tabelle jedes Konto mit Benutzername, Status, Rollen, Herkunft und letzter Aktivität auf. Jedes Konto hat einen von drei Status:
+
+- **Aktiv**: Der Benutzer kann sich anmelden.
+- **Inaktiv**: Der Benutzer kann sich anmelden, hat das aber seit mindestens 90 Tagen nicht getan. Wer sich noch nie angemeldet hat, gilt nicht als inaktiv.
+- **Gesperrt**: Der Benutzer kann sich nicht anmelden, bis ein Administrator das Konto reaktiviert.
+
+Die Herkunft zeigt, woher das Konto stammt. Konten mit der Herkunft **Lokal** werden in Axelix erstellt. Konten mit der Herkunft **OIDC-Anbieter** entstehen automatisch, wenn sich jemand zum ersten Mal über Ihren Identity Provider anmeldet.
+
+Sie können ein Konto nach Name, Benutzername oder E-Mail suchen und die Liste nach Status, Rolle und Herkunft eingrenzen. Filtern Sie zum Beispiel nach **Inaktiv**, um Konten zu finden, die vielleicht nicht mehr gebraucht werden. Klicken Sie auf ein Konto, um sein [Profil](#benutzerprofil) zu öffnen.
+
+## Einen Benutzer erstellen
+
+Wählen Sie **Benutzer erstellen**, um ein lokales Konto hinzuzufügen. Die Schaltfläche erscheint nur, wenn in Master die lokale Authentifizierung aktiviert ist (`axelix.master.auth.options.local.enabled=true`). In reinen OIDC-Installationen fehlt sie, weil Konten dort aus dem Identity Provider stammen.
+
+Ein neues Konto braucht einen Benutzernamen, ein Passwort und mindestens eine Rolle: `VIEWER`, `EDITOR` oder `ADMIN`. Der Benutzername muss eindeutig sein, weil sich der Benutzer damit anmeldet. Auch eine angegebene E-Mail-Adresse muss eindeutig sein. Für ein sicheres Passwort wählen Sie **Generieren**. Vorname, Nachname und E-Mail sind optional.
+
+## Benutzerprofil
+
+Das Profil zeigt die Kontodaten, den Status und den Zeitpunkt der letzten Anmeldung. Außerdem listet es die Rollen des Kontos und die Berechtigungen auf, die sie gewähren. Gewährte Berechtigungen stehen neben denen, die das Konto nicht hat, sodass Sie auf einen Blick sehen, was dieser Benutzer darf und was nicht.
+
+### Ein lokales Konto bearbeiten
+
+Um Vorname, Nachname, Benutzername, E-Mail oder Passwort eines lokalen Kontos zu ändern, wählen Sie **Benutzer bearbeiten**. Ändern Sie den Benutzernamen, meldet sich der Benutzer ab dann mit dem neuen an. Um das aktuelle Passwort beizubehalten, lassen Sie die Passwortfelder leer. Master speichert Passwörter nie im Klartext und kann das aktuelle Passwort daher nicht anzeigen.
+
+Ein OIDC-Konto lässt sich hier nicht bearbeiten, weil seine Daten aus dem Identity Provider stammen.
+
+### Rollen ändern
+
+Um die Rollen eines Kontos zu ändern, wählen Sie **Rollen ändern**, wählen die Rollen aus und bestätigen. Das Konto muss mindestens eine Rolle behalten. Der Benutzer erhält alle Berechtigungen der gewählten Rollen, und die Änderung wird bei seiner nächsten Anmeldung wirksam.
+
+Bei einem OIDC-Konto weist Master die Rollen bei jeder Anmeldung anhand der Zuordnung aus Ihrem Identity Provider neu zu, sodass eine hier vorgenommene Änderung nicht erhalten bleibt. Siehe [OIDC-Sitzungen](#oidc-sitzungen).
+
+### Einen Benutzer sperren
+
+Soll jemand den Zugriff verlieren, Sie sein Konto aber vielleicht später noch brauchen, wählen Sie **Sperren** statt Löschen. Ein gesperrter Benutzer kann sich nicht anmelden, Konto und Rollen bleiben unverändert. Um den Zugriff zurückzugeben, wählen Sie **Reaktivieren**.
+
+Nur lokale Konten lassen sich sperren. Um einen OIDC-Benutzer auszuschließen, entziehen Sie ihm den Zugriff in Ihrem Identity Provider.
+
+### Einen Benutzer löschen
+
+Wählen Sie **Benutzer löschen**, um ein Konto endgültig zu entfernen. Das lässt sich nicht rückgängig machen: Das Konto wird aus der Datenbank von Master gelöscht.
+
+Das Löschen eines OIDC-Kontos entfernt nur seinen Datensatz in Axelix und hindert die Person nicht daran, sich erneut anzumelden. Bei der nächsten Anmeldung über den Identity Provider legt Master ein neues Konto an. Um einen OIDC-Benutzer auszuschließen, entziehen Sie ihm den Zugriff im Identity Provider.
+
+:::warning
+**Benutzer löschen** lässt sich nicht rückgängig machen. Wenn Sie das Konto vielleicht noch brauchen, sperren Sie es stattdessen.
+:::
+
+## OIDC-Sitzungen
+
+Ist OIDC aktiviert, erstellt oder aktualisiert eine erfolgreiche Browseranmeldung ein OIDC-Konto in der Datenbank von Master. Master aktualisiert den Zeitpunkt der letzten Anmeldung, speichert Vorname, Nachname und E-Mail aus der OIDC-Antwort `userinfo`, sofern vorhanden, und zeigt das Konto in der Tabelle mit der Herkunft **OIDC-Anbieter** an.
+
+Bei jeder OIDC-Anmeldung wertet Master `axelix.master.auth.options.oauth2.role-attribute-path` erneut aus und aktualisiert die gespeicherte Rollenzuweisung entsprechend. OIDC-Konten erscheinen also auf diesem Bildschirm, ihre wirksamen Rollen stammen aber weiterhin aus der Zuordnung in Ihrem Identity Provider.
+
+:::warning
+Stimmt ein OIDC-Benutzername mit einem bestehenden lokalen Konto überein, lehnt Master die Anmeldung ab, statt die Identitäten zusammenzuführen. Lösen Sie den Konflikt im Identity Provider oder benennen Sie zuerst das lokale Konto um.
+:::
+
+Die vollständige Beschreibung der Authentifizierung finden Sie unter [Authentifizierung](../../setting-up-master-ui/authentication/authentication.mdx).
