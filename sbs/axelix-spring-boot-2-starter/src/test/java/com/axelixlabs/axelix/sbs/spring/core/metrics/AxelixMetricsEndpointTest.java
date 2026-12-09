@@ -145,7 +145,7 @@ class AxelixMetricsEndpointTest {
         // then.
         assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
         assertThat(response.getBody().getMeasurements()).hasSize(1);
-        assertThat(response.getBody().getMeasurements().get(0).getValue()).isEqualTo(5.0);
+        assertThat(response.getBody().getMeasurements().get(0).getValue()).isEqualTo(8.0);
     }
 
     @Test
@@ -276,12 +276,17 @@ class AxelixMetricsEndpointTest {
                         .baseUnit("bytes")
                         .register(registry);
 
-                // GH-2093: a tag value that itself contains a comma
+                // A tag value that itself contains a comma
                 Counter.builder("gh2093.tagged.metric")
                         .tag("env", "dev,host")
                         .tag("region", "eu")
                         .register(registry)
                         .increment(5);
+                Counter.builder("gh2093.tagged.metric")
+                        .tag("env", "dev,host")
+                        .tag("region", "us")
+                        .register(registry)
+                        .increment(3);
                 Counter.builder("gh2093.tagged.metric")
                         .tag("env", "dev")
                         .tag("region", "eu")

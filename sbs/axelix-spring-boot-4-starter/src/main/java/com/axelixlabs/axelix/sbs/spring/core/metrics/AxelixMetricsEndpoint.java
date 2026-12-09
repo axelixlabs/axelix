@@ -106,8 +106,7 @@ public class AxelixMetricsEndpoint {
     }
 
     /**
-     * Actuator passes the tag parameter either as a single value or as a collection of values.
-     * See GH-2093.
+     * Actuator passes the tag parameter either as a single value or as a collection of values. See GH-2093.
      */
     private static List<String> toTags(@Nullable Object tag) {
         if (tag == null) {

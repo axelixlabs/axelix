@@ -237,8 +237,7 @@ public class MetricsApiTest extends AbstractProtectedEndpointTest {
         assertSuccessfulCallback(MasterWebEndpoints.METRICS_READ, viewer.getActor());
     }
 
-    @Test
-    // GH-2093
+    @Test // GH-2093
     void shouldKeepTagValueContainingCommaAsSingleQueryParameter() {
         // when.
         var viewer = restClient.asViewer();
@@ -257,8 +256,7 @@ public class MetricsApiTest extends AbstractProtectedEndpointTest {
                 .containsExactly("env:dev,host");
     }
 
-    @Test
-    // GH-2093
+    @Test // GH-2093
     void shouldSendEachSelectedTagAsSeparateQueryParameter() {
         // when.
         var viewer = restClient.asViewer();

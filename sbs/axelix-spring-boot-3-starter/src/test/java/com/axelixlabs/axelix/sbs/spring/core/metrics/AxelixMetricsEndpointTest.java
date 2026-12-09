@@ -124,7 +124,7 @@ class AxelixMetricsEndpointTest extends AbstractMetricsSharedContextTest {
         // then.
         assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
         assertThat(response.getBody().getMeasurements()).hasSize(1);
-        assertThat(response.getBody().getMeasurements().get(0).getValue()).isEqualTo(5.0);
+        assertThat(response.getBody().getMeasurements().get(0).getValue()).isEqualTo(8.0);
     }
 
     @Test
