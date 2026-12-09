@@ -54,6 +54,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Integration tests for {@link MetricsApi}.
  *
  * @author Sergey Cherkasov
+ * @author Denis Ukhanov
  */
 public class MetricsApiTest extends AbstractProtectedEndpointTest {
 
@@ -115,6 +116,8 @@ public class MetricsApiTest extends AbstractProtectedEndpointTest {
     private static final String activeInstanceId = UUID.randomUUID().toString();
 
     private static MockWebServer mockWebServer;
+
+    private static volatile RecordedRequest lastSingleMetricRequest;
 
     @Autowired
     private RestTestClientBuilder restClient;
@@ -200,9 +203,12 @@ public class MetricsApiTest extends AbstractProtectedEndpointTest {
                     return new MockResponse()
                             .setBody(jsonResponse)
                             .addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE);
-                } else {
-                    return new MockResponse().setResponseCode(404);
                 }
+                if (path.startsWith("/" + activeInstanceId + "/actuator/axelix-metrics/")) {
+                    lastSingleMetricRequest = request;
+                    return new MockResponse().setBody("{}").addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE);
+                }
+                return new MockResponse().setResponseCode(404);
             }
         });
 
@@ -229,6 +235,47 @@ public class MetricsApiTest extends AbstractProtectedEndpointTest {
         assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
         assertThatJson(response.getResponseBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(EXPECTED_GROUPS_METRICS_JSON);
         assertSuccessfulCallback(MasterWebEndpoints.METRICS_READ, viewer.getActor());
+    }
+
+    @Test
+    // GH-2093
+    void shouldKeepTagValueContainingCommaAsSingleQueryParameter() {
+        // when.
+        var viewer = restClient.asViewer();
+        EntityExchangeResult<String> response = viewer.get()
+                .uri(
+                        "/api/external/metrics/{instanceId}/{metric}?tag={tag}",
+                        activeInstanceId,
+                        "jvm.memory.max",
+                        "env:dev,host")
+                .exchange()
+                .returnResult(String.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(lastSingleMetricRequest.getRequestUrl().queryParameterValues("tag"))
+                .containsExactly("env:dev,host");
+    }
+
+    @Test
+    // GH-2093
+    void shouldSendEachSelectedTagAsSeparateQueryParameter() {
+        // when.
+        var viewer = restClient.asViewer();
+        EntityExchangeResult<String> response = viewer.get()
+                .uri(
+                        "/api/external/metrics/{instanceId}/{metric}?tag={envTag}&tag={regionTag}",
+                        activeInstanceId,
+                        "jvm.memory.max",
+                        "env:dev,host",
+                        "region:eu")
+                .exchange()
+                .returnResult(String.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(lastSingleMetricRequest.getRequestUrl().queryParameterValues("tag"))
+                .containsExactly("env:dev,host", "region:eu");
     }
 
     @Test

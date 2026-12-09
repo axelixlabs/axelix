@@ -46,6 +46,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author Nikita Kirillov
  * @author Sergey Cherkasov
  * @author Artemiy Degtyarev
+ * @author Denis Ukhanov
  */
 class AxelixMetricsEndpointTest extends AbstractMetricsSharedContextTest {
 
@@ -106,6 +107,46 @@ class AxelixMetricsEndpointTest extends AbstractMetricsSharedContextTest {
         assertThat(metricProfile.getName()).isEqualTo(metricName);
         assertThat(metricProfile.getBaseUnit()).isEqualTo(MegabytesMemoryBaseUnit.INSTANCE.getDisplayName());
         assertThat(metricProfile.getMeasurements().get(0).getValue()).isCloseTo(5.22, Percentage.withPercentage(1));
+    }
+
+    @Test
+    // GH-2093
+    void shouldFindMetricByTagValueContainingComma() {
+        // given.
+        String metricName = "gh2093.tagged.metric";
+
+        // when.
+        ResponseEntity<MetricProfile> response = testRestTemplate
+                .asMaster()
+                .getForEntity(
+                        "/actuator/axelix-metrics/{metric}?tag={tag}", MetricProfile.class, metricName, "env:dev,host");
+
+        // then.
+        assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(response.getBody().getMeasurements()).hasSize(1);
+        assertThat(response.getBody().getMeasurements().get(0).getValue()).isEqualTo(5.0);
+    }
+
+    @Test
+    // GH-2093
+    void shouldFindMetricBySeveralTagValuesWhereOneContainsComma() {
+        // given.
+        String metricName = "gh2093.tagged.metric";
+
+        // when.
+        ResponseEntity<MetricProfile> response = testRestTemplate
+                .asMaster()
+                .getForEntity(
+                        "/actuator/axelix-metrics/{metric}?tag={envTag}&tag={regionTag}",
+                        MetricProfile.class,
+                        metricName,
+                        "env:dev,host",
+                        "region:eu");
+
+        // then.
+        assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(response.getBody().getMeasurements()).hasSize(1);
+        assertThat(response.getBody().getMeasurements().get(0).getValue()).isEqualTo(5.0);
     }
 
     @Test

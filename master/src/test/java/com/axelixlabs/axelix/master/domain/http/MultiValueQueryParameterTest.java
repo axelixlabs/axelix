@@ -31,6 +31,7 @@ import static org.junit.jupiter.params.provider.Arguments.of;
  * Unit test for {@link MultiValueQueryParameter}.
  *
  * @author Mikhail Polivakha
+ * @author Denis Ukhanov
  */
 class MultiValueQueryParameterTest {
 
@@ -50,8 +51,9 @@ class MultiValueQueryParameterTest {
     static Stream<Arguments> args() {
         return Stream.of(
                 of("k1", List.of("v1"), "k1=v1"), // simple case
-                of("k1", List.of("v1", "v2", "v3"), "k1=v1,v2,v3"), // multiple values
-                of("k1", List.of("v1 v2", "v3"), "k1=v1%20v2,v3") // reserved characters in use
-                );
+                of("k1", List.of("v1", "v2", "v3"), "k1=v1&k1=v2&k1=v3"), // multiple values
+                of("k1", List.of("v1 v2", "v3"), "k1=v1%20v2&k1=v3"), // reserved characters in use
+                // GH-2093: a comma inside a value must not be treated as the values delimiter
+                of("tag", List.of("env:dev", "host:a,b"), "tag=env%3Adev&tag=host%3Aa%2Cb"));
     }
 }
