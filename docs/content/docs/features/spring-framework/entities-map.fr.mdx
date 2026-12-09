@@ -1,8 +1,10 @@
 ---
 title: Carte des entités
 description: "La page Carte des entités vérifie le mapping JPA de chaque entité d’une instance Spring Boot et montre les
-              associations dont le mapping entraîne des requêtes supplémentaires : chargement eager, @ManyToMany reposant sur une
-              List, cascade REMOVE ou ALL et @OneToMany unidirectionnel."
+              mappings qui entraînent des requêtes supplémentaires ou altèrent les données : chargement eager,
+              @ManyToMany reposant sur une List, cascade REMOVE ou ALL, @OneToMany unidirectionnel, associations lues par
+              toString(), equals() ou hashCode(), chargement différé inefficace pour @OneToOne et énumérations mappées par
+              ordinal."
 ---
 
 <ScreenshotsNotice text="Les captures d’écran correspondent à la dernière version mineure d’Axelix.">
@@ -15,7 +17,8 @@ description: "La page Carte des entités vérifie le mapping JPA de chaque entit
 
 Les erreurs de mapping des associations JPA ne font pas échouer l’application. Elles entraînent plutôt des requêtes et
 des chargements supplémentaires à chaque utilisation de l’entité, et passent facilement inaperçues lors d’une revue de
-code. La Carte des entités vérifie le mapping de toutes les entités et indique où se trouvent ces erreurs.
+code. Certaines erreurs en dehors des annotations de mapping ont le même effet, par exemple un `toString()` qui lit une
+association chargée en différé. La Carte des entités vérifie le mapping de toutes les entités et indique où se trouvent ces erreurs.
 
 La page est en lecture seule et accessible à tous les utilisateurs authentifiés : **VIEWER**, **EDITOR**, **ADMIN** et
 **SUPER_ADMIN** peuvent tous l’ouvrir. Consultez [Rôles et
@@ -24,36 +27,53 @@ complète des rôles et autorités.
 
 ## Contenu de la page
 
-Un résumé en haut indique combien d’entités l’instance mappe, combien présentent des
-[problèmes](#problèmes-détectés) et combien n’en présentent pas. En dessous, la page répertorie les entités
-présentant des problèmes.
+<ReleasedInNotice version="1.4.0" />
 
-Ouvrez une entité pour voir :
+La page répertorie toutes les entités de l’instance en deux groupes : d’abord les entités avec des
+[problèmes](#problèmes-détectés), puis les entités sans problème. À côté de chaque entité figure son nom de table, issu
+de `@Table`, ou le nom de l’entité lorsque `@Table` n’en définit pas. Le nombre de problèmes est affiché à côté du nom :
+vous pouvez ainsi commencer par les entités qui demandent le plus de travail.
 
-- Le nom de table issu de `@Table`, ou le nom de l’entité lorsque `@Table` n’en définit pas.
-- Chaque association problématique, par exemple `Owner.pets`, avec ses problèmes.
-- Le mapping de cette association avec les valeurs effectives, y compris les valeurs par défaut, par exemple
-  `@OneToMany(fetch = FetchType.EAGER, cascade = CascadeType.ALL) @JoinColumn(name = "owner_id") List<Pet>`.
+Sélectionnez une entité pour voir combien d’associations elle mappe et la liste de ses problèmes. Chaque problème indique
+la vérification et le champ concerné, par exemple **Association** `pets` ou **Attribut** `status`. Ouvrez un problème
+pour lire pourquoi le mapping pose problème et comment le corriger.
 
-Lorsqu’aucune entité ne présente de problème, la page l’indique au lieu d’afficher la liste.
+Pour affiner la liste, recherchez par nom d’entité ou de table, ou choisissez une ou plusieurs vérifications dans le
+filtre **Vérification**. Lorsqu’une vérification est sélectionnée, la page n’affiche que les entités et les problèmes de
+cette vérification.
 
 ## Problèmes détectés
 
-- **Chargement EAGER** : l’association est chargée à chaque lecture de l’entité, que les données soient utilisées ou
-  non. Cela inclut `@ManyToOne` et `@OneToOne` sans `fetch` explicite, car JPA les rend eager par défaut.
-- **List pour @ManyToMany** : une relation `@ManyToMany` reposant sur une `List` amène Hibernate à vider et à
-  réinsérer toute la table de jointure à chaque modification.
-- **CascadeType incorrect** : sur une relation `@OneToMany` ou `@ManyToMany`, `CascadeType.REMOVE` ou
-  `CascadeType.ALL` amène Hibernate à supprimer les enregistrements associés un par un, ce qui produit des requêtes
-  N+1.
-- **@OneToMany unidirectionnel** : une relation `@OneToMany` sans `mappedBy` nécessite une table de jointure
-  supplémentaire ou une instruction `UPDATE` distincte pour chaque enregistrement.
+- **Chargement EAGER** : une association avec `FetchType.EAGER`, y compris `@ManyToOne` et `@OneToOne` sans `fetch`
+  explicite, car JPA les rend eager par défaut. L’association est chargée à chaque lecture de l’entité, même lorsque
+  les données ne sont pas utilisées.
+- **List pour @ManyToMany** : une relation `@ManyToMany` déclarée comme `List`. Lorsqu’un élément est retiré, Hibernate
+  peut supprimer toutes les lignes de cette entité dans la table de jointure et réinsérer les lignes restantes.
+- **Cascade REMOVE ou ALL** : une relation `@OneToMany` ou `@ManyToMany` avec `CascadeType.REMOVE` ou
+  `CascadeType.ALL`. Hibernate supprime les entités associées une par une, ce qui produit des requêtes N+1.
+- **@OneToMany unidirectionnel** : une relation `@OneToMany` sans `mappedBy`. Hibernate a besoin d’une table de
+  jointure supplémentaire ou d’une instruction `UPDATE` distincte pour chaque enregistrement.
+- **Lue par toString()** (depuis 1.3.0) : le `toString()` de l’entité lit une association, si bien que la
+  journalisation de l’entité peut charger une association différée ou lever une `LazyInitializationException`. Les
+  méthodes générées par Lombok sont aussi vérifiées. Une lecture dans une lambda ou dans une méthode par défaut d’une
+  interface n’est pas détectée.
+- **Lue par equals() ou hashCode()** (depuis 1.4.0) : `equals()` ou `hashCode()` de l’entité lit une association, si
+  bien que comparer des entités ou les ajouter à un `HashSet` peut charger une association différée. La détection
+  fonctionne de la même façon que pour `toString()`.
+- **Chargement différé inefficace pour @OneToOne** (depuis 1.4.0) : un `@OneToOne(fetch = FetchType.LAZY)` que
+  Hibernate charge quand même avec l’entité, par exemple du côté qui porte `mappedBy`. Une association rendue différée
+  par l’amélioration du bytecode (bytecode enhancement) n’est pas signalée.
+- **Mappage ordinal d’une énumération** (depuis 1.4.0) : un champ d’énumération avec `@Enumerated(EnumType.ORDINAL)`.
+  La base de données stocke la position de la constante, si bien que réordonner les constantes change la signification
+  des lignes existantes. La page affiche ce problème comme **Attribut**. Un champ d’énumération sans `@Enumerated`
+  n’est pas signalé.
 
 ## Fonctionnement
 
-L’Axelix Spring Boot Starter lit le métamodèle JPA de l’application et vérifie chaque association. Contrairement à
-[Contrôle des transactions](./transaction-control.mdx), le résultat ne dépend pas du trafic : Axelix vérifie le mapping
-des entités, et non les requêtes exécutées. Hibernate doit être présent dans l’application pour que la page fonctionne.
+L’Axelix Spring Boot Starter lit le métamodèle JPA de l’application et le code compilé des classes d’entités, et
+vérifie chaque entité. Contrairement à [Contrôle des transactions](./transaction-control.mdx), le résultat ne dépend pas
+du trafic : Axelix vérifie le mapping des entités, et non les requêtes exécutées. Hibernate doit être présent dans
+l’application pour que la page fonctionne.
 
 ## Outils MCP
 
