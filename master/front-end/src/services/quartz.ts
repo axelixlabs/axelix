@@ -35,13 +35,16 @@ export const getQuartzJobs = (instanceId: string, schedulerName: string) => {
     });
 };
 
+// The table combines multi-select filters locally over the retained history.
+const FULL_HISTORY_PAGE_SIZE = 2 ** 31 - 1; // Maximum page size accepted by the Java API.
+
 export const getQuartzJobHistory = (
     instanceId: string,
     schedulerName: string,
     { name, group }: Pick<IQuartzJob, "name" | "group">,
 ) => {
     return apiFetch.get<IQuartzJobHistoryResponseBody>(`quartz/${instanceId}/history`, {
-        params: { schedulerName: schedulerName, jobName: name, jobGroup: group },
+        params: { schedulerName: schedulerName, jobName: name, jobGroup: group, size: FULL_HISTORY_PAGE_SIZE },
     });
 };
 

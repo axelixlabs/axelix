@@ -86,7 +86,10 @@ export const JobExecutions = ({ executions }: IProps) => {
                             allLabel={t("Quartz.allTriggers")}
                             options={triggerOptions}
                             selected={triggerKeys}
-                            onChange={setTriggerKeys}
+                            onChange={(next) => {
+                                setTriggerKeys(next);
+                                setPage(1);
+                            }}
                             hideSelectedTags
                         />
                         <MultiSelectFilter
@@ -97,7 +100,10 @@ export const JobExecutions = ({ executions }: IProps) => {
                                 label: t(`Quartz.launchType.${launchType}`),
                             }))}
                             selected={launchTypes}
-                            onChange={setLaunchTypes}
+                            onChange={(next) => {
+                                setLaunchTypes(next);
+                                setPage(1);
+                            }}
                             hideSelectedTags
                         />
                     </>
@@ -115,7 +121,7 @@ export const JobExecutions = ({ executions }: IProps) => {
                 <EmptyHandler isEmpty={visibleExecutions.length === 0}>
                     {pageExecutions.map((execution) => (
                         <div
-                            key={`${execution.startedAt}-${execution.instanceId}-${getTriggerKey(execution)}`}
+                            key={executions.indexOf(execution)}
                             className={`${styles.Row} ${styles.Grid} ${execution.success ? "" : styles.RowFailed}`}
                         >
                             <ExecutionCells execution={execution} />

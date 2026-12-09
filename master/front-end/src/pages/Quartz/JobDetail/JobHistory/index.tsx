@@ -27,6 +27,8 @@ import { deleteQuartzJobHistory, getQuartzJobHistory } from "@/services";
 import { HistoryFooter } from "./HistoryFooter";
 import { JobExecutions } from "./JobExecutions";
 
+const DURATION_CHART_RUNS = 30;
+
 interface IProps {
     schedulerName: string;
     job: Pick<IQuartzJob, "name" | "group" | "triggers">;
@@ -61,7 +63,7 @@ export const JobHistory = ({ schedulerName, job, enabled, onChange }: IProps) =>
         <>
             <ExecutionHistoryOverview
                 summary={summary}
-                executions={executions}
+                executions={executions.slice(0, DURATION_CHART_RUNS)}
                 enabled={enabled}
                 durationHint={t("Quartz.durationHint")}
             />
