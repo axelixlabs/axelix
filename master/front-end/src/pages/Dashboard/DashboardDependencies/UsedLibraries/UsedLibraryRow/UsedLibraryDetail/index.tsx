@@ -16,16 +16,19 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { Tabs } from "antd";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { IUsedLibrary, TRiskySupportStatus } from "@/models";
 
+import { LibraryApplications } from "./LibraryApplications";
 import { LibraryStatus } from "./LibraryStatus";
 import { LibraryVersions } from "./LibraryVersions";
 import styles from "./styles.module.css";
 
 interface IProps {
     usedLibrary: IUsedLibrary;
+    open: boolean;
 
     /**
      * The status of the library when it is a risky one. Only those have a Status tab.
@@ -33,8 +36,16 @@ interface IProps {
     riskyStatus: TRiskySupportStatus | null;
 }
 
-export const UsedLibraryDetail = ({ usedLibrary, riskyStatus }: IProps) => {
+export const UsedLibraryDetail = ({ usedLibrary, riskyStatus, open }: IProps) => {
     const { t } = useTranslation();
+
+    const [activeTab, setActiveTab] = useState(riskyStatus ? "status" : "versions");
+    const [selectedVersion, setSelectedVersion] = useState<string>();
+
+    const showVersionApplications = (version: string) => {
+        setSelectedVersion(version);
+        setActiveTab("applications");
+    };
 
     const statusTab = {
         key: "status",
@@ -50,7 +61,20 @@ export const UsedLibraryDetail = ({ usedLibrary, riskyStatus }: IProps) => {
                 <span className={styles.TabCount}>{usedLibrary.versions.length}</span>
             </span>
         ),
-        children: <LibraryVersions usedLibrary={usedLibrary} />,
+        children: <LibraryVersions usedLibrary={usedLibrary} onVersionSelect={showVersionApplications} />,
+    };
+
+    const applicationsTab = {
+        key: "applications",
+        label: (
+            <span className={styles.TabLabel}>
+                {t("Dashboard.Dependencies.detail.applicationsTab")}
+                <span className={styles.TabCount}>{usedLibrary.applicationCount}</span>
+            </span>
+        ),
+        children: open && activeTab === "applications" && (
+            <LibraryApplications usedLibrary={usedLibrary} initialVersion={selectedVersion} />
+        ),
     };
 
     return (
@@ -58,8 +82,12 @@ export const UsedLibraryDetail = ({ usedLibrary, riskyStatus }: IProps) => {
             <div className={styles.MainWrapper}>
                 <Tabs
                     size="small"
-                    defaultActiveKey={riskyStatus ? statusTab.key : versionsTab.key}
-                    items={riskyStatus ? [statusTab, versionsTab] : [versionsTab]}
+                    activeKey={activeTab}
+                    onChange={(key) => {
+                        setSelectedVersion(undefined);
+                        setActiveTab(key);
+                    }}
+                    items={riskyStatus ? [statusTab, versionsTab, applicationsTab] : [versionsTab, applicationsTab]}
                 />
             </div>
         </>

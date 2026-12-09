@@ -26,9 +26,10 @@ import styles from "./styles.module.css";
 
 interface IProps {
     usedLibrary: IUsedLibrary;
+    onVersionSelect: (version: string) => void;
 }
 
-export const LibraryVersions = ({ usedLibrary }: IProps) => {
+export const LibraryVersions = ({ usedLibrary, onVersionSelect }: IProps) => {
     const { t } = useTranslation();
 
     const [allVersions, setAllVersions] = useState<boolean>(false);
@@ -47,6 +48,7 @@ export const LibraryVersions = ({ usedLibrary }: IProps) => {
                     <VersionRow
                         key={versionUsage.version}
                         versionUsage={versionUsage}
+                        onVersionSelect={onVersionSelect}
                         mostUsedVersion={mostUsedVersion}
                         libraryApplications={applicationCount}
                         color={DEPENDENCY_VERSION_COLORS[index] ?? DEPENDENCY_VERSION_COLORS.at(-1)!}

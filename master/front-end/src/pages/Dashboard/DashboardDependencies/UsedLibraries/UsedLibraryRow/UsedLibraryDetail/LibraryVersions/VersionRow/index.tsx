@@ -15,6 +15,8 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
+import { useTranslation } from "react-i18next";
+
 import { percentageOf } from "@/helpers";
 import type { IVersionUsage } from "@/models";
 
@@ -33,9 +35,11 @@ interface IProps {
      */
     libraryApplications: number;
     color: string;
+    onVersionSelect: (version: string) => void;
 }
 
-export const VersionRow = ({ versionUsage, mostUsedVersion, libraryApplications, color }: IProps) => {
+export const VersionRow = ({ versionUsage, mostUsedVersion, libraryApplications, color, onVersionSelect }: IProps) => {
+    const { t } = useTranslation();
     const { version, applicationCount } = versionUsage;
 
     return (
@@ -48,7 +52,14 @@ export const VersionRow = ({ versionUsage, mostUsedVersion, libraryApplications,
                         style={{ width: `${(applicationCount * 100) / mostUsedVersion}%`, backgroundColor: color }}
                     />
                 </span>
-                <span className={styles.Count}>{applicationCount}</span>
+                <button
+                    className={styles.Count}
+                    type="button"
+                    aria-label={t("Dashboard.Dependencies.detail.viewVersionApplications", { version })}
+                    onClick={() => onVersionSelect(version)}
+                >
+                    {applicationCount}
+                </button>
                 <span className={`TextUltraSmall ${styles.Share}`}>
                     {percentageOf(applicationCount, libraryApplications)}%
                 </span>

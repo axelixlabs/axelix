@@ -1,0 +1,42 @@
+.Filters {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.Field {
+    display: grid;
+    gap: 4px;
+    min-width: 130px;
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-500);
+}
+
+.Field:first-child {
+    width: min(250px, 100%);
+}
+
+.Table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.Table th,
+.Table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--axelix-grey-200);
+    overflow-wrap: anywhere;
+}
+
+.Table th {
+    background: var(--axelix-grey-50);
+    color: var(--axelix-grey-500);
+    font-size: var(--axelix-font-size-caption);
+}
+
+.Table td {
+    font-family: var(--axelix-font-family-code);
+}

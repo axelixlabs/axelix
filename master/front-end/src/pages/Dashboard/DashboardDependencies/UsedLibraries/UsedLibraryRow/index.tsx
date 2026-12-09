@@ -63,7 +63,7 @@ export const UsedLibraryRow = ({ usedLibrary }: IProps) => {
 
                 <div className={`${styles.Detail} ${open ? styles.DetailOpen : ""}`}>
                     <div className={styles.DetailInner}>
-                        <UsedLibraryDetail usedLibrary={usedLibrary} riskyStatus={riskyStatus} />
+                        <UsedLibraryDetail open={open} usedLibrary={usedLibrary} riskyStatus={riskyStatus} />
                     </div>
                 </div>
             </div>

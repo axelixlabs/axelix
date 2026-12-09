@@ -77,6 +77,24 @@ export interface IDependencyLibrariesResponseBody {
     size: number;
 }
 
+export interface IDependencyApplicationsRequestParams extends IDependencyLibrary {
+    search?: string;
+    fromVersion?: string;
+    toVersion?: string;
+    page: number;
+    size: number;
+}
+
+export interface IDependencyApplicationsResponseBody {
+    applications: {
+        applicationId: { groupId: string; artifactId: string };
+        resolvedVersions: string[];
+    }[];
+    matchingApplications: number;
+    page: number;
+    size: number;
+}
+
 /**
  * A ring of the applications donut: the applications that use the libraries of one support status, or none of them.
  */
