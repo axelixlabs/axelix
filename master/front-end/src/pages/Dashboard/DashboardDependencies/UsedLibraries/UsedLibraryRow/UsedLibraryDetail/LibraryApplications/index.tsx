@@ -29,14 +29,13 @@ import styles from "./styles.module.css";
 
 interface IProps {
     usedLibrary: IUsedLibrary;
-    initialVersion?: string;
 }
 
-export const LibraryApplications = ({ usedLibrary, initialVersion }: IProps) => {
+export const LibraryApplications = ({ usedLibrary }: IProps) => {
     const { t } = useTranslation();
     const [search, setSearch] = useState("");
-    const [fromVersion, setFromVersion] = useState(initialVersion);
-    const [toVersion, setToVersion] = useState(initialVersion);
+    const [fromVersion, setFromVersion] = useState<string>();
+    const [toVersion, setToVersion] = useState<string>();
     const [page, setPage] = useState(1);
     const [request, setRequest] = useState(StatefulRequest.loading<IDependencyApplicationsResponseBody>());
     const { groupId, artifactId } = usedLibrary.library;

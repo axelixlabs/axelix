@@ -664,7 +664,6 @@
                 "toVersion": "Through version",
                 "anyVersion": "Any version",
                 "resolvedVersions": "Resolved versions",
-                "viewVersionApplications": "Show applications using {{version}}",
                 "applicationLoadError": "Could not load applications.",
                 "olderVersions_one": "+ {{count}} older version · {{applications}} applications",
                 "olderVersions_other": "+ {{count}} older versions · {{applications}} applications",

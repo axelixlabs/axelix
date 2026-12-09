@@ -664,7 +664,6 @@
                 "toVersion": "Bis einschließlich Version",
                 "anyVersion": "Alle Versionen",
                 "resolvedVersions": "Aufgelöste Versionen",
-                "viewVersionApplications": "Anwendungen anzeigen, die Version {{version}} verwenden",
                 "applicationLoadError": "Anwendungen konnten nicht geladen werden.",
                 "olderVersions_one": "+ {{count}} ältere Version · {{applications}} Anwendungen",
                 "olderVersions_other": "+ {{count}} ältere Versionen · {{applications}} Anwendungen",

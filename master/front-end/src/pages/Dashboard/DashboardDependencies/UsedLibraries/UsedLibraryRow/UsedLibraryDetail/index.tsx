@@ -41,12 +41,6 @@ export const UsedLibraryDetail = ({ usedLibrary, riskyStatus }: IProps) => {
     const { t } = useTranslation();
 
     const [activeTab, setActiveTab] = useState<TLibraryDetailTab>(riskyStatus ? "status" : "versions");
-    const [selectedVersion, setSelectedVersion] = useState<string>();
-
-    const showVersionApplications = (version: string) => {
-        setSelectedVersion(version);
-        setActiveTab("applications");
-    };
 
     const statusTab = {
         key: "status",
@@ -62,7 +56,7 @@ export const UsedLibraryDetail = ({ usedLibrary, riskyStatus }: IProps) => {
                 <span className={styles.TabCount}>{usedLibrary.versions.length}</span>
             </span>
         ),
-        children: <LibraryVersions usedLibrary={usedLibrary} onVersionSelect={showVersionApplications} />,
+        children: <LibraryVersions usedLibrary={usedLibrary} />,
     };
 
     const applicationsTab = {
@@ -73,9 +67,7 @@ export const UsedLibraryDetail = ({ usedLibrary, riskyStatus }: IProps) => {
                 <span className={styles.TabCount}>{usedLibrary.applicationCount}</span>
             </span>
         ),
-        children: activeTab === "applications" && (
-            <LibraryApplications usedLibrary={usedLibrary} initialVersion={selectedVersion} />
-        ),
+        children: <LibraryApplications usedLibrary={usedLibrary} />,
     };
 
     return (
@@ -84,10 +76,7 @@ export const UsedLibraryDetail = ({ usedLibrary, riskyStatus }: IProps) => {
                 <Tabs
                     size="small"
                     activeKey={activeTab}
-                    onChange={(key) => {
-                        setSelectedVersion(undefined);
-                        setActiveTab(key as TLibraryDetailTab);
-                    }}
+                    onChange={(key) => setActiveTab(key as TLibraryDetailTab)}
                     items={riskyStatus ? [statusTab, versionsTab, applicationsTab] : [versionsTab, applicationsTab]}
                 />
             </div>

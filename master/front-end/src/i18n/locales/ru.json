@@ -674,7 +674,6 @@
                 "toVersion": "До версии включительно",
                 "anyVersion": "Любая версия",
                 "resolvedVersions": "Используемые версии",
-                "viewVersionApplications": "Показать приложения, использующие версию {{version}}",
                 "applicationLoadError": "Не удалось загрузить приложения.",
                 "olderVersions_one": "+ {{count}} более старая версия · приложений: {{applications}}",
                 "olderVersions_few": "+ {{count}} более старые версии · приложений: {{applications}}",
