@@ -4,164 +4,165 @@ on:
   workflow_dispatch:
 
 env:
-#   USERNAME: ${{ github.actor }}
+  USERNAME: ${{ github.actor }}
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-#   GITHUB_CONTAINER_REGISTRY: ghcr.io
+  GITHUB_CONTAINER_REGISTRY: ghcr.io
   DOCKER_HUB_REGISTRY: docker.io
 
 jobs:
-#   starter-compatibility-tests:
-#     name: ${{ matrix.starterConfig.starter }} on Java ${{ matrix.starterConfig.javaVersion }} (${{ matrix.os }})
-#     runs-on: ${{ matrix.os }}
-#     permissions:
-#       contents: read
-#     strategy:
-#       fail-fast: false
-#       matrix:
-#         os: [ ubuntu-latest, windows-latest, macos-latest ]
-#         starterConfig:
-#           - starter: Spring Boot 2 starter
-#             javaVersion: 11
-#             tasks: :sbs:axelix-spring-boot-2-starter:build
-#           - starter: Spring Boot 2 starter
-#             javaVersion: 17
-#             tasks: :sbs:axelix-spring-boot-2-starter:build
-#           - starter: Spring Boot 2 starter
-#             javaVersion: 21
-#             tasks: :sbs:axelix-spring-boot-2-starter:build
-#           - starter: Spring Boot 3 starter
-#             javaVersion: 17
-#             tasks: :sbs:axelix-spring-boot-3-starter:build
-#           - starter: Spring Boot 3 starter
-#             javaVersion: 21
-#             tasks: :sbs:axelix-spring-boot-3-starter:build
-#           - starter: Spring Boot 3 starter
-#             javaVersion: 24
-#             tasks: :sbs:axelix-spring-boot-3-starter:build
-#           - starter: Spring Boot 4 starter
-#             javaVersion: 17
-#             tasks: :sbs:axelix-spring-boot-4-starter:build
-#           - starter: Spring Boot 4 starter
-#             javaVersion: 21
-#             tasks: :sbs:axelix-spring-boot-4-starter:build
-#           - starter: Spring Boot 4 starter
-#             javaVersion: 25
-#             tasks: :sbs:axelix-spring-boot-4-starter:build
-#     steps:
-#       - name: Checkout repository
-#         uses: actions/checkout@v7
-#         with:
-#           fetch-depth: 0
+  starter-compatibility-tests:
+    name: ${{ matrix.starterConfig.starter }} on Java ${{ matrix.starterConfig.javaVersion }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest, macos-latest ]
+        starterConfig:
+          - starter: Spring Boot 2 starter
+            javaVersion: 11
+            tasks: :sbs:axelix-spring-boot-2-starter:build
+          - starter: Spring Boot 2 starter
+            javaVersion: 17
+            tasks: :sbs:axelix-spring-boot-2-starter:build
+          - starter: Spring Boot 2 starter
+            javaVersion: 21
+            tasks: :sbs:axelix-spring-boot-2-starter:build
+          - starter: Spring Boot 3 starter
+            javaVersion: 17
+            tasks: :sbs:axelix-spring-boot-3-starter:build
+          - starter: Spring Boot 3 starter
+            javaVersion: 21
+            tasks: :sbs:axelix-spring-boot-3-starter:build
+          - starter: Spring Boot 3 starter
+            javaVersion: 24
+            tasks: :sbs:axelix-spring-boot-3-starter:build
+          - starter: Spring Boot 4 starter
+            javaVersion: 17
+            tasks: :sbs:axelix-spring-boot-4-starter:build
+          - starter: Spring Boot 4 starter
+            javaVersion: 21
+            tasks: :sbs:axelix-spring-boot-4-starter:build
+          - starter: Spring Boot 4 starter
+            javaVersion: 25
+            tasks: :sbs:axelix-spring-boot-4-starter:build
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
-#       - name: Prepare Windows runner
-#         if: ${{ runner.os == 'Windows' }}
-#         run: |
-#           git config --global core.autocrlf true
-#           git config --global core.longPaths true
-#           Stop-Service -name Docker
+      - name: Prepare Windows runner
+        if: ${{ runner.os == 'Windows' }}
+        run: |
+          git config --global core.autocrlf true
+          git config --global core.longPaths true
+          Stop-Service -name Docker
 
-#       - name: Set up starter test JDK and Gradle JDK 25
-#         uses: actions/setup-java@v5.6.0
-#         with:
-#           distribution: 'liberica'
-#           java-version: |
-#             ${{ matrix.starterConfig.javaVersion }}
-#             25
+      - name: Set up starter test JDK and Gradle JDK 25
+        uses: actions/setup-java@v5.6.0
+        with:
+          distribution: 'liberica'
+          java-version: |
+            ${{ matrix.starterConfig.javaVersion }}
+            25
 
-#       - name: Run starter compatibility tests
-#         shell: bash
-#         # Both X64 and AARCH64 are listed since Gradle just ignores whichever env vars aren't set for this OS/arch.
-#         run: >-
-#           ./gradlew
-#           ${{ matrix.starterConfig.tasks }}
-#           -Paxelix.starter.tests.java.version=${{ matrix.starterConfig.javaVersion }}
-#           -Porg.gradle.java.installations.fromEnv=JAVA_HOME_${{ matrix.starterConfig.javaVersion }}_X64,JAVA_HOME_${{ matrix.starterConfig.javaVersion }}_AARCH64,JAVA_HOME_25_X64,JAVA_HOME_25_AARCH64
+      - name: Run starter compatibility tests
+        shell: bash
+        # Both X64 and AARCH64 are listed since Gradle just ignores whichever env vars aren't set for this OS/arch.
+        run: >-
+          ./gradlew
+          ${{ matrix.starterConfig.tasks }}
+          -Paxelix.starter.tests.java.version=${{ matrix.starterConfig.javaVersion }}
+          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_${{ matrix.starterConfig.javaVersion }}_X64,JAVA_HOME_${{ matrix.starterConfig.javaVersion }}_AARCH64,JAVA_HOME_25_X64,JAVA_HOME_25_AARCH64
 
-#   security-check:
-#     runs-on: ubuntu-latest
-#     permissions:
-#       contents: read
-#       actions: read
-#       security-events: write
-#     steps:
-#       - name: Checkout repository
-#         uses: actions/checkout@v7
-#         with:
-#           fetch-depth: 0
-
-#       - name: Running Security Check
-#         uses: ./.github/actions/security-check
-
-#   master-e2e-tests:
-#     uses: ./.github/workflows/nightly-master-e2e.yaml
-#     secrets: inherit
-
-#   playground-compatibility-tests:
-#     runs-on: ubuntu-latest
-#     permissions:
-#       contents: read
-#     steps:
-#       - name: Checkout repository
-#         uses: actions/checkout@v7
-#         with:
-#           fetch-depth: 0
-
-#       - name: Set up JDK 25
-#         uses: actions/setup-java@v5.6.0
-#         id: setup-java-25
-#         with:
-#           distribution: 'liberica'
-#           java-version: '25'
-
-#       - name: Set up JDK 17 for Playgrounds
-#         uses: actions/setup-java@v5.6.0
-#         id: setup-java-17
-#         with:
-#           java-version: '17'
-#           distribution: 'liberica'
-
-#       - name: Set up JDK 21 for Playgrounds
-#         uses: actions/setup-java@v5.6.0
-#         id: setup-java-21
-#         with:
-#           java-version: '21'
-#           distribution: 'liberica'
-
-#       - name: Grant execution access to the wrapper
-#         run: chmod +x gradlew
-
-#       - name: Build every playground project
-#         env:
-#           JAVA_17_HOME: ${{ steps.setup-java-17.outputs.path }}
-#           JAVA_21_HOME: ${{ steps.setup-java-21.outputs.path }}
-#           JAVA_25_HOME: ${{ steps.setup-java-25.outputs.path }}
-#         run: make build-playground
-
-#   helm-chart-checks:
-#     runs-on: ubuntu-latest
-#     permissions:
-#       contents: read
-#     steps:
-#       - name: Checkout repository
-#         uses: actions/checkout@v7
-
-#       - name: Check Helm chart
-#         uses: ./.github/actions/check-helm-chart
-#         with:
-#           release: true
-
-  release-artifacts:
-#     needs:
-#       [
-#         helm-chart-checks,
-#         security-check,
-#         starter-compatibility-tests,
-#         master-e2e-tests,
-#         playground-compatibility-tests,
-#       ]
+  security-check:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
+      security-events: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Running Security Check
+        uses: ./.github/actions/security-check
+
+  master-e2e-tests:
+    uses: ./.github/workflows/nightly-master-e2e.yaml
+    secrets: inherit
+
+  playground-compatibility-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5.6.0
+        id: setup-java-25
+        with:
+          distribution: 'liberica'
+          java-version: '25'
+
+      - name: Set up JDK 17 for Playgrounds
+        uses: actions/setup-java@v5.6.0
+        id: setup-java-17
+        with:
+          java-version: '17'
+          distribution: 'liberica'
+
+      - name: Set up JDK 21 for Playgrounds
+        uses: actions/setup-java@v5.6.0
+        id: setup-java-21
+        with:
+          java-version: '21'
+          distribution: 'liberica'
+
+      - name: Grant execution access to the wrapper
+        run: chmod +x gradlew
+
+      - name: Build every playground project
+        env:
+          JAVA_17_HOME: ${{ steps.setup-java-17.outputs.path }}
+          JAVA_21_HOME: ${{ steps.setup-java-21.outputs.path }}
+          JAVA_25_HOME: ${{ steps.setup-java-25.outputs.path }}
+        run: make build-playground
+
+  helm-chart-checks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check Helm chart
+        uses: ./.github/actions/check-helm-chart
+        with:
+          release: true
+
+  release-artifacts:
+    needs:
+      [
+        helm-chart-checks,
+        security-check,
+        starter-compatibility-tests,
+        master-e2e-tests,
+        playground-compatibility-tests,
+      ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -180,7 +181,7 @@ jobs:
       - name: Export release version to the job env
         run: |
           echo "RELEASE_TAG=${{ steps.version.outputs.version }}" >> "$GITHUB_ENV"
-#           echo "VITE_APP_VERSION=${{ steps.version.outputs.version }}" >> "$GITHUB_ENV"
+          echo "VITE_APP_VERSION=${{ steps.version.outputs.version }}" >> "$GITHUB_ENV"
 
       - name: Determine whether this release is the latest
         # A patch release cut on an older minor line (e.g. 1.0.5 after 1.1.0 shipped) must not
@@ -197,30 +198,27 @@ jobs:
         with:
           bw-access-token: ${{ secrets.BW_ACCESS_TOKEN }}
 
-#       - name: Set up JDK 27
-#         uses: actions/setup-java@v5.6.0
-#         with:
-#           distribution: 'temurin'
-#           java-version: '27'
+      - name: Set up JDK 27
+        uses: actions/setup-java@v5.6.0
+        with:
+          distribution: 'temurin'
+          java-version: '27'
 
-#       - name: Build Master OSS JAR for the draft
-#         run: |
-#           chmod +x ./gradlew
-#           ./gradlew :master-oss:bootJar
+      - name: Build and test the fleet
+        run: |
+          chmod +x ./gradlew
+          ./gradlew clean build sourcesJar javadocJar
 
-#       - name: Grant execution access to Gradle wrapper
-#         run: chmod +x ./gradlew
-
-#       - name: Publish Maven Artifacts to Maven Central
-#         # The OSS artifacts, stated explicitly — the starters and the plugins. Signing (GPG) and the
-#         # OSSRH promote step run inside the Gradle build.
-#         run: >-
-#           ./gradlew
-#           :sbs:axelix-spring-boot-2-starter:publish
-#           :sbs:axelix-spring-boot-3-starter:publish
-#           :sbs:axelix-spring-boot-4-starter:publish
-#           :plugins:axelix-gradle-plugin:publish
-#           :plugins:axelix-maven-plugin:publish
+      - name: Publish Maven Artifacts to Maven Central
+        # The OSS artifacts, stated explicitly — the starters and the plugins. Signing (GPG) and the
+        # OSSRH promote step run inside the Gradle build.
+        run: >-
+          ./gradlew
+          :sbs:axelix-spring-boot-2-starter:publish
+          :sbs:axelix-spring-boot-3-starter:publish
+          :sbs:axelix-spring-boot-4-starter:publish
+          :plugins:axelix-gradle-plugin:publish
+          :plugins:axelix-maven-plugin:publish
 
       - name: Set up Docker
         uses: docker/setup-docker-action@v5
@@ -228,12 +226,12 @@ jobs:
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
 
-#       - name: Log in to the GitHub Container registry
-#         uses: docker/login-action@v4
-#         with:
-#           registry: ${{ env.GITHUB_CONTAINER_REGISTRY }}
-#           username: ${{ env.USERNAME }}
-#           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Log in to the GitHub Container registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.GITHUB_CONTAINER_REGISTRY }}
+          username: ${{ env.USERNAME }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Log in to Docker Hub
         uses: docker/login-action@v4
@@ -242,17 +240,13 @@ jobs:
           username: ${{ env.PRODUCTION_DOCKER_HUB_USERNAME }}
           password: ${{ env.PRODUCTION_DOCKER_HUB_ACCESS_TOKEN }}
 
-      - name: Download the published Master OSS JAR
-        run: |
-          mkdir -p master-oss/build/libs
-          gh release download "v${RELEASE_TAG}" \
-            --pattern "axelix-${RELEASE_TAG}.jar" \
-            --output master-oss/build/libs/master.jar
-
       - name: Build and push the Master OSS image
-        # Build both supported platforms from the JAR attached to the release and publish to Docker Hub.
+        # A single multi-platform build tagged for both registries, so GHCR and Docker Hub
+        # serve the very same image (identical manifest digest).
         run: |
+          ./gradlew :master-oss:bootJar
           images=(
+            "${{ env.GITHUB_CONTAINER_REGISTRY }}/${{ github.repository_owner }}/axelix"
             "${{ env.DOCKER_HUB_REGISTRY }}/${{ github.repository_owner }}/axelix"
           )
           tags=()
@@ -269,113 +263,107 @@ jobs:
             --push \
             master-oss
 
-#       - name: Docker logout from GitHub Container Registry
-#         if: always()
-#         run: docker logout ${{ env.GITHUB_CONTAINER_REGISTRY }}
+      - name: Docker logout from GitHub Container Registry
+        if: always()
+        run: docker logout ${{ env.GITHUB_CONTAINER_REGISTRY }}
 
       - name: Docker logout from Docker Hub
         if: always()
         run: docker logout ${{ env.DOCKER_HUB_REGISTRY }}
 
-#       # Generate complete README from README.md template
-#       - name: Generate Helm chart README via helm-docs
-#         uses: losisin/helm-docs-github-action@v1.7.1
-#         with:
-#           chart-search-root: charts
-#           template-files: README.md
-#           # Version of the helm-docs to be used
-#           version: v1.14.2
+      # Generate complete README from README.md template
+      - name: Generate Helm chart README via helm-docs
+        uses: losisin/helm-docs-github-action@v1.7.1
+        with:
+          chart-search-root: charts
+          template-files: README.md
+          # Version of the helm-docs to be used
+          version: v1.14.2
 
-#       - name: Setup Helm
-#         uses: azure/setup-helm@v5.0.1
-#         with:
-#           version: v3.14.0
+      - name: Setup Helm
+        uses: azure/setup-helm@v5.0.1
+        with:
+          version: v3.14.0
 
-#       # The schema has already been validated her
-#       - name: Generate values.schema.json
-#         uses: losisin/helm-values-schema-json-action@v2
-#         with:
-#           useHelmDocs: true
-#           # Working around bug https://github.com/losisin/helm-values-schema-json-action/pull/408
-#           # TODO: that will not work in case we would have multiple charts
-#           values: charts/axelix/values.yaml
+      # The schema has already been validated her
+      - name: Generate values.schema.json
+        uses: losisin/helm-values-schema-json-action@v2
+        with:
+          useHelmDocs: true
+          # Working around bug https://github.com/losisin/helm-values-schema-json-action/pull/408
+          # TODO: that will not work in case we would have multiple charts
+          values: charts/axelix/values.yaml
 
-#       - name: Package and sign the Helm chart
-#         env:
-#           GNUPGHOME: ${{ runner.temp }}/helm-gnupg
-#           PRODUCTION_GPG_SECRET_KEY: ${{ env.PRODUCTION_GPG_SECRET_KEY }}
-#           PRODUCTION_GPG_SECRET_KEY_PASSPHRASE: ${{ env.PRODUCTION_GPG_SECRET_KEY_PASSPHRASE }}
-#         run: |
-#           set -euo pipefail
-#           : "${PRODUCTION_GPG_SECRET_KEY:?Bitwarden did not provide the Maven signing key}"
-#           : "${PRODUCTION_GPG_SECRET_KEY_PASSPHRASE:?Bitwarden did not provide the Maven signing passphrase}"
+      - name: Package and sign the Helm chart
+        env:
+          GNUPGHOME: ${{ runner.temp }}/helm-gnupg
+          PRODUCTION_GPG_SECRET_KEY: ${{ env.PRODUCTION_GPG_SECRET_KEY }}
+          PRODUCTION_GPG_SECRET_KEY_PASSPHRASE: ${{ env.PRODUCTION_GPG_SECRET_KEY_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          : "${PRODUCTION_GPG_SECRET_KEY:?Bitwarden did not provide the Maven signing key}"
+          : "${PRODUCTION_GPG_SECRET_KEY_PASSPHRASE:?Bitwarden did not provide the Maven signing passphrase}"
 
-#           umask 077
+          umask 077
           
-#           keyring="${RUNNER_TEMP}/helm-signing-keyring.gpg"
-#           trap 'rm -f "${keyring}"' EXIT
-#           mkdir -m 700 "${GNUPGHOME}"
-#           printf '%s' "${PRODUCTION_GPG_SECRET_KEY}" | gpg --batch --import
+          keyring="${RUNNER_TEMP}/helm-signing-keyring.gpg"
+          trap 'rm -f "${keyring}"' EXIT
+          mkdir -m 700 "${GNUPGHOME}"
+          printf '%s' "${PRODUCTION_GPG_SECRET_KEY}" | gpg --batch --import
           
-#           signing_uid="$(gpg --batch --list-secret-keys --with-colons | awk -F: '$1 == "uid" { print $10; exit }')"
-#           if [ -z "${signing_uid}" ]; then
-#             echo "Could not find a GPG key UID" >&2
-#             exit 1
-#           fi
+          signing_uid="$(gpg --batch --list-secret-keys --with-colons | awk -F: '$1 == "uid" { print $10; exit }')"
+          if [ -z "${signing_uid}" ]; then
+            echo "Could not find a GPG key UID" >&2
+            exit 1
+          fi
           
-#           printf '%s' "${PRODUCTION_GPG_SECRET_KEY_PASSPHRASE}" | gpg --batch --pinentry-mode loopback \
-#             --passphrase-fd 0 \
-#             --export-secret-keys "${signing_uid}" > "${keyring}"
+          printf '%s' "${PRODUCTION_GPG_SECRET_KEY_PASSPHRASE}" | gpg --batch --pinentry-mode loopback \
+            --passphrase-fd 0 \
+            --export-secret-keys "${signing_uid}" > "${keyring}"
           
-#           cp values.schema.json charts/axelix/
-#           mkdir -p helm-chart-dist
+          cp values.schema.json charts/axelix/
+          mkdir -p helm-chart-dist
           
-#           printf '%s' "${PRODUCTION_GPG_SECRET_KEY_PASSPHRASE}" | helm package charts/axelix \
-#             --destination helm-chart-dist \
-#             --sign \
-#             --key "${signing_uid}" \
-#             --keyring "${keyring}" \
-#             --passphrase-file -
+          printf '%s' "${PRODUCTION_GPG_SECRET_KEY_PASSPHRASE}" | helm package charts/axelix \
+            --destination helm-chart-dist \
+            --sign \
+            --key "${signing_uid}" \
+            --keyring "${keyring}" \
+            --passphrase-file -
 
-#       - name: Create and push the fleet release tag
-#         run: |
-#           git tag "v${RELEASE_TAG}"
-#           git push origin "v${RELEASE_TAG}"
+      - name: Create and push the fleet release tag
+        run: |
+          git tag "v${RELEASE_TAG}"
+          git push origin "v${RELEASE_TAG}"
 
-#       - name: Download the published Helm chart
-#         run: |
-#           gh release download "v${RELEASE_TAG}" \
-#             --pattern "axelix-${RELEASE_TAG}.tgz" \
-#             --dir helm-chart-dist
+      - name: Add the Helm chart to the repository index in gh-pages
+        env:
+          CHART_URL: https://github.com/${{ github.repository }}/releases/download/v${{ env.RELEASE_TAG }}
+        run: |
+          git config user.name "${GITHUB_ACTOR}"
+          git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
 
-#       - name: Add the Helm chart to the repository index in gh-pages
-#         env:
-#           CHART_URL: https://github.com/${{ github.repository }}/releases/download/v${{ env.RELEASE_TAG }}
-#         run: |
-#           git config user.name "${GITHUB_ACTOR}"
-#           git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
+          git fetch origin gh-pages
+          git worktree add -B gh-pages gh-pages-dir origin/gh-pages
 
-#           git fetch origin gh-pages
-#           git worktree add -B gh-pages gh-pages-dir origin/gh-pages
+          helm repo index helm-chart-dist --url "${CHART_URL}" --merge gh-pages-dir/index.yaml
+          cp helm-chart-dist/index.yaml gh-pages-dir/index.yaml
 
-#           helm repo index helm-chart-dist --url "${CHART_URL}" --merge gh-pages-dir/index.yaml
-#           cp helm-chart-dist/index.yaml gh-pages-dir/index.yaml
+          cd gh-pages-dir
+          git add index.yaml
+          git commit -m "Add Helm chart ${RELEASE_TAG}"
+          git push origin gh-pages
 
-#           cd gh-pages-dir
-#           git add index.yaml
-#           git commit -m "Add Helm chart ${RELEASE_TAG}"
-#           git push origin gh-pages
-
-#       # The release notes are written and the release is published by the maintainer manually
-#       - name: Create a draft GitHub release
-#         run: |
-#           # The release assets follow the '<name>-<version>' convention of the Docker image and the Helm chart
-#           cp master-oss/build/libs/master.jar "axelix-${RELEASE_TAG}.jar"
-#           gh release create "v${RELEASE_TAG}" \
-#             --draft \
-#             --verify-tag \
-#             --title "${RELEASE_TAG}" \
-#             --notes "TODO: release notes" \
-#             "axelix-${RELEASE_TAG}.jar" \
-#             "helm-chart-dist/axelix-${RELEASE_TAG}.tgz" \
-#             "helm-chart-dist/axelix-${RELEASE_TAG}.tgz.prov"
+      # The release notes are written and the release is published by the maintainer manually
+      - name: Create a draft GitHub release
+        run: |
+          # The release assets follow the '<name>-<version>' convention of the Docker image and the Helm chart
+          cp master-oss/build/libs/master.jar "axelix-${RELEASE_TAG}.jar"
+          gh release create "v${RELEASE_TAG}" \
+            --draft \
+            --verify-tag \
+            --title "${RELEASE_TAG}" \
+            --notes "TODO: release notes" \
+            "axelix-${RELEASE_TAG}.jar" \
+            "helm-chart-dist/axelix-${RELEASE_TAG}.tgz" \
+            "helm-chart-dist/axelix-${RELEASE_TAG}.tgz.prov"
