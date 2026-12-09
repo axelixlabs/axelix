@@ -1,0 +1,46 @@
+---
+title: Java-Portfolio
+description: "Das Dashboard Java-Portfolio zeigt, welche Java-Releases und JDK-Builds die Anwendungen in der Systemlandschaft verwenden und welche davon keine kostenlosen Updates ihres JDK-Anbieters mehr erhalten."
+---
+
+<ReleasedInNotice version="1.4.0" />
+
+<ScreenshotsNotice text="Die Screenshots zeigen den neuesten Minor-Release von Axelix.">
+
+![Dashboard Java-Portfolio](/img/feature/dashboard/dashboard-java-portfolio.png)
+
+</ScreenshotsNotice>
+
+***Java-Portfolio in der Axelix-Oberfläche***
+
+Jeder JDK-Build hat seinen eigenen Supportzeitplan. Java 21 von Eclipse Temurin und Java 21 von Amazon Corretto erhalten bis zu unterschiedlichen Daten kostenlose Updates, Sicherheitskorrekturen eingeschlossen. Danach veröffentlicht der Anbieter keine mehr. Wenn Anwendungen verschiedene Java-Releases von verschiedenen Anbietern verwenden, ist schwer zu überblicken, welche diesen Zeitpunkt bereits überschritten haben. Java-Portfolio beantwortet dies für die gesamte Systemlandschaft.
+
+Die Seite ist schreibgeschützt und für alle authentifizierten Benutzer zugänglich: **VIEWER**, **EDITOR**, **ADMIN** und **SUPER_ADMIN**. Die vollständige Rollen- und Berechtigungsmatrix finden Sie unter [Rollen und Berechtigungen](../../setting-up-master-ui/authentication/authentication.mdx#rollen-und-berechtigungen).
+
+## Was die Seite zeigt
+
+Eine Zusammenfassung zeigt die Anzahl der Anwendungen und teilt sie in drei Gruppen: Das JDK erhält noch kostenlose Updates seines Anbieters, der Supportzeitraum ist abgelaufen, oder der Anbieter hat kein Enddatum veröffentlicht.
+
+Darunter zeigt die Seite:
+
+- Die Verteilung der Anwendungen auf Java-Releases wie Java `21` oder `25` und wie viele davon ein LTS-Release verwenden.
+- Die JDK-Anbieter der Anwendungen, etwa Eclipse Temurin, Amazon Corretto oder Azul Zulu, und für jeden Anbieter, wie viele seiner Anwendungen unterstützt werden, keinen Support mehr haben oder keine Daten haben.
+
+Der letzte Abschnitt zeigt den Supportzeitraum jeder verwendeten JDK-Linie auf einer Zeitachse. Eine Linie ist ein Anbieter mit einem Java-Release, zum Beispiel Temurin 21. Für jede Linie sehen Sie, wann sie veröffentlicht wurde, wann ihre kostenlosen Updates enden oder endeten und wie viele Anwendungen sie verwenden.
+
+## Verwendete Anwendungen
+
+Die Tabelle **Verwendete Anwendungen** zeigt die Java-Version, den JDK-Anbieter und den Supportstatus jeder Anwendung. Anwendungen werden mit ihren Maven-Koordinaten angezeigt, zum Beispiel `com.example:orders-service`. Ist in einem Gradle-Projekt kein `group` gesetzt, wird die Anwendung nur mit dem Projektnamen angezeigt.
+
+Sie können eine Anwendung nach ihrem Namen suchen. Der Filter **JDK-Ausschnitt** grenzt die Liste nach Java-Release, JDK-Anbieter und Supportstatus ein.
+
+## Funktionsweise
+
+Master erkennt Java-Version und JDK-Anbieter jeder Anwendung zur Laufzeit. Bei der Registrierung einer Instanz und bei jeder Discovery-Abfrage schreibt Master diese Angaben in den Datensatz für das jeweils aktuelle UTC-Datum. Das Dashboard verwendet den neuesten Datensatz jeder Anwendung. Eine Anwendung wird unabhängig von der Anzahl ihrer Instanzen einmal gezählt. Meldet eine Anwendung keine Daten mehr, bleibt sie mit ihren zuletzt gemeldeten Daten auf der Seite.
+
+Die Supportdaten stammen aus den Zeitplänen, die jeder JDK-Anbieter veröffentlicht. Axelix kennt die Zeitpläne von Oracle, Eclipse Temurin, Amazon Corretto, Azul Zulu, BellSoft Liberica, Microsoft Build of OpenJDK, Red Hat, IBM Semeru, SapMachine, GraalVM, Alibaba Dragonwell, Tencent Kona und JetBrains Runtime. Ein von Axelix nicht erkanntes JDK wird als Unknown angezeigt. Seine Anwendungen fallen, wie Anwendungen auf einer Linie ohne veröffentlichtes Enddatum, in die Gruppe ohne Daten.
+
+## Siehe auch
+
+- [Spring Portfolio](./spring-portfolio.mdx)
+- [Wallboard](../wallboard.mdx)

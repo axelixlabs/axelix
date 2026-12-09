@@ -1,0 +1,67 @@
+---
+title: Parc Java
+description: "Le tableau de bord Parc Java indique quelles versions de Java et quels builds de JDK les applications du parc
+              exécutent, et lesquels ne reçoivent plus de mises à jour gratuites de leur fournisseur de JDK."
+---
+
+<ReleasedInNotice version="1.4.0" />
+
+<ScreenshotsNotice text="Les captures d’écran correspondent à la dernière version mineure d’Axelix.">
+
+![tableau de bord Parc Java](/img/feature/dashboard/dashboard-java-portfolio.png)
+
+</ScreenshotsNotice>
+
+***Parc Java dans l’interface utilisateur d’Axelix***
+
+Chaque build de JDK a son propre calendrier de support. Java 21 d’Eclipse Temurin et Java 21 d’Amazon Corretto reçoivent des
+mises à jour gratuites, y compris les correctifs de sécurité, jusqu’à des dates différentes, après quoi le fournisseur cesse de les
+publier. Dans un parc où les applications utilisent différentes versions de Java de différents fournisseurs, il est difficile de
+savoir lesquelles ont déjà dépassé cette date. Parc Java répond à cette question pour l’ensemble du parc.
+
+La page est en lecture seule et accessible à tous les utilisateurs authentifiés : **VIEWER**, **EDITOR**, **ADMIN** et **SUPER_ADMIN**
+peuvent tous l’ouvrir. Consultez [Rôles et
+autorités](../../setting-up-master-ui/authentication/authentication.mdx#rôles-et-autorités) pour connaître la matrice complète
+des rôles et autorités.
+
+## Contenu de la page
+
+Une synthèse en haut de la page indique le nombre total d’applications du parc et les répartit en trois groupes : le JDK reçoit
+encore des mises à jour gratuites de son fournisseur, la période de support est terminée, ou le fournisseur n’a pas publié de date de fin.
+
+En dessous, la page présente :
+
+- La répartition des applications entre les versions de Java, par exemple Java `21` ou `25`, et combien d’entre elles exécutent une version LTS.
+- Les fournisseurs des JDK utilisés par les applications, par exemple Eclipse Temurin, Amazon Corretto ou Azul Zulu, et pour chaque
+  fournisseur, combien de ses applications sont prises en charge, ne le sont plus ou n’ont pas de données.
+
+La dernière partie présente sur une chronologie la période de support de chaque ligne de JDK utilisée. Une ligne correspond à un
+fournisseur et une version de Java, par exemple Temurin 21. Pour chaque ligne, vous pouvez voir sa date de publication, la date à
+laquelle ses mises à jour gratuites se terminent ou se sont terminées, et le nombre d’applications qui l’exécutent.
+
+## Applications utilisées
+
+Le tableau **Applications utilisées** indique la version de Java, le fournisseur du JDK et le statut du support de chaque application.
+Les applications apparaissent sous leurs coordonnées Maven, par exemple `com.example:orders-service`. Si `group` n’est pas défini
+dans un projet Gradle, l’application apparaît uniquement sous le nom du projet.
+
+Vous pouvez rechercher une application par son nom. Le filtre **Tranche JDK** restreint la liste selon la version de Java, le
+fournisseur du JDK et le statut du support.
+
+## Fonctionnement
+
+Master détecte la version de Java et le fournisseur du JDK de chaque application à l’exécution. À chaque
+enregistrement d’une instance et à chaque cycle de découverte, Master met à jour le relevé correspondant à la date
+UTC du jour. Le tableau de bord utilise le relevé le plus récent de chaque application. Une application ne compte
+qu’une fois, quel que soit le nombre d’instances qu’elle exécute. Une application qui a cessé de transmettre des
+données reste sur la page avec les données de sa dernière transmission.
+
+Les dates de support proviennent des calendriers publiés par chaque fournisseur de JDK. Axelix connaît les calendriers d’Oracle,
+Eclipse Temurin, Amazon Corretto, Azul Zulu, BellSoft Liberica, Microsoft Build of OpenJDK, Red Hat, IBM Semeru, SapMachine, GraalVM,
+Alibaba Dragonwell, Tencent Kona et JetBrains Runtime. Un JDK qu’Axelix ne reconnaît pas est affiché comme Unknown. Ses applications,
+comme celles d’une ligne sans date de fin publiée, entrent dans le groupe sans données.
+
+## Voir aussi
+
+- [Parc Spring](./spring-portfolio.mdx)
+- [Wallboard](../wallboard.mdx)

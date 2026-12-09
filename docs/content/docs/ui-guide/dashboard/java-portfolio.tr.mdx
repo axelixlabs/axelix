@@ -1,0 +1,63 @@
+---
+title: Java Portfolio
+description: "Java Portfolio panosu, uygulamaların hangi Java sürümleri ve JDK dağıtımları üzerinde çalıştığını ve hangilerinin artık JDK sağlayıcısından ücretsiz güncelleme almadığını gösterir."
+---
+
+<ReleasedInNotice version="1.4.0" />
+
+<ScreenshotsNotice text="Ekran görüntüleri Axelix'in en son minör sürümünü gösterir.">
+
+![Java Portfolio panosu](/img/feature/dashboard/dashboard-java-portfolio.png)
+
+</ScreenshotsNotice>
+
+***Axelix arayüzündeki Java Portfolio***
+
+Her JDK dağıtımının kendi destek takvimi vardır. Eclipse Temurin'in Java 21'i ile Amazon Corretto'nun Java 21'i, güvenlik
+düzeltmeleri dahil ücretsiz güncellemeleri farklı tarihlere kadar alır; bu tarihten sonra sağlayıcı güncelleme yayımlamaz.
+Uygulamalar farklı sağlayıcıların farklı Java sürümlerinde çalıştığında, hangilerinin bu tarihi geçtiğini takip etmek zordur.
+Java Portfolio tüm uygulamalar için bu soruyu tek seferde yanıtlar.
+
+Sayfa salt okunurdur ve kimliği doğrulanmış her kullanıcıya açıktır: **VIEWER**, **EDITOR**, **ADMIN** ve **SUPER_ADMIN**
+sayfayı açabilir. Tam rol/yetki matrisi için [Roller ve yetkiler](../../setting-up-master-ui/authentication/authentication.mdx#roles-and-authorities) bölümüne bakın.
+
+## Sayfa neleri gösterir? [#what-the-page-shows]
+
+Üstteki özet, toplam uygulama sayısını gösterir ve uygulamaları üç gruba ayırır: JDK sağlayıcısından hâlâ ücretsiz güncelleme
+alıyor, destek süresi sona erdi veya sağlayıcı bir bitiş tarihi yayımlamadı.
+
+Alt bölümde şunlar gösterilir:
+
+- Uygulamaların Java `21` veya `25` gibi Java sürümlerine dağılımı ve kaçının LTS sürümünde çalıştığı.
+- Uygulamaların kullandığı JDK sağlayıcıları; örneğin Eclipse Temurin, Amazon Corretto veya Azul Zulu. Her sağlayıcı için
+  uygulamalarından kaçının destekli, kaçının desteksiz olduğu ve kaçı için veri bulunmadığı.
+
+Son bölüm, kullanılan her JDK serisinin destek süresini zaman çizelgesinde gösterir. Seri, bir sağlayıcı ve bir Java
+sürümüdür; örneğin Temurin 21. Her seri için yayımlanma tarihini, ücretsiz güncellemelerinin biteceği veya bittiği tarihi ve
+bu seride çalışan uygulama sayısını görebilirsiniz.
+
+## Kullanılan uygulamalar [#applications-in-use]
+
+**Applications in use** tablosu her uygulamanın Java sürümünü, JDK sağlayıcısını ve destek durumunu gösterir. Uygulamalar
+Maven koordinatlarıyla listelenir, örneğin `com.example:orders-service`. Bir Gradle projesinde `group` tanımlı değilse
+uygulama yalnızca proje adıyla listelenir.
+
+Bir uygulamayı adıyla arayabilirsiniz. **JDK slice** filtresi listeyi Java sürümüne, JDK sağlayıcısına ve destek durumuna
+göre daraltır.
+
+## Nasıl çalışır? [#how-it-works]
+
+Master her uygulamanın Java sürümünü ve JDK sağlayıcısını çalışma zamanında tespit eder. Master, bir örnek
+kaydolduğunda ve her keşif sorgusunda bu bilgileri o anki UTC tarihine ait kayda yazar. Pano her uygulamanın en son
+kaydını kullanır. Kaç örneği olursa olsun her uygulama bir kez sayılır. Raporlamayı durduran uygulama, son
+bildirdiği verilerle sayfada kalır.
+
+Destek tarihleri, her JDK sağlayıcısının yayımladığı takvimlerden alınır. Axelix şu sağlayıcıların takvimlerini bilir: Oracle,
+Eclipse Temurin, Amazon Corretto, Azul Zulu, BellSoft Liberica, Microsoft Build of OpenJDK, Red Hat, IBM Semeru, SapMachine,
+GraalVM, Alibaba Dragonwell, Tencent Kona ve JetBrains Runtime. Axelix'in tanımadığı JDK, Unknown olarak gösterilir. Bu
+JDK'daki uygulamalar, bitiş tarihi yayımlanmamış serilerdeki uygulamalar gibi veri bulunmayan gruba girer.
+
+## Ayrıca bakın [#see-also]
+
+- [Spring Portfolio](./spring-portfolio.mdx)
+- [Wallboard](../wallboard.mdx)
