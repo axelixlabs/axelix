@@ -51,8 +51,10 @@ and support status.
 
 ## How it works
 
-Master detects the Java version and the JDK vendor of each application at runtime. It records them once a day and uses
-the latest record. An application counts once however many instances it runs. An application that stopped reporting
+Master detects the Java version and the JDK vendor of each application at runtime.
+Master records these values when an instance registers and refreshes the snapshot for the current UTC date on
+each discovery poll. The dashboard uses the latest snapshot for each application.
+An application counts once however many instances it runs. An application that stopped reporting
 stays on the page with the data it last reported.
 
 The support dates come from the schedules published by each JDK vendor. Axelix knows the schedules of Oracle, Eclipse

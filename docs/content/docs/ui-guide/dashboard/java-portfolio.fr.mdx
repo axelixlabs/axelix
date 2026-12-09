@@ -50,9 +50,11 @@ fournisseur du JDK et le statut du support.
 
 ## Fonctionnement
 
-Master détecte la version de Java et le fournisseur du JDK de chaque application à l’exécution. Il les enregistre une fois par jour
-et utilise le dernier enregistrement. Une application ne compte qu’une fois, quel que soit le nombre d’instances qu’elle exécute. Une
-application qui a cessé de transmettre des données reste sur la page avec les données de sa dernière transmission.
+Master détecte la version de Java et le fournisseur du JDK de chaque application à l’exécution. À chaque
+enregistrement d’une instance et à chaque cycle de découverte, Master met à jour le relevé correspondant à la date
+UTC du jour. Le tableau de bord utilise le relevé le plus récent de chaque application. Une application ne compte
+qu’une fois, quel que soit le nombre d’instances qu’elle exécute. Une application qui a cessé de transmettre des
+données reste sur la page avec les données de sa dernière transmission.
 
 Les dates de support proviennent des calendriers publiés par chaque fournisseur de JDK. Axelix connaît les calendriers d’Oracle,
 Eclipse Temurin, Amazon Corretto, Azul Zulu, BellSoft Liberica, Microsoft Build of OpenJDK, Red Hat, IBM Semeru, SapMachine, GraalVM,

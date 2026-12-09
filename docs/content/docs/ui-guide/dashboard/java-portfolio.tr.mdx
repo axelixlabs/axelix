@@ -47,9 +47,10 @@ göre daraltır.
 
 ## Nasıl çalışır? [#how-it-works]
 
-Master her uygulamanın Java sürümünü ve JDK sağlayıcısını çalışma zamanında tespit eder. Bunları günde bir kez kaydeder ve en
-son kaydı kullanır. Kaç örneği olursa olsun her uygulama bir kez sayılır. Raporlamayı durduran uygulama, son bildirdiği
-verilerle sayfada kalır.
+Master her uygulamanın Java sürümünü ve JDK sağlayıcısını çalışma zamanında tespit eder. Master, bir örnek
+kaydolduğunda ve her keşif sorgusunda bu bilgileri o anki UTC tarihine ait kayda yazar. Pano her uygulamanın en son
+kaydını kullanır. Kaç örneği olursa olsun her uygulama bir kez sayılır. Raporlamayı durduran uygulama, son
+bildirdiği verilerle sayfada kalır.
 
 Destek tarihleri, her JDK sağlayıcısının yayımladığı takvimlerden alınır. Axelix şu sağlayıcıların takvimlerini bilir: Oracle,
 Eclipse Temurin, Amazon Corretto, Azul Zulu, BellSoft Liberica, Microsoft Build of OpenJDK, Red Hat, IBM Semeru, SapMachine,

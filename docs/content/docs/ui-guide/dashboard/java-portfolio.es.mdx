@@ -36,7 +36,7 @@ Puede buscar una aplicación por su nombre. El filtro **JDK slice** acota la lis
 
 ## Cómo funciona [#how-it-works]
 
-Master detecta la versión de Java y el proveedor del JDK de cada aplicación en tiempo de ejecución. Los registra una vez al día y utiliza el último registro. Cada aplicación cuenta una vez, independientemente del número de instancias que ejecute. Una aplicación que deja de enviar información permanece en la página con los últimos datos que comunicó.
+Master detecta la versión de Java y el proveedor del JDK de cada aplicación en tiempo de ejecución. Tanto al registrarse una instancia como en cada sondeo de descubrimiento, Master guarda estos datos en el registro correspondiente a la fecha UTC de ese momento. El panel utiliza el último registro de cada aplicación. Cada aplicación cuenta una vez, independientemente del número de instancias que ejecute. Una aplicación que deja de enviar información permanece en la página con los últimos datos que comunicó.
 
 Las fechas de soporte proceden de los calendarios publicados por cada proveedor de JDK. Axelix conoce los calendarios de Oracle, Eclipse Temurin, Amazon Corretto, Azul Zulu, BellSoft Liberica, Microsoft Build of OpenJDK, Red Hat, IBM Semeru, SapMachine, GraalVM, Alibaba Dragonwell, Tencent Kona y JetBrains Runtime. Un JDK que Axelix no reconoce se muestra como Unknown. Sus aplicaciones, igual que las de una línea sin fecha de fin publicada, entran en el grupo sin datos.
 

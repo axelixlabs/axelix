@@ -36,7 +36,7 @@ Sie können eine Anwendung nach ihrem Namen suchen. Der Filter **JDK-Ausschnitt*
 
 ## Funktionsweise
 
-Master erkennt Java-Version und JDK-Anbieter jeder Anwendung zur Laufzeit. Es zeichnet sie einmal täglich auf und verwendet den neuesten Datensatz. Eine Anwendung wird unabhängig von der Anzahl ihrer Instanzen einmal gezählt. Meldet eine Anwendung keine Daten mehr, bleibt sie mit ihren zuletzt gemeldeten Daten auf der Seite.
+Master erkennt Java-Version und JDK-Anbieter jeder Anwendung zur Laufzeit. Bei der Registrierung einer Instanz und bei jeder Discovery-Abfrage schreibt Master diese Angaben in den Datensatz für das jeweils aktuelle UTC-Datum. Das Dashboard verwendet den neuesten Datensatz jeder Anwendung. Eine Anwendung wird unabhängig von der Anzahl ihrer Instanzen einmal gezählt. Meldet eine Anwendung keine Daten mehr, bleibt sie mit ihren zuletzt gemeldeten Daten auf der Seite.
 
 Die Supportdaten stammen aus den Zeitplänen, die jeder JDK-Anbieter veröffentlicht. Axelix kennt die Zeitpläne von Oracle, Eclipse Temurin, Amazon Corretto, Azul Zulu, BellSoft Liberica, Microsoft Build of OpenJDK, Red Hat, IBM Semeru, SapMachine, GraalVM, Alibaba Dragonwell, Tencent Kona und JetBrains Runtime. Ein von Axelix nicht erkanntes JDK wird als Unknown angezeigt. Seine Anwendungen fallen, wie Anwendungen auf einer Linie ohne veröffentlichtes Enddatum, in die Gruppe ohne Daten.
 
