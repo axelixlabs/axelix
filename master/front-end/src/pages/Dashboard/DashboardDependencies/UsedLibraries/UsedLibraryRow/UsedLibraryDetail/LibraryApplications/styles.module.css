@@ -1,0 +1,73 @@
+.Filters {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.Field {
+    display: grid;
+    gap: 4px;
+    min-width: 130px;
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-500);
+}
+
+.Field:first-child {
+    width: min(300px, 100%);
+}
+
+.Results {
+    margin-bottom: 16px;
+    overflow: hidden;
+    border: 1px solid var(--axelix-grey-200);
+    border-radius: 6px;
+}
+
+.Table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    text-align: left;
+}
+
+.Table th,
+.Table td {
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--axelix-grey-200);
+    overflow-wrap: anywhere;
+}
+
+.Table th {
+    background-color: var(--axelix-grey-50);
+    color: var(--axelix-grey-600);
+    font-size: var(--axelix-font-size-caption);
+    font-weight: var(--axelix-font-weight-medium);
+}
+
+.Table th:first-child {
+    width: 60%;
+}
+
+.Application {
+    display: block;
+    font-weight: var(--axelix-font-weight-semibold);
+    color: var(--axelix-grey-900);
+}
+
+.Group {
+    display: block;
+    color: var(--axelix-grey-600);
+    font-size: var(--axelix-font-size-caption);
+}
+
+.Versions {
+    font-family: var(--axelix-font-family-code);
+    font-variant-numeric: tabular-nums;
+}
+
+.Error {
+    padding: 8px 16px;
+    color: var(--axelix-red-600);
+}

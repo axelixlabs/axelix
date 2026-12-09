@@ -16,13 +16,17 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { Tabs } from "antd";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { IUsedLibrary, TRiskySupportStatus } from "@/models";
 
+import { LibraryApplications } from "./LibraryApplications";
 import { LibraryStatus } from "./LibraryStatus";
 import { LibraryVersions } from "./LibraryVersions";
 import styles from "./styles.module.css";
+
+type TLibraryDetailTab = "status" | "versions" | "applications";
 
 interface IProps {
     usedLibrary: IUsedLibrary;
@@ -35,6 +39,8 @@ interface IProps {
 
 export const UsedLibraryDetail = ({ usedLibrary, riskyStatus }: IProps) => {
     const { t } = useTranslation();
+
+    const [activeTab, setActiveTab] = useState<TLibraryDetailTab>(riskyStatus ? "status" : "versions");
 
     const statusTab = {
         key: "status",
@@ -53,13 +59,25 @@ export const UsedLibraryDetail = ({ usedLibrary, riskyStatus }: IProps) => {
         children: <LibraryVersions usedLibrary={usedLibrary} />,
     };
 
+    const applicationsTab = {
+        key: "applications",
+        label: (
+            <span className={styles.TabLabel}>
+                {t("Dashboard.Dependencies.detail.applicationsTab")}
+                <span className={styles.TabCount}>{usedLibrary.applicationCount}</span>
+            </span>
+        ),
+        children: <LibraryApplications usedLibrary={usedLibrary} />,
+    };
+
     return (
         <>
             <div className={styles.MainWrapper}>
                 <Tabs
                     size="small"
-                    defaultActiveKey={riskyStatus ? statusTab.key : versionsTab.key}
-                    items={riskyStatus ? [statusTab, versionsTab] : [versionsTab]}
+                    activeKey={activeTab}
+                    onChange={(key) => setActiveTab(key as TLibraryDetailTab)}
+                    items={riskyStatus ? [statusTab, versionsTab, applicationsTab] : [versionsTab, applicationsTab]}
                 />
             </div>
         </>
