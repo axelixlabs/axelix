@@ -50,7 +50,7 @@ CREATE TABLE payments (
     payee VARCHAR(255) NOT NULL,
     amount DECIMAL(12, 2) NOT NULL,
     currency VARCHAR(3) NOT NULL,
-    status VARCHAR(16) NOT NULL
+    status TINYINT NOT NULL
 );
 
 CREATE TABLE payment_invoices (

@@ -52,7 +52,7 @@ public class Payment {
 
 	private String currency;
 
-	@Enumerated(EnumType.STRING)
+	@Enumerated(EnumType.ORDINAL)
 	private PaymentStatus status;
 
 	@ElementCollection
