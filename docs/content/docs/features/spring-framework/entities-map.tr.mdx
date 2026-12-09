@@ -1,6 +1,6 @@
 ---
 title: Varlık haritası
-description: "Varlık haritası sayfası, bir Spring Boot örneğindeki tüm varlıkların JPA eşlemelerini denetler ve ek sorgulara yol açan ilişkileri gösterir: eager yükleme, List tabanlı @ManyToMany, REMOVE veya ALL cascade ve tek yönlü @OneToMany."
+description: "Varlık haritası sayfası, bir Spring Boot örneğindeki tüm varlıkların JPA eşlemelerini denetler ve ek sorgulara yol açan veya verileri bozan eşlemeleri gösterir: eager yükleme, List tabanlı @ManyToMany, REMOVE veya ALL cascade, tek yönlü @OneToMany, toString(), equals() veya hashCode() içinde okunan ilişkiler, etkisiz lazy @OneToOne ve sıra numarasıyla saklanan enum’lar."
 ---
 
 <ScreenshotsNotice text="Ekran görüntüleri Axelix’in en son minör sürümünü gösterir.">
@@ -11,32 +11,34 @@ description: "Varlık haritası sayfası, bir Spring Boot örneğindeki tüm var
 
 ***Axelix arayüzünde Entities Map***
 
-JPA ilişki eşlemelerindeki hatalar uygulamayı bozmaz. Bunun yerine varlık her kullanıldığında ek sorgulara ve yüklemelere yol açar; kod incelemesinde de kolayca gözden kaçabilir. Varlık haritası tüm varlıkların eşlemelerini denetler ve bu tür hataların nerede olduğunu gösterir.
+JPA ilişki eşlemelerindeki hatalar uygulamayı bozmaz. Bunun yerine varlık her kullanıldığında ek sorgulara ve yüklemelere yol açar; kod incelemesinde de kolayca gözden kaçabilir. Eşleme anotasyonlarının dışındaki bazı hatalar da aynı etkiyi yaratır; örneğin lazy bir ilişkiyi okuyan bir `toString()`. Varlık haritası tüm varlıkların eşlemelerini denetler ve bu tür hataların nerede olduğunu gösterir.
 
 Sayfa salt okunurdur ve kimliği doğrulanmış tüm kullanıcılara açıktır: **VIEWER**, **EDITOR**, **ADMIN** ve **SUPER_ADMIN** sayfayı açabilir. Rol/yetki matrisinin tamamı için [Roller ve yetkiler](../../setting-up-master-ui/authentication/authentication.mdx#roles-and-authorities) bölümüne bakın.
 
 ## Sayfada gösterilenler [#what-the-page-shows]
 
-Üstteki özet, örneğin kaç varlık eşlediğini, kaçında [sorun](#detected-problems) bulunduğunu ve kaçının sorunsuz olduğunu gösterir. Sayfanın altında sorunlu varlıklar listelenir.
+<ReleasedInNotice version="1.4.0" />
 
-Bir varlığı genişleterek şunları görebilirsiniz:
+Sayfa, örneğin tüm varlıklarını iki grupta listeler: önce [bulgusu](#detected-problems) olan varlıklar, ardından bulgusu olmayan varlıklar gelir. Her varlığın yanında `@Table` içindeki tablo adı veya `@Table` bir ad belirtmiyorsa varlığın adı görünür. Bulgu sayısı adın yanında gösterilir; böylece en çok iş gerektiren varlıklardan başlayabilirsiniz.
 
-- `@Table` içindeki tablo adı veya `@Table` bir ad belirtmiyorsa varlığın adı.
-- `Owner.pets` gibi her sorunlu ilişki ve sorunları.
-- Varsayılanlar dâhil geçerli değerlerle ilişkinin eşlemesi; örneğin `@OneToMany(fetch = FetchType.EAGER, cascade = CascadeType.ALL) @JoinColumn(name = "owner_id") List<Pet>`.
+Bir varlığı seçerek kaç ilişki eşlediğini ve bulgularının listesini görebilirsiniz. Her bulgu, denetimi ve ilgili alanı belirtir; örneğin **Association** `pets` veya **Attribute** `status`. Eşlemenin neden sorunlu olduğunu ve nasıl düzeltileceğini okumak için bir bulguyu genişletin.
 
-Hiçbir varlıkta sorun yoksa sayfa liste göstermek yerine bunu belirtir.
+Listeyi daraltmak için varlık veya tablo adına göre arayın ya da **Check** filtresinde bir veya birkaç denetim seçin. Bir denetim seçildiğinde sayfa yalnızca o denetimin varlıklarını ve bulgularını gösterir.
 
 ## Tespit edilen sorunlar [#detected-problems]
 
-- **EAGER fetching**: İlişki, veriler kullanılsa da kullanılmasa da varlık her okunduğunda yüklenir. JPA varsayılan olarak eager yüklediğinden, açık bir `fetch` belirtmeyen `@ManyToOne` ve `@OneToOne` ilişkileri de buna dâhildir.
-- **List for @ManyToMany**: `List` kullanan bir `@ManyToMany`, herhangi bir değişiklikte Hibernate'in birleştirme tablosundaki tüm kayıtları silip yeniden eklemesine yol açar.
-- **Bad CascadeType**: Bir `@OneToMany` veya `@ManyToMany` üzerindeki `CascadeType.REMOVE` ya da `CascadeType.ALL`, Hibernate'in ilişkili kayıtları tek tek silmesine yol açarak N+1 sorgu oluşturur.
-- **Unidirectional @OneToMany**: `mappedBy` içermeyen bir `@OneToMany`, ek bir birleştirme tablosu veya her kayıt için ayrı bir `UPDATE` gerektirir.
+- **EAGER fetching**: `FetchType.EAGER` kullanan bir ilişki. JPA varsayılan olarak eager yüklediğinden, açık bir `fetch` belirtmeyen `@ManyToOne` ve `@OneToOne` ilişkileri de buna dâhildir. İlişki, veriler kullanılmasa bile varlık her okunduğunda yüklenir.
+- **List for @ManyToMany**: `List` olarak tanımlanmış bir `@ManyToMany`. Bir öğe çıkarıldığında Hibernate, bu varlığa ait tüm satırları birleştirme tablosundan silip kalanları yeniden ekleyebilir.
+- **Cascade REMOVE or ALL**: `CascadeType.REMOVE` veya `CascadeType.ALL` kullanan bir `@OneToMany` ya da `@ManyToMany`. Hibernate ilişkili varlıkları tek tek siler ve bu da N+1 sorgu oluşturur.
+- **Unidirectional @OneToMany**: `mappedBy` içermeyen bir `@OneToMany`. Hibernate ek bir birleştirme tablosuna veya her kayıt için ayrı bir `UPDATE` sorgusuna ihtiyaç duyar.
+- **Read by toString()** (1.3.0 sürümünden itibaren): Varlığın `toString()` metodu bir ilişkiyi okur; bu nedenle varlığı loglamak lazy bir ilişkiyi yükleyebilir veya `LazyInitializationException` fırlatabilir. Lombok tarafından üretilen metotlar da denetlenir. Bir lambda veya arayüzün default metodu içindeki okuma tespit edilmez.
+- **Read by equals() or hashCode()** (1.4.0 sürümünden itibaren): Varlığın `equals()` veya `hashCode()` metodu bir ilişkiyi okur; bu nedenle varlıkları karşılaştırmak veya bir `HashSet` içine eklemek lazy bir ilişkiyi yükleyebilir. Tespit, `toString()` ile aynı şekilde çalışır.
+- **Ineffective lazy @OneToOne** (1.4.0 sürümünden itibaren): Hibernate’in yine de varlıkla birlikte yüklediği bir `@OneToOne(fetch = FetchType.LAZY)`; örneğin `mappedBy` bulunan tarafta. Bytecode enhancement ile lazy hâle getirilen bir ilişki raporlanmaz.
+- **Ordinal enum mapping** (1.4.0 sürümünden itibaren): `@Enumerated(EnumType.ORDINAL)` kullanan bir enum alanı. Veritabanı sabitin sırasını saklar; bu nedenle sabitlerin sırasını değiştirmek mevcut satırların anlamını değiştirir. Sayfa bu bulguyu **Attribute** olarak gösterir. `@Enumerated` içermeyen bir enum alanı raporlanmaz.
 
 ## Nasıl çalışır? [#how-it-works]
 
-Axelix Spring Boot Starter, uygulamanın JPA meta modelini okur ve her ilişkiyi denetler. [İşlem denetiminden](./transaction-control.mdx) farklı olarak sonuç trafiğe bağlı değildir: Axelix hangi sorguların çalıştırıldığını değil, varlıkların nasıl eşlendiğini denetler. Bu sayfa için uygulamada Hibernate bulunmalıdır.
+Axelix Spring Boot Starter, uygulamanın JPA meta modelini ve varlık sınıflarının derlenmiş kodunu okur ve her varlığı denetler. [İşlem denetiminden](./transaction-control.mdx) farklı olarak sonuç trafiğe bağlı değildir: Axelix hangi sorguların çalıştırıldığını değil, varlıkların nasıl eşlendiğini denetler. Bu sayfa için uygulamada Hibernate bulunmalıdır.
 
 ## MCP araçları [#mcp-tools]
 

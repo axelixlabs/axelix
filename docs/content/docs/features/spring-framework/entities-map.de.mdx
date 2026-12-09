@@ -1,6 +1,6 @@
 ---
 title: Entitätsübersicht
-description: "Die Seite Entities Map prüft das JPA-Mapping jeder Entität einer Spring-Boot-Instanz und zeigt Beziehungen, deren Mapping zusätzliche Abfragen verursacht: Eager Fetching, List-basiertes @ManyToMany, Kaskadierung mit REMOVE oder ALL und unidirektionales @OneToMany."
+description: "Die Seite Entities Map prüft das JPA-Mapping jeder Entität einer Spring-Boot-Instanz und zeigt Mappings, die zusätzliche Abfragen verursachen oder Daten beschädigen: Eager Fetching, List-basiertes @ManyToMany, Kaskadierung mit REMOVE oder ALL, unidirektionales @OneToMany, Beziehungen, die in toString(), equals() oder hashCode() gelesen werden, unwirksames verzögertes Laden bei @OneToOne und Enums, die über die Ordinalzahl gespeichert werden."
 ---
 
 <ScreenshotsNotice text="Die Screenshots zeigen die neueste Minor-Version von Axelix.">
@@ -12,7 +12,8 @@ description: "Die Seite Entities Map prüft das JPA-Mapping jeder Entität einer
 **_Entities Map in der Axelix-Oberfläche_**
 
 Fehler beim Mapping von JPA-Beziehungen führen nicht zum Ausfall der Anwendung. Stattdessen verursachen sie bei jeder
-Verwendung der Entität zusätzliche Abfragen und Ladevorgänge und werden bei Code-Reviews leicht übersehen. Entities Map
+Verwendung der Entität zusätzliche Abfragen und Ladevorgänge und werden bei Code-Reviews leicht übersehen. Manche Fehler außerhalb der Mapping-Annotationen haben dieselbe Wirkung,
+etwa ein `toString()`, das eine verzögert geladene Beziehung liest. Entities Map
 prüft das Mapping aller Entitäten und zeigt, wo solche Fehler auftreten.
 
 Die Seite ist schreibgeschützt und für alle authentifizierten Benutzer zugänglich: **VIEWER**, **EDITOR**, **ADMIN** und
@@ -21,34 +22,51 @@ Berechtigungen](../../setting-up-master-ui/authentication/authentication.mdx#rol
 
 ## Was die Seite zeigt
 
-Eine Zusammenfassung oben zeigt, wie viele Entitäten die Instanz abbildet, wie viele davon [Probleme](#erkannte-probleme)
-haben und wie viele unauffällig sind. Darunter listet die Seite die Entitäten mit Problemen auf.
+<ReleasedInNotice version="1.4.0" />
 
-Klappen Sie eine Entität auf, um Folgendes zu sehen:
+Die Seite listet alle Entitäten der Instanz in zwei Gruppen auf: zuerst die Entitäten mit [Befunden](#erkannte-probleme),
+danach die Entitäten ohne Befunde. Neben jeder Entität steht ihr Tabellenname aus `@Table` oder der Entitätsname, wenn
+`@Table` keinen Namen festlegt. Die Anzahl der Befunde steht neben dem Namen, sodass Sie mit den Entitäten beginnen
+können, die die meiste Arbeit erfordern.
 
-- Den Tabellennamen aus `@Table` oder den Entitätsnamen, wenn `@Table` keinen Namen festlegt.
-- Jede problematische Beziehung, etwa `Owner.pets`, mit ihren Problemen.
-- Das Mapping dieser Beziehung mit den tatsächlich wirksamen Werten einschließlich Standardwerten, etwa
-  `@OneToMany(fetch = FetchType.EAGER, cascade = CascadeType.ALL) @JoinColumn(name = "owner_id") List<Pet>`.
+Wählen Sie eine Entität aus, um zu sehen, wie viele Beziehungen sie abbildet, und die Liste ihrer Befunde. Jeder Befund
+nennt die Prüfung und das Feld, auf das er sich bezieht, etwa **Assoziation** `pets` oder **Attribut** `status`.
+Klappen Sie einen Befund auf, um zu lesen, warum das Mapping ein Problem ist und wie Sie es beheben.
 
-Hat keine Entität Probleme, zeigt die Seite einen entsprechenden Hinweis statt der Liste.
+Um die Liste einzugrenzen, suchen Sie nach Entitäts- oder Tabellennamen oder wählen Sie eine oder mehrere Prüfungen im
+Filter **Prüfung** aus. Ist eine Prüfung ausgewählt, zeigt die Seite nur die Entitäten und Befunde dieser Prüfung.
 
 ## Erkannte Probleme
 
-- **EAGER fetching**: Die Beziehung wird bei jedem Lesen der Entität geladen, unabhängig davon, ob die Daten verwendet
-  werden. Dies umfasst `@ManyToOne` und `@OneToOne` ohne explizites `fetch`, da JPA sie standardmäßig sofort lädt.
-- **List for @ManyToMany**: Bei einer durch `List` repräsentierten `@ManyToMany`-Beziehung leert Hibernate bei jeder
-  Änderung die gesamte Zuordnungstabelle und fügt die Einträge neu ein.
-- **Bad CascadeType**: Bei `@OneToMany` oder `@ManyToMany` führt `CascadeType.REMOVE` oder `CascadeType.ALL` dazu,
-  dass Hibernate zugehörige Datensätze einzeln entfernt, wodurch N+1-Abfragen entstehen.
-- **Unidirectional @OneToMany**: Ein `@OneToMany` ohne `mappedBy` benötigt eine zusätzliche Zuordnungstabelle oder ein
-  separates `UPDATE` für jeden Datensatz.
+- **EAGER-Laden**: Eine Beziehung mit `FetchType.EAGER`, einschließlich `@ManyToOne` und `@OneToOne` ohne explizites
+  `fetch`, da JPA sie standardmäßig sofort lädt. Die Beziehung wird bei jedem Lesen der Entität geladen, auch wenn die
+  Daten nicht verwendet werden.
+- **List bei @ManyToMany**: Ein `@ManyToMany`, das als `List` deklariert ist. Wird ein Element entfernt, kann Hibernate
+  alle Zeilen dieser Entität aus der Zuordnungstabelle löschen und die verbleibenden neu einfügen.
+- **Kaskadierung mit REMOVE oder ALL**: Ein `@OneToMany` oder `@ManyToMany` mit `CascadeType.REMOVE` oder
+  `CascadeType.ALL`. Hibernate löscht die zugehörigen Entitäten einzeln, wodurch N+1-Abfragen entstehen.
+- **Unidirektionales @OneToMany**: Ein `@OneToMany` ohne `mappedBy`. Hibernate benötigt eine zusätzliche
+  Zuordnungstabelle oder ein separates `UPDATE` für jeden Datensatz.
+- **Zugriff durch toString()** (ab 1.3.0): Das `toString()` der Entität liest eine Beziehung, sodass das Protokollieren
+  der Entität eine verzögert geladene Beziehung laden oder eine `LazyInitializationException` auslösen kann. Von Lombok
+  generierte Methoden werden ebenfalls geprüft. Ein Lesezugriff innerhalb eines Lambdas oder einer Default-Methode
+  eines Interfaces wird nicht erkannt.
+- **Zugriff durch equals() oder hashCode()** (ab 1.4.0): `equals()` oder `hashCode()` der Entität liest eine
+  Beziehung, sodass das Vergleichen von Entitäten oder das Hinzufügen zu einem `HashSet` eine verzögert geladene
+  Beziehung laden kann. Die Erkennung funktioniert genauso wie bei `toString()`.
+- **Verzögertes Laden bei @OneToOne unwirksam** (ab 1.4.0): Ein `@OneToOne(fetch = FetchType.LAZY)`, das Hibernate
+  trotzdem zusammen mit der Entität lädt, etwa auf der Seite mit `mappedBy`. Eine Beziehung, die durch
+  Bytecode-Enhancement verzögert geladen wird, wird nicht gemeldet.
+- **Enum-Mapping über die Ordinalzahl** (ab 1.4.0): Ein Enum-Feld mit `@Enumerated(EnumType.ORDINAL)`. Die Datenbank
+  speichert die Position der Konstante, sodass eine Umsortierung der Konstanten die Bedeutung vorhandener Zeilen
+  ändert. Die Seite zeigt diesen Befund als **Attribut**. Ein Enum-Feld ohne `@Enumerated` wird nicht gemeldet.
 
 ## Funktionsweise
 
-Der Axelix Spring Boot Starter liest das JPA-Metamodell der Anwendung und prüft jede Beziehung. Anders als bei
-[Transaction Control](./transaction-control.mdx) hängt das Ergebnis nicht vom Datenverkehr ab: Axelix prüft das Mapping
-der Entitäten und nicht die ausgeführten Abfragen. Die Seite benötigt Hibernate in der Anwendung.
+Der Axelix Spring Boot Starter liest das JPA-Metamodell der Anwendung und den kompilierten Code der Entitätsklassen und
+prüft jede Entität. Anders als bei [Transaction Control](./transaction-control.mdx) hängt das Ergebnis nicht vom
+Datenverkehr ab: Axelix prüft das Mapping der Entitäten und nicht die ausgeführten Abfragen. Die Seite benötigt
+Hibernate in der Anwendung.
 
 ## MCP-Werkzeuge
 

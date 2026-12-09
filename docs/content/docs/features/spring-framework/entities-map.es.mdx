@@ -1,6 +1,6 @@
 ---
 title: Mapa de entidades
-description: "La página Entities Map comprueba el mapeo JPA de cada entidad de una instancia de Spring Boot y muestra las asociaciones cuyo mapeo provoca consultas adicionales: carga anticipada, @ManyToMany respaldadas por List, cascadas REMOVE o ALL y @OneToMany unidireccionales."
+description: "La página Entities Map comprueba el mapeo JPA de cada entidad de una instancia de Spring Boot y muestra los mapeos que provocan consultas adicionales o dañan los datos: carga anticipada, @ManyToMany respaldadas por List, cascadas REMOVE o ALL, @OneToMany unidireccionales, asociaciones leídas por toString(), equals() o hashCode(), carga diferida ineficaz en @OneToOne y enums mapeados por ordinal."
 ---
 
 <ScreenshotsNotice text="Las capturas muestran la última versión menor de Axelix.">
@@ -11,32 +11,34 @@ description: "La página Entities Map comprueba el mapeo JPA de cada entidad de 
 
 ***Entities Map tal como aparece en la interfaz de Axelix***
 
-Los errores en el mapeo de asociaciones JPA no impiden que la aplicación funcione. En cambio, provocan consultas y cargas adicionales cada vez que se utiliza la entidad, y es fácil pasarlos por alto en una revisión de código. Entities Map comprueba el mapeo de todas las entidades y muestra dónde están esos errores.
+Los errores en el mapeo de asociaciones JPA no impiden que la aplicación funcione. En cambio, provocan consultas y cargas adicionales cada vez que se utiliza la entidad, y es fácil pasarlos por alto en una revisión de código. Algunos errores fuera de las anotaciones de mapeo tienen el mismo efecto, por ejemplo un `toString()` que lee una asociación diferida. Entities Map comprueba el mapeo de todas las entidades y muestra dónde están esos errores.
 
 La página es de solo lectura y está disponible para cualquier usuario autenticado: **VIEWER**, **EDITOR**, **ADMIN** y **SUPER_ADMIN** pueden abrirla. Consulte [Roles y permisos](../../setting-up-master-ui/authentication/authentication.mdx#roles-and-authorities) para ver la matriz completa de roles y permisos.
 
 ## Qué muestra la página [#what-the-page-shows]
 
-Un resumen en la parte superior indica cuántas entidades mapea la instancia, cuántas tienen [problemas](#detected-problems) y cuántas no. Debajo se enumeran las entidades con problemas.
+<ReleasedInNotice version="1.4.0" />
 
-Despliegue una entidad para ver:
+La página enumera todas las entidades de la instancia en dos grupos: primero las entidades con [hallazgos](#detected-problems) y después las entidades sin hallazgos. Junto a cada entidad aparece el nombre de su tabla, tomado de `@Table`, o el nombre de la entidad cuando `@Table` no establece ninguno. El número de hallazgos se muestra junto al nombre, así que puede empezar por las entidades que más trabajo necesitan.
 
-- El nombre de la tabla de `@Table`, o el nombre de la entidad cuando `@Table` no establece ninguno.
-- Cada asociación problemática, por ejemplo `Owner.pets`, con sus problemas.
-- El mapeo de la asociación con los valores efectivos, incluidos los predeterminados, por ejemplo `@OneToMany(fetch = FetchType.EAGER, cascade = CascadeType.ALL) @JoinColumn(name = "owner_id") List<Pet>`.
+Seleccione una entidad para ver cuántas asociaciones mapea y la lista de sus hallazgos. Cada hallazgo indica la comprobación y el campo al que se aplica, por ejemplo **Association** `pets` o **Attribute** `status`. Despliegue un hallazgo para leer por qué el mapeo es un problema y cómo corregirlo.
 
-Si ninguna entidad tiene problemas, la página lo indica en lugar de mostrar la lista.
+Para acotar la lista, busque por nombre de entidad o de tabla, o elija una o varias comprobaciones en el filtro **Check**. Con una comprobación seleccionada, la página muestra solo las entidades y los hallazgos de esa comprobación.
 
 ## Problemas detectados [#detected-problems]
 
-- **EAGER fetching**: la asociación se carga cada vez que se lee la entidad, se utilicen o no los datos. Esto incluye `@ManyToOne` y `@OneToOne` sin un `fetch` explícito, ya que JPA utiliza carga anticipada de forma predeterminada para ellas.
-- **List for @ManyToMany**: una `@ManyToMany` respaldada por una `List` hace que Hibernate vacíe y vuelva a insertar toda la tabla de unión ante cualquier cambio.
-- **Bad CascadeType**: en una `@OneToMany` o `@ManyToMany`, `CascadeType.REMOVE` o `CascadeType.ALL` hace que Hibernate elimine los registros relacionados uno a uno, lo que genera consultas N+1.
-- **Unidirectional @OneToMany**: una `@OneToMany` sin `mappedBy` necesita una tabla de unión adicional o un `UPDATE` independiente para cada registro.
+- **EAGER fetching**: una asociación con `FetchType.EAGER`, incluidas `@ManyToOne` y `@OneToOne` sin un `fetch` explícito, ya que JPA utiliza carga anticipada de forma predeterminada para ellas. La asociación se carga cada vez que se lee la entidad, aunque los datos no se utilicen.
+- **List for @ManyToMany**: una `@ManyToMany` declarada como `List`. Al quitar un elemento, Hibernate puede eliminar todas las filas de esta entidad de la tabla de unión y volver a insertar las restantes.
+- **Cascade REMOVE or ALL**: una `@OneToMany` o `@ManyToMany` con `CascadeType.REMOVE` o `CascadeType.ALL`. Hibernate elimina las entidades relacionadas una a una, lo que genera consultas N+1.
+- **Unidirectional @OneToMany**: una `@OneToMany` sin `mappedBy`. Hibernate necesita una tabla de unión adicional o un `UPDATE` independiente para cada registro.
+- **Read by toString()** (desde 1.3.0): el `toString()` de la entidad lee una asociación, por lo que registrar la entidad en el log puede cargar una asociación diferida o lanzar una `LazyInitializationException`. También se comprueban los métodos generados por Lombok. No se detecta una lectura dentro de una lambda o de un método por defecto de una interfaz.
+- **Read by equals() or hashCode()** (desde 1.4.0): `equals()` o `hashCode()` de la entidad lee una asociación, por lo que comparar entidades o añadirlas a un `HashSet` puede cargar una asociación diferida. La detección funciona igual que para `toString()`.
+- **Ineffective lazy @OneToOne** (desde 1.4.0): una `@OneToOne(fetch = FetchType.LAZY)` que Hibernate carga de todos modos junto con la entidad, por ejemplo en el lado con `mappedBy`. No se informa de una asociación que la mejora de bytecode (bytecode enhancement) hace diferida.
+- **Ordinal enum mapping** (desde 1.4.0): un campo enum con `@Enumerated(EnumType.ORDINAL)`. La base de datos guarda la posición de la constante, por lo que reordenar las constantes cambia el significado de las filas existentes. La página muestra este hallazgo como **Attribute**. No se informa de un campo enum sin `@Enumerated`.
 
 ## Cómo funciona [#how-it-works]
 
-Axelix Spring Boot Starter lee el metamodelo JPA de la aplicación y comprueba cada asociación. A diferencia de [Transaction Control](./transaction-control.mdx), el resultado no depende del tráfico: Axelix comprueba cómo se mapean las entidades, no qué consultas se han ejecutado. La página requiere Hibernate en la aplicación.
+Axelix Spring Boot Starter lee el metamodelo JPA de la aplicación y el código compilado de las clases de entidad, y comprueba cada entidad. A diferencia de [Transaction Control](./transaction-control.mdx), el resultado no depende del tráfico: Axelix comprueba cómo se mapean las entidades, no qué consultas se han ejecutado. La página requiere Hibernate en la aplicación.
 
 ## Herramientas MCP [#mcp-tools]
 
