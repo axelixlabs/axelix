@@ -178,63 +178,63 @@ jobs:
           # cut in lockstep from this single fleet-wide version.
           pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
 
-#       - name: Export release version to the job env
-#         run: |
-#           echo "RELEASE_TAG=${{ steps.version.outputs.version }}" >> "$GITHUB_ENV"
+      - name: Export release version to the job env
+        run: |
+          echo "RELEASE_TAG=${{ steps.version.outputs.version }}" >> "$GITHUB_ENV"
 #           echo "VITE_APP_VERSION=${{ steps.version.outputs.version }}" >> "$GITHUB_ENV"
 
-#       - name: Determine whether this release is the latest
-#         # A patch release cut on an older minor line (e.g. 1.0.5 after 1.1.0 shipped) must not
-#         # move the 'latest' image tag. The fleet release tags pushed by this pipeline are the
-#         # source of truth for what has been released so far; the tag for the version being
-#         # released right now is only pushed at the end of this job, hence RELEASE_TAG itself
-#         # is added to the comparison explicitly.
-#         run: |
-#           highest="$(printf '%s\n' "${RELEASE_TAG}" $(git tag --list 'v[0-9]*' | sed 's/^v//') | sort -V | tail -n 1)"
-#           echo "IS_LATEST_RELEASE=$([ "${highest}" = "${RELEASE_TAG}" ] && echo true || echo false)" >> "$GITHUB_ENV"
+      - name: Determine whether this release is the latest
+        # A patch release cut on an older minor line (e.g. 1.0.5 after 1.1.0 shipped) must not
+        # move the 'latest' image tag. The fleet release tags pushed by this pipeline are the
+        # source of truth for what has been released so far; the tag for the version being
+        # released right now is only pushed at the end of this job, hence RELEASE_TAG itself
+        # is added to the comparison explicitly.
+        run: |
+          highest="$(printf '%s\n' "${RELEASE_TAG}" $(git tag --list 'v[0-9]*' | sed 's/^v//') | sort -V | tail -n 1)"
+          echo "IS_LATEST_RELEASE=$([ "${highest}" = "${RELEASE_TAG}" ] && echo true || echo false)" >> "$GITHUB_ENV"
 
-      - name: Loading Secrets
-        uses: ./.github/actions/bitwarden
-        with:
-          bw-access-token: ${{ secrets.BW_ACCESS_TOKEN }}
+#       - name: Loading Secrets
+#         uses: ./.github/actions/bitwarden
+#         with:
+#           bw-access-token: ${{ secrets.BW_ACCESS_TOKEN }}
 
-      - name: Set up JDK 27
-        uses: actions/setup-java@v5.6.0
-        with:
-          distribution: 'temurin'
-          java-version: '27'
+#       - name: Set up JDK 27
+#         uses: actions/setup-java@v5.6.0
+#         with:
+#           distribution: 'temurin'
+#           java-version: '27'
 
 #       - name: Build Master OSS JAR for the draft
 #         run: |
 #           chmod +x ./gradlew
 #           ./gradlew :master-oss:bootJar
 
-      - name: Grant execution access to Gradle wrapper
-        run: chmod +x ./gradlew
+#       - name: Grant execution access to Gradle wrapper
+#         run: chmod +x ./gradlew
 
-      - name: Publish Maven Artifacts to Maven Central
-        # The OSS artifacts, stated explicitly — the starters and the plugins. Signing (GPG) and the
-        # OSSRH promote step run inside the Gradle build.
-        run: >-
-          ./gradlew
-          :sbs:axelix-spring-boot-2-starter:publish
-          :sbs:axelix-spring-boot-3-starter:publish
-          :sbs:axelix-spring-boot-4-starter:publish
-          :plugins:axelix-gradle-plugin:publish
-          :plugins:axelix-maven-plugin:publish
+#       - name: Publish Maven Artifacts to Maven Central
+#         # The OSS artifacts, stated explicitly — the starters and the plugins. Signing (GPG) and the
+#         # OSSRH promote step run inside the Gradle build.
+#         run: >-
+#           ./gradlew
+#           :sbs:axelix-spring-boot-2-starter:publish
+#           :sbs:axelix-spring-boot-3-starter:publish
+#           :sbs:axelix-spring-boot-4-starter:publish
+#           :plugins:axelix-gradle-plugin:publish
+#           :plugins:axelix-maven-plugin:publish
 
-#       - name: Set up Docker
-#         uses: docker/setup-docker-action@v5
+      - name: Set up Docker
+        uses: docker/setup-docker-action@v5
 
-#       - name: Set up QEMU
-#         uses: docker/setup-qemu-action@v4
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
 
-#       - name: Log in to the GitHub Container registry
-#         uses: docker/login-action@v4
-#         with:
-#           registry: ${{ env.GITHUB_CONTAINER_REGISTRY }}
-#           username: ${{ env.USERNAME }}
-#           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Log in to the GitHub Container registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.GITHUB_CONTAINER_REGISTRY }}
+          username: ${{ env.USERNAME }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
 #       - name: Log in to Docker Hub
 #         uses: docker/login-action@v4
@@ -243,32 +243,36 @@ jobs:
 #           username: ${{ env.PRODUCTION_DOCKER_HUB_USERNAME }}
 #           password: ${{ env.PRODUCTION_DOCKER_HUB_ACCESS_TOKEN }}
 
-#       - name: Build and push the Master OSS image
-#         # A single multi-platform build tagged for both registries, so GHCR and Docker Hub
-#         # serve the very same image (identical manifest digest).
-#         run: |
-#           ./gradlew :master-oss:bootJar
-#           images=(
-#             "${{ env.GITHUB_CONTAINER_REGISTRY }}/${{ github.repository_owner }}/axelix"
-#             "${{ env.DOCKER_HUB_REGISTRY }}/${{ github.repository_owner }}/axelix"
-#           )
-#           tags=()
-#           for image in "${images[@]}"; do
-#             tags+=(--tag "${image}:${RELEASE_TAG}")
-#             if [ "${IS_LATEST_RELEASE}" = "true" ]; then
-#               tags+=(--tag "${image}:latest")
-#             fi
-#           done
-#           docker build \
-#             --platform linux/amd64,linux/arm64 \
-#             "${tags[@]}" \
-#             --file master-oss/Dockerfile \
-#             --push \
-#             master-oss
+      - name: Download the published Master OSS JAR
+        run: |
+          mkdir -p master-oss/build/libs
+          gh release download "v${RELEASE_TAG}" \
+            --pattern "axelix-${RELEASE_TAG}.jar" \
+            --output master-oss/build/libs/master.jar
 
-#       - name: Docker logout from GitHub Container Registry
-#         if: always()
-#         run: docker logout ${{ env.GITHUB_CONTAINER_REGISTRY }}
+      - name: Build and push the Master OSS image
+        # Build both supported platforms from the JAR attached to the release and publish to GHCR.
+        run: |
+          images=(
+            "${{ env.GITHUB_CONTAINER_REGISTRY }}/${{ github.repository_owner }}/axelix"
+          )
+          tags=()
+          for image in "${images[@]}"; do
+            tags+=(--tag "${image}:${RELEASE_TAG}")
+            if [ "${IS_LATEST_RELEASE}" = "true" ]; then
+              tags+=(--tag "${image}:latest")
+            fi
+          done
+          docker build \
+            --platform linux/amd64,linux/arm64 \
+            "${tags[@]}" \
+            --file master-oss/Dockerfile \
+            --push \
+            master-oss
+
+      - name: Docker logout from GitHub Container Registry
+        if: always()
+        run: docker logout ${{ env.GITHUB_CONTAINER_REGISTRY }}
 
 #       - name: Docker logout from Docker Hub
 #         if: always()
@@ -283,10 +287,10 @@ jobs:
 #           # Version of the helm-docs to be used
 #           version: v1.14.2
 
-#       - name: Setup Helm
-#         uses: azure/setup-helm@v5.0.1
-#         with:
-#           version: v3.14.0
+      - name: Setup Helm
+        uses: azure/setup-helm@v5.0.1
+        with:
+          version: v3.14.0
 
 #       # The schema has already been validated her
 #       - name: Generate values.schema.json
@@ -339,23 +343,29 @@ jobs:
 #           git tag "v${RELEASE_TAG}"
 #           git push origin "v${RELEASE_TAG}"
 
-#       - name: Add the Helm chart to the repository index in gh-pages
-#         env:
-#           CHART_URL: https://github.com/${{ github.repository }}/releases/download/v${{ env.RELEASE_TAG }}
-#         run: |
-#           git config user.name "${GITHUB_ACTOR}"
-#           git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
+      - name: Download the published Helm chart
+        run: |
+          gh release download "v${RELEASE_TAG}" \
+            --pattern "axelix-${RELEASE_TAG}.tgz" \
+            --dir helm-chart-dist
 
-#           git fetch origin gh-pages
-#           git worktree add -B gh-pages gh-pages-dir origin/gh-pages
+      - name: Add the Helm chart to the repository index in gh-pages
+        env:
+          CHART_URL: https://github.com/${{ github.repository }}/releases/download/v${{ env.RELEASE_TAG }}
+        run: |
+          git config user.name "${GITHUB_ACTOR}"
+          git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
 
-#           helm repo index helm-chart-dist --url "${CHART_URL}" --merge gh-pages-dir/index.yaml
-#           cp helm-chart-dist/index.yaml gh-pages-dir/index.yaml
+          git fetch origin gh-pages
+          git worktree add -B gh-pages gh-pages-dir origin/gh-pages
 
-#           cd gh-pages-dir
-#           git add index.yaml
-#           git commit -m "Add Helm chart ${RELEASE_TAG}"
-#           git push origin gh-pages
+          helm repo index helm-chart-dist --url "${CHART_URL}" --merge gh-pages-dir/index.yaml
+          cp helm-chart-dist/index.yaml gh-pages-dir/index.yaml
+
+          cd gh-pages-dir
+          git add index.yaml
+          git commit -m "Add Helm chart ${RELEASE_TAG}"
+          git push origin gh-pages
 
 #       # The release notes are written and the release is published by the maintainer manually
 #       - name: Create a draft GitHub release
