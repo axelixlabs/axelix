@@ -31,6 +31,9 @@ FROM eclipse-temurin:27-jre-alpine AS final
 VOLUME /tmp
 
 RUN apk add --no-cache --upgrade \
+    "busybox>=1.37.0-r32" \
+    "busybox-binsh>=1.37.0-r32" \
+    "ssl_client>=1.37.0-r32" \
     "openssl>=3.5.9-r1" \
     "libssl3>=3.5.9-r1" \
     "libcrypto3>=3.5.9-r1" \
