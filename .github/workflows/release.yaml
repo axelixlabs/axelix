@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
 
 env:
-  USERNAME: ${{ github.actor }}
+#   USERNAME: ${{ github.actor }}
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  GITHUB_CONTAINER_REGISTRY: ghcr.io
+#   GITHUB_CONTAINER_REGISTRY: ghcr.io
   DOCKER_HUB_REGISTRY: docker.io
 
 jobs:
@@ -161,8 +161,7 @@ jobs:
 #       ]
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      packages: write
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -193,10 +192,10 @@ jobs:
           highest="$(printf '%s\n' "${RELEASE_TAG}" $(git tag --list 'v[0-9]*' | sed 's/^v//') | sort -V | tail -n 1)"
           echo "IS_LATEST_RELEASE=$([ "${highest}" = "${RELEASE_TAG}" ] && echo true || echo false)" >> "$GITHUB_ENV"
 
-#       - name: Loading Secrets
-#         uses: ./.github/actions/bitwarden
-#         with:
-#           bw-access-token: ${{ secrets.BW_ACCESS_TOKEN }}
+      - name: Loading Secrets
+        uses: ./.github/actions/bitwarden
+        with:
+          bw-access-token: ${{ secrets.BW_ACCESS_TOKEN }}
 
 #       - name: Set up JDK 27
 #         uses: actions/setup-java@v5.6.0
@@ -229,19 +228,19 @@ jobs:
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
 
-      - name: Log in to the GitHub Container registry
-        uses: docker/login-action@v4
-        with:
-          registry: ${{ env.GITHUB_CONTAINER_REGISTRY }}
-          username: ${{ env.USERNAME }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-#       - name: Log in to Docker Hub
+#       - name: Log in to the GitHub Container registry
 #         uses: docker/login-action@v4
 #         with:
-#           registry: ${{ env.DOCKER_HUB_REGISTRY }}
-#           username: ${{ env.PRODUCTION_DOCKER_HUB_USERNAME }}
-#           password: ${{ env.PRODUCTION_DOCKER_HUB_ACCESS_TOKEN }}
+#           registry: ${{ env.GITHUB_CONTAINER_REGISTRY }}
+#           username: ${{ env.USERNAME }}
+#           password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.DOCKER_HUB_REGISTRY }}
+          username: ${{ env.PRODUCTION_DOCKER_HUB_USERNAME }}
+          password: ${{ env.PRODUCTION_DOCKER_HUB_ACCESS_TOKEN }}
 
       - name: Download the published Master OSS JAR
         run: |
@@ -251,10 +250,10 @@ jobs:
             --output master-oss/build/libs/master.jar
 
       - name: Build and push the Master OSS image
-        # Build both supported platforms from the JAR attached to the release and publish to GHCR.
+        # Build both supported platforms from the JAR attached to the release and publish to Docker Hub.
         run: |
           images=(
-            "${{ env.GITHUB_CONTAINER_REGISTRY }}/${{ github.repository_owner }}/axelix"
+            "${{ env.DOCKER_HUB_REGISTRY }}/${{ github.repository_owner }}/axelix"
           )
           tags=()
           for image in "${images[@]}"; do
@@ -270,13 +269,13 @@ jobs:
             --push \
             master-oss
 
-      - name: Docker logout from GitHub Container Registry
-        if: always()
-        run: docker logout ${{ env.GITHUB_CONTAINER_REGISTRY }}
-
-#       - name: Docker logout from Docker Hub
+#       - name: Docker logout from GitHub Container Registry
 #         if: always()
-#         run: docker logout ${{ env.DOCKER_HUB_REGISTRY }}
+#         run: docker logout ${{ env.GITHUB_CONTAINER_REGISTRY }}
+
+      - name: Docker logout from Docker Hub
+        if: always()
+        run: docker logout ${{ env.DOCKER_HUB_REGISTRY }}
 
 #       # Generate complete README from README.md template
 #       - name: Generate Helm chart README via helm-docs
@@ -287,10 +286,10 @@ jobs:
 #           # Version of the helm-docs to be used
 #           version: v1.14.2
 
-      - name: Setup Helm
-        uses: azure/setup-helm@v5.0.1
-        with:
-          version: v3.14.0
+#       - name: Setup Helm
+#         uses: azure/setup-helm@v5.0.1
+#         with:
+#           version: v3.14.0
 
 #       # The schema has already been validated her
 #       - name: Generate values.schema.json
@@ -343,29 +342,29 @@ jobs:
 #           git tag "v${RELEASE_TAG}"
 #           git push origin "v${RELEASE_TAG}"
 
-      - name: Download the published Helm chart
-        run: |
-          gh release download "v${RELEASE_TAG}" \
-            --pattern "axelix-${RELEASE_TAG}.tgz" \
-            --dir helm-chart-dist
+#       - name: Download the published Helm chart
+#         run: |
+#           gh release download "v${RELEASE_TAG}" \
+#             --pattern "axelix-${RELEASE_TAG}.tgz" \
+#             --dir helm-chart-dist
 
-      - name: Add the Helm chart to the repository index in gh-pages
-        env:
-          CHART_URL: https://github.com/${{ github.repository }}/releases/download/v${{ env.RELEASE_TAG }}
-        run: |
-          git config user.name "${GITHUB_ACTOR}"
-          git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
+#       - name: Add the Helm chart to the repository index in gh-pages
+#         env:
+#           CHART_URL: https://github.com/${{ github.repository }}/releases/download/v${{ env.RELEASE_TAG }}
+#         run: |
+#           git config user.name "${GITHUB_ACTOR}"
+#           git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
 
-          git fetch origin gh-pages
-          git worktree add -B gh-pages gh-pages-dir origin/gh-pages
+#           git fetch origin gh-pages
+#           git worktree add -B gh-pages gh-pages-dir origin/gh-pages
 
-          helm repo index helm-chart-dist --url "${CHART_URL}" --merge gh-pages-dir/index.yaml
-          cp helm-chart-dist/index.yaml gh-pages-dir/index.yaml
+#           helm repo index helm-chart-dist --url "${CHART_URL}" --merge gh-pages-dir/index.yaml
+#           cp helm-chart-dist/index.yaml gh-pages-dir/index.yaml
 
-          cd gh-pages-dir
-          git add index.yaml
-          git commit -m "Add Helm chart ${RELEASE_TAG}"
-          git push origin gh-pages
+#           cd gh-pages-dir
+#           git add index.yaml
+#           git commit -m "Add Helm chart ${RELEASE_TAG}"
+#           git push origin gh-pages
 
 #       # The release notes are written and the release is published by the maintainer manually
 #       - name: Create a draft GitHub release
