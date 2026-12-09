@@ -24,11 +24,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.CacheManager;
@@ -77,6 +82,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author Vyacheslav Yanin
  */
 public class DashboardApiTest extends AbstractProtectedEndpointTest {
+
+    private static final String LIBRARY_APPLICATIONS =
+            "/api/external/dashboard/dependencies/libraries/applications?groupId=org.example&artifactId=lib";
 
     private static final String instance1Id = UUID.randomUUID().toString();
     private static final String instance2Id = UUID.randomUUID().toString();
@@ -653,10 +661,111 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
         assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
+    @Test
+    void shouldPageDistinctApplicationsWithTheirMatchingVersions() {
+        // given.
+        dependencyAnalysisService.store(
+                registeredInstanceOf("com.example", "billing-worker"),
+                CycloneDxDocuments.of(
+                        "com.example:billing-worker:1",
+                        "org.example:lib:1.9",
+                        "org.example:lib:1.10",
+                        "org.example:lib:1.11",
+                        "other:lib:1.9.5"));
+        dependencyAnalysisService.store(
+                registeredInstanceOf("com.example", "billing-api"),
+                CycloneDxDocuments.of("com.example:billing-api:1", "org.example:lib:1.10"));
+        dependencyAnalysisService.store(
+                registeredInstanceOf("com.example", "catalog"),
+                CycloneDxDocuments.of("com.example:catalog:1", "org.example:lib:1.10"));
+
+        // when.
+        IdentityAwareRestTestClient viewer = restClient.asViewer();
+        EntityExchangeResult<String> response = viewer.get()
+                .uri(LIBRARY_APPLICATIONS + "&search=EXAMPLE:BILL&fromVersion=1.9&toVersion=1.10&page=1&size=1")
+                .exchange()
+                .returnResult(String.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThatJson(response.getResponseBody()).isEqualTo("""
+                {
+                  "applications": [
+                    {
+                      "applicationId": {
+                        "groupId": "com.example",
+                        "artifactId": "billing-worker"
+                      },
+                      "resolvedVersions": ["1.10", "1.9"]
+                    }
+                  ],
+                  "matchingApplications": 2,
+                  "page": 1,
+                  "size": 1
+                }
+                """);
+        assertSuccessfulCallback(
+                MasterWebEndpoints.DASHBOARD_READ_DEPENDENCIES_LIBRARY_APPLICATIONS, viewer.getActor());
+    }
+
+    static Stream<Arguments> versionFilters() {
+        return Stream.of(
+                Arguments.of("&fromVersion=1.0&toVersion=1.0", List.of("1.0", "1.0.0")),
+                Arguments.of("&toVersion=1.0", List.of("1.0", "1.0.0")),
+                Arguments.of("&fromVersion=1.1", List.of("1.2")),
+                Arguments.of("", List.of("1.2", "1.0", "1.0.0")));
+    }
+
+    @ParameterizedTest
+    @MethodSource("versionFilters")
+    void shouldApplyVersionFilter(String filters, List<String> expectedVersions) {
+        // given.
+        dependencyAnalysisService.store(
+                registeredInstanceOf("com.example", "service"),
+                CycloneDxDocuments.of(
+                        "com.example:service:1",
+                        "org.example:lib:1.0",
+                        "org.example:lib:1.0.0",
+                        "org.example:lib:1.2"));
+
+        // when.
+        EntityExchangeResult<String> response = restClient
+                .asViewer()
+                .get()
+                .uri(LIBRARY_APPLICATIONS + filters)
+                .exchange()
+                .returnResult(String.class);
+
+        // then.
+        assertThatJson(response.getResponseBody())
+                .node("applications[0].resolvedVersions")
+                .isEqualTo(expectedVersions);
+        assertThatJson(response.getResponseBody()).node("matchingApplications").isEqualTo(1);
+        assertThatJson(response.getResponseBody()).node("size").isEqualTo(10);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"&fromVersion=1.10&toVersion=1.9", "&page=-1", "&size=0", "&size=101"})
+    void shouldRejectInvalidApplicationFilters(String filters) {
+        // when.
+        EntityExchangeResult<String> response = restClient
+                .asViewer()
+                .get()
+                .uri(LIBRARY_APPLICATIONS + filters)
+                .exchange()
+                .returnResult(String.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
     @Override
     protected Set<TestableMasterWebEndpoint> endpointsUnderTest() {
-        return Set.of(new TestableMasterWebEndpoint(
-                MasterWebEndpoints.DASHBOARD_READ_PERSISTENCE, "/api/external/dashboard/persistence"));
+        return Set.of(
+                new TestableMasterWebEndpoint(
+                        MasterWebEndpoints.DASHBOARD_READ_PERSISTENCE, "/api/external/dashboard/persistence"),
+                new TestableMasterWebEndpoint(
+                        MasterWebEndpoints.DASHBOARD_READ_DEPENDENCIES_LIBRARY_APPLICATIONS, LIBRARY_APPLICATIONS));
     }
 
     private void deRegisterAll() {

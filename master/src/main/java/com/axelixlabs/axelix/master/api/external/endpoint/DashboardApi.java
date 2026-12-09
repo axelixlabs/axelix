@@ -28,16 +28,19 @@ import org.springframework.web.bind.annotation.RequestParam;
 import com.axelixlabs.axelix.master.api.external.ApiPaths;
 import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependenciesDashboardResponse;
+import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyApplicationsResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyLibrariesResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguageApplication;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.PersistenceDashboardResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioApplication;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse;
+import com.axelixlabs.axelix.master.domain.ecosystem.libraries.Library;
 import com.axelixlabs.axelix.master.domain.ecosystem.projects.Ecosystem;
 import com.axelixlabs.axelix.master.domain.ecosystem.projects.SupportStatus;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyAnalysisService;
+import com.axelixlabs.axelix.master.service.ecosystem.DependencyApplicationsQuery;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyLibrariesQuery;
 import com.axelixlabs.axelix.master.service.ecosystem.LanguagesProfileService;
 import com.axelixlabs.axelix.master.service.ecosystem.SpringPortfolioService;
@@ -107,6 +110,20 @@ public class DashboardApi {
                 ecosystems != null ? ecosystems : Set.of(),
                 page,
                 size));
+    }
+
+    /** Retrieve applications resolving a library, filtered by application coordinates and resolved versions. */
+    @GetMapping(path = ApiPaths.DashboardApi.DEPENDENCIES_LIBRARY_APPLICATIONS)
+    public DependencyApplicationsResponse getDependencyApplications(
+            @RequestParam("groupId") String groupId,
+            @RequestParam("artifactId") String artifactId,
+            @RequestParam(value = "search", required = false) @Nullable String search,
+            @RequestParam(value = "fromVersion", required = false) @Nullable String fromVersion,
+            @RequestParam(value = "toVersion", required = false) @Nullable String toVersion,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "10") int size) {
+        return dependencyAnalysisService.getApplications(new DependencyApplicationsQuery(
+                Library.of(groupId, artifactId), search, fromVersion, toVersion, page, size));
     }
 
     /**

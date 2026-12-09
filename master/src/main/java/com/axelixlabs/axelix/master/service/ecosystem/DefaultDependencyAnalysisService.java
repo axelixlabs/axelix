@@ -41,6 +41,8 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependenciesDashboardResponse;
+import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyApplicationsResponse;
+import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyApplicationsResponse.ApplicationUsage;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyLibrariesResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyLibrariesResponse.UsedLibrary;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyLibrariesResponse.VersionUsage;
@@ -83,7 +85,7 @@ public class DefaultDependencyAnalysisService implements DependencyAnalysisServi
 
     private static final Logger log = LoggerFactory.getLogger(DefaultDependencyAnalysisService.class);
 
-    private static final int MAX_LIBRARIES_PAGE_SIZE = 100;
+    private static final int MAX_PAGE_SIZE = 100;
 
     private final EndpointInvoker endpointInvoker;
     private final ApplicationDependenciesRepository applicationDependenciesRepository;
@@ -218,10 +220,7 @@ public class DefaultDependencyAnalysisService implements DependencyAnalysisServi
 
     @Override
     public DependencyLibrariesResponse getLibraries(DependencyLibrariesQuery query) {
-        if (query.page() < 0 || query.size() < 1 || query.size() > MAX_LIBRARIES_PAGE_SIZE) {
-            throw new BadRequestException(
-                    "The page must be at least 0 and the size between 1 and %d".formatted(MAX_LIBRARIES_PAGE_SIZE));
-        }
+        validatePage(query.page(), query.size());
 
         LibrariesUsage usage = aggregateLibrariesUsage();
 
@@ -237,6 +236,46 @@ public class DefaultDependencyAnalysisService implements DependencyAnalysisServi
                 .toList();
 
         return new DependencyLibrariesResponse(page, matching.size(), query.page(), query.size());
+    }
+
+    private static void validatePage(int page, int size) {
+        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+            throw new BadRequestException(
+                    "The page must be at least 0 and the size between 1 and %d".formatted(MAX_PAGE_SIZE));
+        }
+    }
+
+    @Override
+    public DependencyApplicationsResponse getApplications(DependencyApplicationsQuery query) {
+        validatePage(query.page(), query.size());
+        String search = query.search() == null ? "" : query.search().trim().toLowerCase(Locale.ROOT);
+        List<ApplicationUsage> matching = applicationDependenciesRepository.findAll().stream()
+                .filter(application -> {
+                    ApplicationId id = application.applicationId();
+                    return (id.groupId() + ":" + id.artifactId())
+                            .toLowerCase(Locale.ROOT)
+                            .contains(search);
+                })
+                .flatMap(application -> parseOrSkip(application).stream().map(sbom -> {
+                    List<String> versions = sbom.components().stream()
+                            .filter(component -> component.coordinates().equals(query.library()))
+                            .map(ResolvedSbomComponent::version)
+                            .filter(query::matchesVersion)
+                            .distinct()
+                            .sorted(MavenVersionComparator.INSTANCE.reversed().thenComparing(Comparator.naturalOrder()))
+                            .toList();
+                    return new ApplicationUsage(application.applicationId(), versions);
+                }))
+                .filter(application -> !application.resolvedVersions().isEmpty())
+                .sorted(Comparator.comparing(
+                                (ApplicationUsage app) -> app.applicationId().groupId())
+                        .thenComparing(app -> app.applicationId().artifactId()))
+                .toList();
+        List<ApplicationUsage> page = matching.stream()
+                .skip((long) query.page() * query.size())
+                .limit(query.size())
+                .toList();
+        return new DependencyApplicationsResponse(page, matching.size(), query.page(), query.size());
     }
 
     private static Comparator<UsedLibrary> sortResults() {

@@ -167,6 +167,9 @@ public final class ApiPaths {
          */
         public static final String DEPENDENCIES_LIBRARIES = "/dashboard/dependencies/libraries";
 
+        /** A page of applications resolving a specific library. */
+        public static final String DEPENDENCIES_LIBRARY_APPLICATIONS = DEPENDENCIES_LIBRARIES + "/applications";
+
         /**
          * Endpoint to retrieve the fleet-wide Spring Boot / Spring Framework version portfolio.
          */

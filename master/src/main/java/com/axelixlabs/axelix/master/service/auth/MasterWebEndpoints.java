@@ -269,6 +269,12 @@ public final class MasterWebEndpoints {
             ApiPaths.DashboardApi.DEPENDENCIES_LIBRARIES,
             null);
 
+    public static final MasterWebEndpoint DASHBOARD_READ_DEPENDENCIES_LIBRARY_APPLICATIONS = register(
+            "dashboard:read-dependencies-library-applications",
+            HttpMethod.GET,
+            ApiPaths.DashboardApi.DEPENDENCIES_LIBRARY_APPLICATIONS,
+            null);
+
     // Dependencies
     public static final MasterWebEndpoint DEPENDENCIES_READ =
             register("dependencies:read", HttpMethod.GET, ApiPaths.DependenciesApi.INSTANCE_ID, null);

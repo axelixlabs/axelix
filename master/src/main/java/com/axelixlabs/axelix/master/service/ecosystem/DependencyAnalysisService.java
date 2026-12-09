@@ -18,6 +18,7 @@
 package com.axelixlabs.axelix.master.service.ecosystem;
 
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependenciesDashboardResponse;
+import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyApplicationsResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyLibrariesResponse;
 import com.axelixlabs.axelix.master.api.external.response.dependencies.DependencyAnalysisResponse;
 import com.axelixlabs.axelix.master.domain.ecosystem.projects.SupportStatus;
@@ -77,4 +78,7 @@ public interface DependencyAnalysisService {
      * @throws BadRequestException when the page is negative or the size is not between 1 and 100
      */
     DependencyLibrariesResponse getLibraries(DependencyLibrariesQuery query);
+
+    /** Returns one row per matching application, sorted by group and artifact before pagination. */
+    DependencyApplicationsResponse getApplications(DependencyApplicationsQuery query);
 }
