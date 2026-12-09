@@ -19,7 +19,7 @@ import { Select } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ApplicationsFooter, Loader, PageSearch } from "@/components";
+import { ApplicationsFooter, PageSearch } from "@/components";
 import { fetchData } from "@/helpers";
 import { type IDependencyApplicationsResponseBody, type IUsedLibrary, StatefulRequest } from "@/models";
 import { getDashboardDependencyApplications } from "@/services";
@@ -42,7 +42,7 @@ export const LibraryApplications = ({ usedLibrary }: IProps) => {
 
     useEffect(() => {
         let stale = false;
-        setRequest(StatefulRequest.loading());
+        setRequest((previous) => new StatefulRequest(true, "", previous.response));
         fetchData<IDependencyApplicationsResponseBody>(
             (update) => !stale && setRequest(update),
             () =>
@@ -106,31 +106,34 @@ export const LibraryApplications = ({ usedLibrary }: IProps) => {
                     </label>
                 ))}
             </div>
-            {request.loading && <Loader />}
-            {request.error && <p role="alert">{t("Dashboard.Dependencies.detail.applicationLoadError")}</p>}
-            {response && (
-                <>
-                    <table className={styles.Table}>
-                        <thead>
-                            <tr>
-                                <th>{t("Dashboard.JavaPortfolio.columns.application")}</th>
-                                <th>{t("Dashboard.Dependencies.detail.resolvedVersions")}</th>
+            <div className={styles.Results} aria-busy={request.loading}>
+                <table className={styles.Table}>
+                    <thead>
+                        <tr>
+                            <th scope="col">{t("Dashboard.JavaPortfolio.columns.application")}</th>
+                            <th scope="col">{t("Dashboard.Dependencies.detail.resolvedVersions")}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {response?.applications.map(({ applicationId, resolvedVersions }) => (
+                            <tr key={`${applicationId.groupId}:${applicationId.artifactId}`}>
+                                <td>
+                                    <span className={styles.Application}>{applicationId.artifactId}</span>
+                                    {applicationId.groupId && (
+                                        <span className={styles.Group}>{applicationId.groupId}</span>
+                                    )}
+                                </td>
+                                <td className={styles.Versions}>{resolvedVersions.join(", ")}</td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            {response.applications.map(({ applicationId, resolvedVersions }) => {
-                                const name = applicationId.groupId
-                                    ? `${applicationId.groupId}:${applicationId.artifactId}`
-                                    : applicationId.artifactId;
-                                return (
-                                    <tr key={name}>
-                                        <td>{name}</td>
-                                        <td>{resolvedVersions.join(", ")}</td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
+                        ))}
+                    </tbody>
+                </table>
+                {request.error && (
+                    <p className={styles.Error} role="alert">
+                        {t("Dashboard.Dependencies.detail.applicationLoadError")}
+                    </p>
+                )}
+                {response && (
                     <ApplicationsFooter
                         page={response.page + 1}
                         pageSize={response.size}
@@ -138,8 +141,8 @@ export const LibraryApplications = ({ usedLibrary }: IProps) => {
                         matchingApplications={response.matchingApplications}
                         onPageChange={setPage}
                     />
-                </>
-            )}
+                )}
+            </div>
         </div>
     );
 };
