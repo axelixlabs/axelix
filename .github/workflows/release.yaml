@@ -178,10 +178,10 @@ jobs:
           # cut in lockstep from this single fleet-wide version.
           pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
 
-      - name: Export release version to the job env
-        run: |
-          echo "RELEASE_TAG=${{ steps.version.outputs.version }}" >> "$GITHUB_ENV"
-          echo "VITE_APP_VERSION=${{ steps.version.outputs.version }}" >> "$GITHUB_ENV"
+#       - name: Export release version to the job env
+#         run: |
+#           echo "RELEASE_TAG=${{ steps.version.outputs.version }}" >> "$GITHUB_ENV"
+#           echo "VITE_APP_VERSION=${{ steps.version.outputs.version }}" >> "$GITHUB_ENV"
 
 #       - name: Determine whether this release is the latest
 #         # A patch release cut on an older minor line (e.g. 1.0.5 after 1.1.0 shipped) must not
@@ -204,21 +204,24 @@ jobs:
           distribution: 'temurin'
           java-version: '27'
 
-      - name: Build Master OSS JAR for the draft
-        run: |
-          chmod +x ./gradlew
-          ./gradlew :master-oss:bootJar
+#       - name: Build Master OSS JAR for the draft
+#         run: |
+#           chmod +x ./gradlew
+#           ./gradlew :master-oss:bootJar
 
-#       - name: Publish Maven Artifacts to Maven Central
-#         # The OSS artifacts, stated explicitly — the starters and the plugins. Signing (GPG) and the
-#         # OSSRH promote step run inside the Gradle build.
-#         run: >-
-#           ./gradlew
-#           :sbs:axelix-spring-boot-2-starter:publish
-#           :sbs:axelix-spring-boot-3-starter:publish
-#           :sbs:axelix-spring-boot-4-starter:publish
-#           :plugins:axelix-gradle-plugin:publish
-#           :plugins:axelix-maven-plugin:publish
+      - name: Grant execution access to Gradle wrapper
+        run: chmod +x ./gradlew
+
+      - name: Publish Maven Artifacts to Maven Central
+        # The OSS artifacts, stated explicitly — the starters and the plugins. Signing (GPG) and the
+        # OSSRH promote step run inside the Gradle build.
+        run: >-
+          ./gradlew
+          :sbs:axelix-spring-boot-2-starter:publish
+          :sbs:axelix-spring-boot-3-starter:publish
+          :sbs:axelix-spring-boot-4-starter:publish
+          :plugins:axelix-gradle-plugin:publish
+          :plugins:axelix-maven-plugin:publish
 
 #       - name: Set up Docker
 #         uses: docker/setup-docker-action@v5
@@ -271,70 +274,70 @@ jobs:
 #         if: always()
 #         run: docker logout ${{ env.DOCKER_HUB_REGISTRY }}
 
-      # Generate complete README from README.md template
-      - name: Generate Helm chart README via helm-docs
-        uses: losisin/helm-docs-github-action@v1.7.1
-        with:
-          chart-search-root: charts
-          template-files: README.md
-          # Version of the helm-docs to be used
-          version: v1.14.2
+#       # Generate complete README from README.md template
+#       - name: Generate Helm chart README via helm-docs
+#         uses: losisin/helm-docs-github-action@v1.7.1
+#         with:
+#           chart-search-root: charts
+#           template-files: README.md
+#           # Version of the helm-docs to be used
+#           version: v1.14.2
 
-      - name: Setup Helm
-        uses: azure/setup-helm@v5.0.1
-        with:
-          version: v3.14.0
+#       - name: Setup Helm
+#         uses: azure/setup-helm@v5.0.1
+#         with:
+#           version: v3.14.0
 
-      # The schema has already been validated her
-      - name: Generate values.schema.json
-        uses: losisin/helm-values-schema-json-action@v2
-        with:
-          useHelmDocs: true
-          # Working around bug https://github.com/losisin/helm-values-schema-json-action/pull/408
-          # TODO: that will not work in case we would have multiple charts
-          values: charts/axelix/values.yaml
+#       # The schema has already been validated her
+#       - name: Generate values.schema.json
+#         uses: losisin/helm-values-schema-json-action@v2
+#         with:
+#           useHelmDocs: true
+#           # Working around bug https://github.com/losisin/helm-values-schema-json-action/pull/408
+#           # TODO: that will not work in case we would have multiple charts
+#           values: charts/axelix/values.yaml
 
-      - name: Package and sign the Helm chart
-        env:
-          GNUPGHOME: ${{ runner.temp }}/helm-gnupg
-          PRODUCTION_GPG_SECRET_KEY: ${{ env.PRODUCTION_GPG_SECRET_KEY }}
-          PRODUCTION_GPG_SECRET_KEY_PASSPHRASE: ${{ env.PRODUCTION_GPG_SECRET_KEY_PASSPHRASE }}
-        run: |
-          set -euo pipefail
-          : "${PRODUCTION_GPG_SECRET_KEY:?Bitwarden did not provide the Maven signing key}"
-          : "${PRODUCTION_GPG_SECRET_KEY_PASSPHRASE:?Bitwarden did not provide the Maven signing passphrase}"
+#       - name: Package and sign the Helm chart
+#         env:
+#           GNUPGHOME: ${{ runner.temp }}/helm-gnupg
+#           PRODUCTION_GPG_SECRET_KEY: ${{ env.PRODUCTION_GPG_SECRET_KEY }}
+#           PRODUCTION_GPG_SECRET_KEY_PASSPHRASE: ${{ env.PRODUCTION_GPG_SECRET_KEY_PASSPHRASE }}
+#         run: |
+#           set -euo pipefail
+#           : "${PRODUCTION_GPG_SECRET_KEY:?Bitwarden did not provide the Maven signing key}"
+#           : "${PRODUCTION_GPG_SECRET_KEY_PASSPHRASE:?Bitwarden did not provide the Maven signing passphrase}"
 
-          umask 077
+#           umask 077
           
-          keyring="${RUNNER_TEMP}/helm-signing-keyring.gpg"
-          trap 'rm -f "${keyring}"' EXIT
-          mkdir -m 700 "${GNUPGHOME}"
-          printf '%s' "${PRODUCTION_GPG_SECRET_KEY}" | gpg --batch --import
+#           keyring="${RUNNER_TEMP}/helm-signing-keyring.gpg"
+#           trap 'rm -f "${keyring}"' EXIT
+#           mkdir -m 700 "${GNUPGHOME}"
+#           printf '%s' "${PRODUCTION_GPG_SECRET_KEY}" | gpg --batch --import
           
-          signing_uid="$(gpg --batch --list-secret-keys --with-colons | awk -F: '$1 == "uid" { print $10; exit }')"
-          if [ -z "${signing_uid}" ]; then
-            echo "Could not find a GPG key UID" >&2
-            exit 1
-          fi
+#           signing_uid="$(gpg --batch --list-secret-keys --with-colons | awk -F: '$1 == "uid" { print $10; exit }')"
+#           if [ -z "${signing_uid}" ]; then
+#             echo "Could not find a GPG key UID" >&2
+#             exit 1
+#           fi
           
-          printf '%s' "${PRODUCTION_GPG_SECRET_KEY_PASSPHRASE}" | gpg --batch --pinentry-mode loopback \
-            --passphrase-fd 0 \
-            --export-secret-keys "${signing_uid}" > "${keyring}"
+#           printf '%s' "${PRODUCTION_GPG_SECRET_KEY_PASSPHRASE}" | gpg --batch --pinentry-mode loopback \
+#             --passphrase-fd 0 \
+#             --export-secret-keys "${signing_uid}" > "${keyring}"
           
-          cp values.schema.json charts/axelix/
-          mkdir -p helm-chart-dist
+#           cp values.schema.json charts/axelix/
+#           mkdir -p helm-chart-dist
           
-          printf '%s' "${PRODUCTION_GPG_SECRET_KEY_PASSPHRASE}" | helm package charts/axelix \
-            --destination helm-chart-dist \
-            --sign \
-            --key "${signing_uid}" \
-            --keyring "${keyring}" \
-            --passphrase-file -
+#           printf '%s' "${PRODUCTION_GPG_SECRET_KEY_PASSPHRASE}" | helm package charts/axelix \
+#             --destination helm-chart-dist \
+#             --sign \
+#             --key "${signing_uid}" \
+#             --keyring "${keyring}" \
+#             --passphrase-file -
 
-      - name: Create and push the fleet release tag
-        run: |
-          git tag "v${RELEASE_TAG}"
-          git push origin "v${RELEASE_TAG}"
+#       - name: Create and push the fleet release tag
+#         run: |
+#           git tag "v${RELEASE_TAG}"
+#           git push origin "v${RELEASE_TAG}"
 
 #       - name: Add the Helm chart to the repository index in gh-pages
 #         env:
@@ -354,16 +357,16 @@ jobs:
 #           git commit -m "Add Helm chart ${RELEASE_TAG}"
 #           git push origin gh-pages
 
-      # The release notes are written and the release is published by the maintainer manually
-      - name: Create a draft GitHub release
-        run: |
-          # The release assets follow the '<name>-<version>' convention of the Docker image and the Helm chart
-          cp master-oss/build/libs/master.jar "axelix-${RELEASE_TAG}.jar"
-          gh release create "v${RELEASE_TAG}" \
-            --draft \
-            --verify-tag \
-            --title "${RELEASE_TAG}" \
-            --notes "TODO: release notes" \
-            "axelix-${RELEASE_TAG}.jar" \
-            "helm-chart-dist/axelix-${RELEASE_TAG}.tgz" \
-            "helm-chart-dist/axelix-${RELEASE_TAG}.tgz.prov"
+#       # The release notes are written and the release is published by the maintainer manually
+#       - name: Create a draft GitHub release
+#         run: |
+#           # The release assets follow the '<name>-<version>' convention of the Docker image and the Helm chart
+#           cp master-oss/build/libs/master.jar "axelix-${RELEASE_TAG}.jar"
+#           gh release create "v${RELEASE_TAG}" \
+#             --draft \
+#             --verify-tag \
+#             --title "${RELEASE_TAG}" \
+#             --notes "TODO: release notes" \
+#             "axelix-${RELEASE_TAG}.jar" \
+#             "helm-chart-dist/axelix-${RELEASE_TAG}.tgz" \
+#             "helm-chart-dist/axelix-${RELEASE_TAG}.tgz.prov"
