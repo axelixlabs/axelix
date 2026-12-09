@@ -26,9 +26,10 @@ import { LibraryStatus } from "./LibraryStatus";
 import { LibraryVersions } from "./LibraryVersions";
 import styles from "./styles.module.css";
 
+type TLibraryDetailTab = "status" | "versions" | "applications";
+
 interface IProps {
     usedLibrary: IUsedLibrary;
-    open: boolean;
 
     /**
      * The status of the library when it is a risky one. Only those have a Status tab.
@@ -36,10 +37,10 @@ interface IProps {
     riskyStatus: TRiskySupportStatus | null;
 }
 
-export const UsedLibraryDetail = ({ usedLibrary, riskyStatus, open }: IProps) => {
+export const UsedLibraryDetail = ({ usedLibrary, riskyStatus }: IProps) => {
     const { t } = useTranslation();
 
-    const [activeTab, setActiveTab] = useState(riskyStatus ? "status" : "versions");
+    const [activeTab, setActiveTab] = useState<TLibraryDetailTab>(riskyStatus ? "status" : "versions");
     const [selectedVersion, setSelectedVersion] = useState<string>();
 
     const showVersionApplications = (version: string) => {
@@ -72,7 +73,7 @@ export const UsedLibraryDetail = ({ usedLibrary, riskyStatus, open }: IProps) =>
                 <span className={styles.TabCount}>{usedLibrary.applicationCount}</span>
             </span>
         ),
-        children: open && activeTab === "applications" && (
+        children: activeTab === "applications" && (
             <LibraryApplications usedLibrary={usedLibrary} initialVersion={selectedVersion} />
         ),
     };
@@ -85,7 +86,7 @@ export const UsedLibraryDetail = ({ usedLibrary, riskyStatus, open }: IProps) =>
                     activeKey={activeTab}
                     onChange={(key) => {
                         setSelectedVersion(undefined);
-                        setActiveTab(key);
+                        setActiveTab(key as TLibraryDetailTab);
                     }}
                     items={riskyStatus ? [statusTab, versionsTab, applicationsTab] : [versionsTab, applicationsTab]}
                 />

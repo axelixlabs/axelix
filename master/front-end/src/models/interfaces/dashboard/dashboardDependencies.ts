@@ -77,7 +77,9 @@ export interface IDependencyLibrariesResponseBody {
     size: number;
 }
 
-export interface IDependencyApplicationsRequestParams extends IDependencyLibrary {
+export interface IDependencyApplicationsRequestParams {
+    groupId: string;
+    artifactId: string;
     search?: string;
     fromVersion?: string;
     toVersion?: string;
