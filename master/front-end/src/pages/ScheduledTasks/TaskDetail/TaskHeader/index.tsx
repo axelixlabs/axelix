@@ -37,6 +37,8 @@ interface IProps {
 export const TaskHeader = ({ item, onChange }: IProps) => {
     const { t, i18n } = useTranslation();
 
+    const nextRun = typeof item.task.nextExecutionTime === "number" ? new Date(item.task.nextExecutionTime) : undefined;
+
     return (
         <div className={styles.Header}>
             <div className={styles.TitleBlock}>
@@ -53,6 +55,14 @@ export const TaskHeader = ({ item, onChange }: IProps) => {
                         </span>
                     )}
                 </span>
+                {nextRun && (
+                    <span className={styles.TriggerLine}>
+                        {t("ScheduledTasks.nextRun")}
+                        <time dateTime={nextRun.toISOString()} className={shared.Mono}>
+                            {nextRun.toLocaleString(i18n.language)}
+                        </time>
+                    </span>
+                )}
             </div>
 
             <div className={styles.Controls}>

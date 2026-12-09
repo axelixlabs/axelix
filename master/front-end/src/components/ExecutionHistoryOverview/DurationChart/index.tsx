@@ -20,18 +20,19 @@ import { useTranslation } from "react-i18next";
 
 import { ExecutionBarHint, HintTooltip } from "@/components";
 import { formatTransactionDuration } from "@/helpers";
-import type { IQuartzJobExecutionRecord } from "@/models";
+import type { IExecutionHistoryRecord } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    executions: IQuartzJobExecutionRecord[];
+    executions: IExecutionHistoryRecord[];
+    durationHint: string;
 }
 
 const getBarHeight = (durationMillis: number, maxDurationMillis: number): number =>
     maxDurationMillis > 0 ? 4 + Math.round(90 * Math.sqrt(durationMillis / maxDurationMillis)) : 4;
 
-export const DurationChart = ({ executions }: IProps) => {
+export const DurationChart = ({ executions, durationHint }: IProps) => {
     const { t } = useTranslation();
 
     const runs = [...executions].reverse();
@@ -46,7 +47,7 @@ export const DurationChart = ({ executions }: IProps) => {
             <div className={styles.Header}>
                 <span className={styles.Title}>
                     {t("ExecutionHistory.durationTitle")}
-                    <HintTooltip content={t("Quartz.durationHint")}>
+                    <HintTooltip content={durationHint}>
                         <span className={styles.Question}>?</span>
                     </HintTooltip>
                 </span>
@@ -69,6 +70,7 @@ export const DurationChart = ({ executions }: IProps) => {
                 {runs.map((run) => (
                     <HintTooltip
                         key={`${run.startedAt}-${run.instanceId}`}
+                        onDarkSurface
                         content={
                             <ExecutionBarHint run={run} launchType={run.type && t(`Quartz.launchType.${run.type}`)} />
                         }

@@ -19,16 +19,12 @@ import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 
 import { formatTransactionDuration } from "@/helpers";
+import type { IExecutionHistoryRecord } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    run: {
-        startedAt: string;
-        durationMillis: number;
-        success: boolean;
-        errorType: string | null;
-    };
+    run: IExecutionHistoryRecord;
     launchType?: string;
 }
 

@@ -22,6 +22,7 @@ export * from "./interfaces/dashboard/dashboardDependencies";
 export * from "./interfaces/instanceProfile";
 export * from "./interfaces/instances";
 export * from "./interfaces/scheduledTasks";
+export * from "./interfaces/executionHistory";
 export * from "./interfaces/quartz";
 export * from "./interfaces/transactional";
 export * from "./interfaces/dependencies";

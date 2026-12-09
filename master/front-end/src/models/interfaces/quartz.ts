@@ -17,6 +17,8 @@
  */
 import type { EQuartzLaunchType, EQuartzMisfirePolicy, EQuartzTriggerState, EQuartzTriggerType } from "../enums/quartz";
 
+import type { IExecutionHistoryRecord, IExecutionHistorySummary } from "./executionHistory";
+
 /**
  * The runtime settings and counters of a single Quartz scheduler instance
  */
@@ -248,46 +250,8 @@ export interface IQuartzTriggerActionRequestBody {
 /**
  * Aggregated statistics over all recorded executions of a Quartz job
  */
-export interface IQuartzJobHistorySummary {
-    /**
-     * The start of the most recent execution
-     */
-    lastRunAt: string;
-
-    /**
-     * The number of all recorded executions
-     */
-    totalRuns: number;
-
-    /**
-     * The number of the failed executions
-     */
-    failedRuns: number;
-
-    /**
-     * The share of the succeeded executions in percent (0-100)
-     */
-    successRate: number;
-
-    /**
-     * The average duration in milliseconds
-     */
-    averageDurationMillis: number;
-
-    /**
-     * The median duration in milliseconds
-     */
+export interface IQuartzJobHistorySummary extends IExecutionHistorySummary {
     medianDurationMillis: number;
-
-    /**
-     * The 95th percentile of the duration in milliseconds
-     */
-    p95DurationMillis: number;
-
-    /**
-     * The maximum duration in milliseconds
-     */
-    maxDurationMillis: number;
 }
 
 /**
@@ -318,7 +282,7 @@ export interface IQuartzJobFailuresByErrorType {
 /**
  * A single recorded execution of a Quartz job
  */
-export interface IQuartzJobExecutionRecord {
+export interface IQuartzJobExecutionRecord extends IExecutionHistoryRecord {
     /**
      * The name of the trigger that fired the job
      */
@@ -329,41 +293,6 @@ export interface IQuartzJobExecutionRecord {
      * How the execution was launched
      */
     type: EQuartzLaunchType;
-
-    /**
-     * The actual fire time reported by Quartz, in ISO-8601 format
-     */
-    startedAt: string;
-
-    /**
-     * The duration of the execution in milliseconds
-     */
-    durationMillis: number;
-
-    /**
-     * Whether the execution completed without a Quartz job exception
-     */
-    success: boolean;
-
-    /**
-     * The id of the instance that ran the execution
-     */
-    instanceId: string;
-
-    /**
-     * The name of the instance that ran the execution
-     */
-    instanceName: string;
-
-    /**
-     * The simple name of the class of the exception, null when the execution succeeded
-     */
-    errorType: string | null;
-
-    /**
-     * The message of the exception, null when the execution succeeded or the exception has no message
-     */
-    errorMessage: string | null;
 }
 
 /**

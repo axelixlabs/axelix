@@ -1,7 +1,7 @@
 .Details {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
-    gap: 4px 12px;
+    gap: 6px 16px;
     margin: 0;
 }
 
@@ -11,6 +11,7 @@
 
 .Details dd {
     margin: 0;
+    color: var(--axelix-white);
     font-weight: var(--axelix-font-weight-medium);
     overflow-wrap: anywhere;
 }

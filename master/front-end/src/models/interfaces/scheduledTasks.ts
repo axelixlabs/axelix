@@ -17,6 +17,8 @@
  */
 import type { TScheduledTaskStatus } from "../types/scheduledTasks";
 
+import type { IExecutionHistoryRecord, IExecutionHistorySummary } from "./executionHistory";
+
 export interface IScheduledTask {
     taskId: string;
     className: string;
@@ -26,6 +28,9 @@ export interface IScheduledTask {
      * Whether the given runnable is enabled or not
      */
     enabled: boolean;
+
+    /** Next scheduled execution in epoch milliseconds, when available. */
+    nextExecutionTime?: number | null;
 
     /**
      * Share of the succeeded executions in percent (0-100), null when the task has no recorded executions
@@ -58,46 +63,6 @@ export interface IScheduledTasksResponseBody {
 }
 
 /**
- * Aggregated statistics over all recorded executions of a scheduled task
- */
-export interface IScheduledTaskHistorySummary {
-    /**
-     * The start of the most recent execution
-     */
-    lastRunAt: string;
-
-    /**
-     * The number of all recorded executions
-     */
-    totalRuns: number;
-
-    /**
-     * The number of the failed executions
-     */
-    failedRuns: number;
-
-    /**
-     * The share of the succeeded executions in percent (0-100)
-     */
-    successRate: number;
-
-    /**
-     * The average duration in milliseconds
-     */
-    averageDurationMillis: number;
-
-    /**
-     * The 95th percentile of the duration in milliseconds
-     */
-    p95DurationMillis: number;
-
-    /**
-     * The maximum duration in milliseconds
-     */
-    maxDurationMillis: number;
-}
-
-/**
  * Failures of a scheduled task grouped by the error type
  */
 export interface IScheduledTaskFailuresByErrorType {
@@ -125,46 +90,9 @@ export interface IScheduledTaskFailuresByErrorType {
 /**
  * A single recorded execution of a scheduled task
  */
-export interface IScheduledTaskExecutionRecord {
-    /**
-     * The start of the execution
-     */
-    startedAt: string;
-
-    /**
-     * The id of the instance that ran the execution
-     */
-    instanceId: string;
-
-    /**
-     * The name of the instance that ran the execution
-     */
-    instanceName: string;
-
-    /**
-     * The duration of the execution in milliseconds
-     */
-    durationMillis: number;
-
-    /**
-     * Whether the execution succeeded
-     */
-    success: boolean;
-
-    /**
-     * How the execution was launched
-     */
+export interface IScheduledTaskExecutionRecord extends IExecutionHistoryRecord {
+    /** How the execution was launched. */
     launchType: string;
-
-    /**
-     * The simple name of the class of the exception, null when the execution succeeded
-     */
-    errorType: string | null;
-
-    /**
-     * The message of the exception, null when the execution succeeded or the exception has no message
-     */
-    errorMessage: string | null;
 }
 
 /**
@@ -174,7 +102,7 @@ export interface IScheduledTaskHistoryResponse {
     /**
      * Absent when there are no executions
      */
-    summary: IScheduledTaskHistorySummary | null;
+    summary: IExecutionHistorySummary | null;
 
     /**
      * The failures grouped by the error type, the most frequent first
