@@ -37,6 +37,17 @@ Son bölüm, kullanılan her serinin OSS destek süresini zaman çizelgesinde g�
 biteceği veya bittiği tarih ve bu seride çalışan uygulama sayısı. Böylece sıradaki serilerin destek dışı kalmasına ne kadar
 süre kaldığını görebilirsiniz.
 
+## Kullanılan uygulamalar [#applications-in-use]
+
+<ReleasedInNotice version="1.4.0" />
+
+**Applications in use** tablosu, her uygulamanın hangi Spring Boot ve Spring Framework serisinde çalıştığını ve OSS desteği alıp
+almadığını gösterir. Özette olduğu gibi, bir uygulama ancak her iki seri de OSS güncellemeleri almaya devam ediyorsa destekleniyor
+sayılır. Uygulamalar Maven koordinatlarıyla listelenir, örneğin `com.example:orders-service`. Bir Gradle projesinde `group`
+tanımlı değilse uygulama yalnızca proje adıyla listelenir.
+
+Bir uygulamayı adıyla arayabilirsiniz. **Spring slice** filtresi listeyi Spring Boot veya Spring Framework sürümüne ve OSS destek durumuna göre daraltır.
+
 ## Nasıl çalışır? [#how-it-works]
 
 Master her uygulamanın Spring Boot ve Spring Framework sürümlerini günde bir kez kaydeder ve en son kaydı kullanır.
