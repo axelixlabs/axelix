@@ -35,6 +35,9 @@ Quote von mindestens 90 % gilt als gesund. Deaktivierte Aufgaben zeigen **OFF** 
 Wenn Sie eine Aufgabe auswählen, zeigt die Seite ihren vollständigen Klassennamen und ihren Zeitplan in Worten,
 beispielsweise „Alle 3 Sekunden“. Bei Cron-Aufgaben steht neben der Beschreibung auch der Ausdruck selbst.
 
+Ab 1.4.0 zeigt **Next run**, wann die Aufgabe auf der geöffneten Instanz das nächste Mal läuft. Die Angabe fehlt, wenn
+die Aufgabe deaktiviert ist oder gerade keine Ausführung geplant ist.
+
 ## Ausführungsverlauf
 
 <ReleasedInNotice version="1.3.0" />
@@ -60,8 +63,8 @@ ob sich eine Ursache wiederholt oder die Fehler unabhängig voneinander auftrete
 Die Tabelle **Executions** listet dieselben letzten 30 Ausführungen mit Startzeit, ausführender Instanz, Dauer und
 Ergebnis auf. Wechseln Sie zu **Failed**, um nur fehlgeschlagene Ausführungen zu sehen.
 
-Der Verlauf wird bei geöffneter Seite nicht automatisch aktualisiert. Wählen Sie die Aufgabe erneut aus, um neue
-Ausführungen zu sehen. Bis Master die erste Ausführung einer Aufgabe empfängt, erscheint statt des Verlaufs
+Der Verlauf wird bei geöffneter Seite nicht automatisch aktualisiert. Um neue Ausführungen zu sehen, öffnen Sie eine
+andere Aufgabe und kehren zurück oder laden die Seite neu. Bis Master die erste Ausführung einer Aufgabe empfängt, erscheint statt des Verlaufs
 **No execution data for this task**.
 
 ### Aufbewahrung des Ausführungsverlaufs

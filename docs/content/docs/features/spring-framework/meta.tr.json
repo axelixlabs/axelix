@@ -6,6 +6,7 @@
         "beans",
         "configuration-properties",
         "scheduled-tasks",
+        "quartz",
         "conditions",
         "caches",
         "transaction-control",

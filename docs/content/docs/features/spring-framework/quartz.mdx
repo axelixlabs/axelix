@@ -1,0 +1,195 @@
+---
+title: Quartz
+description: "The Quartz page lists the jobs of every Quartz scheduler in a Spring Boot application, shows their triggers
+              and how their recent runs went. You can also pause and resume triggers, change a schedule, and run a job on
+              demand."
+---
+
+<ReleasedInNotice version="1.4.0" />
+
+<ScreenshotsNotice text="Screenshots show the latest minor release of Axelix.">
+
+![quartz job with triggers and history](/img/feature/quartz/quartz-main-page.png)
+
+</ScreenshotsNotice>
+
+***Quartz as presented in Axelix UI***
+
+A Quartz job runs in the background, and its schedule lives in triggers that can be paused, blocked, or stuck in an
+error state. You usually find out only when the job's results go missing. This page shows every job of a Quartz
+scheduler, the state of each trigger, and how the recent runs went. It also lets you change a schedule without a
+redeploy.
+
+The page appears when the application has a Quartz `Scheduler` bean. Spring Boot creates one for you once
+`spring-boot-starter-quartz` is on the classpath, so there is nothing to configure in Axelix.
+
+Pausing and resuming triggers, editing a trigger, running a job, and deleting its history require the `quartz:write`
+authority. The built-in **EDITOR**, **ADMIN**, and **SUPER_ADMIN** roles grant it. Users without this authority see the
+same controls, but Axelix keeps them disabled and explains why in a tooltip on hover.
+
+## What the page shows
+
+An application can run several Quartz schedulers, so you pick one at the top of the job list. Its status appears next to
+the name, so you can tell whether it is started, in standby, or shut down. Open **Details** to see how the scheduler is
+set up: the Quartz version, the job store and whether it is persistent and clustered, the thread pool and its size,
+when the scheduler started, and how many jobs it has run.
+
+The jobs are grouped by their Quartz job group. You can search them by name or class, or switch to **Running** to see only the
+jobs that are executing right now and how long each run has taken so far. Next to each job, the page shows its success
+rate over the stored runs, so a failing job stands out without opening it. A rate of 90% or more counts as healthy.
+When some or all triggers of a job are paused, the job is marked, for example **2/3 paused**.
+
+When you select a job, the page shows its full class name and its description. While the job runs, a **Running now**
+banner shows which trigger fired it, when it started, and how long it has been running.
+
+### Job behavior
+
+Quartz changes how a job runs based on four settings. Click **Details** next to the job name to see which of them the
+job uses:
+
+- **Concurrent execution disallowed** (`@DisallowConcurrentExecution`): a new run waits until the current one ends.
+- **Requests recovery**: if the application stops during a run, Quartz runs the job again after a restart, or on
+  another node in a cluster. This works only with a persistent job store.
+- **Persist job data after execution** (`@PersistJobDataAfterExecution`): changes the job makes to its own job data are
+  saved for the next run.
+- **Durable**: the job stays stored when its last trigger is removed.
+
+Settings that differ from the Quartz default are highlighted, so you can see at a glance what makes this job special.
+
+### Triggers
+
+A Quartz job can have many triggers, and each one has its own schedule and state. The page lists the triggers of the
+job with their type (**Cron**, **Simple**, **Calendar interval**, **Daily time interval**, or **Custom**) and the
+schedule in plain words, such as "Every 45 sec". For a cron trigger, the expression appears next to the
+description, and its time zone shows on hover. When a job has more than three triggers, the rest are hidden behind
+**Show N more triggers**.
+
+Expand a trigger to see its state, the previous and next fire times, and its misfire instruction. The misfire
+instruction tells Quartz what to do with a fire it missed, for example while the trigger was paused. The state explains
+why a trigger does or doesn't fire:
+
+- **Normal**: the trigger fires on schedule.
+- **Paused**: the trigger doesn't fire until you resume it.
+- **Blocked**: the trigger waits for the running execution of this job to finish.
+- **Error**: Quartz couldn't run the job, for example because the job class wasn't found. The trigger doesn't fire
+  until it is reset.
+- **Complete**: the trigger has no more fire times.
+
+## Execution history
+
+Every run of a job is recorded with its trigger and launch type:
+
+- **Scheduled**: a trigger fired on its schedule.
+- **Manual**: someone clicked **Run now**.
+- **Recovery**: Quartz ran the job again after the application stopped during a run.
+- **Retry**: the job asked Quartz to refire it right away.
+
+Master collects the runs from all instances of the application, so the history of a job is shared across instances.
+The summary covers all stored runs:
+
+- **Last run**: how long ago the latest run started.
+- **Success**: the share of runs that finished without an exception.
+- **Failed**: the number of runs that threw an exception.
+- **Avg**, **Median**, and **p95**: the average and median run duration, and the duration that 95% of runs fit
+  into. A p95 far above the median means some runs get stuck now and then.
+
+The **Duration** chart shows the last 30 runs from oldest to newest, with failed runs marked. The bar height isn't
+linear, so short runs stay visible next to a slow outlier. Hover a bar to see when the run started, how long it took,
+its launch type, and the error type if it failed.
+
+When a job has failed, **Failures by error type** groups the failures by exception class, the most frequent first. For
+each group, you see the latest error message and when it happened. This tells you at a glance whether one cause keeps
+repeating or failures are unrelated.
+
+The **Executions** table lists the same last 30 runs with the start and finish time, the duration, the launch type,
+the trigger, the instance that ran the job, and the result. You can narrow it down to one or more triggers or launch
+types, and switch to **Failed** to see only the failed runs.
+
+The history doesn't refresh on its own while the page is open. To see new runs, open another job and come back, or
+reload the page. Until Master
+receives the first run of a job, the page shows **No execution data for this job** instead of the history.
+
+### Delete the history
+
+Click **Delete history…** and confirm to remove all recorded runs of the job from Master, for example after you fixed
+a bug and want the success rate to start over. This deletes the history for all instances of the application. The job
+itself and its triggers don't change.
+
+### Execution history retention
+
+Master keeps the history in its database and removes old runs on a schedule. These Master properties control how much
+history it keeps:
+
+| Property                                             | Default          | Description                                                                    |
+|------------------------------------------------------|------------------|--------------------------------------------------------------------------------|
+| `axelix.master.quartz.history.retention`             | `30d`            | How long Master keeps a run. Older runs are deleted on the next cleanup.       |
+| `axelix.master.quartz.history.max-executions-per-job` | `50`             | How many of the latest runs Master keeps for each job.                         |
+| `axelix.master.quartz.history.cleanup.schedule`      | `0 */10 * * * *` | The cron expression for the cleanup job. By default, it runs every 10 minutes. |
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+axelix.master.quartz.history.retention=7d
+axelix.master.quartz.history.max-executions-per-job=100
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+axelix:
+  master:
+    quartz:
+      history:
+        retention: 7d
+        max-executions-per-job: 100
+```
+
+  </Tab>
+</Tabs>
+
+## Managing jobs and triggers
+
+These actions go to the selected scheduler of the instance you opened.
+
+### Pause or resume a trigger
+
+Use the **ON** / **OFF** switch of a trigger to stop it from firing, for example while a downstream system is under
+maintenance. Axelix asks for confirmation first. Pausing doesn't stop a run that is already in progress.
+
+When you resume a trigger, Axelix shows its misfire instruction and the next fire time. Quartz applies the misfire
+instruction to the fires the trigger missed while it was paused, so check it before you click **Resume trigger**. The
+switch is disabled for triggers in the **Error** or **Complete** state.
+
+### Pause or resume all triggers of a job
+
+Click **Pause all triggers** to pause every trigger of the job at once, and **Resume all** to bring them back. Both
+ask for confirmation. Missed fires follow each trigger's own misfire instruction.
+
+### Edit a trigger
+
+Click **Edit trigger** to change when the trigger fires. The new schedule takes effect immediately, without restarting
+the application.
+
+- For a cron trigger, enter a new expression with six or seven fields: second, minute, hour, day of month, month, day
+  of week, and an optional year. Axelix checks the expression as you type. The preview shows when the trigger will
+  fire (**Runs:**), or why the expression is wrong (**Invalid:**).
+- For a simple trigger that repeats forever, enter the new interval as a whole number of milliseconds above 0.
+
+**Apply trigger** stays disabled until the value is valid and differs from the current one. Other trigger types, and
+simple triggers with a fixed repeat count, can't be edited.
+
+### Run a job now
+
+Click **Run now** and confirm to run the job once, right away. Its triggers keep their schedules, so this is useful to
+retry a failed run or check a fix without waiting for the next fire. The run appears in the history as **Manual**.
+
+When the scheduler is clustered, Axelix sends one request, and Quartz picks the node that runs the job. If the job
+disallows concurrent execution and a run is in progress, the new run waits for it to finish.
+
+## See also
+
+- [Scheduled Tasks](./scheduled-tasks.mdx)
+- [Authentication](../../setting-up-master-ui/authentication/authentication.mdx)
+- [Configuring Master](../../setting-up-master-ui/configuring-master/configuring-master.mdx)

@@ -38,6 +38,9 @@ ou plus est considéré comme sain. Les tâches désactivées affichent **OFF** 
 Lorsque vous sélectionnez une tâche, la page affiche le nom complet de sa classe et sa planification en langage courant,
 par exemple « Every 3 seconds ». Pour une tâche cron, l’expression elle-même apparaît à côté de la description.
 
+À partir de 1.4.0, **Next run** indique quand la tâche s’exécutera la prochaine fois sur l’instance ouverte. Cette
+information est masquée si la tâche est désactivée ou si aucune exécution n’est planifiée pour le moment.
+
 ## Historique d’exécution
 
 <ReleasedInNotice version="1.3.0" />
@@ -65,7 +68,7 @@ Le tableau **Executions** répertorie les mêmes 30 dernières exécutions avec 
 la tâche, la durée et le résultat. Passez à **Failed** pour n’afficher que les exécutions ayant échoué.
 
 L’historique ne s’actualise pas automatiquement tant que la page est ouverte. Pour voir les nouvelles exécutions,
-sélectionnez à nouveau la tâche. Tant que Master n’a pas reçu la première exécution d’une tâche, la page affiche **No
+ouvrez une autre tâche puis revenez, ou rechargez la page. Tant que Master n’a pas reçu la première exécution d’une tâche, la page affiche **No
 execution data for this task** à la place de l’historique.
 
 ### Rétention de l’historique d’exécution

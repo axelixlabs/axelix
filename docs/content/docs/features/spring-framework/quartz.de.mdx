@@ -1,0 +1,207 @@
+---
+title: Quartz
+description: "Die Seite Quartz listet die Jobs aller Quartz-Scheduler einer Spring Boot-Anwendung auf und zeigt ihre
+              Trigger sowie die Ergebnisse der letzten Ausführungen. Sie können außerdem Trigger pausieren und fortsetzen,
+              einen Zeitplan ändern und einen Job bei Bedarf ausführen."
+---
+
+<ReleasedInNotice version="1.4.0" />
+
+<ScreenshotsNotice text="Die Screenshots zeigen die neueste Minor-Version von Axelix.">
+
+![Quartz-Job mit Triggern und Verlauf](/img/feature/quartz/quartz-main-page.png)
+
+</ScreenshotsNotice>
+
+***Quartz in der Axelix-Benutzeroberfläche***
+
+Ein Quartz-Job läuft im Hintergrund, und sein Zeitplan steckt in Triggern, die pausiert, blockiert oder in einem
+Fehlerzustand hängen können. Meist fällt das erst auf, wenn die Ergebnisse des Jobs ausbleiben. Diese Seite zeigt alle
+Jobs eines Quartz-Schedulers, den Zustand jedes Triggers und die Ergebnisse der letzten Ausführungen. Außerdem können
+Sie einen Zeitplan ohne erneute Bereitstellung ändern.
+
+Die Seite erscheint, wenn die Anwendung eine Quartz-`Scheduler`-Bean hat. Spring Boot erstellt sie automatisch, sobald
+`spring-boot-starter-quartz` im Classpath liegt. In Axelix ist daher nichts zu konfigurieren.
+
+Trigger pausieren und fortsetzen, einen Trigger bearbeiten, einen Job ausführen und seinen Verlauf löschen erfordert
+die Berechtigung `quartz:write`. Die integrierten Rollen **EDITOR**, **ADMIN** und **SUPER_ADMIN** gewähren sie.
+Benutzer ohne diese Berechtigung sehen dieselben Bedienelemente, aber Axelix lässt sie deaktiviert und erklärt den Grund
+in einem Tooltip beim Überfahren mit der Maus.
+
+## Was die Seite zeigt
+
+Eine Anwendung kann mehrere Quartz-Scheduler betreiben, daher wählen Sie oben in der Jobliste einen aus. Neben dem Namen
+steht sein Status, sodass Sie sehen, ob er gestartet, im Standby oder heruntergefahren ist. Unter **Details** sehen Sie,
+wie der Scheduler eingerichtet ist: die Quartz-Version, den Job Store und ob er persistent und geclustert ist, den
+Thread-Pool und seine Größe, den Startzeitpunkt des Schedulers und wie viele Jobs er bereits ausgeführt hat.
+
+Die Jobs sind nach ihrer Quartz-Jobgruppe gruppiert. Sie können sie nach Name oder Klasse durchsuchen oder zu
+**Laufend** wechseln, um nur die gerade laufenden Jobs zu sehen und wie lange jede Ausführung schon dauert. Neben jedem
+Job zeigt die Seite seine Erfolgsquote über die gespeicherten Ausführungen, sodass ein fehlschlagender Job auffällt,
+ohne ihn zu öffnen. Eine Quote von mindestens 90 % gilt als gesund. Wenn einige oder alle Trigger eines Jobs pausiert
+sind, ist der Job markiert, zum Beispiel mit **2/3 pausiert**.
+
+Wenn Sie einen Job auswählen, zeigt die Seite seinen vollständigen Klassennamen und seine Beschreibung. Während der Job
+läuft, zeigt ein Banner **Läuft gerade**, welcher Trigger ihn ausgelöst hat, wann er gestartet ist und wie lange er
+schon läuft.
+
+### Verhalten des Jobs
+
+Quartz ändert die Ausführung eines Jobs anhand von vier Einstellungen. Klicken Sie neben dem Jobnamen auf **Details**,
+um zu sehen, welche davon der Job verwendet:
+
+- **Parallele Ausführung untersagt** (`@DisallowConcurrentExecution`): Eine neue Ausführung wartet, bis die aktuelle
+  beendet ist.
+- **Fordert Wiederherstellung an**: Wenn die Anwendung während einer Ausführung stoppt, führt Quartz den Job nach einem
+  Neustart oder auf einem anderen Knoten im Cluster erneut aus. Das funktioniert nur mit einem persistenten Job Store.
+- **Jobdaten nach Ausführung speichern** (`@PersistJobDataAfterExecution`): Änderungen, die der Job an seinen eigenen
+  Jobdaten vornimmt, werden für die nächste Ausführung gespeichert.
+- **Dauerhaft**: Der Job bleibt gespeichert, wenn sein letzter Trigger entfernt wird.
+
+Einstellungen, die vom Quartz-Standard abweichen, sind hervorgehoben. So sehen Sie auf einen Blick, was diesen Job
+besonders macht.
+
+### Trigger
+
+Ein Quartz-Job kann viele Trigger haben, und jeder hat seinen eigenen Zeitplan und Zustand. Die Seite listet die
+Trigger des Jobs mit ihrem Typ (**Cron**, **Simple**, **Calendar interval**, **Daily time interval** oder
+**Benutzerdefiniert**) und dem Zeitplan in Klartext auf, etwa „Alle 45 Sek.“. Bei einem Cron-Trigger steht der
+Ausdruck neben der Beschreibung, und seine Zeitzone erscheint beim Überfahren mit der Maus. Hat ein Job mehr als drei
+Trigger, sind die übrigen hinter **N weitere Trigger anzeigen** verborgen.
+
+Klappen Sie einen Trigger auf, um seinen Zustand, die vorherige und die nächste Auslösezeit sowie seine
+Misfire-Anweisung zu sehen. Die Misfire-Anweisung legt fest, was Quartz mit einer verpassten Auslösung macht, zum
+Beispiel während der Trigger pausiert war. Der Zustand erklärt, warum ein Trigger auslöst oder nicht:
+
+- **Normal**: Der Trigger löst nach Zeitplan aus.
+- **Pausiert**: Der Trigger löst nicht aus, bis Sie ihn fortsetzen.
+- **Blockiert**: Der Trigger wartet, bis die laufende Ausführung dieses Jobs beendet ist.
+- **Fehler**: Quartz konnte den Job nicht ausführen, zum Beispiel weil die Jobklasse nicht gefunden wurde. Der Trigger
+  löst nicht aus, bis er zurückgesetzt wird.
+- **Abgeschlossen**: Der Trigger hat keine weiteren Auslösezeiten.
+
+## Ausführungsverlauf
+
+Jede Ausführung eines Jobs wird mit ihrem Trigger und ihrer Startart erfasst:
+
+- **Geplant**: Ein Trigger hat nach seinem Zeitplan ausgelöst.
+- **Manuell**: Jemand hat auf **Jetzt ausführen** geklickt.
+- **Wiederherstellung**: Quartz hat den Job erneut ausgeführt, nachdem die Anwendung während einer Ausführung gestoppt
+  wurde.
+- **Wiederholung**: Der Job hat Quartz gebeten, ihn sofort erneut auszulösen.
+
+Master sammelt die Ausführungen von allen Instanzen der Anwendung, daher ist der Verlauf eines Jobs für alle Instanzen
+gemeinsam. Die Zusammenfassung umfasst alle gespeicherten Ausführungen:
+
+- **Letzte Ausführung**: wie lange der Start der letzten Ausführung zurückliegt.
+- **Erfolgreich**: der Anteil der Ausführungen, die ohne Ausnahme beendet wurden.
+- **Fehlgeschlagen**: die Anzahl der Ausführungen, die eine Ausnahme ausgelöst haben.
+- **Durchschn.**, **Median** und **p95**: die durchschnittliche und die mittlere Dauer sowie die Dauer, innerhalb
+  derer 95 % der Ausführungen enden. Liegt p95 weit über dem Median, bleiben manche Ausführungen ab und zu hängen.
+
+Das Diagramm **Dauer** zeigt die letzten 30 Ausführungen von der ältesten zur neuesten und markiert fehlgeschlagene.
+Die Balkenhöhe ist nicht linear, sodass kurze Ausführungen neben einem langsamen Ausreißer sichtbar bleiben. Fahren Sie
+mit der Maus über einen Balken, um zu sehen, wann die Ausführung begann, wie lange sie dauerte, welche Startart sie
+hatte und welchen Fehlertyp, falls sie fehlschlug.
+
+Wenn ein Job fehlgeschlagen ist, gruppiert **Fehlgeschlagene Ausführungen nach Fehlertyp** die Fehler nach
+Ausnahmeklasse, die häufigsten zuerst. Für jede Gruppe sehen Sie die letzte Fehlermeldung und wann sie auftrat. So
+erkennen Sie auf einen Blick, ob sich eine Ursache wiederholt oder die Fehler nichts miteinander zu tun haben.
+
+Die Tabelle **Ausführungen** listet dieselben letzten 30 Ausführungen mit Start- und Endzeit, Dauer, Startart, Trigger,
+der ausführenden Instanz und dem Ergebnis. Sie können sie auf einen oder mehrere Trigger oder Startarten eingrenzen und
+zu **Fehlgeschlagen** wechseln, um nur die fehlgeschlagenen Ausführungen zu sehen.
+
+Der Verlauf aktualisiert sich nicht von selbst, solange die Seite geöffnet ist. Um neue Ausführungen zu sehen, öffnen
+Sie einen anderen Job und kehren zurück oder laden die Seite neu. Bis Master die erste Ausführung eines Jobs erhält,
+zeigt die Seite statt des Verlaufs **Keine Ausführungsdaten für diesen Job**.
+
+### Verlauf löschen
+
+Klicken Sie auf **Verlauf löschen…** und bestätigen Sie, um alle erfassten Ausführungen des Jobs aus Master zu
+entfernen, zum Beispiel nachdem Sie einen Fehler behoben haben und die Erfolgsquote neu beginnen soll. Der Verlauf wird
+für alle Instanzen der Anwendung gelöscht. Der Job selbst und seine Trigger ändern sich nicht.
+
+### Aufbewahrung des Ausführungsverlaufs
+
+Master speichert den Verlauf in seiner Datenbank und entfernt alte Ausführungen nach Zeitplan. Diese Master-Eigenschaften
+steuern, wie viel Verlauf aufbewahrt wird:
+
+| Eigenschaft                                           | Standard         | Beschreibung                                                                      |
+|-------------------------------------------------------|------------------|-----------------------------------------------------------------------------------|
+| `axelix.master.quartz.history.retention`              | `30d`            | Wie lange Master eine Ausführung aufbewahrt. Ältere werden bei der nächsten Bereinigung gelöscht. |
+| `axelix.master.quartz.history.max-executions-per-job` | `50`             | Wie viele der letzten Ausführungen Master für jeden Job aufbewahrt.               |
+| `axelix.master.quartz.history.cleanup.schedule`       | `0 */10 * * * *` | Der Cron-Ausdruck für die Bereinigung. Standardmäßig läuft sie alle 10 Minuten.   |
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+axelix.master.quartz.history.retention=7d
+axelix.master.quartz.history.max-executions-per-job=100
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+axelix:
+  master:
+    quartz:
+      history:
+        retention: 7d
+        max-executions-per-job: 100
+```
+
+  </Tab>
+</Tabs>
+
+## Jobs und Trigger verwalten
+
+Diese Aktionen gehen an den ausgewählten Scheduler der Instanz, die Sie geöffnet haben.
+
+### Trigger pausieren oder fortsetzen
+
+Mit dem Schalter **AN** / **AUS** eines Triggers stoppen Sie seine Auslösungen, zum Beispiel während ein nachgelagertes
+System gewartet wird. Axelix fragt zuerst nach einer Bestätigung. Das Pausieren stoppt keine bereits laufende
+Ausführung.
+
+Wenn Sie einen Trigger fortsetzen, zeigt Axelix seine Misfire-Anweisung und die nächste Auslösezeit. Quartz wendet die
+Misfire-Anweisung auf die Auslösungen an, die der Trigger während der Pause verpasst hat. Prüfen Sie sie daher, bevor
+Sie auf **Trigger fortsetzen** klicken. Für Trigger im Zustand **Fehler** oder **Abgeschlossen** ist der Schalter
+deaktiviert.
+
+### Alle Trigger eines Jobs pausieren oder fortsetzen
+
+Klicken Sie auf **Alle Trigger pausieren**, um alle Trigger des Jobs auf einmal zu pausieren, und auf **Alle
+fortsetzen**, um sie wieder zu aktivieren. Beide Aktionen fragen nach einer Bestätigung. Verpasste Auslösungen folgen
+der Misfire-Anweisung des jeweiligen Triggers.
+
+### Trigger bearbeiten
+
+Klicken Sie auf **Trigger bearbeiten**, um zu ändern, wann der Trigger auslöst. Der neue Zeitplan gilt sofort, ohne
+Neustart der Anwendung.
+
+- Für einen Cron-Trigger geben Sie einen neuen Ausdruck mit sechs oder sieben Feldern ein: Sekunde, Minute, Stunde, Tag
+  des Monats, Monat, Wochentag und ein optionales Jahr. Axelix prüft den Ausdruck während der Eingabe. Die Vorschau
+  zeigt, wann der Trigger auslöst (**Ausführung:**), oder warum der Ausdruck falsch ist (**Ungültig:**).
+- Für einen Simple-Trigger, der sich unbegrenzt wiederholt, geben Sie das neue Intervall als ganze Zahl von
+  Millisekunden größer als 0 ein.
+
+**Trigger übernehmen** bleibt deaktiviert, bis der Wert gültig ist und sich vom aktuellen unterscheidet. Andere
+Triggertypen und Simple-Trigger mit fester Wiederholungsanzahl lassen sich nicht bearbeiten.
+
+### Job sofort ausführen
+
+Klicken Sie auf **Jetzt ausführen** und bestätigen Sie, um den Job einmal sofort auszuführen. Seine Trigger behalten
+ihre Zeitpläne. Das ist nützlich, um eine fehlgeschlagene Ausführung zu wiederholen oder eine Korrektur zu prüfen, ohne
+auf die nächste Auslösung zu warten. Die Ausführung erscheint im Verlauf als **Manuell**.
+
+Wenn der Scheduler geclustert ist, sendet Axelix eine Anfrage, und Quartz wählt den Knoten, der den Job ausführt. Wenn
+der Job keine parallele Ausführung erlaubt und gerade eine Ausführung läuft, wartet die neue, bis diese beendet ist.
+
+## Siehe auch
+
+- [Geplante Aufgaben](./scheduled-tasks.mdx)
+- [Authentifizierung](../../setting-up-master-ui/authentication/authentication.mdx)
+- [Master konfigurieren](../../setting-up-master-ui/configuring-master/configuring-master.mdx)
