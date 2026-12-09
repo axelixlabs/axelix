@@ -64,7 +64,7 @@ jobs:
           gradle-cache-encryption-key: ''
 
       # Set up Extra JDKs for Playgrounds
-      - name: Set up JDK 25 for the Feature Service playground
+      - name: Set up JDK 25 for the boot-3-maven-mvc playground
         uses: actions/setup-java@v5.6.0
         id: setup-java-25
         with:
@@ -93,19 +93,19 @@ jobs:
           filters: |
             sb2_specific_trigger:
               - 'sbs/axelix-spring-boot-2-starter/**'
-              - 'playgrounds/spring-petclinic-maven-sb-2/**'
-              - 'playgrounds/notification-service-gradle-sb-2/**'
+              - 'playgrounds/boot-2-maven-mvc/**'
+              - 'playgrounds/boot-2-gradle-mvc/**'
             
             sb3_specific_trigger:
               - 'sbs/axelix-spring-boot-3-starter/**'
-              - 'playgrounds/spring-petclinic-gradle-sb-3/**'
-              - 'playgrounds/feature-service-maven-sb-3/**'
+              - 'playgrounds/boot-3-gradle-mvc/**'
+              - 'playgrounds/boot-3-maven-mvc/**'
 
             sb4_specific_trigger:
               - 'sbs/axelix-spring-boot-4-starter/**'
-              - 'playgrounds/spring-petclinic-maven-sb-4/**'
-              - 'playgrounds/api-gateway-gradle-sb-4/**'
-              - 'playgrounds/reactive-greeting-service-gradle-sb-4/**'
+              - 'playgrounds/boot-4-maven-mvc/**'
+              - 'playgrounds/boot-4-gradle-mvc/**'
+              - 'playgrounds/boot-4-gradle-webflux/**'
 
             sbs_global_trigger:
               - 'common/**'

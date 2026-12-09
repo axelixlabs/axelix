@@ -119,7 +119,7 @@ jobs:
             -f values.yaml
 
       # Set up Extra JDKs for Playgrounds
-      - name: Set up JDK 25 for the Feature Service playground
+      - name: Set up JDK 25 for the boot-3-maven-mvc playground
         uses: actions/setup-java@v5.6.0
         id: setup-java-25
         with:
@@ -148,9 +148,9 @@ jobs:
         run: |
           make build-playground BUILD_SB2="true" BUILD_SB3="true" BUILD_SB4="true"
 
-      - name: Deploy Playground Spring Petclinic Maven SB 2
+      - name: Deploy boot-2-maven-mvc playground
         env:
-          APP_NAME: spring-petclinic-maven-sb-2
+          APP_NAME: boot-2-maven-mvc
         uses: ./.github/actions/deploy-playground
         with:
           working-directory: playgrounds/${{ env.APP_NAME }}
@@ -159,9 +159,9 @@ jobs:
           image-tag: playgrounds:${{ env.APP_NAME }}-2.7.18-SNAPSHOT
           helm-release: ${{ env.APP_NAME }}
 
-      - name: Deploy Playground Notification Service Gradle SB 2
+      - name: Deploy boot-2-gradle-mvc playground
         env:
-          APP_NAME: notification-service-gradle-sb-2
+          APP_NAME: boot-2-gradle-mvc
         uses: ./.github/actions/deploy-playground
         with:
           working-directory: playgrounds/${{ env.APP_NAME }}
@@ -170,9 +170,9 @@ jobs:
           image-tag: playgrounds:${{ env.APP_NAME }}-0.0.2-SNAPSHOT
           helm-release: ${{ env.APP_NAME }}
 
-      - name: Deploy Playground Feature Service Maven SB 3
+      - name: Deploy boot-3-maven-mvc playground
         env:
-          APP_NAME: feature-service-maven-sb-3
+          APP_NAME: boot-3-maven-mvc
         uses: ./.github/actions/deploy-playground
         with:
           working-directory: playgrounds/${{ env.APP_NAME }}
@@ -181,9 +181,9 @@ jobs:
           image-tag: playgrounds:${{ env.APP_NAME }}-0.0.2-SNAPSHOT
           helm-release: ${{ env.APP_NAME }}
 
-      - name: Deploy Playground Spring Petclinic Gradle SB 3
+      - name: Deploy boot-3-gradle-mvc playground
         env:
-          APP_NAME: spring-petclinic-gradle-sb-3
+          APP_NAME: boot-3-gradle-mvc
         uses: ./.github/actions/deploy-playground
         with:
           working-directory: playgrounds/${{ env.APP_NAME }}
@@ -192,9 +192,9 @@ jobs:
           image-tag: playgrounds:${{ env.APP_NAME }}-3.5.0-SNAPSHOT
           helm-release: ${{ env.APP_NAME }}
 
-      - name: Deploy Playground Spring Petclinic Maven SB 4
+      - name: Deploy boot-4-maven-mvc playground
         env:
-          APP_NAME: spring-petclinic-maven-sb-4
+          APP_NAME: boot-4-maven-mvc
         uses: ./.github/actions/deploy-playground
         with:
           working-directory: playgrounds/${{ env.APP_NAME }}
@@ -203,9 +203,9 @@ jobs:
           image-tag: playgrounds:${{ env.APP_NAME }}-4.0.7-SNAPSHOT
           helm-release: ${{ env.APP_NAME }}
 
-      - name: Deploy Playground Api Gateway Gradle SB 4 (no database)
+      - name: Deploy boot-4-gradle-mvc playground
         env:
-          APP_NAME: api-gateway-gradle-sb-4
+          APP_NAME: boot-4-gradle-mvc
         uses: ./.github/actions/deploy-playground
         with:
           working-directory: playgrounds/${{ env.APP_NAME }}
@@ -214,9 +214,9 @@ jobs:
           image-tag: playgrounds:${{ env.APP_NAME }}-1.2.0-SNAPSHOT
           helm-release: ${{ env.APP_NAME }}
 
-      - name: Deploy Playground Reactive Greeting Service Gradle SB 4
+      - name: Deploy boot-4-gradle-webflux playground
         env:
-          APP_NAME: reactive-greeting-service-gradle-sb-4
+          APP_NAME: boot-4-gradle-webflux
         uses: ./.github/actions/deploy-playground
         with:
           working-directory: playgrounds/${{ env.APP_NAME }}

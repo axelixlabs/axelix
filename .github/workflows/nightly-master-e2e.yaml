@@ -24,7 +24,7 @@ env:
   KIND_CLUSTER_NAME: axelix-master-e2e
   MASTER_IMAGE_NAME: axelix-master
   MASTER_IMAGE_TAG: local
-  NOTIFICATION_SERVICE_IMAGE: notification-service-gradle-sb-2:local
+  PLAYGROUND_IMAGE: boot-2-gradle-mvc:local
   JWT_SIGNING_KEY: e2e-only-dummy-signing-key-do-not-reuse-12345678901234567890
 
 permissions:
@@ -96,17 +96,17 @@ jobs:
           distribution: 'liberica'
           java-version: '21'
 
-      - name: Build Playground Notification Service
-        working-directory: playgrounds/notification-service-gradle-sb-2
+      - name: Build boot-2-gradle-mvc playground
+        working-directory: playgrounds/boot-2-gradle-mvc
         env:
           JAVA_HOME: ${{ steps.setup-java-21.outputs.path }}
         run: |
           chmod +x gradlew
           ./gradlew build --no-configuration-cache --no-build-cache
 
-      - name: Build Notification Service Docker image
-        working-directory: playgrounds/notification-service-gradle-sb-2
-        run: docker build --tag ${{ env.NOTIFICATION_SERVICE_IMAGE }} --file docker/Dockerfile .
+      - name: Build boot-2-gradle-mvc Docker image
+        working-directory: playgrounds/boot-2-gradle-mvc
+        run: docker build --tag ${{ env.PLAYGROUND_IMAGE }} --file docker/Dockerfile .
 
       - name: Create KinD cluster
         uses: helm/kind-action@v1
@@ -127,7 +127,7 @@ jobs:
       - name: Load images into KinD
         run: |
           kind load docker-image ${{ env.MASTER_IMAGE_NAME }}:${{ env.MASTER_IMAGE_TAG }} --name ${{ env.KIND_CLUSTER_NAME }}
-          kind load docker-image ${{ env.NOTIFICATION_SERVICE_IMAGE }} --name ${{ env.KIND_CLUSTER_NAME }}
+          kind load docker-image ${{ env.PLAYGROUND_IMAGE }} --name ${{ env.KIND_CLUSTER_NAME }}
 
       - name: Setup Helm
         uses: azure/setup-helm@v5.0.1
@@ -266,34 +266,34 @@ jobs:
             ${{ env.MASTER_SET }} \
             --wait --timeout 3m
 
-      - name: Deploy Notification Service (Auto discovery mode)
+      - name: Deploy boot-2-gradle-mvc (Auto discovery mode)
         if: env.DISCOVERY_AUTO == 'true'
-        working-directory: playgrounds/notification-service-gradle-sb-2/chart
+        working-directory: playgrounds/boot-2-gradle-mvc/chart
         run: |
-          helm upgrade --install notification-service-automatic-discovery . \
-            --set image.ref=$NOTIFICATION_SERVICE_IMAGE \
+          helm upgrade --install boot-2-gradle-mvc-automatic-discovery . \
+            --set image.ref=$PLAYGROUND_IMAGE \
             --set image.pullPolicy=Never \
             --set axelix.sbs.auth.jwt.algorithm=HMAC256 \
             --set axelix.sbs.auth.jwt.signingKey=$JWT_SIGNING_KEY \
             --wait --timeout 3m
 
-      - name: Deploy Notification Service (Self-Registration mode)
+      - name: Deploy boot-2-gradle-mvc (Self-Registration mode)
         if: env.DISCOVERY_SELF_REG == 'true'
-        working-directory: playgrounds/notification-service-gradle-sb-2/chart
+        working-directory: playgrounds/boot-2-gradle-mvc/chart
         run: |
           EXTRA_ENV=$(jq -c . <<EOF
           [
             {"name":"SERVER_PORT","value":"8080"},
-            {"name":"AXELIX_SBS_DISCOVERY_INSTANCE_ACTUATOR_URL","value":"http://notification-service-self-registration.selfreg.svc.cluster.local:8080/actuator"},
+            {"name":"AXELIX_SBS_DISCOVERY_INSTANCE_ACTUATOR_URL","value":"http://boot-2-gradle-mvc-self-registration.selfreg.svc.cluster.local:8080/actuator"},
             {"name":"AXELIX_SBS_DISCOVERY_MASTER_URL","value":"http://axelix-master.default.svc.cluster.local:2935/api/internal/service/register"},
-            {"name":"AXELIX_SBS_DISCOVERY_INSTANCE_NAME","value":"notification-service-self-registration"},
+            {"name":"AXELIX_SBS_DISCOVERY_INSTANCE_NAME","value":"boot-2-gradle-mvc-self-registration"},
             {"name":"AXELIX_SBS_DISCOVERY_SELF_REGISTRATION","value":"true"}
           ]
           EOF
           )
 
-          helm upgrade --install notification-service-self-registration . \
-            --set image.ref=$NOTIFICATION_SERVICE_IMAGE \
+          helm upgrade --install boot-2-gradle-mvc-self-registration . \
+            --set image.ref=$PLAYGROUND_IMAGE \
             --set image.pullPolicy=Never \
             --set axelix.sbs.auth.jwt.algorithm=HMAC256 \
             --set axelix.sbs.auth.jwt.signingKey=$JWT_SIGNING_KEY \
@@ -326,9 +326,9 @@ jobs:
             kubectl logs deploy/keycloak --tail=300 || true
           fi
           
-          if kubectl get deploy/notification-service-automatic-discovery &>/dev/null; then
-            echo "---- notification-service-automatic-discovery logs ----"
-            kubectl logs deploy/notification-service-automatic-discovery --tail=300 || true
+          if kubectl get deploy/boot-2-gradle-mvc-automatic-discovery &>/dev/null; then
+            echo "---- boot-2-gradle-mvc-automatic-discovery logs ----"
+            kubectl logs deploy/boot-2-gradle-mvc-automatic-discovery --tail=300 || true
           fi
           
           if [[ "${{ matrix.db }}" != "SQLite" ]]; then
@@ -336,9 +336,9 @@ jobs:
             kubectl logs deploy/${DB_TYPE} --tail=200 || true
           fi
           
-          if kubectl get deploy/notification-service-self-registration -n selfreg &>/dev/null; then
-            echo "---- notification-service-self-registration logs ----"
-            kubectl logs deploy/notification-service-self-registration -n selfreg --tail=300 || true
+          if kubectl get deploy/boot-2-gradle-mvc-self-registration -n selfreg &>/dev/null; then
+            echo "---- boot-2-gradle-mvc-self-registration logs ----"
+            kubectl logs deploy/boot-2-gradle-mvc-self-registration -n selfreg --tail=300 || true
           fi
           
           echo "---- ingresses ----"
