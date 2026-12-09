@@ -5,7 +5,7 @@ plugins {
     id("com.diffplug.spotless") version "8.6.0"
     // Axelix build plugin (lockstep version). Generates the metadata Axelix Master needs to manage
     // this service. Resolved from mavenLocal (see settings.gradle.kts).
-    id("com.axelixlabs.axelix") version "1.4.0-SNAPSHOT"
+    id("com.axelixlabs.axelix") version "1.4.0"
 }
 
 group = "io.axelix.playground"
@@ -24,7 +24,7 @@ repositories {
 
 dependencies {
     // Axelix Spring Boot 4 starter (lockstep version, resolved from mavenLocal).
-    implementation("com.axelixlabs:axelix-spring-boot-4-starter:1.4.0-SNAPSHOT")
+    implementation("com.axelixlabs:axelix-spring-boot-4-starter:1.4.0")
     implementation("org.springframework.boot:spring-boot-starter-quartz")
 
     // Stateless gateway: no database, JDBC driver or data starter.
