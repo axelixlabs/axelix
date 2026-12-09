@@ -1,9 +1,9 @@
 .PHONY: clean clean-playgrounds clean-all build build-playground build-all spotless spotless-all \
         publish-local build-plugins publish-starter-sb-2 publish-starter-sb-3 publish-starter-sb-4 \
-        build-spring-petclinic-maven-sb-2 build-notification-service-gradle-sb-2 \
-        build-feature-service-maven-sb-3 build-spring-petclinic-gradle-sb-3 \
-        build-spring-petclinic-maven-sb-4 build-api-gateway-gradle-sb-4 \
-        build-reactive-greeting-service-gradle-sb-4 publish-plugins \
+        build-boot-2-maven-mvc build-boot-2-gradle-mvc \
+        build-boot-3-maven-mvc build-boot-3-gradle-mvc \
+        build-boot-4-maven-mvc build-boot-4-gradle-mvc \
+        build-boot-4-gradle-webflux publish-plugins \
         publish-gradle-plugin publish-maven-plugin master-oss master-oss-image
 
 BUILD_SB2             ?= true
@@ -14,13 +14,13 @@ clean:
 	./gradlew clean
 
 clean-playgrounds:
-	cd playgrounds/spring-petclinic-maven-sb-2 && ./mvnw clean
-	cd playgrounds/notification-service-gradle-sb-2 && ./gradlew clean
-	cd playgrounds/feature-service-maven-sb-3 && ./mvnw clean
-	cd playgrounds/spring-petclinic-gradle-sb-3 && ./gradlew clean
-	cd playgrounds/spring-petclinic-maven-sb-4 && ./mvnw clean
-	cd playgrounds/api-gateway-gradle-sb-4 && ./gradlew clean
-	cd playgrounds/reactive-greeting-service-gradle-sb-4 && ./gradlew clean
+	cd playgrounds/boot-2-maven-mvc && ./mvnw clean
+	cd playgrounds/boot-2-gradle-mvc && ./gradlew clean
+	cd playgrounds/boot-3-maven-mvc && ./mvnw clean
+	cd playgrounds/boot-3-gradle-mvc && ./gradlew clean
+	cd playgrounds/boot-4-maven-mvc && ./mvnw clean
+	cd playgrounds/boot-4-gradle-mvc && ./gradlew clean
+	cd playgrounds/boot-4-gradle-webflux && ./gradlew clean
 
 clean-all: clean clean-playgrounds
 
@@ -29,13 +29,13 @@ spotless:
 
 spotless-all:
 	./gradlew spotlessApply
-	cd playgrounds/spring-petclinic-maven-sb-2 && ./mvnw spring-javaformat:apply
-	cd playgrounds/notification-service-gradle-sb-2 && ./gradlew spotlessApply
-	cd playgrounds/feature-service-maven-sb-3 && ./mvnw spotless:apply
-	cd playgrounds/spring-petclinic-gradle-sb-3 && ./gradlew spotlessApply
-	cd playgrounds/spring-petclinic-maven-sb-4 && ./mvnw spring-javaformat:apply
-	cd playgrounds/api-gateway-gradle-sb-4 && ./gradlew spotlessApply
-	cd playgrounds/reactive-greeting-service-gradle-sb-4 && ./gradlew spotlessApply
+	cd playgrounds/boot-2-maven-mvc && ./mvnw spring-javaformat:apply
+	cd playgrounds/boot-2-gradle-mvc && ./gradlew spotlessApply
+	cd playgrounds/boot-3-maven-mvc && ./mvnw spotless:apply
+	cd playgrounds/boot-3-gradle-mvc && ./gradlew spotlessApply
+	cd playgrounds/boot-4-maven-mvc && ./mvnw spring-javaformat:apply
+	cd playgrounds/boot-4-gradle-mvc && ./gradlew spotlessApply
+	cd playgrounds/boot-4-gradle-webflux && ./gradlew spotlessApply
 
 publish-local:
 	./gradlew publishToMavenLocal
@@ -70,14 +70,14 @@ build-all: build build-plugins
 # is published.
 PLAYGROUND_TARGETS :=
 ifeq ($(BUILD_SB2),true)
-PLAYGROUND_TARGETS += build-spring-petclinic-maven-sb-2 build-notification-service-gradle-sb-2
+PLAYGROUND_TARGETS += build-boot-2-maven-mvc build-boot-2-gradle-mvc
 endif
 ifeq ($(BUILD_SB3),true)
-PLAYGROUND_TARGETS += build-spring-petclinic-gradle-sb-3 build-feature-service-maven-sb-3
+PLAYGROUND_TARGETS += build-boot-3-gradle-mvc build-boot-3-maven-mvc
 endif
 ifeq ($(BUILD_SB4),true)
-PLAYGROUND_TARGETS += build-spring-petclinic-maven-sb-4 build-api-gateway-gradle-sb-4 \
-                      build-reactive-greeting-service-gradle-sb-4
+PLAYGROUND_TARGETS += build-boot-4-maven-mvc build-boot-4-gradle-mvc \
+                      build-boot-4-gradle-webflux
 endif
 
 build-playground: publish-plugins $(PLAYGROUND_TARGETS)
@@ -125,30 +125,30 @@ publish-maven-plugin:
 	./gradlew :plugins:axelix-maven-plugin:publishToMavenLocal
 
 # BUILD SPECIFIC PLAYGROUNDS
-build-spring-petclinic-maven-sb-2: publish-maven-plugin publish-starter-sb-2
-	@echo "=== Running Maven build for Petclinic Spring Boot 2 ==="
-	cd playgrounds/spring-petclinic-maven-sb-2 && JAVA_HOME=$(LOCAL_JAVA_17) ./mvnw package -B
+build-boot-2-maven-mvc: publish-maven-plugin publish-starter-sb-2
+	@echo "=== Building boot-2-maven-mvc ==="
+	cd playgrounds/boot-2-maven-mvc && JAVA_HOME=$(LOCAL_JAVA_17) ./mvnw package -B
 
-build-notification-service-gradle-sb-2: publish-gradle-plugin publish-starter-sb-2
-	@echo "=== Running Gradle build for Notification Service Spring Boot 2 ==="
-	cd playgrounds/notification-service-gradle-sb-2 && JAVA_HOME=$(LOCAL_JAVA_21) ./gradlew build
+build-boot-2-gradle-mvc: publish-gradle-plugin publish-starter-sb-2
+	@echo "=== Building boot-2-gradle-mvc ==="
+	cd playgrounds/boot-2-gradle-mvc && JAVA_HOME=$(LOCAL_JAVA_21) ./gradlew build
 
-build-feature-service-maven-sb-3: publish-maven-plugin publish-starter-sb-3
-	@echo "=== Running Maven build for Feature Service Spring Boot 3 ==="
-	cd playgrounds/feature-service-maven-sb-3 && JAVA_HOME=$(LOCAL_JAVA_25) ./mvnw package -B
+build-boot-3-maven-mvc: publish-maven-plugin publish-starter-sb-3
+	@echo "=== Building boot-3-maven-mvc ==="
+	cd playgrounds/boot-3-maven-mvc && JAVA_HOME=$(LOCAL_JAVA_25) ./mvnw package -B
 
-build-spring-petclinic-gradle-sb-3: publish-gradle-plugin publish-starter-sb-3
-	@echo "=== Running Gradle build for Petclinic Spring Boot 3 ==="
-	cd playgrounds/spring-petclinic-gradle-sb-3 && JAVA_HOME=$(LOCAL_JAVA_17) ./gradlew build
+build-boot-3-gradle-mvc: publish-gradle-plugin publish-starter-sb-3
+	@echo "=== Building boot-3-gradle-mvc ==="
+	cd playgrounds/boot-3-gradle-mvc && JAVA_HOME=$(LOCAL_JAVA_17) ./gradlew build
 
-build-spring-petclinic-maven-sb-4: publish-maven-plugin publish-starter-sb-4
-	@echo "=== Running Maven build for Petclinic Spring Boot 4 ==="
-	cd playgrounds/spring-petclinic-maven-sb-4 && JAVA_HOME=$(LOCAL_JAVA_17) ./mvnw package -B
+build-boot-4-maven-mvc: publish-maven-plugin publish-starter-sb-4
+	@echo "=== Building boot-4-maven-mvc ==="
+	cd playgrounds/boot-4-maven-mvc && JAVA_HOME=$(LOCAL_JAVA_17) ./mvnw package -B
 
-build-api-gateway-gradle-sb-4: publish-gradle-plugin publish-starter-sb-4
-	@echo "=== Running Gradle build for API Gateway (no database) Spring Boot 4 ==="
-	cd playgrounds/api-gateway-gradle-sb-4 && JAVA_HOME=$(LOCAL_JAVA_17) ./gradlew build
+build-boot-4-gradle-mvc: publish-gradle-plugin publish-starter-sb-4
+	@echo "=== Building boot-4-gradle-mvc ==="
+	cd playgrounds/boot-4-gradle-mvc && JAVA_HOME=$(LOCAL_JAVA_17) ./gradlew build
 
-build-reactive-greeting-service-gradle-sb-4: publish-gradle-plugin publish-starter-sb-4
-	@echo "=== Running Gradle build for Reactive Greeting Service (WebFlux) Spring Boot 4 ==="
-	cd playgrounds/reactive-greeting-service-gradle-sb-4 && JAVA_HOME=$(LOCAL_JAVA_17) ./gradlew build
+build-boot-4-gradle-webflux: publish-gradle-plugin publish-starter-sb-4
+	@echo "=== Building boot-4-gradle-webflux ==="
+	cd playgrounds/boot-4-gradle-webflux && JAVA_HOME=$(LOCAL_JAVA_17) ./gradlew build

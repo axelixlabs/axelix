@@ -39,8 +39,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 public class DiscoveryE2ETest {
 
-    private static final String AUTO_DISCOVERY_INSTANCE_NAME = "notification-service-automatic-discovery";
-    private static final String SELF_REG_INSTANCE_NAME = "notification-service-self-registration";
+    private static final String AUTO_DISCOVERY_INSTANCE_NAME = "boot-2-gradle-mvc-automatic-discovery";
+    private static final String SELF_REG_INSTANCE_NAME = "boot-2-gradle-mvc-self-registration";
 
     private static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(3);
     private static final Duration DEFAULT_POLL_INTERVAL = Duration.ofSeconds(5);
