@@ -120,6 +120,35 @@ tasks {
     }
 }
 
+// Benchmarks have their own classpath and are not included in published artifacts or check.
+val jmh = sourceSets.create("jmh") {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+
+val jmhVersion = "1.37"
+dependencies {
+    add(jmh.implementationConfigurationName, "org.openjdk.jmh:jmh-core:$jmhVersion")
+    add(jmh.annotationProcessorConfigurationName, "org.openjdk.jmh:jmh-generator-annprocess:$jmhVersion")
+    add(
+        jmh.implementationConfigurationName,
+        platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
+    )
+    add(jmh.implementationConfigurationName, project(":sbs:starter-domain"))
+    add(jmh.implementationConfigurationName, "org.springframework:spring-context-support")
+    add(jmh.implementationConfigurationName, "com.github.ben-manes.caffeine:caffeine")
+    add(jmh.implementationConfigurationName, "io.micrometer:micrometer-core")
+}
+
+tasks.register<JavaExec>("jmh") {
+    group = "verification"
+    description = "Measures Spring cache lookup throughput with and without Axelix instrumentation."
+    classpath = jmh.runtimeClasspath
+    mainClass.set("org.openjdk.jmh.Main")
+    args("-foe", "true", "-prof", "gc")
+    args(providers.gradleProperty("jmhArgs").orElse("CacheLookupBenchmark").get().trim().split(Regex("\\s+")))
+}
+
 axelix {
     properties.put("version", rootProject.version.toString())
 }
