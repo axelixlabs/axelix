@@ -15,9 +15,8 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-package com.axelixlabs.axelix.master.api.external.endpoint;
+package com.axelixlabs.axelix.master.api.external.endpoint.dashboard;
 
-import java.util.List;
 import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
@@ -30,11 +29,6 @@ import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependenciesDashboardResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyApplicationsResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyLibrariesResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguageApplication;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.PersistenceDashboardResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioApplication;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse;
 import com.axelixlabs.axelix.master.domain.ecosystem.libraries.Library;
 import com.axelixlabs.axelix.master.domain.ecosystem.projects.Ecosystem;
 import com.axelixlabs.axelix.master.domain.ecosystem.projects.SupportStatus;
@@ -42,42 +36,24 @@ import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyAnalysisService;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyApplicationsQuery;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyLibrariesQuery;
-import com.axelixlabs.axelix.master.service.ecosystem.LanguagesProfileService;
-import com.axelixlabs.axelix.master.service.ecosystem.SpringPortfolioService;
 
 /**
- * API for rendering the dashboard.
+ * API for the dependencies dashboard.
  *
  * @author Mikhail Polivakha
  * @author Nikita Kirillov
  * @author Vyacheslav Yanin
  */
 @ExternalApiRestController
-public class DashboardApi {
+public class DependenciesDashboardApi {
 
     private final DashboardService dashboardService;
     private final DependencyAnalysisService dependencyAnalysisService;
-    private final SpringPortfolioService springPortfolioService;
 
-    private final LanguagesProfileService languagesProfileService;
-
-    public DashboardApi(
-            DashboardService dashboardService,
-            DependencyAnalysisService dependencyAnalysisService,
-            SpringPortfolioService springPortfolioService,
-            LanguagesProfileService languagesProfileService) {
-        this.languagesProfileService = languagesProfileService;
+    public DependenciesDashboardApi(
+            DashboardService dashboardService, DependencyAnalysisService dependencyAnalysisService) {
         this.dashboardService = dashboardService;
         this.dependencyAnalysisService = dependencyAnalysisService;
-        this.springPortfolioService = springPortfolioService;
-    }
-
-    /**
-     * Retrieve the aggregated persistence problems across the ecosystem.
-     */
-    @GetMapping(path = ApiPaths.DashboardApi.PERSISTENCE)
-    public PersistenceDashboardResponse getPersistenceDashboard() {
-        return dashboardService.getPersistenceDashboard();
     }
 
     /**
@@ -124,35 +100,5 @@ public class DashboardApi {
             @RequestParam(value = "size", defaultValue = "10") int size) {
         return dependencyAnalysisService.getApplications(new DependencyApplicationsQuery(
                 Library.of(groupId, artifactId), search, fromVersion, toVersion, page, size));
-    }
-
-    /**
-     * Retrieve the fleet-wide Spring Boot / Spring Framework version portfolio.
-     */
-    @GetMapping(path = ApiPaths.DashboardApi.SPRING_PORTFOLIO)
-    public SpringPortfolioResponse getSpringPortfolio() {
-        return dashboardService.getSpringPortfolio();
-    }
-
-    /**
-     * Retrieve the Spring release lines and OSS support status of every portfolio application.
-     */
-    @GetMapping(path = ApiPaths.DashboardApi.SPRING_PORTFOLIO_APPLICATIONS)
-    public List<SpringPortfolioApplication> getSpringPortfolioApplications() {
-        return springPortfolioService.getApplications();
-    }
-
-    /**
-     * Retrieve the fleet-wide languages profile: Java releases, JDK builds and Kotlin adoption across the ecosystem.
-     */
-    @GetMapping(path = ApiPaths.DashboardApi.LANGUAGES)
-    public LanguagesProfileResponse getLanguagesProfile() {
-        return dashboardService.getLanguagesProfile();
-    }
-
-    /** Returns the services and the OSS support status of their JDK releases. */
-    @GetMapping(path = ApiPaths.DashboardApi.LANGUAGES_APPLICATIONS)
-    public List<LanguageApplication> getLanguageApplications() {
-        return languagesProfileService.getApplications();
     }
 }

@@ -15,20 +15,14 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-package com.axelixlabs.axelix.master.api.external.endpoint;
+package com.axelixlabs.axelix.master.api.external.endpoint.dashboard;
 
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-import org.jspecify.annotations.Nullable;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -36,357 +30,39 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.cache.CacheManager;
-import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
-import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
-import com.axelixlabs.axelix.common.contract.metadata.CountedLazyLoadingTarget;
-import com.axelixlabs.axelix.common.contract.metadata.ExecutionStats;
-import com.axelixlabs.axelix.common.contract.metadata.GarbageCollector;
-import com.axelixlabs.axelix.common.contract.metadata.LazyLoadingTarget;
-import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
-import com.axelixlabs.axelix.common.contract.metadata.TransactionAggregatedProfile;
-import com.axelixlabs.axelix.common.contract.metadata.TransactionOrigin;
-import com.axelixlabs.axelix.common.contract.metadata.TransactionalKey;
 import com.axelixlabs.axelix.master.domain.ApplicationDependencies;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
-import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot;
-import com.axelixlabs.axelix.master.domain.Insights;
-import com.axelixlabs.axelix.master.domain.JavaVersion;
-import com.axelixlabs.axelix.master.domain.JdkVendor;
-import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformName;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
-import com.axelixlabs.axelix.master.service.dashboard.DashboardRefreshScheduler;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyAnalysisService;
-import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
 import com.axelixlabs.axelix.master.utils.CycloneDxDocuments;
 import com.axelixlabs.axelix.master.utils.IdentityAwareRestTestClient;
-import com.axelixlabs.axelix.master.utils.RestTestClientBuilder;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
-import com.axelixlabs.axelix.master.utils.TestMetadataFactory;
-import com.axelixlabs.axelix.master.utils.auth.AbstractProtectedEndpointTest;
 
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
-import static net.javacrumbs.jsonunit.core.Option.IGNORING_ARRAY_ORDER;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Integration tests for {@link DashboardApi}.
+ * Integration tests for {@link DependenciesDashboardApi}.
  *
  * @author Mikhail Polivakha
  * @author Vyacheslav Yanin
  */
-public class DashboardApiTest extends AbstractProtectedEndpointTest {
+public class DependenciesDashboardApiTest extends AbstractDashboardApiTest {
 
     private static final String LIBRARY_APPLICATIONS =
             "/api/external/dashboard/dependencies/libraries/applications?groupId=org.example&artifactId=lib";
-
-    private static final String instance1Id = UUID.randomUUID().toString();
-    private static final String instance2Id = UUID.randomUUID().toString();
-    private static final String instance3Id = UUID.randomUUID().toString();
-
-    @Autowired
-    private RestTestClientBuilder restClient;
 
     @Autowired
     private InstanceRegistry registry;
 
     @Autowired
-    private DatabaseHistoricalApplicationSnapshotService historicalApplicationSnapshotService;
-
-    @Autowired
-    private JdbcAggregateTemplate jdbcAggregateTemplate;
-
-    @Autowired
     private DependencyAnalysisService dependencyAnalysisService;
-
-    @Autowired
-    private CacheManager cacheManager;
-
-    @Autowired
-    private DashboardRefreshScheduler scheduler;
-
-    @BeforeEach
-    void prepare() {
-        for (String name : cacheManager.getCacheNames()) {
-            var cache = cacheManager.getCache(name);
-            if (cache != null) {
-                cache.clear();
-            }
-        }
-
-        // clear instanceRegistry before test
-        deRegisterAll();
-
-        // Register instances with different versions and statuses
-        registry.register(TestInstanceFactory.create(
-                instance1Id,
-                "http://example.com/1",
-                "test-name",
-                Instance.InstanceStatus.UP,
-                "25",
-                "3.5.2",
-                "6.0.2",
-                "BellSoft",
-                null));
-
-        registry.register(TestInstanceFactory.create(
-                instance2Id,
-                "http://example.com/2",
-                "test-name",
-                Instance.InstanceStatus.UP,
-                "25",
-                "3.5.1",
-                "6.0.1",
-                "BellSoft",
-                "1.9.0"));
-
-        registry.register(TestInstanceFactory.create(
-                instance3Id,
-                "http://example.com/3",
-                "test-name",
-                Instance.InstanceStatus.DOWN,
-                "17",
-                "2.7.0",
-                "5.3.0",
-                "BellSoft",
-                null));
-    }
-
-    @AfterEach
-    void cleanup() {
-        deRegisterAll();
-    }
-
-    @Test
-    void shouldReturnPersistenceDashboardAggregatedAcrossServices() {
-        // given one service with an N + 1 problem (plus a single lazy load that does not qualify) and another
-        // with in-memory pagination.
-        historicalApplicationSnapshotService.reloadCurrentStateBulk(List.of(
-                persistenceMetadata(
-                        "com.example", "service-a", List.of(nPlusOne("pets", 4), nPlusOne("category", 1)), Map.of()),
-                persistenceMetadata("com.example", "service-b", List.of(), Map.of("owner", 3))));
-
-        // when.
-        scheduler.refresh();
-        IdentityAwareRestTestClient viewer = restClient.asViewer();
-        EntityExchangeResult<String> response = viewer.get()
-                .uri("/api/external/dashboard/persistence")
-                .exchange()
-                .returnResult(String.class);
-
-        // then.
-        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getResponseBody())
-                .when(IGNORING_ARRAY_ORDER)
-                .node("nPlusOne")
-                .isEqualTo("[{\"appName\":\"service-a\",\"size\":1}]");
-        assertThatJson(response.getResponseBody())
-                .when(IGNORING_ARRAY_ORDER)
-                .node("inMemoryPagination")
-                .isEqualTo("[{\"appName\":\"service-b\",\"size\":1}]");
-        assertThatJson(response.getResponseBody()).node("computedAt").isPresent();
-        assertThatJson(response.getResponseBody()).node("hasData").isAbsent();
-        assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_PERSISTENCE, viewer.getActor());
-    }
-
-    @Test
-    void shouldReturnSpringPortfolioDashboard() {
-        // given a couple of applications with a persisted historical snapshot. The portfolio is aggregated from
-        // the latest snapshot per service, not from the live instances table.
-        historicalApplicationSnapshotService.reloadCurrentStateBulk(List.of(
-                metadata("com.example", "service-a", GarbageCollector.G1),
-                metadata("com.example", "service-b", GarbageCollector.ZGC)));
-
-        // when.
-        scheduler.refresh();
-        IdentityAwareRestTestClient viewer = restClient.asViewer();
-        EntityExchangeResult<String> response = viewer.get()
-                .uri("/api/external/dashboard/spring-portfolio")
-                .exchange()
-                .returnResult(String.class);
-
-        // then.
-        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getResponseBody()).node("applicationsTotal").isEqualTo(2);
-        assertThatJson(response.getResponseBody())
-                .node("springBoot.platform")
-                .isEqualTo(PlatformName.SPRING_BOOT.name());
-        assertThatJson(response.getResponseBody())
-                .node("springFramework.platform")
-                .isEqualTo(PlatformName.SPRING_FRAMEWORK.name());
-        assertThatJson(response.getResponseBody()).node("computedAt").isPresent();
-        assertThatJson(response.getResponseBody()).node("hasData").isAbsent();
-        assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_SPRING_PORTFOLIO, viewer.getActor());
-    }
-
-    @Test
-    void shouldReturnSpringPortfolioApplications() {
-        // given.
-        historicalApplicationSnapshotService.reloadCurrentStateBulk(List.of(
-                metadata("com.example", "service-b", GarbageCollector.G1),
-                metadata("com.example", "service-a", GarbageCollector.G1)));
-        IdentityAwareRestTestClient viewer = restClient.asViewer();
-
-        // when.
-        EntityExchangeResult<String> response = viewer.get()
-                .uri("/api/external/dashboard/spring-portfolio/applications")
-                .exchange()
-                .returnResult(String.class);
-
-        // then.
-        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
-        assertThatJson(response.getResponseBody()).isEqualTo("""
-                [
-                  {
-                    "name": "com.example:service-a",
-                    "springBootLine": "3.5.x",
-                    "springFrameworkLine": "6.1.x",
-                    "ossSupported": false
-                  },
-                  {
-                    "name": "com.example:service-b",
-                    "springBootLine": "3.5.x",
-                    "springFrameworkLine": "6.1.x",
-                    "ossSupported": false
-                  }
-                ]
-                """);
-        assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_SPRING_PORTFOLIO_APPLICATIONS, viewer.getActor());
-    }
-
-    @Test
-    void shouldReturnLanguagesProfileAggregatedAcrossApplications() {
-        // given two distinct applications, one Java-only and one that also contains Kotlin, aggregated from the
-        // latest snapshot per service.
-        deRegisterAll();
-        jdbcAggregateTemplate.insertAll(List.of(
-                languagesSnapshot("com.example", "a", "25", JdkVendor.BELLSOFT_LIBERICA, null),
-                languagesSnapshot("com.example", "b", "21", JdkVendor.ADOPTIUM, "2.1.0")));
-
-        // when.
-        scheduler.refresh();
-        IdentityAwareRestTestClient viewer = restClient.asViewer();
-        EntityExchangeResult<String> response =
-                viewer.get().uri("/api/external/dashboard/languages").exchange().returnResult(String.class);
-
-        // then.
-        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getResponseBody()).node("applicationsOnLts").isEqualTo(2);
-        assertThatJson(response.getResponseBody()).node("applicationsOnNonLts").isEqualTo(0);
-        assertThatJson(response.getResponseBody())
-                .node("languageMix.kotlinApplications")
-                .isEqualTo(1);
-        assertThatJson(response.getResponseBody())
-                .node("kotlinReleases")
-                .isArray()
-                .hasSize(1);
-        assertThatJson(response.getResponseBody()).node("computedAt").isPresent();
-        assertThatJson(response.getResponseBody()).node("hasData").isAbsent();
-        assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_LANGUAGES, viewer.getActor());
-    }
-
-    @Test
-    void shouldReturnJdkSupportLinesForTheReleasesInUse() {
-        // given.
-        deRegisterAll();
-        jdbcAggregateTemplate.insertAll(List.of(
-                languagesSnapshot("org.example", "worker", "24", JdkVendor.ADOPTIUM, null),
-                languagesSnapshot("org.example", "api", "24.0.1", JdkVendor.ADOPTIUM, null),
-                languagesSnapshot("org.example", "batch", "17", JdkVendor.TENCENT_KONA, null)));
-        scheduler.refresh();
-
-        // when.
-        EntityExchangeResult<String> response = restClient
-                .asViewer()
-                .get()
-                .uri("/api/external/dashboard/languages")
-                .exchange()
-                .returnResult(String.class);
-
-        // then.
-        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
-        assertThatJson(response.getResponseBody()).node("jdkVendors").isEqualTo("""
-                [
-                  {
-                    "vendor": "Eclipse Temurin",
-                    "applicationCount": 2,
-                    "applicationPercentage": 67,
-                    "lines": [
-                      {
-                        "release": 24,
-                        "releasedAt": "2025-03-20",
-                        "ossSupportEndsAt": "2025-09-22",
-                        "ossSupported": false,
-                        "applicationCount": 2
-                      }
-                    ]
-                  },
-                  {
-                    "vendor": "Tencent Kona",
-                    "applicationCount": 1,
-                    "applicationPercentage": 33,
-                    "lines": [
-                      {
-                        "release": 17,
-                        "releasedAt": "2021-11-04",
-                        "ossSupportEndsAt": null,
-                        "ossSupported": null,
-                        "applicationCount": 1
-                      }
-                    ]
-                  }
-                ]
-                """);
-    }
-
-    @Test
-    void shouldReturnAllLanguageApplicationsOrderedByCoordinates() {
-        // given.
-        deRegisterAll();
-        jdbcAggregateTemplate.insertAll(List.of(
-                languagesSnapshot("org.b", "worker", "17.0.12", JdkVendor.UNKNOWN, null),
-                languagesSnapshot("org.a", "worker", "21", JdkVendor.UNKNOWN, null)));
-        IdentityAwareRestTestClient viewer = restClient.asViewer();
-
-        // when.
-        EntityExchangeResult<String> response = viewer.get()
-                .uri("/api/external/dashboard/languages/applications")
-                .exchange()
-                .returnResult(String.class);
-
-        // then.
-        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
-        assertThatJson(response.getResponseBody()).isEqualTo("""
-                [
-                  {
-                    "groupId": "org.a",
-                    "artifactId": "worker",
-                    "javaRelease": 21,
-                    "javaVersion": "21",
-                    "jdkVendor": "Unknown",
-                    "ossSupported": null
-                  },
-                  {
-                    "groupId": "org.b",
-                    "artifactId": "worker",
-                    "javaRelease": 17,
-                    "javaVersion": "17.0.12",
-                    "jdkVendor": "Unknown",
-                    "ossSupported": null
-                  }
-                ]
-                """);
-        assertSuccessfulCallback(MasterWebEndpoints.DASHBOARD_READ_LANGUAGES_APPLICATIONS, viewer.getActor());
-    }
 
     @Test
     void shouldReturnDependenciesDashboardAggregatedAcrossApplications() {
@@ -763,71 +439,12 @@ public class DashboardApiTest extends AbstractProtectedEndpointTest {
     protected Set<TestableMasterWebEndpoint> endpointsUnderTest() {
         return Set.of(
                 new TestableMasterWebEndpoint(
-                        MasterWebEndpoints.DASHBOARD_READ_PERSISTENCE, "/api/external/dashboard/persistence"),
+                        MasterWebEndpoints.DASHBOARD_READ_DEPENDENCIES, "/api/external/dashboard/dependencies"),
+                new TestableMasterWebEndpoint(
+                        MasterWebEndpoints.DASHBOARD_READ_DEPENDENCIES_LIBRARIES,
+                        "/api/external/dashboard/dependencies/libraries"),
                 new TestableMasterWebEndpoint(
                         MasterWebEndpoints.DASHBOARD_READ_DEPENDENCIES_LIBRARY_APPLICATIONS, LIBRARY_APPLICATIONS));
-    }
-
-    private void deRegisterAll() {
-        jdbcAggregateTemplate.deleteAll(Instance.class);
-        jdbcAggregateTemplate.deleteAll(HistoricalApplicationSnapshot.class);
-        jdbcAggregateTemplate.deleteAll(ApplicationDependencies.class);
-    }
-
-    private static BasicRegistrationMetadata metadata(
-            String groupId, String artifactId, GarbageCollector garbageCollector) {
-        return TestMetadataFactory.withFeatures(
-                groupId, artifactId, false, false, false, false, false, garbageCollector);
-    }
-
-    private static BasicRegistrationMetadata persistenceMetadata(
-            String groupId,
-            String artifactId,
-            List<CountedLazyLoadingTarget> lazyLoadingTargets,
-            Map<String, Integer> inMemoryPagination) {
-        TransactionAggregatedProfile profile = new TransactionAggregatedProfile()
-                .transactionOrigin(TransactionOrigin.APPLICATION_DECLARATIVE)
-                .transactionalKey(new TransactionalKey()
-                        .className("com.example.OwnerService")
-                        .methodName("loadOwners"))
-                .transactionOverallStats(
-                        new ExecutionStats().minMs(1L).maxMs(10L).averageMs(5L))
-                .lazyLoadingTargets(lazyLoadingTargets)
-                .inMemoryPagination(inMemoryPagination)
-                .externalCalls(List.of())
-                .propagation("REQUIRED")
-                .isolation("DEFAULT")
-                .readOnly(false);
-        return TestMetadataFactory.withPersistenceInsights(
-                groupId, artifactId, new PersistenceInsights().transactions(List.of(profile)));
-    }
-
-    private static CountedLazyLoadingTarget nPlusOne(String associationPropertyName, int count) {
-        return new CountedLazyLoadingTarget()
-                .target(new LazyLoadingTarget()
-                        .ownerEntityClass(String.class.getName())
-                        .associationPropertyName(associationPropertyName))
-                .count(count);
-    }
-
-    private static HistoricalApplicationSnapshot languagesSnapshot(
-            String groupId,
-            String artifactId,
-            String javaVersion,
-            JdkVendor jdkVendor,
-            @Nullable String kotlinVersion) {
-        return new HistoricalApplicationSnapshot(
-                new HistoricalApplicationSnapshot.SnapshotId(groupId, artifactId, LocalDate.now(ZoneOffset.UTC)),
-                new Insights(
-                        new Insights.HotSpot(
-                                new Insights.HotSpot.ProjectLeyden(false, false),
-                                new Insights.HotSpot.GarbageCollector(
-                                        false, com.axelixlabs.axelix.common.domain.insights.GarbageCollector.G1),
-                                new Insights.HotSpot.ProjectLilliput(false)),
-                        new Insights.SpringFramework(false),
-                        new PersistenceInsights().transactions(List.of())),
-                new HistoricalApplicationSnapshot.Versions(
-                        "1.0.0", "3.5.2", "6.2.1", JavaVersion.parse(javaVersion), jdkVendor, kotlinVersion));
     }
 
     private Instance registeredInstanceOf(String groupId, String artifactId) {
