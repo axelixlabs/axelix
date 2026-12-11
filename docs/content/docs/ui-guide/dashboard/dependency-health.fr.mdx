@@ -74,12 +74,22 @@ Pour toute bibliothèque, vous pouvez également voir quelles versions le parc u
 version et quelle part des applications de la bibliothèque cela représente. Cela indique le retard du parc, même pour une bibliothèque
 saine, et combien d’applications seraient concernées par une mise à niveau.
 
+### Applications qui utilisent une bibliothèque
+
+<ReleasedInNotice version="1.4.0" />
+
+Avant de mettre à niveau ou de remplacer une bibliothèque, vous devez savoir quelles applications sont concernées. Les détails de chaque bibliothèque listent ces applications et indiquent, pour chacune, les versions de la bibliothèque qu’elle résout. Les applications sont identifiées par leurs coordonnées Maven, par exemple `com.example:orders-service`.
+
+Vous pouvez rechercher une application par son nom. Les filtres **From version** et **Through version** ne conservent que les applications qui résolvent une version de cet intervalle, bornes comprises.
+
 ## Fonctionnement
 
 Lors du build, le [plugin de build Axelix](../../setting-up-spring-boot-service/build-plugin/configuration.mdx) écrit le graphe
 des dépendances d’exécution de l’application dans son archive sous la forme d’un [SBOM CycloneDX](../../setting-up-spring-boot-service/build-plugin/what-is-build-plugin.mdx#sbom-des-dépendances-gradle). L’application transmet ce
 SBOM à Master une seule fois, lors de son enregistrement. Une transmission ultérieure de la même application remplace la précédente, de sorte que la page
-reflète le dernier build enregistré. Lorsque vous ouvrez la page, Master calcule les chiffres à partir des rapports enregistrés.
+reflète le dernier build enregistré.
+
+Le résumé et les graphiques proviennent d’un instantané que Master actualise au démarrage puis, par défaut, toutes les cinq minutes. La page indique quand l’instantané a été calculé. La liste des bibliothèques et les détails d’une bibliothèque sont en revanche lus à partir des rapports enregistrés, et non de l’instantané. C’est pourquoi, juste après l’enregistrement d’une application, la liste peut déjà contenir ses bibliothèques alors que le résumé ne la compte pas encore. Une bibliothèque dépliée conserve les détails chargés la première fois, même si vous la repliez puis la dépliez à nouveau. Pour voir les données les plus récentes, rechargez la page. La propriété `axelix.master.dashboard.refresh-schedule` définit le planning d’actualisation, voir [Configuration de Master](../../setting-up-master-ui/configuring-master/configuring-master.mdx).
 
 Une application ne compte qu’une fois, quel que soit le nombre d’instances qu’elle exécute. Une application qui a cessé de transmettre des données reste sur la page avec
 les dépendances de sa dernière transmission.
