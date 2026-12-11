@@ -25,7 +25,6 @@ import org.jspecify.annotations.Nullable;
 
 import com.axelixlabs.axelix.common.contract.env.DeprecationLevel;
 import com.axelixlabs.axelix.common.contract.env.InjectionType;
-import com.axelixlabs.axelix.master.api.external.RequiredSince;
 
 /**
  * The environment properties of a service.
@@ -83,15 +82,12 @@ public record EnvironmentFeedResponse(
      * The deprecation details of a property.
      *
      * @param message The deprecation message.
-     * @param level The deprecation severity, if available. Should always present since 1.2.0
+     * @param level The deprecation severity.
      * @param replacedBy The replacement property, if any.
      *
      * @author Sergey Cherkasov
      */
-    public record Deprecation(
-            String message,
-            @RequiredSince(value = "1.2.0") @Nullable DeprecationLevel level,
-            @Nullable String replacedBy) {}
+    public record Deprecation(String message, DeprecationLevel level, @Nullable String replacedBy) {}
 
     /**
      * A point where a property is injected.

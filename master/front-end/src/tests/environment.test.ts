@@ -192,9 +192,9 @@ describe("Triage classification", () => {
         ...base("spring.redis.host"),
         deprecation: { message: "Relocated", level: EDeprecationLevel.WARNING, replacedBy: "spring.data.redis.host" },
     };
-    const depNoLevel: IEnvProperty = {
+    const depWithoutReplacement: IEnvProperty = {
         ...base("management.metrics.export.prometheus.enabled"),
-        deprecation: { message: "Renamed" },
+        deprecation: { message: "Renamed", level: EDeprecationLevel.WARNING },
     };
     const dangerousAndDeprecated: IEnvProperty = {
         ...base("spring.jpa.open-in-view"),
@@ -206,7 +206,7 @@ describe("Triage classification", () => {
         {
             name: "application.properties",
             description: null,
-            properties: [dangerous, depError, depWarn, depNoLevel],
+            properties: [dangerous, depError, depWarn, depWithoutReplacement],
         },
     ];
 
@@ -216,8 +216,8 @@ describe("Triage classification", () => {
         expect(countTriageTag(propertySources, EPropertyTriageTag.DEPRECATED_WARNING)).toBe(2);
     });
 
-    it("Treats a deprecation with no stated level as a warning", () => {
-        expect(propertyRisks(depNoLevel)).toEqual([
+    it("Omits the replacement hint when a deprecated property has no replacement", () => {
+        expect(propertyRisks(depWithoutReplacement)).toEqual([
             { kind: EPropertyTriageTag.DEPRECATED_WARNING, reason: "Renamed", hint: null },
         ]);
     });

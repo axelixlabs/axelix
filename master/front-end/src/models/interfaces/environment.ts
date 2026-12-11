@@ -24,10 +24,9 @@ export interface IDeprecation {
     message: string;
 
     /**
-     * The severity with which the deprecation is reported. Absent when the metadata does not state
-     * one, in which case it is treated as a warning.
+     * The severity with which the deprecation is reported.
      */
-    level?: EDeprecationLevel;
+    level: EDeprecationLevel;
 
     /**
      * The name of the property that supersedes the deprecated one, when any.

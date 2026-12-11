@@ -110,6 +110,7 @@ components:
       description: The deprecation information of a property.
       required:
         - message
+        - level
       properties:
         message:
           type: string

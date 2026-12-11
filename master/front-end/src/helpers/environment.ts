@@ -58,10 +58,10 @@ export interface IPropertyRisk {
 }
 
 /**
- * Maps a deprecation onto its risk kind. A deprecation with no stated level is treated as a warning.
+ * Maps a deprecation onto its risk kind.
  */
 export const deprecationTriageTag = (deprecation: IDeprecation): TPropertyRiskKind => {
-    return (deprecation.level ?? EDeprecationLevel.WARNING) === EDeprecationLevel.ERROR
+    return deprecation.level === EDeprecationLevel.ERROR
         ? EPropertyTriageTag.DEPRECATED_ERROR
         : EPropertyTriageTag.DEPRECATED_WARNING;
 };
