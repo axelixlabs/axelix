@@ -31,7 +31,6 @@ import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.convert.response.InstancesToShortProfileConverter;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
-import com.axelixlabs.axelix.master.utils.SemanticVersion;
 
 /**
  * Default {@link InstanceProfileService}.
@@ -40,8 +39,6 @@ import com.axelixlabs.axelix.master.utils.SemanticVersion;
  */
 @Service
 public class DefaultInstanceProfileService implements InstanceProfileService {
-
-    private static final SemanticVersion DEPENDENCY_ANALYSIS_SINCE = SemanticVersion.parse("1.2.0");
 
     private final InstanceRegistry instanceRegistry;
     private final InstancesToShortProfileConverter instancesToShortProfileConverter;
@@ -74,30 +71,20 @@ public class DefaultInstanceProfileService implements InstanceProfileService {
             return detectedFeatures.features();
         }
 
-        return inferAvailableFeatures(instance);
+        return inferAvailableFeatures();
     }
 
     // in 1.6, once every instance in the compatibility window reports the features in use,
     // we should remove that method and rely solely on the state reported by starters (i.e. the DetectedFeatures).
     @Deprecated(forRemoval = true, since = "1.3")
-    private static @NonNull Set<InstanceFeature> inferAvailableFeatures(Instance instance) {
+    private static @NonNull Set<InstanceFeature> inferAvailableFeatures() {
         // Starters older than 1.3 do not detect their features. Since we cannot tell whether such an instance
         // has, say, caches, we assume that it has all of them - at worst, the corresponding page turns out empty.
-        Set<InstanceFeature> assumed = EnumSet.of(
+        return EnumSet.of(
                 InstanceFeature.CACHES,
                 InstanceFeature.SCHEDULED_TASKS,
                 InstanceFeature.ENTITIES_MAP,
-                InstanceFeature.TRANSACTIONS);
-
-        // The only feature older starters may lack entirely, since its endpoint appeared in 1.2
-        boolean hasDependencyAnalysis = SemanticVersion.tryParse(instance.starterVersion())
-                .map(version -> version.isAtLeast(DEPENDENCY_ANALYSIS_SINCE))
-                .orElse(false);
-
-        if (hasDependencyAnalysis) {
-            assumed.add(InstanceFeature.DEPENDENCY_ANALYSIS);
-        }
-
-        return assumed;
+                InstanceFeature.TRANSACTIONS,
+                InstanceFeature.DEPENDENCY_ANALYSIS);
     }
 }

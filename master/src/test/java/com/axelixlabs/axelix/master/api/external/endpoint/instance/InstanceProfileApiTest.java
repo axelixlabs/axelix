@@ -138,26 +138,6 @@ class InstanceProfileApiTest extends AbstractProtectedEndpointTest {
     }
 
     @Test
-    void shouldNotAssumeDependencyAnalysis_whenTheStarterIsOlderThanItsEndpoint() {
-        // given.
-        String instanceId = register("1.1.0", null);
-
-        // when.
-        EntityExchangeResult<String> response = restClient
-                .asViewer()
-                .get()
-                .uri(PROFILE_PATH, instanceId)
-                .exchange()
-                .returnResult(String.class);
-
-        // then.
-        assertThatJson(response.getResponseBody())
-                .node("features")
-                .isArray()
-                .containsExactly("caches", "scheduled-tasks", "entities-map", "transactions");
-    }
-
-    @Test
     void shouldReturnBadRequestForAnUnknownInstance() {
         // when.
         EntityExchangeResult<String> response = restClient
