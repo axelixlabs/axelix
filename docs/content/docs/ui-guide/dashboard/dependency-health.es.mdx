@@ -52,9 +52,19 @@ Despliegue una biblioteca para decidir qué hacer con ella. Para una biblioteca 
 
 Para cualquier biblioteca también se pueden ver las versiones utilizadas por el conjunto, de la más reciente a la más antigua, cuántas aplicaciones ejecutan cada versión y qué proporción representan entre las aplicaciones que utilizan la biblioteca. Esto muestra cuánto se ha quedado atrás el conjunto, incluso para una biblioteca en buen estado, y a cuántas aplicaciones afectaría una actualización.
 
+### Aplicaciones que usan una biblioteca [#applications-that-use-a-library]
+
+<ReleasedInNotice version="1.4.0" />
+
+Antes de actualizar o sustituir una biblioteca, necesita saber a qué aplicaciones afecta. Los detalles de cada biblioteca enumeran esas aplicaciones y muestran, para cada una, las versiones de la biblioteca que resuelve. Las aplicaciones aparecen con sus coordenadas Maven, por ejemplo `com.example:orders-service`.
+
+Puede buscar una aplicación por su nombre. Los filtros **From version** y **Through version** dejan solo las aplicaciones que resuelven una versión dentro de ese rango, incluidos los extremos.
+
 ## Cómo funciona [#how-it-works]
 
-Durante la compilación, el [plugin de compilación de Axelix](../../setting-up-spring-boot-service/build-plugin/configuration.mdx) escribe el grafo de dependencias de ejecución de la aplicación en su archivo empaquetado como una [SBOM CycloneDX](../../setting-up-spring-boot-service/build-plugin/what-is-build-plugin.mdx#dependency-sbom-gradle). La aplicación comunica esta SBOM a Master una vez, al registrarse. Un informe posterior de la misma aplicación sustituye al anterior, por lo que la página refleja la compilación que se registró por última vez. Al abrir la página, Master calcula las cifras a partir de los informes almacenados.
+Durante la compilación, el [plugin de compilación de Axelix](../../setting-up-spring-boot-service/build-plugin/configuration.mdx) escribe el grafo de dependencias de ejecución de la aplicación en su archivo empaquetado como una [SBOM CycloneDX](../../setting-up-spring-boot-service/build-plugin/what-is-build-plugin.mdx#dependency-sbom-gradle). La aplicación comunica esta SBOM a Master una vez, al registrarse. Un informe posterior de la misma aplicación sustituye al anterior, por lo que la página refleja la compilación que se registró por última vez.
+
+El resumen y los gráficos provienen de una instantánea que Master actualiza al iniciarse y, de forma predeterminada, cada cinco minutos. La página muestra cuándo se calculó la instantánea. En cambio, la lista de bibliotecas y los detalles de una biblioteca se leen de los informes almacenados y no de la instantánea. Por eso, justo después de que una aplicación se registre, la lista puede incluir ya sus bibliotecas mientras el resumen todavía no la cuenta. Una biblioteca desplegada conserva los detalles que cargó primero, aunque la contraiga y la vuelva a desplegar. Para ver los datos más recientes, recargue la página. Para cambiar la programación de actualización, consulte [Paneles](../../setting-up-master-ui/configuring-master/configuring-master.mdx#dashboards).
 
 Cada aplicación cuenta una vez, independientemente del número de instancias que ejecute. Una aplicación que deja de enviar información permanece en la página con las últimas dependencias que comunicó.
 

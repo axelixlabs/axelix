@@ -75,12 +75,30 @@ For any library, you can also see which versions the fleet uses, from newest to 
 version, and what share of the library's applications that is. It shows how far behind the fleet is, even for a healthy
 library, and how many applications an upgrade would touch.
 
+### Applications that use a library
+
+<ReleasedInNotice version="1.4.0" />
+
+Before you upgrade or replace a library, you need to know which applications it affects. The details of every library
+list these applications and show, for each one, the versions of the library it resolves. Applications are listed by
+their Maven coordinates, for example `com.example:orders-service`.
+
+You can search for an application by name. The **From version** and **Through version** filters keep only the
+applications that resolve a version in that range, bounds included.
+
 ## How it works
 
 At build time, the [Axelix build plugin](../../setting-up-spring-boot-service/build-plugin/configuration.mdx) writes the
 application's runtime dependency graph into the application archive as a [CycloneDX SBOM](../../setting-up-spring-boot-service/build-plugin/what-is-build-plugin.mdx#dependency-sbom-gradle). The application reports this
 SBOM to Master once, when it registers. A later report from the same application replaces the previous one, so the page
-reflects the build that registered last. When you open the page, Master computes the numbers from the stored reports.
+reflects the build that registered last.
+
+The summary and the charts come from a snapshot that Master refreshes at startup and every five minutes by default. The
+page shows when the snapshot was computed. The list of libraries and the library details, on the other hand, are read
+from the stored reports rather than from the snapshot. Because of this, right after an application registers, the list
+can already include its libraries while the summary doesn't count it yet. An expanded library keeps the details it
+loaded first, even after you collapse and expand it again. To see the latest data, reload the page. To change the
+refresh schedule, see [Dashboards](../../setting-up-master-ui/configuring-master/configuring-master.mdx#dashboards).
 
 An application counts once however many instances it runs. An application that stopped reporting stays on the page with
 the dependencies it last reported.

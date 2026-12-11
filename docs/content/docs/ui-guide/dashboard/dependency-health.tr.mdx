@@ -70,13 +70,32 @@ Her kütüphane için uygulamaların kullandığı sürümleri yeniden eskiye, h
 kütüphaneyi kullanan uygulamaların ne kadarı olduğunu da görebilirsiniz. Bu, sağlıklı bir kütüphanede bile uygulamaların
 ne kadar geride olduğunu ve yükseltmenin kaç uygulamayı etkileyeceğini gösterir.
 
+### Bir kütüphaneyi kullanan uygulamalar [#applications-that-use-a-library]
+
+<ReleasedInNotice version="1.4.0" />
+
+Bir kütüphaneyi yükseltmeden veya değiştirmeden önce bunun hangi uygulamaları etkileyeceğini bilmeniz gerekir. Her
+kütüphanenin ayrıntıları bu uygulamaları listeler ve her biri için kütüphanenin çözümlediği sürümleri gösterir. Uygulamalar
+Maven koordinatlarıyla listelenir, örneğin `com.example:orders-service`.
+
+Bir uygulamayı adına göre arayabilirsiniz. **From version** ve **Through version** filtreleri yalnızca bu aralıkta,
+sınırlar dahil, bir sürüm çözümleyen uygulamaları bırakır.
+
 ## Nasıl çalışır? [#how-it-works]
 
 Derleme sırasında [Axelix derleme eklentisi](../../setting-up-spring-boot-service/build-plugin/configuration.mdx),
 uygulamanın çalışma zamanı bağımlılık grafiğini uygulama arşivine bir
 [CycloneDX SBOM](../../setting-up-spring-boot-service/build-plugin/what-is-build-plugin.mdx#dependency-sbom-gradle) olarak yazar.
 Uygulama bu SBOM'u kaydolurken bir kez Master'a bildirir. Aynı uygulamadan gelen sonraki bildirim öncekinin yerini alır;
-böylece sayfa en son kaydolan derlemeyi yansıtır. Sayfayı açtığınızda Master sayıları saklanan raporlardan hesaplar.
+böylece sayfa en son kaydolan derlemeyi yansıtır.
+
+Özet ve grafikler, Master'ın başlangıçta ve varsayılan olarak her beş dakikada bir yenilediği bir anlık görüntüden
+gelir. Sayfa, anlık görüntünün ne zaman hesaplandığını gösterir. Kütüphane listesi ve kütüphane ayrıntıları ise anlık
+görüntüden değil, saklanan raporlardan okunur. Bu nedenle bir uygulama kaydolduktan hemen sonra liste onun
+kütüphanelerini zaten içerebilir, ancak özet onu henüz saymaz. Genişletilmiş bir kütüphane, daraltıp yeniden
+genişletseniz bile ilk yüklediği ayrıntıları korur. En güncel verileri görmek için sayfayı yeniden yükleyin. Yenileme
+zamanlamasını değiştirmek için [Gösterge
+panelleri](../../setting-up-master-ui/configuring-master/configuring-master.mdx#dashboards) bölümüne bakın.
 
 Kaç örneği olursa olsun her uygulama bir kez sayılır. Raporlamayı durduran uygulama, son bildirdiği bağımlılıklarla sayfada kalır.
 

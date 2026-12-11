@@ -52,9 +52,19 @@ Klappen Sie eine Bibliothek auf, um über das weitere Vorgehen zu entscheiden. B
 
 Für jede Bibliothek sehen Sie außerdem die verwendeten Versionen von der neuesten bis zur ältesten, die Anzahl der Anwendungen pro Version und deren Anteil an allen Anwendungen dieser Bibliothek. So erkennen Sie auch bei einer aktiv gepflegten Bibliothek den Versionsrückstand und wie viele Anwendungen von einem Upgrade betroffen wären.
 
+### Anwendungen, die eine Bibliothek verwenden
+
+<ReleasedInNotice version="1.4.0" />
+
+Bevor Sie eine Bibliothek aktualisieren oder ersetzen, müssen Sie wissen, welche Anwendungen davon betroffen sind. Die Details jeder Bibliothek listen diese Anwendungen auf und zeigen für jede die Versionen der Bibliothek, die sie auflöst. Anwendungen werden mit ihren Maven-Koordinaten aufgeführt, zum Beispiel `com.example:orders-service`.
+
+Sie können eine Anwendung nach ihrem Namen suchen. Die Filter **From version** und **Through version** behalten nur die Anwendungen, die eine Version aus diesem Bereich auflösen, einschließlich der Grenzen.
+
 ## Funktionsweise
 
-Beim Build schreibt das [Axelix-Build-Plugin](../../setting-up-spring-boot-service/build-plugin/configuration.mdx) den Laufzeit-Abhängigkeitsgraphen als [CycloneDX-SBOM](../../setting-up-spring-boot-service/build-plugin/what-is-build-plugin.mdx#abhängigkeits-sbom-gradle) in das Anwendungsarchiv. Die Anwendung meldet diese SBOM einmal bei ihrer Registrierung an Master. Eine spätere Meldung derselben Anwendung ersetzt die vorherige. Die Seite spiegelt somit den zuletzt registrierten Build wider. Beim Öffnen berechnet Master die Zahlen aus den gespeicherten Meldungen.
+Beim Build schreibt das [Axelix-Build-Plugin](../../setting-up-spring-boot-service/build-plugin/configuration.mdx) den Laufzeit-Abhängigkeitsgraphen als [CycloneDX-SBOM](../../setting-up-spring-boot-service/build-plugin/what-is-build-plugin.mdx#abhängigkeits-sbom-gradle) in das Anwendungsarchiv. Die Anwendung meldet diese SBOM einmal bei ihrer Registrierung an Master. Eine spätere Meldung derselben Anwendung ersetzt die vorherige. Die Seite spiegelt somit den zuletzt registrierten Build wider.
+
+Die Zusammenfassung und die Diagramme stammen aus einem Snapshot, den Master beim Start und standardmäßig alle fünf Minuten aktualisiert. Die Seite zeigt, wann der Snapshot berechnet wurde. Die Bibliotheksliste und die Bibliotheksdetails liest Master dagegen aus den gespeicherten Meldungen und nicht aus dem Snapshot. Direkt nach der Registrierung einer Anwendung kann die Liste deshalb bereits deren Bibliotheken enthalten, während die Zusammenfassung sie noch nicht zählt. Eine aufgeklappte Bibliothek behält die zuerst geladenen Details, auch wenn Sie sie zu- und wieder aufklappen. Um die aktuellen Daten zu sehen, laden Sie die Seite neu. Den Aktualisierungszeitplan legt die Eigenschaft `axelix.master.dashboard.refresh-schedule` fest, siehe [Master konfigurieren](../../setting-up-master-ui/configuring-master/configuring-master.mdx).
 
 Eine Anwendung wird unabhängig von der Anzahl ihrer Instanzen einmal gezählt. Meldet sie keine Daten mehr, bleibt sie mit ihren zuletzt gemeldeten Abhängigkeiten auf der Seite.
 
