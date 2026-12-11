@@ -50,8 +50,6 @@ import javax.tools.ToolProvider
  */
 object DeprecationWindowCheck {
 
-    private val SINCE_FORMAT = Regex("""(\d+)\.(\d+)(?:\.(\d+))?""")
-
     private val STRING_LITERAL = Regex("^\"((?:[^\"\\\\]|\\\\.)*)\"$")
 
     fun check(files: List<Path>, root: Path, currentVersion: Version): List<String> {
@@ -111,7 +109,7 @@ object DeprecationWindowCheck {
                 return "$location code is marked for removal, but its 'since' is not a string literal: " +
                     "the version has to be spelled out for it to be checked"
             }
-            val sinceVersion = parseSince(since)
+            val sinceVersion = CompatibilityWindow.parseSince(since)
                 ?: return "$location code is marked for removal, but its 'since' value '$since' is not a valid " +
                     "Axelix version: expected 'major.minor' or 'major.minor.patch', for example '1.3'"
 
@@ -123,14 +121,5 @@ object DeprecationWindowCheck {
 
         private fun sourceOf(tree: Tree): String = source.subSequence(
             positions.getStartPosition(unit, tree).toInt(), positions.getEndPosition(unit, tree).toInt()).toString()
-    }
-
-    private fun parseSince(since: String): Version? {
-        val match = SINCE_FORMAT.matchEntire(since) ?: return null
-        val (major, minor, patch) = match.destructured
-        return Version(
-            major.toIntOrNull() ?: return null,
-            minor.toIntOrNull() ?: return null,
-            if (patch.isEmpty()) 0 else patch.toIntOrNull() ?: return null)
     }
 }

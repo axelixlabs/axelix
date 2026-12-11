@@ -40,4 +40,19 @@ object CompatibilityWindow {
         current.major > since.major
             || (current.major == since.major
                 && current.minor - since.minor > MINORS)
+
+    private val SINCE_FORMAT = Regex("""(\d+)\.(\d+)(?:\.(\d+))?""")
+
+    /**
+     * Understands a version a source-level marker (`@Deprecated(since = ...)`, `@RequiredSince(...)`) is
+     * spelled with: `major.minor` and `major.minor.patch` are both accepted, nothing else is.
+     */
+    fun parseSince(since: String): Version? {
+        val match = SINCE_FORMAT.matchEntire(since) ?: return null
+        val (major, minor, patch) = match.destructured
+        return Version(
+            major.toIntOrNull() ?: return null,
+            minor.toIntOrNull() ?: return null,
+            if (patch.isEmpty()) 0 else patch.toIntOrNull() ?: return null)
+    }
 }
