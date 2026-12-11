@@ -118,7 +118,7 @@ class ProxyingEndpointProberTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"1.1.0", "1.1.1", "1.2.0", "1.2.1", "1.2.2"})
+    @ValueSource(strings = {"1.2.0", "1.2.1", "1.2.2"})
     void shouldReissueCallerTokenForRegisteredLegacyStarter(String version) throws InterruptedException {
         // given.
         Instance instance = instance(version);

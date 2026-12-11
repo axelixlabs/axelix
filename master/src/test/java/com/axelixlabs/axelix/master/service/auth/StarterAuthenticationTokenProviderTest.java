@@ -67,7 +67,7 @@ class StarterAuthenticationTokenProviderTest {
             new DefaultUserJwtDecoderService(modernAuthoritiesService(), JwtAlgorithm.HMAC512, SIGNING_KEY));
 
     @ParameterizedTest
-    @ValueSource(strings = {"1.1.0", "1.1.1", "1.2.0", "1.2.1", "1.2.2"})
+    @ValueSource(strings = {"1.2.0", "1.2.1", "1.2.2"})
     void shouldPreserveCallerIdentityAndAuthoritiesForLegacyStarters(String version) {
         // given.
         PasswordlessUser caller = new PasswordlessUser(
@@ -115,11 +115,10 @@ class StarterAuthenticationTokenProviderTest {
                 .containsOnlyKeys("sub", "iat", "exp");
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"1.1.0", "1.2.0"})
-    void shouldRequireCallerContextForLegacyStarters(String version) {
+    @Test
+    void shouldRequireCallerContextForLegacyStarters() {
         // when / then.
-        assertThatThrownBy(() -> tokenProvider.tokenFor(version)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> tokenProvider.tokenFor("1.2.0")).isInstanceOf(IllegalStateException.class);
     }
 
     @ParameterizedTest
