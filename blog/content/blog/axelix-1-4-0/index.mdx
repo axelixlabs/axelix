@@ -1,0 +1,166 @@
+---
+title: "Axelix 1.4.0: Quartz jobs, upgrade planning, and risky config detection"
+date: 2026-12-11
+authors: ["Sergey Cherkasov"]
+tags: ["Releases"]
+heroImagePath: /posts/axelix-1-4-0/preview.png
+description: "Axelix 1.4.0 brings Quartz job management to the console and MCP, adds a fleet-wide view of starter upgrades, and helps you find risky Spring configuration and JPA mappings. The standalone Master JAR now requires Java 27."
+metaDescription: "Axelix 1.4.0 brings Quartz job management to the console and MCP, adds a fleet-wide view of starter upgrades, and helps you find risky Spring configuration and JPA mappings. The standalone Master JAR now requires Java 27."
+---
+
+# Axelix 1.4.0
+
+On behalf of the core team and everyone who contributed, we're delighted to announce Axelix 1.4.0. It is a minor
+release that brings Quartz job management to the console and MCP, adds a fleet-wide view of starter upgrades, and
+helps you find risky Spring configuration and JPA mappings. Like every Axelix release, it ships the whole fleet
+together: the Spring Boot starters, the build plugins, and Master (JAR / Docker image / Helm chart), all under the
+same version.
+
+This release contains a breaking change for the standalone Master JAR, so please read the section below before
+upgrading.
+
+## Breaking changes
+
+### The standalone Master JAR requires Java 27
+
+Master now runs on Spring Boot 4.2 and Java 27. If you launch the JAR yourself, upgrade the Java runtime on the
+Master host before deploying 1.4.0. The official Docker image already includes Java 27. Your managed applications can
+keep their existing Java versions.
+
+### Upgrade Master first
+
+Master 1.4 supports starter lines **1.1 through 1.4**. Upgrade Master before the services, and when you upgrade a
+service, keep its starter and build plugin on the same minor version. See
+[Upgrading Axelix](https://axelix.io/docs/more/upgrading) for details.
+
+**If you're upgrading from 1.3.0 or 1.3.1**, Master also checks the Spring MVC dispatcher mapping at startup. Restore
+the default `/` mapping if your deployment customizes `spring.mvc.servlet.path` or registers its own dispatcher
+mapping. This check first shipped in [1.3.2](https://github.com/axelixlabs/axelix/releases/tag/v1.3.2).
+
+## New features
+
+### Manage Quartz jobs and triggers
+
+Open [Quartz](https://axelix.io/docs/features/spring-framework/quartz) on a managed instance to see its schedulers,
+jobs, triggers, and running executions. Pause or resume a job or an individual trigger, change a cron expression or
+repeat interval, or run a trigger once with different parameters. Axelix validates the parameters before the run.
+
+When a job fails, open its execution history to see which trigger fired, which instance ran it, how long it took, and
+what went wrong. Filter by trigger, execution type, or failures only. The same inspection and management operations
+are available through MCP. Upgrade the service's starter to 1.4 to enable Quartz support on Spring Boot 2, 3, or 4.
+
+### Plan a Master upgrade
+
+The new [Upgrades](https://axelix.io/docs/ui-guide/administration/upgrades) page uses starter versions reported over
+the last 30 days to show how far you can upgrade Master while keeping every observed service inside its compatibility
+window. The service list shows each artifact's starter version and when Master last saw it, so you can identify which
+services to upgrade first.
+
+### Find the applications behind a dashboard number
+
+- **[Java Portfolio](https://axelix.io/docs/ui-guide/dashboard/java-portfolio)** replaces Languages Profile. Filter
+  applications by Java release, JDK vendor, and vendor support status to see which deployments are affected when a
+  JDK line goes out of support.
+- **[Spring Portfolio](https://axelix.io/docs/ui-guide/dashboard/spring-portfolio)** adds a searchable applications
+  table. Filter by Spring Boot or Spring Framework line and OSS support status to find services that need an upgrade.
+- **[Dependency Health](https://axelix.io/docs/ui-guide/dashboard/dependency-health)** adds an Applications tab to
+  library details. Select a library to see which applications use it and which versions each one resolved.
+
+### Spot risky settings and JPA mappings
+
+[Configuration Properties](https://axelix.io/docs/features/spring-framework/configuration-properties) flags dangerous
+values, explains the risk, and suggests an alternative. Filter the list to see just the warnings. The checks cover
+settings such as immediate shutdown, exposure of exception class names, and logging of Hibernate JDBC values.
+
+[Entities Map](https://axelix.io/docs/features/spring-framework/entities-map) now flags ordinal enum mappings,
+ineffective lazy loading on one-to-one associations, and associations read by `equals()` or `hashCode()`. Open the
+affected entity to see which field or method triggered the finding.
+
+### Inspect and run Spring scheduled tasks
+
+The [Scheduled Tasks](https://axelix.io/docs/features/spring-framework/scheduled-tasks) page shows the next execution
+time when the scheduler supplies it. You can also ask an MCP client to run a task with `executeScheduledTask` or
+inspect its runs with `getScheduledTaskExecutionHistory`. The history includes failures grouped by error type. See the
+[MCP tools reference](https://axelix.io/docs/setting-up-master-ui/mcp/mcp-tools) for the full list.
+
+## Changes
+
+### Dashboard refreshes
+
+Master caches dashboard snapshots and refreshes them every five minutes by default. Change the interval with
+`axelix.master.dashboard.refresh-schedule` or the Helm value `axelix.master.dashboard.refreshSchedule`. This first
+shipped in 1.3.1.
+
+### French and German in the console
+
+The console is now available in French and German.
+
+### Security updates
+
+Master includes the request-path authentication fixes from 1.3.2, patched dependencies in the console, and updated
+Alpine packages in the Docker image. See the [1.3.2](https://github.com/axelixlabs/axelix/releases/tag/v1.3.2) and
+[1.3.3](https://github.com/axelixlabs/axelix/releases/tag/v1.3.3) security notes for details.
+
+## Bug fixes
+
+### Metric queries preserve commas in tag values
+
+Filtering on a tag value that contains a comma used to split the value apart and miss the matching series. Metric
+queries now preserve commas inside tag values, so the filter returns the series you asked for.
+
+### The Beans report handles beans with unresolvable types
+
+The Beans report failed when Spring could not resolve a bean's type, for example for a `FactoryBean` whose product
+type is unknown. The report now keeps such beans and shows their type as `Unknown`.
+
+### Configuration properties skip application context references
+
+When a `@ConfigurationProperties` bean holds a reference to the `ApplicationContext`, the configuration properties
+report now skips that reference instead of reading it while collecting bound values.
+
+### New applications show up on dashboards sooner
+
+An empty dashboard result is no longer cached, so a newly registered application can appear before the next
+scheduled refresh.
+
+### Cache operations follow a replaced cache
+
+When an application's cache manager replaces a cache, Axelix now operates on the replacement and preserves its
+enabled or disabled state. This fix also shipped in 1.3.2.
+
+## Artifacts
+
+| Artifact | Link |
+|---|---|
+| JAR | [axelix-1.4.0.jar](https://github.com/axelixlabs/axelix/releases/download/v1.4.0/axelix-1.4.0.jar) |
+| Docker Hub | [axelixlabs/axelix](https://hub.docker.com/r/axelixlabs/axelix) — `docker pull axelixlabs/axelix:1.4.0` |
+| GHCR | `docker pull ghcr.io/axelixlabs/axelix:1.4.0` |
+| Helm chart | [axelix-1.4.0.tgz](https://github.com/axelixlabs/axelix/releases/download/v1.4.0/axelix-1.4.0.tgz) · [axelix-1.4.0.tgz.prov](https://github.com/axelixlabs/axelix/releases/download/v1.4.0/axelix-1.4.0.tgz.prov) · [Artifact Hub](https://artifacthub.io/packages/helm/axelix/axelix) |
+
+## Upgrading
+
+Upgrade Master first. If you run the standalone JAR, install Java 27 on the Master host beforehand; the official Docker
+image already includes it. See the
+[database migrations guide](https://axelix.io/docs/setting-up-master-ui/migrations/migrations) before upgrading
+Master. Then update the version of the Spring Boot starter and build plugin in your `pom.xml` or `build.gradle` to
+1.4.0, keeping both on the same minor version — Quartz support requires a 1.4 starter. Services still on starters 1.1
+through 1.3 keep working with Master 1.4, so you can upgrade them gradually.
+
+Refer to the [setup docs](https://axelix.io/docs/start/getting-started) if you are installing Axelix for the first
+time.
+
+## Full changelog
+
+**Full Changelog**: https://github.com/axelixlabs/axelix/compare/v1.3.0...v1.4.0
+
+Thanks to all contributors who made this release happen:
+[Alexandr-Ivanov](https://github.com/Alexandr-Ivanov),
+[AshotSargsyan1](https://github.com/AshotSargsyan1),
+[Chandra324](https://github.com/Chandra324),
+[Darshan-A-S](https://github.com/Darshan-A-S),
+[NikitaKirilloff](https://github.com/NikitaKirilloff),
+[VitalyKolesnikov](https://github.com/VitalyKolesnikov),
+[dx9119](https://github.com/dx9119),
+[mipo256](https://github.com/mipo256),
+[sergeycherkasovv](https://github.com/sergeycherkasovv), and
+[sygkanrt30](https://github.com/sygkanrt30)!
