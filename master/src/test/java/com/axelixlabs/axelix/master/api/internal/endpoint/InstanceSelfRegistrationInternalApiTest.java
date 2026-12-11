@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -436,11 +437,11 @@ public class InstanceSelfRegistrationInternalApiTest {
         assertThat(snapshot).isNotNull();
     }
 
-    @Test
-    void shouldRejectRegistrationWhenStarterVersionIsOutsideTheCompatibilityWindow() {
+    @ParameterizedTest
+    @ValueSource(strings = {"1.1.0", "1.99.0"})
+    void shouldRejectRegistrationWhenStarterVersionIsOutsideTheCompatibilityWindow(String starterVersion) {
         // given.
-        String requestWithIncompatibleStarter =
-                JSON_REQUEST.replace("\"version\" : \"1.4.0-SNAPSHOT\"", "\"version\" : \"1.99.0\"");
+        String requestWithIncompatibleStarter = JSON_REQUEST.replace("1.4.0-SNAPSHOT", starterVersion);
 
         // when.
         EntityExchangeResult<Void> response = restClient
@@ -577,7 +578,6 @@ public class InstanceSelfRegistrationInternalApiTest {
                         properties.signingKey())
                 .compact();
         return Stream.of(
-                Arguments.of("1.1 legacy token", "1.1.0", legacyToken),
                 Arguments.of("1.2 legacy token", "1.2.0", legacyToken),
                 Arguments.of(
                         "1.3 technical-user token", "1.3.0-SNAPSHOT", serializer.serialize(TechUser.MANAGED_SERVICE)));
