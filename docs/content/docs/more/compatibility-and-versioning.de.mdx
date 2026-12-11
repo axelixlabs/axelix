@@ -95,8 +95,8 @@ Verwendet Ihr Dienst eine ältere Spring-Boot-2.x-Version, etwa **2.5.15**, müs
 
 ## Java-Versionskompatibilität
 
-**Axelix Master** ist selbst eine Spring-Boot-Anwendung auf **Java 25**.
-Das ist nur relevant, wenn Sie Master als JAR ausführen möchten. Bei anderen Bereitstellungsformen macht es keinen Unterschied.
+Ab Axelix **1.4.0** benötigt die eigenständige JAR-Datei von Master **Java 27** oder höher. Wenn Sie Master mit Docker
+oder über das Helm-Chart bereitstellen, enthält das Master-Image bereits die erforderliche Java-Laufzeitumgebung.
 
 **Starter** folgen der Java-Kompatibilität der jeweiligen Spring-Boot-Version.
 Jeder Starter ist mit **jeder von seiner Spring-Boot-Major-Version unterstützten Java-Version** kompatibel.

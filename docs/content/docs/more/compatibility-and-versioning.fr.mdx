@@ -75,7 +75,8 @@ Les **plugins** fonctionnent différemment : ils sont conçus pour offrir une la
 
 ## Compatibilité des versions de Java
 
-**Axelix Master** est lui-même une application Spring Boot écrite pour **Java 25**. Ce point ne vous concerne que si vous souhaitez exécuter Axelix Master sous forme de JAR. Dans les autres cas, cela ne fait aucune différence.
+À partir d’Axelix **1.4.0**, le JAR autonome de Master nécessite **Java 27** ou une version ultérieure. Si vous exécutez
+Master dans Docker ou le déployez avec le chart Helm, l’image de Master inclut déjà l’environnement Java requis.
 
 Les **starters** suivent la compatibilité Java de la version de Spring Boot qu’ils ciblent. Chaque starter est compatible avec **toute version de Java prise en charge par sa version majeure de Spring Boot**. Par exemple, Spring Boot 3 prend en charge Java **17** au minimum et jusqu’à Java **25** (avec Spring Boot 3.5), selon la version mineure utilisée ; `axelix-spring-boot-3-starter` suit exactement cette même plage.
 

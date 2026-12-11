@@ -103,8 +103,8 @@ una versión anterior de Spring Boot 2.x (algunos servicios siguen en **2.5.15**
 
 ## Compatibilidad con versiones de Java [#java-version-compatibility]
 
-**Axelix Master** es una aplicación Spring Boot escrita en **Java 25**. Esto solo resulta relevante si
-quiere ejecutar Axelix Master como JAR. En los demás casos no supone ninguna diferencia.
+A partir de Axelix **1.4.0**, el JAR independiente de Master requiere **Java 27** o posterior. Si ejecuta Master en Docker
+o lo despliega con el chart de Helm, la imagen de Master ya incluye el entorno de ejecución de Java necesario.
 
 Los **starters** siguen la compatibilidad de Java de la versión de Spring Boot a la que se dirigen. Cada starter es compatible con **cualquier
 versión de Java admitida por su versión principal de Spring Boot**. Por ejemplo, Spring Boot 3 admite como mínimo Java **17** y
