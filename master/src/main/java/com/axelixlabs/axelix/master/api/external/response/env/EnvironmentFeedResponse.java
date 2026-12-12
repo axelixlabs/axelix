@@ -20,7 +20,6 @@ package com.axelixlabs.axelix.master.api.external.response.env;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import org.jspecify.annotations.Nullable;
 
 import com.axelixlabs.axelix.common.contract.env.DeprecationLevel;
@@ -66,7 +65,6 @@ public record EnvironmentFeedResponse(
     public record Property(
             String name,
             @Nullable String value,
-            @JsonProperty("isPrimary") boolean isPrimary,
             @Nullable String configPropsBeanName,
             @Nullable String description,
 

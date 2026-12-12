@@ -19,10 +19,8 @@ package com.axelixlabs.axelix.sbs.spring.core.env;
 
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
@@ -77,11 +75,10 @@ public class DefaultEnvPropertyEnricher implements EnvPropertyEnricher {
 
     @Override
     public EnvironmentFeed enrich(EnvironmentDescriptor originalDescriptor) {
-        Map<String, String> primarySourceMap = buildPrimarySourceMap(originalDescriptor);
         Map<String, String> configPropsMapping = buildConfigPropsMappingMap();
 
         List<PropertySource> enrichedSources = originalDescriptor.getPropertySources().stream()
-                .map(source -> enrichPropertySource(source, primarySourceMap, configPropsMapping))
+                .map(source -> enrichPropertySource(source, configPropsMapping))
                 .toList();
 
         return new EnvironmentFeed()
@@ -90,25 +87,8 @@ public class DefaultEnvPropertyEnricher implements EnvPropertyEnricher {
                 .propertySources(enrichedSources);
     }
 
-    private Map<String, String> buildPrimarySourceMap(EnvironmentDescriptor descriptor) {
-        Map<String, String> primaryMap = new LinkedHashMap<>();
-
-        // The built-in assumption here is that the property sources from the original spring endpoint
-        // are returned in the order of their precedence, meaning, that the earlier property source
-        // present in the list, the more priority it has over the other property sources. That is why
-        // simple putIfAbsent is sufficient.
-        for (PropertySourceDescriptor source : descriptor.getPropertySources()) {
-            for (String key : source.getProperties().keySet()) {
-                primaryMap.putIfAbsent(propertyNameNormalizer.normalize(key), source.getName());
-            }
-        }
-        return primaryMap;
-    }
-
     private PropertySource enrichPropertySource(
-            PropertySourceDescriptor source,
-            Map<String, String> primaryPropertySourceMap,
-            Map<String, String> configPropsMapping) {
+            PropertySourceDescriptor source, Map<String, String> configPropsMapping) {
 
         List<Property> enrichedProperties = source.getProperties().entrySet().stream()
                 .map(originalDescriptor -> {
@@ -117,7 +97,6 @@ public class DefaultEnvPropertyEnricher implements EnvPropertyEnricher {
                     Object originalValue = originalDescriptor.getValue().getValue();
                     String stringValue = originalValue == null ? null : originalValue.toString();
 
-                    boolean isPrimary = Objects.equals(primaryPropertySourceMap.get(normalizedName), source.getName());
                     String configPropsBeanName = configPropsMapping.getOrDefault(normalizedName, null);
 
                     PropertyMetadata metadata = metadataExtractor.getMetadata(normalizedName);
@@ -128,7 +107,6 @@ public class DefaultEnvPropertyEnricher implements EnvPropertyEnricher {
                     return new Property()
                             .name(propertyName)
                             .value(stringValue)
-                            .isPrimary(isPrimary)
                             .configPropsBeanName(configPropsBeanName)
                             .description(Optional.ofNullable(metadata)
                                     .map(PropertyMetadata::getDescription)

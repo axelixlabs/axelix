@@ -72,7 +72,7 @@ export interface IEnvProperty {
     /**
      * True if propertyValue is primary, false otherwise
      */
-    isPrimary: boolean;
+    isPrimary?: boolean;
 
     /**
      * Flag that designates that the bean is the config props bean.

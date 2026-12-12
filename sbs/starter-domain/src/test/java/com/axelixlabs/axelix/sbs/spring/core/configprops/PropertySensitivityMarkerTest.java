@@ -46,8 +46,8 @@ class PropertySensitivityMarkerTest {
         // given.
         PropertySensitivityMarker subject =
                 new PropertySensitivityMarker(List.of("app.client-secret"), new DefaultPropertyNameNormalizer());
-        Property sensitive = new Property().name(name).value("secret").isPrimary(true);
-        Property other = new Property().name("app.public").value("visible").isPrimary(true);
+        Property sensitive = new Property().name(name).value("secret");
+        Property other = new Property().name("app.public").value("visible");
         EnvironmentFeed feed = new EnvironmentFeed()
                 .propertySources(List.of(new PropertySource().name("test").properties(List.of(sensitive, other))));
         // when.
@@ -62,7 +62,7 @@ class PropertySensitivityMarkerTest {
         // given.
         PropertySensitivityMarker subject =
                 new PropertySensitivityMarker(List.of("*"), new DefaultPropertyNameNormalizer());
-        Property property = new Property().name("app.secret").value("original").isPrimary(true);
+        Property property = new Property().name("app.secret").value("original");
         EnvironmentFeed feed = new EnvironmentFeed()
                 .propertySources(List.of(new PropertySource().name("test").properties(List.of(property))));
         // when.
@@ -78,8 +78,8 @@ class PropertySensitivityMarkerTest {
         // given.
         PropertySensitivityMarker subject =
                 new PropertySensitivityMarker(List.of("app.named", "*"), new DefaultPropertyNameNormalizer());
-        Property named = new Property().name("app.named").value("named").isPrimary(true);
-        Property other = new Property().name("app.other").value("other").isPrimary(true);
+        Property named = new Property().name("app.named").value("named");
+        Property other = new Property().name("app.other").value("other");
         EnvironmentFeed feed = new EnvironmentFeed()
                 .propertySources(List.of(new PropertySource().name("test").properties(List.of(named, other))));
 

@@ -106,10 +106,9 @@ describe("Filter propertySources", () => {
 });
 
 describe("Precedence chain", () => {
-    const property = (name: string, value: string, isPrimary: boolean): IEnvProperty => ({
+    const property = (name: string, value: string): IEnvProperty => ({
         name,
         value,
-        isPrimary,
         configPropsBeanName: null,
         description: null,
     });
@@ -121,24 +120,26 @@ describe("Precedence chain", () => {
         {
             name: "systemEnvironment",
             description: null,
-            properties: [property("SPRING_JPA_OPEN_IN_VIEW", "true", true)],
+            properties: [property("SPRING_JPA_OPEN_IN_VIEW", "true")],
         },
         {
             name: "application-prod.properties",
             description: null,
-            properties: [property("spring.jpa.open-in-view", "false", false)],
+            properties: [property("spring.jpa.open-in-view", "false")],
         },
         {
             name: "application.properties",
             description: null,
-            properties: [
-                property("spring.jpa.open-in-view", "false", false),
-                property("spring.thymeleaf.mode", "HTML", true),
-            ],
+            properties: [property("spring.jpa.open-in-view", "false"), property("spring.thymeleaf.mode", "HTML")],
         },
     ];
 
     const precedenceIndex = buildPrecedenceIndex(propertySources);
+
+    it("IsPrimary is true for the first property in the chain and false for the rest", () => {
+        expect(propertySources[0].properties[0].isPrimary).toBe(true);
+        expect(propertySources[1].properties[0].isPrimary).toBe(false);
+    });
 
     it("Collects every occurrence of a property across the sources, highest precedence first", () => {
         expect(precedenceChainOf(precedenceIndex, "spring.jpa.open-in-view")).toEqual([
