@@ -85,7 +85,10 @@ public record EnvironmentFeedResponse(
      *
      * @author Sergey Cherkasov
      */
-    public record Deprecation(String message, DeprecationLevel level, @Nullable String replacedBy) {}
+    public record Deprecation(
+            String message,
+            DeprecationLevel level,
+            @Nullable String replacedBy) {}
 
     /**
      * A point where a property is injected.
