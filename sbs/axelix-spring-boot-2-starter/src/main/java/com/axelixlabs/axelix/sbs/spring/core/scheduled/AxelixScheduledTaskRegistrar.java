@@ -51,12 +51,13 @@ public class AxelixScheduledTaskRegistrar extends ScheduledTaskRegistrar {
     /**
      * Runs the processing of a {@code @Scheduled} annotation, during which the tasks are scheduled.
      *
+     * @param zone the time zone declared by the annotation.
      * @param suffix the suffix of the task id, see {@link AxelixScheduledAnnotationBeanPostProcessor}.
      * @param target the bean declaring the annotated method.
      * @param method the annotated method.
      */
-    void process(String suffix, Object target, Method method, Runnable processing) {
-        processingContext.set(new ScheduledAnnotationContext(suffix, target, method));
+    void process(String suffix, ScheduledAnnotationZone zone, Object target, Method method, Runnable processing) {
+        processingContext.set(new ScheduledAnnotationContext(suffix, zone, target, method));
         try {
             processing.run();
         } finally {
@@ -64,11 +65,22 @@ public class AxelixScheduledTaskRegistrar extends ScheduledTaskRegistrar {
         }
     }
 
+    void onValueResolved(String value, @Nullable String result) {
+        ScheduledAnnotationContext annotation = processingContext.get();
+        if (annotation != null) {
+            annotation.zone.onValueResolved(value, result);
+        }
+    }
+
     @Override
     public @Nullable ScheduledTask scheduleCronTask(CronTask task) {
-        Runnable runnable = wrap(task.getRunnable());
-        return super.scheduleCronTask(
-                runnable == null ? task : new CronTask(runnable, (CronTrigger) task.getTrigger()));
+        ScheduledAnnotationContext annotation = processingContext.get();
+        if (annotation == null) {
+            return super.scheduleCronTask(task);
+        }
+        ScheduledAnnotationRunnable runnable = wrap(task.getRunnable(), annotation);
+        runnable.setExplicitCronZone(annotation.zone.explicitZone());
+        return super.scheduleCronTask(new CronTask(runnable.schedulable(), (CronTrigger) task.getTrigger()));
     }
 
     @Override
@@ -92,31 +104,30 @@ public class AxelixScheduledTaskRegistrar extends ScheduledTaskRegistrar {
      */
     private @Nullable Runnable wrap(Runnable runnable) {
         ScheduledAnnotationContext annotation = processingContext.get();
-        if (annotation == null) {
-            return null;
-        }
+        return annotation == null ? null : wrap(runnable, annotation).schedulable();
+    }
+
+    private ScheduledAnnotationRunnable wrap(Runnable runnable, ScheduledAnnotationContext annotation) {
         return new ScheduledAnnotationRunnable(
-                        runnable,
-                        runnable + "#" + annotation.suffix,
-                        annotation.target,
-                        annotation.method,
-                        history.require())
-                .schedulable();
+                runnable, runnable + "#" + annotation.suffix, annotation.target, annotation.method, history.require());
     }
 
     private static final class ScheduledAnnotationContext {
 
         private final String suffix;
+        private final ScheduledAnnotationZone zone;
         private final Object target;
         private final Method method;
 
         /**
+         * @param zone the time zone declared by the annotation.
          * @param suffix the suffix of the task id, see {@link AxelixScheduledAnnotationBeanPostProcessor}.
          * @param target the bean declaring the annotated method.
          * @param method the annotated method.
          */
-        private ScheduledAnnotationContext(String suffix, Object target, Method method) {
+        private ScheduledAnnotationContext(String suffix, ScheduledAnnotationZone zone, Object target, Method method) {
             this.suffix = suffix;
+            this.zone = zone;
             this.target = target;
             this.method = method;
         }

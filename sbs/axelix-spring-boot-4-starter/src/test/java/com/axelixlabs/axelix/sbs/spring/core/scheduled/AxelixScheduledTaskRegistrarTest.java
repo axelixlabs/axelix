@@ -169,7 +169,7 @@ class AxelixScheduledTaskRegistrarTest {
     private ScheduledTask scheduleFor(String suffix, Supplier<ScheduledTask> scheduling) {
         AtomicReference<ScheduledTask> scheduledTask = new AtomicReference<>();
         registrar.process(
-                new ScheduledAnnotationContext(suffix, false, this, METHOD_RUN),
+                new ScheduledAnnotationContext(suffix, new ScheduledAnnotationZone(""), false, this, METHOD_RUN),
                 () -> scheduledTask.set(scheduling.get()));
         assertThat(scheduledTask.get()).isNotNull();
         return scheduledTask.get();

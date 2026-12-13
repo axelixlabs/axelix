@@ -17,6 +17,7 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.scheduled;
 
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -88,12 +89,15 @@ public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler {
     }
 
     private ScheduledCronTask assembleCronTask(CronTask task, ScheduledAnnotationRunnable runnable) {
+        ZoneId zone = runnable.explicitCronZone();
         return new ScheduledCronTask()
                 .runnable(new ScheduledTaskRunnable()
                         .target(runnable.getId())
                         .className(runnable.getClassName())
                         .methodName(runnable.getMethodName()))
                 .expression(task.getExpression())
+                .timeZone((zone == null ? ZoneId.systemDefault() : zone).getId())
+                .timeZoneExplicit(zone != null)
                 .enabled(runnable.isEnabled())
                 .nextExecutionTime(runnable.nextExecutionTime());
     }

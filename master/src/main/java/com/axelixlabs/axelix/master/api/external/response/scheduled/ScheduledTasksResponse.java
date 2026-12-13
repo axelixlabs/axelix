@@ -21,6 +21,8 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
+import com.axelixlabs.axelix.master.api.external.RequiredSince;
+
 /**
  * The scheduled tasks of the instance.
  *
@@ -29,11 +31,17 @@ import org.jspecify.annotations.Nullable;
 public record ScheduledTasksResponse(
         List<CronTask> cron, List<FixedDelayTask> fixedDelay, List<FixedRateTask> fixedRate, List<CustomTask> custom) {
 
+    /**
+     * @param timeZone the resolved annotation zone or the application JVM default zone, or null for older starters.
+     * @param timeZoneExplicit whether the cron annotation specifies a time zone, or null for older starters.
+     */
     public record CronTask(
             String taskId,
             String className,
             String methodName,
             String expression,
+            @RequiredSince("1.5.0") @Nullable String timeZone,
+            @RequiredSince("1.5.0") @Nullable Boolean timeZoneExplicit,
             boolean enabled,
             @Nullable Long nextExecutionTime,
             @Nullable Double successRate) {}

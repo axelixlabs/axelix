@@ -19,6 +19,7 @@ package com.axelixlabs.axelix.sbs.spring.core.scheduled;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.time.ZoneId;
 import java.util.Objects;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -67,6 +68,7 @@ public final class ScheduledAnnotationRunnable implements SchedulingAwareRunnabl
     private final @Nullable ScheduledTaskExecutionHistory history;
     private final ScheduledTaskLaunchType launchType;
 
+    private @Nullable ZoneId explicitCronZone;
     private @Nullable Task task;
     private @Nullable ScheduledTask originalSchedule;
     private @Nullable ScheduledFuture<?> future;
@@ -184,6 +186,15 @@ public final class ScheduledAnnotationRunnable implements SchedulingAwareRunnabl
         this.originalSchedule = null;
         this.future = future;
         this.task = task;
+    }
+
+    void setExplicitCronZone(@Nullable ZoneId zone) {
+        this.explicitCronZone = zone;
+    }
+
+    @Nullable
+    ZoneId explicitCronZone() {
+        return explicitCronZone;
     }
 
     boolean hasAnnotatedMethod() {

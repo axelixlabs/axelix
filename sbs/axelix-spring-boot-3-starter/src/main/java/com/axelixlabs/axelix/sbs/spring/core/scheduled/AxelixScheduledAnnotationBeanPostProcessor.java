@@ -31,6 +31,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
 import org.springframework.scheduling.annotation.Schedules;
 import org.springframework.util.ClassUtils;
+import org.springframework.util.StringValueResolver;
 
 import com.axelixlabs.axelix.common.utils.Lazy;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.AxelixScheduledTaskRegistrar.ScheduledAnnotationContext;
@@ -62,6 +63,19 @@ public class AxelixScheduledAnnotationBeanPostProcessor extends ScheduledAnnotat
     }
 
     @Override
+    public void setEmbeddedValueResolver(@NonNull StringValueResolver resolver) {
+        // Here we rely on the implementation detail inside spring-framework.
+        // This callback for value resolution that we override is invoked during the processing
+        // of the single @Scheduled annotation, and thus the processing context in the AxelixScheduledTaskRegistrar
+        // is supposed to be available. Again, this is the implementation detail, we cover it with regression test.
+        super.setEmbeddedValueResolver(value -> {
+            String result = resolver.resolveStringValue(value);
+            registrar.onValueResolved(value, result);
+            return result;
+        });
+    }
+
+    @Override
     public void setBeanFactory(@NonNull BeanFactory beanFactory) {
         super.setBeanFactory(beanFactory);
         // looked up lazily, since this processor is created before the regular beans
@@ -70,8 +84,9 @@ public class AxelixScheduledAnnotationBeanPostProcessor extends ScheduledAnnotat
 
     @Override
     protected void processScheduled(@NonNull Scheduled scheduled, @NonNull Method method, @NonNull Object bean) {
+        ScheduledAnnotationZone zone = new ScheduledAnnotationZone(scheduled.zone());
         ScheduledAnnotationContext annotation = new ScheduledAnnotationContext(
-                suffix(scheduled, method), qualifier(scheduled), isReactive(method), bean, method);
+                suffix(scheduled, method), zone, qualifier(scheduled), isReactive(method), bean, method);
         registrar.process(annotation, () -> super.processScheduled(scheduled, method, bean));
     }
 

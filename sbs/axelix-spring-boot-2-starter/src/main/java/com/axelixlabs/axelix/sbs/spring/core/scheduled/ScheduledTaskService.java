@@ -169,8 +169,10 @@ public final class ScheduledTaskService
         try {
             ScheduledAnnotationRunnable task = findRequired(taskId);
 
-            CronTask cronTask =
-                    new CronTask(task.schedulable(), new CronTrigger(newCronExpression, ZoneId.systemDefault()));
+            ZoneId zone = task.hasAnnotatedMethod() ? task.explicitCronZone() : ZoneId.systemDefault();
+            CronTrigger trigger =
+                    zone == null ? new CronTrigger(newCronExpression) : new CronTrigger(newCronExpression, zone);
+            CronTask cronTask = new CronTask(task.schedulable(), trigger);
 
             for (TaskRescheduler taskRescheduler : taskReschedulers) {
                 if (taskRescheduler.supports(task)) {

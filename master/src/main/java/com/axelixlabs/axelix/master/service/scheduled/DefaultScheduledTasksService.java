@@ -108,6 +108,8 @@ public class DefaultScheduledTasksService implements ScheduledTasksService {
                                 className(task.getRunnable()),
                                 methodName(task.getRunnable()),
                                 task.getExpression(),
+                                task.getTimeZone(),
+                                task.getTimeZoneExplicit(),
                                 task.getEnabled(),
                                 task.getNextExecutionTime(),
                                 successRates.get(task.getRunnable().getTarget())))
