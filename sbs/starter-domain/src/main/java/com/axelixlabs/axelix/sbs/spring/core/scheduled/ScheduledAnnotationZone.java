@@ -46,9 +46,9 @@ final class ScheduledAnnotationZone {
 
     void onValueResolved(String value, @Nullable String resolved) {
         /*
-         We need this 'if' check, since this callback can potentially be called for any resolved attribute of the @Scheduled annotation,
-         e.g. the 'cron' attribute itself. So we have to guard that the provided resolved value is actually for the timeZone attribute.
-         */
+        We need this 'if' check, since this callback can potentially be called for any resolved attribute of the @Scheduled annotation,
+        e.g. the 'cron' attribute itself. So we have to guard that the provided resolved value is actually for the timeZone attribute.
+        */
         if (attribute.equals(value)) {
             this.resolved = resolved;
         }
