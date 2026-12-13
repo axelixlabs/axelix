@@ -43,6 +43,8 @@ export interface IScheduledTask {
  */
 export interface ICron extends IScheduledTask {
     expression: string;
+    timeZone?: string | null;
+    timeZoneExplicit?: boolean | null;
 }
 
 /**

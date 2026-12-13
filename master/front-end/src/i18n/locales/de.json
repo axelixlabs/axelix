@@ -287,6 +287,10 @@
         }
     },
     "ScheduledTasks": {
+        "schedule": "Zeitplan",
+        "timeZone": "Zeitzone",
+        "schedulerDefault": "Scheduler-Standard ({{zone}})",
+        "noZoneSet": "Keine Zeitzone in @Scheduled angegeben",
         "nextRun": "Nächste Ausführung",
         "expression": "Cron-Ausdruck",
         "interval": "Intervall (ms)",

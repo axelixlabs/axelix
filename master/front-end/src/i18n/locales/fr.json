@@ -287,6 +287,10 @@
         }
     },
     "ScheduledTasks": {
+        "schedule": "Planification",
+        "timeZone": "Fuseau horaire",
+        "schedulerDefault": "Fuseau par défaut du planificateur ({{zone}})",
+        "noZoneSet": "Aucun fuseau horaire défini dans @Scheduled",
         "nextRun": "Prochaine exécution",
         "expression": "Expression cron",
         "interval": "Intervalle (ms)",

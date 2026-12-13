@@ -15,6 +15,8 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
+import { WarningOutlined } from "@ant-design/icons";
+
 import { useTranslation } from "react-i18next";
 
 import { getCronDescription } from "@/helpers";
@@ -40,36 +42,66 @@ export const TaskHeader = ({ item, onChange }: IProps) => {
     const nextRun = typeof item.task.nextExecutionTime === "number" ? new Date(item.task.nextExecutionTime) : undefined;
 
     return (
-        <div className={styles.Header}>
-            <div className={styles.TitleBlock}>
-                <span className={`${shared.Mono} ${styles.Method}`}>{item.task.methodName}</span>
-                <span className={`${shared.Mono} ${styles.ClassName}`}>{item.task.className}</span>
-                <span className={styles.TriggerLine}>
-                    <TriggerTypeBadge type={item.type} />
-                    {item.type === "cron"
-                        ? getCronDescription(item.task.expression, i18n.language, t)
-                        : getIntervalDescription(item.type, item.task.interval, i18n.language, t)}
-                    {item.type === "cron" && (
-                        <span className={`${shared.Mono} ${shared.TypeBadge} ${styles.Expression}`}>
-                            {item.task.expression}
-                        </span>
-                    )}
-                </span>
-                {nextRun && (
-                    <span className={styles.TriggerLine}>
-                        {t("ScheduledTasks.nextRun")}
-                        <time dateTime={nextRun.toISOString()} className={shared.Mono}>
-                            {nextRun.toLocaleString(i18n.language)}
-                        </time>
-                    </span>
-                )}
+        <header className={styles.Header}>
+            <div className={styles.TopRow}>
+                <div className={styles.TitleBlock}>
+                    <span className={`${shared.Mono} ${styles.Method}`}>{item.task.methodName}</span>
+                    <span className={`${shared.Mono} ${styles.ClassName}`}>{item.task.className}</span>
+                </div>
+                <div className={styles.Controls}>
+                    <TaskStatusSwitch task={item.task} onChange={onChange} />
+                    <EditTriggerPopover item={item} onChange={onChange} />
+                    <RunTaskButton trigger={item.task.taskId} />
+                </div>
             </div>
 
-            <div className={styles.Controls}>
-                <TaskStatusSwitch task={item.task} onChange={onChange} />
-                <EditTriggerPopover item={item} onChange={onChange} />
-                <RunTaskButton trigger={item.task.taskId} />
-            </div>
-        </div>
+            <dl className={styles.Details}>
+                <div className={styles.Schedule}>
+                    <dt>{t("ScheduledTasks.schedule")}</dt>
+                    <dd className={styles.TriggerLine}>
+                        <TriggerTypeBadge type={item.type} />
+                        {item.type === "cron"
+                            ? getCronDescription(item.task.expression, i18n.language, t)
+                            : getIntervalDescription(item.type, item.task.interval, i18n.language, t)}
+                        {item.type === "cron" && (
+                            <span className={`${shared.Mono} ${shared.TypeBadge} ${styles.Expression}`}>
+                                {item.task.expression}
+                            </span>
+                        )}
+                    </dd>
+                </div>
+                {item.type === "cron" && (
+                    <div>
+                        <dt>{t("ScheduledTasks.timeZone")}</dt>
+                        <dd>
+                            {item.task.timeZone && item.task.timeZoneExplicit === false ? (
+                                <>
+                                    <span className={styles.DefaultZone}>
+                                        <WarningOutlined aria-hidden="true" />
+                                        {t("ScheduledTasks.schedulerDefault", { zone: item.task.timeZone })}
+                                    </span>
+                                    <span className={styles.Caption}>{t("ScheduledTasks.noZoneSet")}</span>
+                                </>
+                            ) : (
+                                <span className={shared.Mono}>{item.task.timeZone || "—"}</span>
+                            )}
+                        </dd>
+                    </div>
+                )}
+                {nextRun && (
+                    <div>
+                        <dt>{t("ScheduledTasks.nextRun")}</dt>
+                        <dd>
+                            <time dateTime={nextRun.toISOString()}>
+                                {nextRun.toLocaleDateString(i18n.language, { dateStyle: "medium" })}
+                                <span className={styles.Caption}>
+                                    {nextRun.toLocaleTimeString(i18n.language, { timeZoneName: "shortOffset" })}
+                                </span>
+                            </time>
+                        </dd>
+                    </div>
+                )}
+            </dl>
+        </header>
     );
 };

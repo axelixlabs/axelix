@@ -287,6 +287,10 @@
         }
     },
     "ScheduledTasks": {
+        "schedule": "Расписание",
+        "timeZone": "Часовой пояс",
+        "schedulerDefault": "Часовой пояс планировщика по умолчанию ({{zone}})",
+        "noZoneSet": "Часовой пояс не задан в @Scheduled",
         "nextRun": "Следующий запуск",
         "expression": "Cron выражение",
         "interval": "Интервал (мс)",

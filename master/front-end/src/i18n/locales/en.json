@@ -287,6 +287,10 @@
         }
     },
     "ScheduledTasks": {
+        "schedule": "Schedule",
+        "timeZone": "Time zone",
+        "schedulerDefault": "Scheduler default ({{zone}})",
+        "noZoneSet": "No zone set in @Scheduled",
         "nextRun": "Next run",
         "expression": "Cron expression",
         "interval": "Interval (ms)",
