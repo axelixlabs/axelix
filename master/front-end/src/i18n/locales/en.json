@@ -290,6 +290,7 @@
         "schedule": "Schedule",
         "timeZone": "Time zone",
         "schedulerDefault": "Scheduler default ({{zone}})",
+        "defaultZoneHint": "Set the zone attribute on @Scheduled to use the same time zone across deployments.",
         "noZoneSet": "No zone set in @Scheduled",
         "nextRun": "Next run",
         "expression": "Cron expression",

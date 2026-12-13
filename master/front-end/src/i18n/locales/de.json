@@ -290,6 +290,7 @@
         "schedule": "Zeitplan",
         "timeZone": "Zeitzone",
         "schedulerDefault": "Scheduler-Standard ({{zone}})",
+        "defaultZoneHint": "Setzen Sie das Attribut zone von @Scheduled, damit der Zeitplan bei allen Deployments dieselbe Zeitzone verwendet.",
         "noZoneSet": "Keine Zeitzone in @Scheduled angegeben",
         "nextRun": "Nächste Ausführung",
         "expression": "Cron-Ausdruck",

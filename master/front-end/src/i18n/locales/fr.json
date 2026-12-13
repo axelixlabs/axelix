@@ -290,6 +290,7 @@
         "schedule": "Planification",
         "timeZone": "Fuseau horaire",
         "schedulerDefault": "Fuseau par défaut du planificateur ({{zone}})",
+        "defaultZoneHint": "Définissez l’attribut zone de @Scheduled pour que la planification utilise le même fuseau horaire dans tous les déploiements.",
         "noZoneSet": "Aucun fuseau horaire défini dans @Scheduled",
         "nextRun": "Prochaine exécution",
         "expression": "Expression cron",

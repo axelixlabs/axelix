@@ -52,6 +52,14 @@ describe("Scheduled task time zone", () => {
         const zoneField = () => cy.contains("dt", "Time zone").next("dd");
         zoneField().should("contain.text", "Scheduler default (UTC)").and("contain.text", "No zone set in @Scheduled");
 
+        zoneField().contains("Scheduler default (UTC)").trigger("mouseover");
+        cy.get('[role="tooltip"]')
+            .should("be.visible")
+            .within(() => {
+                cy.contains("strong", "No zone set in @Scheduled").should("be.visible");
+                cy.contains("span", "Set the zone attribute on @Scheduled").should("be.visible");
+            });
+
         cy.contains("button", "explicit").click();
         zoneField().should("have.text", "UTC");
 

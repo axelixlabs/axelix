@@ -19,6 +19,7 @@ import { WarningOutlined } from "@ant-design/icons";
 
 import { useTranslation } from "react-i18next";
 
+import { HintTooltip } from "@/components";
 import { getCronDescription } from "@/helpers";
 import type { TScheduledTaskItem } from "@/models";
 
@@ -75,13 +76,25 @@ export const TaskHeader = ({ item, onChange }: IProps) => {
                         <dt>{t("ScheduledTasks.timeZone")}</dt>
                         <dd>
                             {item.task.timeZone && item.task.timeZoneExplicit === false ? (
-                                <>
-                                    <span className={styles.DefaultZone}>
-                                        <WarningOutlined aria-hidden="true" />
-                                        {t("ScheduledTasks.schedulerDefault", { zone: item.task.timeZone })}
+                                <HintTooltip
+                                    content={
+                                        <>
+                                            <strong>{t("ScheduledTasks.noZoneSet")}</strong>
+                                            <span>{t("ScheduledTasks.defaultZoneHint")}</span>
+                                        </>
+                                    }
+                                >
+                                    <span>
+                                        <span className={styles.DefaultZone}>
+                                            <WarningOutlined
+                                                aria-hidden="true"
+                                                style={{ transform: "translateY(1.5px)" }}
+                                            />
+                                            {t("ScheduledTasks.schedulerDefault", { zone: item.task.timeZone })}
+                                        </span>
+                                        <span className={styles.Caption}>{t("ScheduledTasks.noZoneSet")}</span>
                                     </span>
-                                    <span className={styles.Caption}>{t("ScheduledTasks.noZoneSet")}</span>
-                                </>
+                                </HintTooltip>
                             ) : (
                                 <span className={shared.Mono}>{item.task.timeZone || "—"}</span>
                             )}
