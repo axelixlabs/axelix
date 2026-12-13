@@ -60,6 +60,14 @@ components:
           type: string
           description: The cron expression that drives the task.
           x-axelix-introduced-in: 1.2.0
+        timeZone:
+          type: string
+          description: The effective time zone ID used to evaluate the cron expression.
+          x-axelix-introduced-in: 1.5.0
+        timeZoneExplicit:
+          type: boolean
+          description: Whether the cron annotation specifies a time zone after placeholder resolution.
+          x-axelix-introduced-in: 1.5.0
         nextExecutionTime:
           type: [integer, 'null']
           format: int64

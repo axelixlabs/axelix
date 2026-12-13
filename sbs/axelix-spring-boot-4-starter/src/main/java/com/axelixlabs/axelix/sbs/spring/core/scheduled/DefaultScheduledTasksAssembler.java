@@ -88,12 +88,15 @@ public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler {
     }
 
     private ScheduledCronTask assembleCronTask(CronTask task, ScheduledAnnotationRunnable runnable) {
+        ScheduledCronTrigger trigger = (ScheduledCronTrigger) task.getTrigger();
         return new ScheduledCronTask()
                 .runnable(new ScheduledTaskRunnable()
                         .target(runnable.getId())
                         .className(runnable.getClassName())
                         .methodName(runnable.getMethodName()))
                 .expression(task.getExpression())
+                .timeZone(trigger.timeZone(() -> service.schedulerZone(task.getRunnable())))
+                .timeZoneExplicit(trigger.isTimeZoneExplicit())
                 .enabled(runnable.isEnabled())
                 .nextExecutionTime(runnable.nextExecutionTime());
     }

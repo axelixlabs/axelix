@@ -17,11 +17,13 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.scheduled;
 
+import java.lang.reflect.Method;
 import java.time.Duration;
 import java.time.ZoneId;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -42,7 +44,8 @@ import org.springframework.scheduling.config.IntervalTask;
 import org.springframework.scheduling.config.ScheduledTask;
 import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.scheduling.config.Task;
-import org.springframework.scheduling.support.CronTrigger;
+import org.springframework.scheduling.config.TaskSchedulerRouter;
+import org.springframework.util.ReflectionUtils;
 
 /**
  * Service for managing scheduled tasks with enable/disable functionality.
@@ -105,6 +108,21 @@ public final class ScheduledTaskService
 
     public Collection<ScheduledAnnotationRunnable> getAll() {
         return List.copyOf(tasks.values());
+    }
+
+    ZoneId schedulerZone(Runnable runnable) {
+        TaskScheduler scheduler = taskSchedulerProvider.getTaskScheduler();
+        if (!(scheduler instanceof TaskSchedulerRouter)) {
+            return scheduler.getClock().getZone();
+        }
+        Class<?> routerType = TaskSchedulerRouter.class;
+        // The router's own clock can differ from the clock of the scheduler selected for this runnable.
+        Method select = Objects.requireNonNull(
+                ReflectionUtils.findMethod(routerType, "determineTargetScheduler", Runnable.class));
+        ReflectionUtils.makeAccessible(select);
+        TaskScheduler target =
+                (TaskScheduler) Objects.requireNonNull(ReflectionUtils.invokeMethod(select, scheduler, runnable));
+        return target.getClock().getZone();
     }
 
     private ScheduledAnnotationRunnable findRequired(String id) {
@@ -170,8 +188,12 @@ public final class ScheduledTaskService
         try {
             ScheduledAnnotationRunnable task = findRequired(taskId);
 
-            CronTask cronTask =
-                    new CronTask(task.schedulable(), new CronTrigger(newCronExpression, ZoneId.systemDefault()));
+            Task current = task.getTask();
+            ScheduledCronTrigger trigger =
+                    current instanceof CronTask cron && cron.getTrigger() instanceof ScheduledCronTrigger previous
+                            ? previous.withExpression(newCronExpression)
+                            : new ScheduledCronTrigger(newCronExpression, ZoneId.systemDefault(), false);
+            CronTask cronTask = new CronTask(task.schedulable(), trigger);
 
             for (TaskRescheduler taskRescheduler : taskReschedulers) {
                 if (taskRescheduler.supports(task)) {

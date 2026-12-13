@@ -73,7 +73,7 @@ class AxelixScheduledTaskRegistrarTest {
     void shouldWrapTheTaskScheduledForScheduledAnnotation() {
         // given: the task is registered before the scheduler is resolved, as Spring does on the startup
         ScheduledTask scheduledTask = scheduleFor(
-                new ScheduledAnnotationContext("cron0", null, false, this, METHOD_RUN),
+                new ScheduledAnnotationContext("cron0", new ScheduledAnnotationZone(""), null, false, this, METHOD_RUN),
                 () -> registrar.scheduleCronTask(new CronTask(new MethodRunnable(), "0 0 1 * * *")));
 
         // when: the scheduler is resolved and the task is scheduled again
@@ -96,11 +96,13 @@ class AxelixScheduledTaskRegistrarTest {
     @Test
     void shouldKeepTheIntervalsOfTheWrappedTasks() {
         ScheduledTask fixedDelayTask = scheduleFor(
-                new ScheduledAnnotationContext("fixedDelay0", null, false, this, METHOD_RUN),
+                new ScheduledAnnotationContext(
+                        "fixedDelay0", new ScheduledAnnotationZone(""), null, false, this, METHOD_RUN),
                 () -> registrar.scheduleFixedDelayTask(
                         new FixedDelayTask(new MethodRunnable(), INTERVAL, INITIAL_DELAY)));
         ScheduledTask fixedRateTask = scheduleFor(
-                new ScheduledAnnotationContext("fixedRate0", null, false, this, METHOD_RUN),
+                new ScheduledAnnotationContext(
+                        "fixedRate0", new ScheduledAnnotationZone(""), null, false, this, METHOD_RUN),
                 () -> registrar.scheduleFixedRateTask(
                         new FixedRateTask(new MethodRunnable(), INTERVAL, INITIAL_DELAY)));
 

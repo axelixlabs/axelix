@@ -30,7 +30,6 @@ import org.springframework.scheduling.config.FixedRateTask;
 import org.springframework.scheduling.config.OneTimeTask;
 import org.springframework.scheduling.config.ScheduledTask;
 import org.springframework.scheduling.config.ScheduledTaskRegistrar;
-import org.springframework.scheduling.support.CronTrigger;
 
 import com.axelixlabs.axelix.common.utils.Lazy;
 
@@ -109,11 +108,22 @@ public class AxelixScheduledTaskRegistrar extends ScheduledTaskRegistrar {
         }
     }
 
+    void onValueResolved(String value, @Nullable String result) {
+        ScheduledAnnotationContext annotation = processingContext.get();
+        if (annotation != null) {
+            annotation.zone().onValueResolved(value, result);
+        }
+    }
+
     @Override
     public @Nullable ScheduledTask scheduleCronTask(CronTask task) {
-        Runnable runnable = wrap(task.getRunnable());
-        return super.scheduleCronTask(
-                runnable == null ? task : new CronTask(runnable, (CronTrigger) task.getTrigger()));
+        ScheduledAnnotationContext annotation = processingContext.get();
+        if (annotation == null) {
+            return super.scheduleCronTask(task);
+        }
+        ScheduledCronTrigger trigger = ScheduledCronTrigger.create(
+                task.getExpression(), annotation.zone().explicitZone());
+        return super.scheduleCronTask(new CronTask(wrap(task.getRunnable(), annotation), trigger));
     }
 
     @Override
@@ -148,9 +158,10 @@ public class AxelixScheduledTaskRegistrar extends ScheduledTaskRegistrar {
      */
     private @Nullable Runnable wrap(Runnable runnable) {
         ScheduledAnnotationContext annotation = processingContext.get();
-        if (annotation == null) {
-            return null;
-        }
+        return annotation == null ? null : wrap(runnable, annotation);
+    }
+
+    private Runnable wrap(Runnable runnable, ScheduledAnnotationContext annotation) {
         if (annotation.reactive()) {
             reactiveTaskScheduled = true;
         }
@@ -165,10 +176,12 @@ public class AxelixScheduledTaskRegistrar extends ScheduledTaskRegistrar {
     }
 
     /**
+     * @param zone the time zone declared by the annotation.
      * @param suffix the suffix of the task id, see {@link AxelixScheduledAnnotationBeanPostProcessor}.
      * @param reactive whether the annotated method is the reactive one.
      * @param target the bean declaring the annotated method.
      * @param method the annotated method.
      */
-    record ScheduledAnnotationContext(String suffix, boolean reactive, Object target, Method method) {}
+    record ScheduledAnnotationContext(
+            String suffix, ScheduledAnnotationZone zone, boolean reactive, Object target, Method method) {}
 }

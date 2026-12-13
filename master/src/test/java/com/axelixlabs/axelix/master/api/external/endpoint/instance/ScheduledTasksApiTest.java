@@ -87,6 +87,8 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
               "className": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig",
               "methodName": "alive",
               "expression": "*/2 * * * * *",
+              "timeZone": "Europe/Paris",
+              "timeZoneExplicit": false,
               "enabled": true,
               "nextExecutionTime": 1796742000000,
               "successRate": null
@@ -96,6 +98,8 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
               "className": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig",
               "methodName": "cronTask",
               "expression": "*/5 * * * * *",
+              "timeZone": "Asia/Tokyo",
+              "timeZoneExplicit": true,
               "enabled": true,
               "nextExecutionTime": null,
               "successRate": null
@@ -105,6 +109,8 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
               "className": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig",
               "methodName": "cronTask",
               "expression": "*/2 * * * * *",
+              "timeZone": null,
+              "timeZoneExplicit": null,
               "enabled": true,
               "nextExecutionTime": null,
               "successRate": null
@@ -184,6 +190,8 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                     },
                     "nextExecutionTime": 1796742000000,
                     "expression": "*/2 * * * * *",
+                    "timeZone": "Europe/Paris",
+                    "timeZoneExplicit": false,
                     "enabled": true
                 },
                 {
@@ -191,6 +199,8 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                       "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.cronTask"
                     },
                     "expression": "*/5 * * * * *",
+                    "timeZone": "Asia/Tokyo",
+                    "timeZoneExplicit": true,
                     "enabled": true
                 },
                 {
