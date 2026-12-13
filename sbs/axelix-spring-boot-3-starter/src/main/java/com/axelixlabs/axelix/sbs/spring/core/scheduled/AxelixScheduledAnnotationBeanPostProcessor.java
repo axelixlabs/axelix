@@ -64,6 +64,10 @@ public class AxelixScheduledAnnotationBeanPostProcessor extends ScheduledAnnotat
 
     @Override
     public void setEmbeddedValueResolver(@NonNull StringValueResolver resolver) {
+        // Here we rely on the implementation detail inside spring-framework.
+        // This callback for value resolution that we override is invoked during the processing
+        // of the single @Scheduled annotation, and thus the processing context in the AxelixScheduledTaskRegistrar
+        // is supposed to be available. Again, this is the implementation detail, we cover it with regression test.
         super.setEmbeddedValueResolver(value -> {
             String result = resolver.resolveStringValue(value);
             registrar.onValueResolved(value, result);
