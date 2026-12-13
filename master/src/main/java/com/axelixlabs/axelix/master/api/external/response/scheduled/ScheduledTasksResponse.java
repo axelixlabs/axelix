@@ -32,7 +32,7 @@ public record ScheduledTasksResponse(
         List<CronTask> cron, List<FixedDelayTask> fixedDelay, List<FixedRateTask> fixedRate, List<CustomTask> custom) {
 
     /**
-     * @param timeZone the effective time zone ID, or null for older starters.
+     * @param timeZone the resolved annotation zone or the application JVM default zone, or null for older starters.
      * @param timeZoneExplicit whether the cron annotation specifies a time zone, or null for older starters.
      */
     public record CronTask(

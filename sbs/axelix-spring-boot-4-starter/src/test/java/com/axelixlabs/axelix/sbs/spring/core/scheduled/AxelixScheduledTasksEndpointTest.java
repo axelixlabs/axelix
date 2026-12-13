@@ -128,7 +128,7 @@ class AxelixScheduledTasksEndpointTest {
     private TestRestTemplateBuilder restTemplate;
 
     @Test
-    void reportsEffectiveTimeZoneForEachCronAnnotation() {
+    void reportsDeclaredTimeZoneForEachCronAnnotation() {
         String tasks = getScheduledTasks();
         assertThatJson(tasks).node("cron").isArray().anySatisfy(task -> {
             assertThatJson(task).node("runnable.target").isEqualTo(CRON_TASK_ID_FOR_MODIFY);
@@ -140,7 +140,9 @@ class AxelixScheduledTasksEndpointTest {
                     .node("runnable.target")
                     .isEqualTo(AxelixScheduledTasksEndpointTestConfiguration.class.getName()
                             + ".testCronTaskForModify#cron1");
-            assertThatJson(task).node("timeZone").isEqualTo("America/Chicago");
+            assertThatJson(task)
+                    .node("timeZone")
+                    .isEqualTo(ZoneId.systemDefault().getId());
             assertThatJson(task).node("timeZoneExplicit").isEqualTo(false);
         });
     }
@@ -161,7 +163,9 @@ class AxelixScheduledTasksEndpointTest {
                     .node("runnable.className")
                     .isEqualTo(AxelixScheduledTasksEndpointTestConfiguration.class.getName());
             assertThatJson(task).node("runnable.methodName").isEqualTo("testCronTask");
-            assertThatJson(task).node("timeZone").isEqualTo("America/Chicago");
+            assertThatJson(task)
+                    .node("timeZone")
+                    .isEqualTo(ZoneId.systemDefault().getId());
             assertThatJson(task).node("timeZoneExplicit").isEqualTo(false);
             assertThatJson(task).node("enabled").isEqualTo(false);
         });

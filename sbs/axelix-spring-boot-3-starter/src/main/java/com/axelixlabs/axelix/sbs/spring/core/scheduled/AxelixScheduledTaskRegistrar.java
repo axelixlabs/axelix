@@ -29,6 +29,7 @@ import org.springframework.scheduling.config.FixedDelayTask;
 import org.springframework.scheduling.config.FixedRateTask;
 import org.springframework.scheduling.config.ScheduledTask;
 import org.springframework.scheduling.config.ScheduledTaskRegistrar;
+import org.springframework.scheduling.support.CronTrigger;
 
 import com.axelixlabs.axelix.common.utils.Lazy;
 
@@ -126,9 +127,9 @@ public class AxelixScheduledTaskRegistrar extends ScheduledTaskRegistrar {
         if (annotation == null) {
             return super.scheduleCronTask(task);
         }
-        ScheduledCronTrigger trigger = ScheduledCronTrigger.create(
-                task.getExpression(), annotation.zone().explicitZone());
-        return super.scheduleCronTask(new CronTask(wrap(task.getRunnable(), annotation), trigger));
+        ScheduledAnnotationRunnable runnable = wrap(task.getRunnable(), annotation);
+        runnable.setExplicitCronZone(annotation.zone().explicitZone());
+        return super.scheduleCronTask(new CronTask(runnable.schedulable(), (CronTrigger) task.getTrigger()));
     }
 
     @Override
@@ -156,14 +157,14 @@ public class AxelixScheduledTaskRegistrar extends ScheduledTaskRegistrar {
      */
     private @Nullable Runnable wrap(Runnable runnable) {
         ScheduledAnnotationContext annotation = processingContext.get();
-        return annotation == null ? null : wrap(runnable, annotation);
+        return annotation == null ? null : wrap(runnable, annotation).schedulable();
     }
 
-    private Runnable wrap(Runnable runnable, ScheduledAnnotationContext annotation) {
+    private ScheduledAnnotationRunnable wrap(Runnable runnable, ScheduledAnnotationContext annotation) {
         if (annotation.reactive()) {
             reactiveTaskScheduled = true;
         }
-        ScheduledAnnotationRunnable wrapped = new ScheduledAnnotationRunnable(
+        return new ScheduledAnnotationRunnable(
                 runnable,
                 runnable + "#" + annotation.suffix(),
                 annotation.qualifier(),
@@ -171,7 +172,6 @@ public class AxelixScheduledTaskRegistrar extends ScheduledTaskRegistrar {
                 annotation.target(),
                 annotation.method(),
                 history.require());
-        return wrapped.schedulable();
     }
 
     /**

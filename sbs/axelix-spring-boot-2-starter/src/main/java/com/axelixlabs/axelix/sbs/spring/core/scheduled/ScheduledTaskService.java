@@ -41,6 +41,7 @@ import org.springframework.scheduling.config.IntervalTask;
 import org.springframework.scheduling.config.ScheduledTask;
 import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.scheduling.config.Task;
+import org.springframework.scheduling.support.CronTrigger;
 
 /**
  * Service for managing scheduled tasks with enable/disable functionality.
@@ -168,14 +169,9 @@ public final class ScheduledTaskService
         try {
             ScheduledAnnotationRunnable task = findRequired(taskId);
 
-            Task current = task.getTask();
-            ScheduledCronTrigger trigger;
-            if (current instanceof CronTask && ((CronTask) current).getTrigger() instanceof ScheduledCronTrigger) {
-                ScheduledCronTrigger previous = (ScheduledCronTrigger) ((CronTask) current).getTrigger();
-                trigger = previous.withExpression(newCronExpression);
-            } else {
-                trigger = new ScheduledCronTrigger(newCronExpression, ZoneId.systemDefault(), false);
-            }
+            ZoneId zone = task.hasAnnotatedMethod() ? task.explicitCronZone() : ZoneId.systemDefault();
+            CronTrigger trigger =
+                    zone == null ? new CronTrigger(newCronExpression) : new CronTrigger(newCronExpression, zone);
             CronTask cronTask = new CronTask(task.schedulable(), trigger);
 
             for (TaskRescheduler taskRescheduler : taskReschedulers) {

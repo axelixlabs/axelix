@@ -124,7 +124,7 @@ class AxelixScheduledTasksEndpointTest {
     private TestRestTemplateBuilder restTemplate;
 
     @Test
-    void reportsEffectiveTimeZoneForEachCronAnnotation() {
+    void reportsDeclaredTimeZoneForEachCronAnnotation() {
         String tasks = getScheduledTasks();
         assertThatJson(tasks).node("cron").isArray().anySatisfy(task -> {
             assertThatJson(task).node("runnable.target").isEqualTo(CRON_TASK_ID_FOR_MODIFY);

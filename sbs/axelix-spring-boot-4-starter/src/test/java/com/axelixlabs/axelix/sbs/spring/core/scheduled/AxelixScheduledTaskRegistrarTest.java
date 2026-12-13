@@ -18,9 +18,7 @@
 package com.axelixlabs.axelix.sbs.spring.core.scheduled;
 
 import java.lang.reflect.Method;
-import java.time.Clock;
 import java.time.Duration;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
@@ -30,8 +28,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import org.springframework.scheduling.TaskScheduler;
-import org.springframework.scheduling.concurrent.ConcurrentTaskScheduler;
 import org.springframework.scheduling.config.CronTask;
 import org.springframework.scheduling.config.FixedDelayTask;
 import org.springframework.scheduling.config.FixedRateTask;
@@ -39,7 +35,6 @@ import org.springframework.scheduling.config.IntervalTask;
 import org.springframework.scheduling.config.OneTimeTask;
 import org.springframework.scheduling.config.ScheduledTask;
 import org.springframework.scheduling.config.Task;
-import org.springframework.scheduling.config.TaskSchedulerRouter;
 import org.springframework.util.ReflectionUtils;
 
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskExecution;
@@ -73,28 +68,6 @@ class AxelixScheduledTaskRegistrarTest {
     @AfterEach
     void tearDown() {
         registrar.destroy();
-    }
-
-    @Test
-    void reportsRoutedSchedulerZoneBeforeFirstTriggerEvaluation() {
-        ScheduledTask scheduled = scheduleFor(
-                "cron0", () -> registrar.scheduleCronTask(new CronTask(new MethodRunnable(), "0 0 1 * * *")));
-        CronTask cron = (CronTask) scheduled.getTask();
-        ScheduledCronTrigger trigger = (ScheduledCronTrigger) cron.getTrigger();
-        ConcurrentTaskScheduler target = new ConcurrentTaskScheduler();
-        target.setClock(Clock.system(ZoneId.of("Pacific/Auckland")));
-        TaskSchedulerRouter router = new TaskSchedulerRouter() {
-            @Override
-            protected TaskScheduler determineTargetScheduler(Runnable task) {
-                assertThat(task).isSameAs(cron.getRunnable());
-                return target;
-            }
-        };
-        ScheduledTaskService service = new ScheduledTaskService(List.of(), List.of(), () -> router);
-
-        assertThat(trigger.timeZone(() -> service.schedulerZone(cron.getRunnable())))
-                .isEqualTo("Pacific/Auckland");
-        assertThat(trigger.isTimeZoneExplicit()).isFalse();
     }
 
     @Test

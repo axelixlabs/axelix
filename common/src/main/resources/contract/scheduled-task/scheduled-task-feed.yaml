@@ -62,7 +62,7 @@ components:
           x-axelix-introduced-in: 1.2.0
         timeZone:
           type: string
-          description: The effective time zone ID used to evaluate the cron expression.
+          description: The resolved annotation time zone ID, or the application JVM default zone ID when no zone is specified.
           x-axelix-introduced-in: 1.5.0
         timeZoneExplicit:
           type: boolean
