@@ -27,7 +27,16 @@ import org.jspecify.annotations.Nullable;
  */
 final class ScheduledAnnotationZone {
 
+    /**
+     * The original value of the cron's timeZone attribute. It may contain SPEL or placeholders like '${}'. Cannot be null, since
+     * annotation attribute cannot be null.
+     */
     private final String attribute;
+
+    /**
+     * The already resolved value of the timeZone attribute, with SPEL and value placeholders already resolved. Might be null therefore, since might
+     * get ersolved into 'null'.
+     */
     private @Nullable String resolved;
 
     ScheduledAnnotationZone(String attribute) {
@@ -35,9 +44,13 @@ final class ScheduledAnnotationZone {
         this.resolved = attribute;
     }
 
-    void onValueResolved(String value, @Nullable String result) {
+    void onValueResolved(String value, @Nullable String resolved) {
+        /*
+         We need this 'if' check, since this callback can potentially be called for any resolved attribute of the @Scheduled annotation,
+         e.g. the 'cron' attribute itself. So we have to guard that the provided resolved value is actually for the timeZone attribute.
+         */
         if (attribute.equals(value)) {
-            resolved = result;
+            this.resolved = resolved;
         }
     }
 
