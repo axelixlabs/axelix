@@ -1,0 +1,217 @@
+---
+title: "Quartz Scheduler from Scratch. Part 1. Core Components"
+date: 2026-12-14
+authors: ["Mikhail Polivakha"]
+tags: ["Java", "Software Design", "Quartz", "Scheduled"]
+heroImagePath: /posts/quartz-scheduler-from-scratch-part-1/preview.png
+description: "Based on an end-to-end case (importing a CSV file of orders), in this first part we cover the core concepts of Quartz and how it works."
+metaDescription: "Quartz Scheduler from scratch: why Quartz instead of @Scheduled + ShedLock, and what Job, Trigger, JobGroup, JobKey, Scheduler and JobStore are, using a nightly order import as an example."
+---
+
+Let's say we have a `DELETE` that runs once an hour and cleans up stale records in the DB. If the service misses one run, the records sit there for an extra hour. The next `DELETE` will pick them up by the same condition, so it seems non-critical.
+
+I would put Spring's `@Scheduled` on the method and call it a day. If the service runs in three replicas and three simultaneous deletions create extra load on the DB, a separate requirement appears: let only one replica into the method at a time. This is where the well-known ShedLock comes in handy. All three replicas still wake up on their own schedule, and the one that finds the lock taken skips the call.
+
+Now let's change the task.
+
+Imagine we are building an online store. At 02\:00 our online store has to fetch yesterday's orders from a partner. In the morning, the warehouse uses this data to assemble the first shipment. At 01\:59 Kubernetes rebooted the pods a bit (for example, due to a lack of resources in the cluster), and no replica came up until 02\:03. What result will we see in the import logs for 02\:00? None. The method wasn't even called. There was no one to acquire the ShedLock lock either. At 02\:03 Spring will register the cron again, with the next run tomorrow at 02\:00. But the warehouse needs the orders **today**.
+
+Essentially, we have missed a run this way. And in this case, such a miss is critical.
+
+In my experience, this is exactly the kind of case Quartz is needed for. Having come up at 02\:03, Quartz will see in the DB a trigger that should have fired at 02\:00. For such a miss, Quartz has the concept of a *misfire* (we'll write a separate piece about it). Essentially, it's the answer to the question *"What do we do if we suddenly realize we've blown an execution?"*
+
+For the import, we can set a rule: in case of such an occurrence as described above, perform one catch-up run as soon as the scheduler can take on work again, and then return to the regular schedule. [Here](https://www.quartz-scheduler.org/documentation/quartz-2.5.x/tutorials/tutorial-lesson-04.html) you can briefly read about how Quartz handles missed firings.
+
+In general, of course, you can try to solve the same task on top of `@Scheduled` as well. Only now someone will have to store the expected runs, look for missed ones on startup, and decide which replica will take them on. When the morning shipment depends on the nightly batch, these questions become part of the service's requirements. As the saying goes, you can, but why :)
+
+People often ask why you need Quartz when there is `@Scheduled` + ShedLock. I'll say that, based on my experience, **Quartz is needed where a comprehensive approach to batch processing matters**.
+
+My name is Mikhail Polivakha, I am the tech lead of the Axelix project. In the [1.4.0 release](https://github.com/axelixlabs/axelix/releases/tag/v1.4.0) we added full support for Quartz as a batch processing framework.
+
+![Quartz Job management panel in Axelix](/posts/quartz-scheduler-from-scratch-part-1/quartz-jobs-dashboard.png)
+
+It is available both in the UI and via MCP. **All of this and everything mentioned below is available for free under the Open Source license**.
+
+We want to write a series of articles about how Quartz works, what its main moving parts are, and how this tool works in general. We'll separately cover various edge cases (in the next parts of this series).
+
+Based on the end-to-end case above (importing a CSV file of orders), in this first part we'll cover the core concepts of Quartz and its algorithm.
+
+### Job. The work that needs to be done
+
+For the store, the work is to fetch the orders file from the partner and write its contents to the DB. In Quartz, we shape the code of this work as a **Job**.
+
+Let's open `orders.csv`. Roughly, here's what's in it:
+
+```
+order_id,sku,quantity
+7512,keyboard,1
+7513,monitor,2
+```
+
+Let's say our system has a method `partnerImport#load()`. It downloads the ready file, reads the lines, and saves the orders. We've read the last line, committed the changes, and the work for today is done. Tomorrow there will be another batch of orders and another such run.
+
+This is the simplest example of so-called **batch processing**. In our case, the boundary of the batch is set by the partner itself: one file per day.
+
+When we talk about batch processing in general, there are 2 key questions that lie at the foundation of everything:
+
+- What to execute?
+- When to execute?
+
+In Quartz, each of these concepts has its own interface. We'll start with the `Job` interface. In Quartz, the `Job` interface is defined like this:
+
+```java
+public interface Job {
+
+    void execute(JobExecutionContext context) throws JobExecutionException;
+}
+```
+
+That is, it has only one method, `execute`. This is the one Quartz will call on launch, and for it, an implementation of the `Job` interface is exactly the answer to the first question above: *"what to execute"*?
+
+It's our job to implement the `Job` interface and thereby tell Quartz what our unit of work is, for example:
+
+```java
+public class ImportJob implements Job {
+
+    @Override
+    public void execute(JobExecutionContext ctx) {
+        partnerImport.load();
+        // the rest...
+    }
+}
+```
+
+Here we are saying that there is a task of importing third-party data from a third-party system, and its logic is described in the `execute` method.
+
+But there is still one more key, second question: *"when to execute?"*
+
+### Trigger. When should the task run?
+
+The `Trigger` abstraction is meant to answer the question *"when to execute?"*
+
+It is the `Trigger` that answers the question of **when Quartz should run a specific `Job`.** Let's say the partner prepares the order directory right by 02\:00 UTC. We'll give our partners a head start (in case something goes wrong) and start the import at 2\:15 a.m.
+
+In that case, we should tell `Quartz`:
+
+> Please make ImportJob run every day at 2\:15 a.m. in the UTC time zone.
+
+In code, it will look roughly like this (simplified, omitting details):
+
+```java
+Trigger ordersNightly = TriggerBuilder.newTrigger()
+        .withIdentity("orders-nightly")
+        .forJob("orders", "imports")
+        .withSchedule(CronScheduleBuilder.dailyAtHourAndMinute(2, 15)
+                .inTimeZone(TimeZone.getTimeZone("UTC")))
+        .build();
+```
+
+Here `withIdentity(...)` gives a name to **the trigger itself**, and `forJob(...)` specifies the name of the Job this `Trigger` is bound to, or, in other words, **which task** to run when it fires.
+
+Our `Trigger` is called `orders-nightly`, and by this name the on-call engineer, for example, can pause the schedule. Doing this from the outside is quite hard, but Axelix, by the way, can help with this too:
+
+![Pausing a Trigger in the Axelix UI](/posts/quartz-scheduler-from-scratch-part-1/pause-trigger.png)
+
+Later, you can also resume the `Trigger` execution either programmatically, by writing this logic yourself, or, again, via the UI/MCP in Axelix.
+
+Another nuance is that one `Job` can have several `Trigger`s, i.e. we have a 1\:M relationship between `Job`:`Trigger`. This is quite logical, since the same "work" can be run on different schedules. Nevertheless, this information is largely for reference, since in practice one `Trigger` is most often made for one `Job`, but it's important to know about this possibility.
+
+### JobGroup. Grouping
+
+Let's say the partner asked us to also fetch the customer directory. Our partner is conservative and wants us to go to their server for customers as well and download a CSV with customers to our side.
+
+Logically, it's the same data import into the system, only earlier we were importing orders (for example, `orders.csv`), and now we'll be importing customers (for example, `customers.csv`). In general, for us the semantics of these two Jobs are quite similar:
+
+- They are both critical. We must not miss the execution of either of them.
+- They are both set up to integrate with the same external counterparty.
+
+Both imports work with the same partner. Let's combine them into the `imports` group so that, if needed, we can pause both with a single call. We specify the group as the second argument of `withIdentity`, and set the data source separately for each task:
+
+```java
+String group = "imports";
+
+JobDetail orders = JobBuilder.newJob(ImportJob.class)
+        .withIdentity("orders", group)
+        .usingJobData("feed", "orders")
+        .build();
+
+JobDetail customers = JobBuilder.newJob(ImportJob.class)
+        .withIdentity("customers", group)
+        .usingJobData("feed", "customers")
+        .build();
+```
+
+Why do we need a group at all? There are several reasons.
+
+#### 1. Bulk operations
+
+Let's say our external provider found a bug in their system, and the data in their export files is incorrect. We urgently need to disable synchronization with them until further notice.
+
+In other words, we need to pause all synchronization tasks with our partner. In theory, both `Job`s can be paused separately, but it would be more convenient to gather all such `Job`s into one group and stop all `Trigger`s within it in bulk.
+
+#### 2. Isolation and namespacing. The JobKey concept
+
+There is one more point I haven't mentioned. In theory, a `Job` is identified not just by its name, but by a so-called `JobKey`. You can notice this in the example above, where `withIdentity` is called with two parameters, the second parameter being the group.
+
+The `JobKey` itself consists of two things:
+
+- The `Job` name
+- The `Job` group name
+
+That is, the group itself serves as a kind of namespace for names, i.e. thanks to the group you can have 2 `Job`s named `import` in different groups. This isn't always needed and you don't have to specify a group, but grouping your `Job`s, especially when there are many of them, can be quite convenient.
+
+### Scheduler. Who manages jobs and triggers?
+
+So far we have largely been talking at the level of batch processing abstractions. But if we get specific about the details, a large number of questions come up:
+
+- Which thread pool should all these `Trigger`s run in? Where do we get a thread for execution from?
+- Where do we store the data for synchronization? A lock, etc., so that, God forbid, we don't run the import of products or customers on two nodes at the same time?
+
+The `Scheduler` is meant to answer these and other questions. It is essentially the heart of Quartz. In theory, there can be several of them in an application, but in 99%+ of cases there is one per application. It is the shared storage of all `Job`s and `Trigger`s, and essentially serves as the source of shared configuration for them:
+
+```java
+Scheduler scheduler = StdSchedulerFactory.getDefaultScheduler();
+scheduler.scheduleJob(customers, customersNightly);
+scheduler.scheduleJob(orders, ordersNightly);
+scheduler.start();
+```
+
+`scheduleJob` registers the job definition and the trigger in the scheduler's storage, the `JobStore` (more on it below). After the Scheduler starts, which in Spring Boot applications usually happens at the startup of the application itself, Quartz keeps track of the time of the nearest firing. Let's fast-forward the clock to 02\:15 UTC and see what happens with the orders.
+
+The scheduler takes the `orders-nightly` trigger, which is ready to run, from the storage. The trigger has a reference to the `imports.orders` Job (the first part is the group name, and the second is the Job name).
+
+Next, Quartz creates an instance of `ImportJob` (there are nuances when working with Spring here, we'll discuss them in the next articles), and a worker thread calls its `execute(ctx)`. That's the whole process at a high level.
+
+One more point that is important to state clearly: **Quartz by itself does not store the execution history of its Triggers, their results, etc**. For that, you need to write your own logic. Axelix stores the execution history (both scheduled and manual, unscheduled ones).
+
+### JobStore. Where is the schedule stored?
+
+How will Quartz at 02\:03 know that at 02\:00 it was supposed to go fetch the orders? Or maybe someone is in the middle of it right now? In Quartz, the `JobStore` acts as the synchronization point for `Trigger`s and the storage of information about them.
+
+By default, Quartz uses `RAMJobStore`. For our import, we'll take `JobStoreTX` and a PostgreSQL shared by all replicas. Let's say the Quartz thread pool and the `importsDb` data source are already configured in `Properties props`, and the Quartz tables have been created in the DB. Then the storage configuration looks like this:
+
+```java
+props.setProperty("org.quartz.jobStore.class", "org.quartz.impl.jdbcjobstore.JobStoreTX");
+props.setProperty("org.quartz.jobStore.driverDelegateClass",
+        "org.quartz.impl.jdbcjobstore.PostgreSQLDelegate");
+props.setProperty("org.quartz.jobStore.dataSource", "importsDb");
+props.setProperty("org.quartz.jobStore.isClustered", "true");
+props.setProperty("org.quartz.scheduler.instanceName", "imports");
+props.setProperty("org.quartz.scheduler.instanceId", "AUTO");
+
+Scheduler scheduler = new StdSchedulerFactory(props).getScheduler();
+```
+
+That is, if with `RAMJobStore` the schedule lives in the memory of each replica and is lost on restart, with a JDBC JobStore it is stored in the DB.
+
+If we use a DB, then, having come up, Quartz will see the missed firing and apply the *misfire* rule. If several replicas use shared tables and clustering is enabled, a specific firing will be taken by one of them. Here is an example of what this scheduler configuration looks like in Axelix:
+
+![Scheduler configuration in the Axelix UI](/posts/quartz-scheduler-from-scratch-part-1/scheduler-config.png)
+
+### Summing up
+
+`Job` defines **what to execute**, `Trigger` sets **when**. There is a 1\:M mapping between `Job` and `Trigger`. All of this is tied together by the `Scheduler`, which defines the operating policy and configuration shared by everyone.
+
+In our example, at 02\:15 the scheduler takes the orders trigger from the `JobStore` and runs `ImportJob.execute()`.
+
+In the next article, we'll build this import in Spring Boot. And if you need to find out how today's run ended, or repeat it manually, [in Axelix you can do this via the UI or MCP](https://axelix.io/docs/features/spring-framework/quartz).

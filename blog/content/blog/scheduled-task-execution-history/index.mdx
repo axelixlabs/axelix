@@ -2,7 +2,7 @@
 title: "@Scheduled Task Execution History in Axelix"
 date: 2026-12-07
 authors: ["Mikhail Polivakha"]
-tags: ["Spring Boot", "Software Design"]
+tags: ["Spring Boot", "Software Design", "Scheduled"]
 heroImagePath: /posts/scheduled-task-execution-history/preview.png
 description: "Two problems that come up when implementing scheduled task execution history: how to tell that the same scheduled task is running on different replicas, and how to tell a new run apart from a re-delivered result of an old one."
 metaDescription: "How Axelix 1.3 implements @Scheduled task execution history: stable task identity across replicas, deterministic execution IDs for deduplication on the master, and a lock-free sliding window in the starter."
