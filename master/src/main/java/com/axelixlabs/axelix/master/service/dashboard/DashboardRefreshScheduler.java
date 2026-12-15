@@ -24,7 +24,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.interceptor.SimpleKey;
 import org.springframework.context.event.EventListener;
@@ -42,6 +41,7 @@ import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationS
  * during a refresh or after a failed computation.
  *
  * @author Vyacheslav Yanin
+ * @author Nikita Kirillov
  */
 public class DashboardRefreshScheduler {
 
@@ -51,6 +51,7 @@ public class DashboardRefreshScheduler {
     private final LanguagesProfileService languagesProfileService;
     private final DatabaseHistoricalApplicationSnapshotService snapshotService;
     private final DependencyAnalysisService dependencyAnalysisService;
+    private final PersistenceDashboardService persistenceDashboardService;
     private final CacheManager cacheManager;
 
     public DashboardRefreshScheduler(
@@ -58,27 +59,36 @@ public class DashboardRefreshScheduler {
             LanguagesProfileService languagesProfileService,
             DatabaseHistoricalApplicationSnapshotService snapshotService,
             DependencyAnalysisService dependencyAnalysisService,
+            PersistenceDashboardService persistenceDashboardService,
             CacheManager cacheManager) {
         this.springPortfolioService = springPortfolioService;
         this.languagesProfileService = languagesProfileService;
         this.snapshotService = snapshotService;
         this.dependencyAnalysisService = dependencyAnalysisService;
+        this.persistenceDashboardService = persistenceDashboardService;
         this.cacheManager = cacheManager;
     }
 
     @EventListener(ApplicationReadyEvent.class)
     @Scheduled(cron = "${axelix.master.dashboard.refresh-schedule}")
     public void refresh() {
-        reload(DashboardCaches.PERSISTENCE, snapshotService::getPersistenceDashboard);
-        reload(DashboardCaches.DEPENDENCIES, dependencyAnalysisService::getDashboard);
-        reload(DashboardCaches.SPRING_PORTFOLIO, springPortfolioService::getSpringPortfolio);
-        reload(DashboardCaches.LANGUAGES, languagesProfileService::getLanguagesProfile);
+        reload(
+                DashboardCaches.PERSISTENCE,
+                () -> persistenceDashboardService.getDashboard(snapshotService.getApplications()));
+        reload(
+                DashboardCaches.DEPENDENCIES,
+                () -> dependencyAnalysisService.getDashboard(snapshotService.getApplications()));
+        reload(
+                DashboardCaches.SPRING_PORTFOLIO,
+                () -> springPortfolioService.getSpringPortfolio(snapshotService.getApplications()));
+        reload(
+                DashboardCaches.LANGUAGES,
+                () -> languagesProfileService.getLanguagesProfile(snapshotService.getApplications()));
     }
 
     private void reload(String cacheName, Supplier<?> load) {
         try {
-            Cache cache = Objects.requireNonNull(cacheManager.getCache(cacheName));
-            cache.put(SimpleKey.EMPTY, load.get());
+            Objects.requireNonNull(cacheManager.getCache(cacheName)).put(SimpleKey.EMPTY, load.get());
         } catch (RuntimeException exception) {
             log.warn("Failed to refresh the {} dashboard cache", cacheName, exception);
         }

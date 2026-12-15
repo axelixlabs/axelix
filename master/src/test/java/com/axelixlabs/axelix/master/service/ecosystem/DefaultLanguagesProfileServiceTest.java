@@ -43,6 +43,7 @@ import com.axelixlabs.axelix.master.domain.JdkVendor;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformName;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformReleaseLine;
 import com.axelixlabs.axelix.master.service.ecosystem.platform.PlatformCatalog;
+import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
 import com.axelixlabs.axelix.master.utils.database.DatabaseMatrixTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,6 +52,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Integration tests for {@link DefaultLanguagesProfileService}.
  *
  * @author Mikhail Polivakha
+ * @author Nikita Kirillov
  */
 @DatabaseMatrixTest
 class DefaultLanguagesProfileServiceTest {
@@ -68,6 +70,9 @@ class DefaultLanguagesProfileServiceTest {
     @Autowired
     private LanguagesProfileService subject;
 
+    @Autowired
+    private DatabaseHistoricalApplicationSnapshotService snapshotService;
+
     @BeforeEach
     void setUp() {
         jdbcAggregateTemplate.deleteAll(HistoricalApplicationSnapshot.class);
@@ -84,7 +89,7 @@ class DefaultLanguagesProfileServiceTest {
 
         // when.
         Instant before = Instant.now();
-        LanguagesProfileResponse profile = subject.getLanguagesProfile();
+        LanguagesProfileResponse profile = subject.getLanguagesProfile(snapshotService.getApplications());
 
         // then.
         assertThat(profile.applicationsOnLts()).isEqualTo(3);
@@ -130,7 +135,7 @@ class DefaultLanguagesProfileServiceTest {
         jdbcAggregateTemplate.insert(snapshot("worker", TODAY, 99, JdkVendor.ADOPTIUM, null));
 
         // when.
-        LanguagesProfileResponse profile = subject.getLanguagesProfile();
+        LanguagesProfileResponse profile = subject.getLanguagesProfile(snapshotService.getApplications());
 
         // then.
         assertThat(profile.jdkVendors())
@@ -147,7 +152,7 @@ class DefaultLanguagesProfileServiceTest {
                 snapshot("b", TODAY, 24, JdkVendor.ADOPTIUM, null)));
 
         // when.
-        LanguagesProfileResponse profile = subject.getLanguagesProfile();
+        LanguagesProfileResponse profile = subject.getLanguagesProfile(snapshotService.getApplications());
 
         // then.
         assertThat(profile.languageMix()).isNull();
@@ -168,7 +173,7 @@ class DefaultLanguagesProfileServiceTest {
                 snapshot("a", TODAY, 25, JdkVendor.AMAZON_CORRETTO, null)));
 
         // when.
-        LanguagesProfileResponse profile = subject.getLanguagesProfile();
+        LanguagesProfileResponse profile = subject.getLanguagesProfile(snapshotService.getApplications());
 
         // then only the latest snapshot is counted, exactly once.
         assertThat(profile.applicationsOnLts() + profile.applicationsOnNonLts()).isEqualTo(1);
@@ -182,7 +187,7 @@ class DefaultLanguagesProfileServiceTest {
     @Test
     void shouldReturnEmptyProfileWhenNoSnapshotsRecorded() {
         // when.
-        LanguagesProfileResponse profile = subject.getLanguagesProfile();
+        LanguagesProfileResponse profile = subject.getLanguagesProfile(snapshotService.getApplications());
 
         // then.
         assertThat(profile.applicationsOnLts()).isZero();

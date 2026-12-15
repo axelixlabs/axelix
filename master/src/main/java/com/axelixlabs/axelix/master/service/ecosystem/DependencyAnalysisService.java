@@ -17,10 +17,13 @@
  */
 package com.axelixlabs.axelix.master.service.ecosystem;
 
+import java.util.List;
+
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependenciesDashboardResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyApplicationsResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyLibrariesResponse;
 import com.axelixlabs.axelix.master.api.external.response.dependencies.DependencyAnalysisResponse;
+import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.ecosystem.projects.SupportStatus;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
@@ -32,6 +35,7 @@ import com.axelixlabs.axelix.master.service.transport.BadRequestException;
  * Keeps and analyzes the runtime dependency SBOMs of the managed applications.
  *
  * @author Mikhail Polivakha
+ * @author Nikita Kirillov
  */
 public interface DependencyAnalysisService {
 
@@ -65,9 +69,9 @@ public interface DependencyAnalysisService {
     void store(Instance instance, String sbom);
 
     /**
-     * @return the aggregated dependency health across every application that reported its SBOM
+     * Returns the dependency health dashboard for the given applications.
      */
-    DependenciesDashboardResponse getDashboard();
+    DependenciesDashboardResponse getDashboard(List<ApplicationId> applications);
 
     /**
      * @param query which page of the libraries to return, and how to filter them
@@ -77,8 +81,8 @@ public interface DependencyAnalysisService {
      *
      * @throws BadRequestException when the page is negative or the size is not between 1 and 100
      */
-    DependencyLibrariesResponse getLibraries(DependencyLibrariesQuery query);
+    DependencyLibrariesResponse getLibraries(DependencyLibrariesQuery query, List<ApplicationId> applications);
 
     /** Returns one row per matching application, sorted by group and artifact before pagination. */
-    DependencyApplicationsResponse getApplications(DependencyApplicationsQuery query);
+    DependencyApplicationsResponse getApplications(DependencyApplicationsQuery query, List<ApplicationId> applications);
 }

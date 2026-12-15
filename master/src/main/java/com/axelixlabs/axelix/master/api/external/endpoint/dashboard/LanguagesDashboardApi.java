@@ -26,7 +26,6 @@ import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguageApplication;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
-import com.axelixlabs.axelix.master.service.ecosystem.LanguagesProfileService;
 
 /**
  * API for the languages dashboard.
@@ -39,11 +38,9 @@ import com.axelixlabs.axelix.master.service.ecosystem.LanguagesProfileService;
 public class LanguagesDashboardApi {
 
     private final DashboardService dashboardService;
-    private final LanguagesProfileService languagesProfileService;
 
-    public LanguagesDashboardApi(DashboardService dashboardService, LanguagesProfileService languagesProfileService) {
+    public LanguagesDashboardApi(DashboardService dashboardService) {
         this.dashboardService = dashboardService;
-        this.languagesProfileService = languagesProfileService;
     }
 
     /**
@@ -57,6 +54,6 @@ public class LanguagesDashboardApi {
     /** Returns the services and the OSS support status of their JDK releases. */
     @GetMapping(path = ApiPaths.DashboardApi.LANGUAGES_APPLICATIONS)
     public List<LanguageApplication> getLanguageApplications() {
-        return languagesProfileService.getApplications();
+        return dashboardService.getLanguageApplications();
     }
 }

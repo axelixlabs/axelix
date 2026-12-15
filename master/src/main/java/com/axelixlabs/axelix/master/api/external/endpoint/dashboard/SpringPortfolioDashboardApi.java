@@ -26,7 +26,6 @@ import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioApplication;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
-import com.axelixlabs.axelix.master.service.ecosystem.SpringPortfolioService;
 
 /**
  * API for the Spring portfolio dashboard.
@@ -39,12 +38,9 @@ import com.axelixlabs.axelix.master.service.ecosystem.SpringPortfolioService;
 public class SpringPortfolioDashboardApi {
 
     private final DashboardService dashboardService;
-    private final SpringPortfolioService springPortfolioService;
 
-    public SpringPortfolioDashboardApi(
-            DashboardService dashboardService, SpringPortfolioService springPortfolioService) {
+    public SpringPortfolioDashboardApi(DashboardService dashboardService) {
         this.dashboardService = dashboardService;
-        this.springPortfolioService = springPortfolioService;
     }
 
     /**
@@ -60,6 +56,6 @@ public class SpringPortfolioDashboardApi {
      */
     @GetMapping(path = ApiPaths.DashboardApi.SPRING_PORTFOLIO_APPLICATIONS)
     public List<SpringPortfolioApplication> getSpringPortfolioApplications() {
-        return springPortfolioService.getApplications();
+        return dashboardService.getSpringPortfolioApplications();
     }
 }

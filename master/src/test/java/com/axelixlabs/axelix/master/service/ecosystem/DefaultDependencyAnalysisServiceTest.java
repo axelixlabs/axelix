@@ -38,6 +38,7 @@ import com.axelixlabs.axelix.master.domain.ApplicationDependencies;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.domain.instance.InstanceSbom;
+import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
 import com.axelixlabs.axelix.master.utils.CycloneDxDocuments;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
@@ -55,6 +56,9 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 class DefaultDependencyAnalysisServiceTest {
 
     private static final ApplicationId APPLICATION_ID = ApplicationId.of("com.axelixlabs.test", "app");
+
+    @Autowired
+    private DatabaseHistoricalApplicationSnapshotService snapshots;
 
     @Autowired
     private DependencyAnalysisService subject;
@@ -196,7 +200,7 @@ class DefaultDependencyAnalysisServiceTest {
     @Test
     void shouldReturnAnEmptyDashboardWhenNoApplicationReportedItsSbom() {
         // when.
-        DependenciesDashboardResponse dashboard = subject.getDashboard();
+        DependenciesDashboardResponse dashboard = subject.getDashboard(snapshots.getApplications());
 
         // then.
         assertThat(dashboard.totalApplications()).isZero();
@@ -221,9 +225,9 @@ class DefaultDependencyAnalysisServiceTest {
                 CycloneDxDocuments.of("com.axelixlabs.test:app:1.0.0", "org.hdrhistogram:HdrHistogram:2.2.2"));
 
         // when.
-        DependenciesDashboardResponse dashboard = subject.getDashboard();
-        DependencyLibrariesResponse libraries =
-                subject.getLibraries(new DependencyLibrariesQuery(null, Set.of(), Set.of(), 0, 10));
+        DependenciesDashboardResponse dashboard = subject.getDashboard(snapshots.getApplications());
+        DependencyLibrariesResponse libraries = subject.getLibraries(
+                new DependencyLibrariesQuery(null, Set.of(), Set.of(), 0, 10), snapshots.getApplications());
 
         // then. the dashboard is built from the remaining SBOMs only.
         assertThat(dashboard.totalApplications()).isEqualTo(1);

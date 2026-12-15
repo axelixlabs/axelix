@@ -33,7 +33,6 @@ import com.axelixlabs.axelix.master.domain.ecosystem.libraries.Library;
 import com.axelixlabs.axelix.master.domain.ecosystem.projects.Ecosystem;
 import com.axelixlabs.axelix.master.domain.ecosystem.projects.SupportStatus;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
-import com.axelixlabs.axelix.master.service.ecosystem.DependencyAnalysisService;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyApplicationsQuery;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyLibrariesQuery;
 
@@ -48,12 +47,9 @@ import com.axelixlabs.axelix.master.service.ecosystem.DependencyLibrariesQuery;
 public class DependenciesDashboardApi {
 
     private final DashboardService dashboardService;
-    private final DependencyAnalysisService dependencyAnalysisService;
 
-    public DependenciesDashboardApi(
-            DashboardService dashboardService, DependencyAnalysisService dependencyAnalysisService) {
+    public DependenciesDashboardApi(DashboardService dashboardService) {
         this.dashboardService = dashboardService;
-        this.dependencyAnalysisService = dependencyAnalysisService;
     }
 
     /**
@@ -80,7 +76,7 @@ public class DependenciesDashboardApi {
             @RequestParam(value = "ecosystem", required = false) @Nullable Set<Ecosystem> ecosystems,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "10") int size) {
-        return dependencyAnalysisService.getLibraries(new DependencyLibrariesQuery(
+        return dashboardService.getDependencyLibraries(new DependencyLibrariesQuery(
                 search,
                 statuses != null ? statuses : Set.of(),
                 ecosystems != null ? ecosystems : Set.of(),
@@ -98,7 +94,7 @@ public class DependenciesDashboardApi {
             @RequestParam(value = "toVersion", required = false) @Nullable String toVersion,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "10") int size) {
-        return dependencyAnalysisService.getApplications(new DependencyApplicationsQuery(
+        return dashboardService.getDependencyApplications(new DependencyApplicationsQuery(
                 Library.of(groupId, artifactId), search, fromVersion, toVersion, page, size));
     }
 }
