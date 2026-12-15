@@ -26,10 +26,10 @@ import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import com.axelixlabs.axelix.master.repository.ApplicationDependenciesRepository;
-import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardCaches;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardRefreshScheduler;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
+import com.axelixlabs.axelix.master.service.dashboard.PersistenceDashboardService;
 import com.axelixlabs.axelix.master.service.ecosystem.DefaultDependencyAnalysisService;
 import com.axelixlabs.axelix.master.service.ecosystem.DefaultLanguagesProfileService;
 import com.axelixlabs.axelix.master.service.ecosystem.DefaultSpringPortfolioService;
@@ -53,6 +53,7 @@ import com.axelixlabs.axelix.master.service.transport.EndpointInvoker;
  * the boot instead of surfacing at request time.
  *
  * @author Mikhail Polivakha
+ * @author Nikita Kirillov
  * @author Vyacheslav Yanin
  */
 @AutoConfiguration
@@ -109,14 +110,14 @@ public class EcosystemAutoConfiguration {
 
     @Bean
     public SpringPortfolioService springPortfolioService(
-            HistoricalApplicationSnapshotRepository snapshotRepository, PlatformCatalog platformCatalog) {
-        return new DefaultSpringPortfolioService(snapshotRepository, platformCatalog);
+            DatabaseHistoricalApplicationSnapshotService snapshotService, PlatformCatalog platformCatalog) {
+        return new DefaultSpringPortfolioService(snapshotService, platformCatalog);
     }
 
     @Bean
     public LanguagesProfileService languagesProfileService(
-            HistoricalApplicationSnapshotRepository snapshotRepository, PlatformCatalog platformCatalog) {
-        return new DefaultLanguagesProfileService(snapshotRepository, platformCatalog);
+            DatabaseHistoricalApplicationSnapshotService snapshotService, PlatformCatalog platformCatalog) {
+        return new DefaultLanguagesProfileService(snapshotService, platformCatalog);
     }
 
     @Bean
@@ -129,9 +130,14 @@ public class EcosystemAutoConfiguration {
             SpringPortfolioService springPortfolioService,
             LanguagesProfileService languagesProfileService,
             DatabaseHistoricalApplicationSnapshotService snapshotService,
-            DependencyAnalysisService dependencyAnalysisService) {
+            DependencyAnalysisService dependencyAnalysisService,
+            PersistenceDashboardService persistenceDashboardService) {
         return new DashboardService(
-                springPortfolioService, languagesProfileService, snapshotService, dependencyAnalysisService);
+                springPortfolioService,
+                languagesProfileService,
+                snapshotService,
+                dependencyAnalysisService,
+                persistenceDashboardService);
     }
 
     @Bean
@@ -140,12 +146,14 @@ public class EcosystemAutoConfiguration {
             LanguagesProfileService languagesProfileService,
             DatabaseHistoricalApplicationSnapshotService snapshotService,
             DependencyAnalysisService dependencyAnalysisService,
+            PersistenceDashboardService persistenceDashboardService,
             CacheManager cacheManager) {
         return new DashboardRefreshScheduler(
                 springPortfolioService,
                 languagesProfileService,
                 snapshotService,
                 dependencyAnalysisService,
+                persistenceDashboardService,
                 cacheManager);
     }
 }

@@ -17,10 +17,8 @@
  */
 package com.axelixlabs.axelix.master.service.state;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -35,14 +33,14 @@ import org.springframework.transaction.annotation.Transactional;
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
 import com.axelixlabs.axelix.common.contract.metadata.TransactionAggregatedProfile;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.PersistenceDashboardResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.PersistenceDashboardResponse.TreemapEntry;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot.SnapshotId;
 import com.axelixlabs.axelix.master.domain.Insights;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository;
+import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.ApplicationLanguages;
+import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.ApplicationPlatformVersions;
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.LatestStarterVersion;
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.ServicePersistenceInsights;
 import com.axelixlabs.axelix.master.service.convert.HistoricalApplicationSnapshotConverter;
@@ -71,54 +69,62 @@ public class DatabaseHistoricalApplicationSnapshotService {
     }
 
     /**
-     * Builds the aggregated, ecosystem-wide persistence problems view used to render the persistence dashboard.
-     * For every service only the most recent snapshot is considered, and its N + 1 and in-memory pagination
-     * occasions are counted into a single per-service magnitude (how many associations / queries are affected,
-     * independent of how many times each was loaded). Services without a given problem are omitted from the
-     * corresponding treemap.
-     *
-     * @return the {@link PersistenceDashboardResponse} with one treemap entry per affected service.
+     * Returns applications with stored snapshots or dependencies.
      */
     @Transactional(readOnly = true)
-    public PersistenceDashboardResponse getPersistenceDashboard() {
-        List<ServicePersistenceInsights> latestPerService = repository.findLatestPersistenceInsightsPerService();
+    public List<ApplicationId> getApplications() {
+        return repository.findApplications();
+    }
 
-        List<TreemapEntry> nPlusOne = new ArrayList<>();
-        List<TreemapEntry> inMemoryPagination = new ArrayList<>();
+    /**
+     * Returns the latest language information for the given applications.
+     */
+    @Transactional(readOnly = true)
+    public List<ApplicationLanguages> getLanguages(List<ApplicationId> applications) {
+        return applications.isEmpty() ? List.of() : repository.findLatestLanguagesPerService(coordinates(applications));
+    }
 
-        for (ServicePersistenceInsights service : latestPerService) {
-            PersistenceInsights insights = service.persistenceInsights();
+    /**
+     * Returns the latest Spring platform versions for the given applications.
+     */
+    @Transactional(readOnly = true)
+    public List<ApplicationPlatformVersions> getPlatformVersions(List<ApplicationId> applications) {
+        return applications.isEmpty()
+                ? List.of()
+                : repository.findLatestPlatformVersionsPerService(coordinates(applications));
+    }
 
-            int nPlusOneTotal = totalNPlusOneOccasions(insights);
-            if (nPlusOneTotal > 0) {
-                nPlusOne.add(new TreemapEntry(service.artifactId(), nPlusOneTotal));
-            }
+    /**
+     * Returns the latest persistence insights for the given applications.
+     */
+    @Transactional(readOnly = true)
+    public List<ServicePersistenceInsights> getPersistenceInsights(List<ApplicationId> applications) {
+        return applications.isEmpty()
+                ? List.of()
+                : repository.findLatestPersistenceInsightsPerService(coordinates(applications));
+    }
 
-            int inMemoryPaginationTotal = totalInMemoryPaginationOccasions(insights);
-            if (inMemoryPaginationTotal > 0) {
-                inMemoryPagination.add(new TreemapEntry(service.artifactId(), inMemoryPaginationTotal));
-            }
-        }
+    /**
+     * Returns the latest starter versions observed since the date for the given applications.
+     */
+    @Transactional(readOnly = true)
+    public List<LatestStarterVersion> getStarterVersionsSince(LocalDate since, List<ApplicationId> applications) {
+        return applications.isEmpty()
+                ? List.of()
+                : repository.findLatestStarterVersionsSince(since, coordinates(applications));
+    }
 
-        return new PersistenceDashboardResponse(nPlusOne, inMemoryPagination, Instant.now());
+    /**
+     * Returns the latest starter versions observed since the given date.
+     */
+    @Transactional(readOnly = true)
+    public List<LatestStarterVersion> getLatestStarterVersionsSince(LocalDate since) {
+        return getStarterVersionsSince(since, getApplications());
     }
 
     @Transactional(readOnly = true)
     public HistoricalApplicationSnapshot getCurrentRecord(ApplicationId applicationId) {
         return repository.findLatestApplicationSnapshot(applicationId.groupId(), applicationId.artifactId());
-    }
-
-    /**
-     * Returns the latest starter version reported by every service seen at least once since the given date.
-     *
-     * @param since the earliest date (inclusive) a snapshot must fall on to be considered
-     *
-     * @return one row per service, holding its {@code groupId}, {@code artifactId}, latest starter version and
-     *         the date it was last seen on
-     */
-    @Transactional(readOnly = true)
-    public List<LatestStarterVersion> getLatestStarterVersionsSince(LocalDate since) {
-        return repository.findLatestStarterVersionsSince(since);
     }
 
     @Transactional(readOnly = true)
@@ -180,26 +186,9 @@ public class DatabaseHistoricalApplicationSnapshotService {
         jdbcAggregateTemplate.insertAll(snapshots);
     }
 
-    /**
-     * Counts the N + 1 occasions of a service: a lazy-loading target is an N + 1 only when the very same
-     * association was lazily loaded more than once ({@code count > 1}). A single lazy load is legitimate and does
-     * not qualify. Only the fact that an association is an N + 1 matters, not how many extra queries it triggered,
-     * so every qualifying association contributes exactly one.
-     */
-    private static int totalNPlusOneOccasions(PersistenceInsights insights) {
-        return (int) insights.getTransactions().stream()
-                .flatMap(transaction -> transaction.getLazyLoadingTargets().stream())
-                .filter(lazyLoadingTarget -> lazyLoadingTarget.getCount() > 1)
-                .count();
-    }
-
-    /**
-     * Counts the in-memory pagination occasions of a service. Paginating in memory is a problem the moment it
-     * happens, so every paginated query contributes exactly one, regardless of how many times it occurred.
-     */
-    private static int totalInMemoryPaginationOccasions(PersistenceInsights insights) {
-        return (int) insights.getTransactions().stream()
-                .flatMap(transaction -> transaction.getInMemoryPagination().keySet().stream())
-                .count();
+    private static List<Object[]> coordinates(List<ApplicationId> applications) {
+        return applications.stream()
+                .map(id -> new Object[] {id.groupId(), id.artifactId()})
+                .toList();
     }
 }

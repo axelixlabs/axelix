@@ -17,6 +17,7 @@
  */
 package com.axelixlabs.axelix.master.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jdbc.repository.query.Query;
@@ -31,6 +32,9 @@ import com.axelixlabs.axelix.master.domain.ApplicationDependencies;
  * @author Nikita Kirillov
  */
 public interface ApplicationDependenciesRepository extends ListCrudRepository<ApplicationDependencies, String> {
+
+    @Query("SELECT * FROM application_dependencies WHERE (group_id, artifact_id) IN (:applications)")
+    List<ApplicationDependencies> findByApplications(@Param("applications") List<Object[]> applications);
 
     @Query("SELECT * FROM application_dependencies WHERE group_id = :groupId AND artifact_id = :artifactId")
     Optional<ApplicationDependencies> findByApplication(

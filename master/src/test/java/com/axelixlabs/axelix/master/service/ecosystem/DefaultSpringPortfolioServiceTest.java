@@ -41,8 +41,8 @@ import com.axelixlabs.axelix.master.domain.JdkVendor;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.Platform;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformName;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformReleaseLine;
-import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository;
 import com.axelixlabs.axelix.master.service.ecosystem.platform.PlatformCatalog;
+import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
 import com.axelixlabs.axelix.master.utils.database.DatabaseMatrixTest;
 
 import static com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse.MaintenanceWindowEntry;
@@ -88,7 +88,7 @@ class DefaultSpringPortfolioServiceTest {
     private static final PlatformCatalog PLATFORM_CATALOG = PLATFORMS::get;
 
     @Autowired
-    private HistoricalApplicationSnapshotRepository snapshotRepository;
+    private DatabaseHistoricalApplicationSnapshotService snapshotService;
 
     @Autowired
     private JdbcAggregateTemplate jdbcAggregateTemplate;
@@ -99,7 +99,7 @@ class DefaultSpringPortfolioServiceTest {
     void setUp() {
         jdbcAggregateTemplate.deleteAll(HistoricalApplicationSnapshot.class);
 
-        subject = new DefaultSpringPortfolioService(snapshotRepository, PLATFORM_CATALOG);
+        subject = new DefaultSpringPortfolioService(snapshotService, PLATFORM_CATALOG);
     }
 
     @Test
@@ -113,7 +113,7 @@ class DefaultSpringPortfolioServiceTest {
                 snapshot("app-e", TODAY, "3.5.0", "6.2.0")));
 
         // when.
-        SpringPortfolioResponse response = subject.getSpringPortfolio();
+        SpringPortfolioResponse response = subject.getSpringPortfolio(snapshotService.getApplications());
 
         // then.
         assertThat(response.applicationsTotal()).isEqualTo(5);
@@ -181,7 +181,7 @@ class DefaultSpringPortfolioServiceTest {
                 snapshot("app-a", TODAY.minusDays(2), "2.7.0", "5.3.0"), snapshot("app-a", TODAY, "3.5.2", "6.2.1")));
 
         // when.
-        SpringPortfolioResponse response = subject.getSpringPortfolio();
+        SpringPortfolioResponse response = subject.getSpringPortfolio(snapshotService.getApplications());
 
         // then only the latest snapshot is counted, exactly once.
         assertThat(response.applicationsTotal()).isEqualTo(1);
@@ -206,7 +206,7 @@ class DefaultSpringPortfolioServiceTest {
                 snapshot("c", TODAY, "9.9.1", "6.2.1")));
 
         // when.
-        List<SpringPortfolioApplication> applications = subject.getApplications();
+        List<SpringPortfolioApplication> applications = subject.getApplications(snapshotService.getApplications());
 
         // then.
         assertThat(applications)
@@ -218,7 +218,7 @@ class DefaultSpringPortfolioServiceTest {
 
     @Test
     void listsNoApplicationsForAnEmptyPortfolio() {
-        assertThat(subject.getApplications()).isEmpty();
+        assertThat(subject.getApplications(snapshotService.getApplications())).isEmpty();
     }
 
     private static HistoricalApplicationSnapshot snapshot(

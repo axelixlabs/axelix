@@ -28,6 +28,7 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
 
 import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
+import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot.SnapshotId;
 import com.axelixlabs.axelix.master.domain.JavaVersion;
@@ -41,6 +42,13 @@ import com.axelixlabs.axelix.master.domain.JdkVendor;
  */
 public interface HistoricalApplicationSnapshotRepository
         extends CrudRepository<HistoricalApplicationSnapshot, SnapshotId> {
+
+    @Query("""
+            SELECT group_id, artifact_id FROM historical_application_snapshots
+            UNION
+            SELECT group_id, artifact_id FROM application_dependencies
+            """)
+    List<ApplicationId> findApplications();
 
     @Query("""
             SELECT
@@ -72,17 +80,20 @@ public interface HistoricalApplicationSnapshotRepository
      */
     @Query("""
             SELECT
+                s.group_id AS group_id,
                 s.artifact_id AS artifact_id,
                 s.persistence_insights AS persistence_insights
             FROM historical_application_snapshots s
-            WHERE s.date = (
+            WHERE (s.group_id, s.artifact_id) IN (:applications)
+              AND s.date = (
                 SELECT MAX(latest.date)
                 FROM historical_application_snapshots latest
                 WHERE latest.group_id = s.group_id
                   AND latest.artifact_id = s.artifact_id
             )
             """)
-    List<ServicePersistenceInsights> findLatestPersistenceInsightsPerService();
+    List<ServicePersistenceInsights> findLatestPersistenceInsightsPerService(
+            @Param("applications") List<Object[]> applications);
 
     /**
      * Returns the latest starter version reported by every service seen at least once within the given window.
@@ -102,7 +113,8 @@ public interface HistoricalApplicationSnapshotRepository
                 s.date AS date
             FROM historical_application_snapshots s
             WHERE
-                s.date >= :since
+                (s.group_id, s.artifact_id) IN (:applications)
+                AND s.date >= :since
                 AND s.date = (
                     SELECT MAX(latest.date)
                     FROM historical_application_snapshots latest
@@ -111,7 +123,8 @@ public interface HistoricalApplicationSnapshotRepository
                       AND latest.date >= :since
                 )
             """)
-    List<LatestStarterVersion> findLatestStarterVersionsSince(@Param("since") LocalDate since);
+    List<LatestStarterVersion> findLatestStarterVersionsSince(
+            @Param("since") LocalDate since, @Param("applications") List<Object[]> applications);
 
     // Select * is generally a bad idea. Here, it does not cost that much, but still.
     @Query(value = """
@@ -138,7 +151,8 @@ public interface HistoricalApplicationSnapshotRepository
                 s.spring_framework_version AS spring_framework_version
             FROM historical_application_snapshots s
             WHERE
-                s.date = (
+                (s.group_id, s.artifact_id) IN (:applications)
+                AND s.date = (
                     SELECT MAX(latest.date)
                     FROM historical_application_snapshots latest
                     WHERE latest.group_id = s.group_id
@@ -147,7 +161,8 @@ public interface HistoricalApplicationSnapshotRepository
                 AND s.spring_boot_version IS NOT NULL
                 AND s.spring_framework_version IS NOT NULL
             """)
-    List<ApplicationPlatformVersions> findLatestPlatformVersionsPerService();
+    List<ApplicationPlatformVersions> findLatestPlatformVersionsPerService(
+            @Param("applications") List<Object[]> applications);
 
     /**
      * Returns the JVM languages profile of every service in the ecosystem. For every service (identified by its
@@ -162,22 +177,24 @@ public interface HistoricalApplicationSnapshotRepository
                 s.jdk_vendor AS jdk_vendor,
                 s.kotlin_version AS kotlin_version
             FROM historical_application_snapshots s
-            WHERE s.date = (
+            WHERE (s.group_id, s.artifact_id) IN (:applications)
+              AND s.date = (
                 SELECT MAX(latest.date)
                 FROM historical_application_snapshots latest
                 WHERE latest.group_id = s.group_id
                   AND latest.artifact_id = s.artifact_id
             )
             """)
-    List<ApplicationLanguages> findLatestLanguagesPerService();
+    List<ApplicationLanguages> findLatestLanguagesPerService(@Param("applications") List<Object[]> applications);
 
     /**
      * The latest persistence insights of a single service.
      *
+     * @param groupId the application group id.
      * @param artifactId the artifact id of the service (used as its displayable name).
      * @param persistenceInsights the persistence insights taken from the service's most recent snapshot.
      */
-    record ServicePersistenceInsights(String artifactId, PersistenceInsights persistenceInsights) {}
+    record ServicePersistenceInsights(String groupId, String artifactId, PersistenceInsights persistenceInsights) {}
 
     /**
      * The Spring Boot / Spring Framework versions of a single service, taken from its most recent snapshot.

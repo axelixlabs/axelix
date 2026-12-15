@@ -32,11 +32,12 @@ import org.jspecify.annotations.Nullable;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguageApplication;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse.JdkReleaseLine;
+import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.JdkVendor;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformReleaseLine;
-import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository;
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.ApplicationLanguages;
 import com.axelixlabs.axelix.master.service.ecosystem.platform.PlatformCatalog;
+import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
 import com.axelixlabs.axelix.master.utils.SemanticVersion;
 
 import static com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse.JavaReleaseUsage;
@@ -48,22 +49,23 @@ import static com.axelixlabs.axelix.master.api.external.response.dashboard.Langu
  * Default implementation of {@link LanguagesProfileService}.
  *
  * @author Mikhail Polivakha
+ * @author Nikita Kirillov
  */
 public class DefaultLanguagesProfileService implements LanguagesProfileService {
 
-    private final HistoricalApplicationSnapshotRepository snapshotRepository;
+    private final DatabaseHistoricalApplicationSnapshotService snapshotService;
 
     private final PlatformCatalog platformCatalog;
 
     public DefaultLanguagesProfileService(
-            HistoricalApplicationSnapshotRepository snapshotRepository, PlatformCatalog platformCatalog) {
+            DatabaseHistoricalApplicationSnapshotService snapshotService, PlatformCatalog platformCatalog) {
         this.platformCatalog = platformCatalog;
-        this.snapshotRepository = snapshotRepository;
+        this.snapshotService = snapshotService;
     }
 
     @Override
-    public LanguagesProfileResponse getLanguagesProfile() {
-        List<ApplicationLanguages> applications = snapshotRepository.findLatestLanguagesPerService();
+    public LanguagesProfileResponse getLanguagesProfile(List<ApplicationId> applicationIds) {
+        List<ApplicationLanguages> applications = snapshotService.getLanguages(applicationIds);
 
         int applicationsTotal = applications.size();
 
@@ -182,9 +184,9 @@ public class DefaultLanguagesProfileService implements LanguagesProfileService {
     }
 
     @Override
-    public List<LanguageApplication> getApplications() {
+    public List<LanguageApplication> getApplications(List<ApplicationId> applicationIds) {
         LocalDate today = LocalDate.now();
-        return snapshotRepository.findLatestLanguagesPerService().stream()
+        return snapshotService.getLanguages(applicationIds).stream()
                 .map(app -> {
                     int release = app.javaVersion().feature();
                     return new LanguageApplication(

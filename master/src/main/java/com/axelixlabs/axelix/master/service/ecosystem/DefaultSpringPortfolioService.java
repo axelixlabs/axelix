@@ -32,12 +32,13 @@ import org.springframework.util.StringUtils;
 
 import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioApplication;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse;
+import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.Platform;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformName;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformReleaseLine;
-import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository;
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.ApplicationPlatformVersions;
 import com.axelixlabs.axelix.master.service.ecosystem.platform.PlatformCatalog;
+import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
 
 import static com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse.MaintenanceWindowEntry;
 import static com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse.PlatformDistribution;
@@ -51,18 +52,18 @@ import static com.axelixlabs.axelix.master.api.external.response.dashboard.Sprin
  */
 public class DefaultSpringPortfolioService implements SpringPortfolioService {
 
-    private final HistoricalApplicationSnapshotRepository snapshotRepository;
+    private final DatabaseHistoricalApplicationSnapshotService snapshotService;
     private final PlatformCatalog platformCatalog;
 
     public DefaultSpringPortfolioService(
-            HistoricalApplicationSnapshotRepository snapshotRepository, PlatformCatalog platformCatalog) {
-        this.snapshotRepository = snapshotRepository;
+            DatabaseHistoricalApplicationSnapshotService snapshotService, PlatformCatalog platformCatalog) {
+        this.snapshotService = snapshotService;
         this.platformCatalog = platformCatalog;
     }
 
     @Override
-    public SpringPortfolioResponse getSpringPortfolio() {
-        List<ApplicationPlatformVersions> applications = snapshotRepository.findLatestPlatformVersionsPerService();
+    public SpringPortfolioResponse getSpringPortfolio(List<ApplicationId> applicationIds) {
+        List<ApplicationPlatformVersions> applications = snapshotService.getPlatformVersions(applicationIds);
 
         LocalDate today = LocalDate.now();
         Platform springBoot = platformCatalog.find(PlatformName.SPRING_BOOT);
@@ -105,12 +106,12 @@ public class DefaultSpringPortfolioService implements SpringPortfolioService {
     }
 
     @Override
-    public List<SpringPortfolioApplication> getApplications() {
+    public List<SpringPortfolioApplication> getApplications(List<ApplicationId> applicationIds) {
         LocalDate today = LocalDate.now();
         Platform springBoot = platformCatalog.find(PlatformName.SPRING_BOOT);
         Platform springFramework = platformCatalog.find(PlatformName.SPRING_FRAMEWORK);
 
-        return snapshotRepository.findLatestPlatformVersionsPerService().stream()
+        return snapshotService.getPlatformVersions(applicationIds).stream()
                 .map(app -> new SpringPortfolioApplication(
                         assembleAppName(app),
                         Platform.springReleaseLine(app.springBootVersion()),

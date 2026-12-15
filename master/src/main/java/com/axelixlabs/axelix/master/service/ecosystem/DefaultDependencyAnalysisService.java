@@ -191,8 +191,8 @@ public class DefaultDependencyAnalysisService implements DependencyAnalysisServi
     }
 
     @Override
-    public DependenciesDashboardResponse getDashboard() {
-        LibrariesUsage usage = aggregateLibrariesUsage();
+    public DependenciesDashboardResponse getDashboard(List<ApplicationId> applications) {
+        LibrariesUsage usage = aggregateLibrariesUsage(applications);
 
         Map<SupportStatus, Long> librariesByStatus = new EnumMap<>(SupportStatus.class);
         Map<Ecosystem, Map<SupportStatus, Long>> riskyLibrariesByEcosystem = new EnumMap<>(Ecosystem.class);
@@ -219,10 +219,10 @@ public class DefaultDependencyAnalysisService implements DependencyAnalysisServi
     }
 
     @Override
-    public DependencyLibrariesResponse getLibraries(DependencyLibrariesQuery query) {
+    public DependencyLibrariesResponse getLibraries(DependencyLibrariesQuery query, List<ApplicationId> applications) {
         validatePage(query.page(), query.size());
 
-        LibrariesUsage usage = aggregateLibrariesUsage();
+        LibrariesUsage usage = aggregateLibrariesUsage(applications);
 
         List<UsedLibrary> matching = usage.applicationsCountByLibrary().entrySet().stream()
                 .map(entry -> toUsedLibrary(entry.getKey(), entry.getValue(), usage))
@@ -246,10 +246,11 @@ public class DefaultDependencyAnalysisService implements DependencyAnalysisServi
     }
 
     @Override
-    public DependencyApplicationsResponse getApplications(DependencyApplicationsQuery query) {
+    public DependencyApplicationsResponse getApplications(
+            DependencyApplicationsQuery query, List<ApplicationId> applications) {
         validatePage(query.page(), query.size());
         String search = query.search() == null ? "" : query.search().trim().toLowerCase(Locale.ROOT);
-        List<ApplicationUsage> matching = applicationDependenciesRepository.findAll().stream()
+        List<ApplicationUsage> matching = getDependencies(applications).stream()
                 .filter(application -> {
                     ApplicationId id = application.applicationId();
                     return (id.groupId() + ":" + id.artifactId())
@@ -331,11 +332,10 @@ public class DefaultDependencyAnalysisService implements DependencyAnalysisServi
     /**
      * Walks every stored SBOM once. A service is counted once per library, and once per version of it.
      */
-    private LibrariesUsage aggregateLibrariesUsage() {
-        // TODO: We know that findAll() here is bad, especially since each row holds the full SBOM
-        //  of the application, which is parsed on every request. We're just making it work now,
-        //  then we're going to make it right.
-        List<ParsedSbom> sboms = applicationDependenciesRepository.findAll().stream()
+    private LibrariesUsage aggregateLibrariesUsage(List<ApplicationId> applications) {
+        // TODO: Each selected application's full SBOM is loaded and parsed on every request.
+        //  Avoid repeating this work when the stored SBOM has not changed.
+        List<ParsedSbom> sboms = getDependencies(applications).stream()
                 .map(this::parseOrSkip)
                 .flatMap(Optional::stream)
                 .toList();
@@ -391,6 +391,16 @@ public class DefaultDependencyAnalysisService implements DependencyAnalysisServi
             log.warn("Skipping the unparsable dependency SBOM of '{}'", application.applicationId(), e);
             return Optional.empty();
         }
+    }
+
+    private List<ApplicationDependencies> getDependencies(List<ApplicationId> applications) {
+        if (applications.isEmpty()) {
+            return List.of();
+        }
+        List<Object[]> coordinates = applications.stream()
+                .map(id -> new Object[] {id.groupId(), id.artifactId()})
+                .toList();
+        return applicationDependenciesRepository.findByApplications(coordinates);
     }
 
     private AppFrameworkInfo platformWindowOf(Instance instance) {

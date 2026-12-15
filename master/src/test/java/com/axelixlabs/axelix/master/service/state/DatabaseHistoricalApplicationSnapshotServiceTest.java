@@ -48,6 +48,7 @@ import com.axelixlabs.axelix.master.domain.JavaVersion;
 import com.axelixlabs.axelix.master.domain.JdkVendor;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.repository.InstanceRepository;
+import com.axelixlabs.axelix.master.service.dashboard.PersistenceDashboardService;
 import com.axelixlabs.axelix.master.utils.TestInstanceFactory;
 import com.axelixlabs.axelix.master.utils.TestMetadataFactory;
 import com.axelixlabs.axelix.master.utils.database.DatabaseMatrixTest;
@@ -63,6 +64,9 @@ import static org.assertj.core.api.Assertions.tuple;
  */
 @DatabaseMatrixTest
 class DatabaseHistoricalApplicationSnapshotServiceTest {
+
+    @Autowired
+    private PersistenceDashboardService persistenceDashboardService;
 
     @Autowired
     private DatabaseHistoricalApplicationSnapshotService subject;
@@ -431,7 +435,8 @@ class DatabaseHistoricalApplicationSnapshotServiceTest {
             jdbcAggregateTemplate.insertAll(List.of(both, mixed, singleLazyLoad, paginationOnly, clean));
 
             // when.
-            PersistenceDashboardResponse dashboard = subject.getPersistenceDashboard();
+            PersistenceDashboardResponse dashboard =
+                    persistenceDashboardService.getDashboard(subject.getApplications());
 
             // then.
             assertThat(dashboard.nPlusOne())
@@ -459,7 +464,8 @@ class DatabaseHistoricalApplicationSnapshotServiceTest {
             jdbcAggregateTemplate.insertAll(List.of(stale, current));
 
             // when.
-            PersistenceDashboardResponse dashboard = subject.getPersistenceDashboard();
+            PersistenceDashboardResponse dashboard =
+                    persistenceDashboardService.getDashboard(subject.getApplications());
 
             // then.
             assertThat(dashboard.nPlusOne())
@@ -473,7 +479,8 @@ class DatabaseHistoricalApplicationSnapshotServiceTest {
         @Test
         void shouldReturnEmptyDashboardWhenNoSnapshotsExist() {
             // when.
-            PersistenceDashboardResponse dashboard = subject.getPersistenceDashboard();
+            PersistenceDashboardResponse dashboard =
+                    persistenceDashboardService.getDashboard(subject.getApplications());
 
             // then.
             assertThat(dashboard.nPlusOne()).isEmpty();
