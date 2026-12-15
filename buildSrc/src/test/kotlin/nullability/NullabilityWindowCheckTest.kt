@@ -49,7 +49,7 @@ class NullabilityWindowCheckTest {
         assertEquals(
             listOf(
                 "Sample.java:3: 'pid' is required since 1.3.0 and the compatibility window has passed "
-                    + "for the version being built (1.7.0): remove @Nullable and @RequiredSince"),
+                    + "for the version being built (1.7.0): remove @Nullable, then @RequiredSince"),
             problems)
     }
 

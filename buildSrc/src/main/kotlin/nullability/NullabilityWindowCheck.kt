@@ -116,7 +116,7 @@ object NullabilityWindowCheck {
 
             return if (CompatibilityWindow.hasPassed(currentVersion, sinceVersion)) {
                 "$location '${variable.name}' is required since $since and the compatibility window has passed " +
-                    "for the version being built ($currentVersion): remove @Nullable and @RequiredSince"
+                    "for the version being built ($currentVersion): remove @Nullable, then @RequiredSince"
             } else null
         }
 
