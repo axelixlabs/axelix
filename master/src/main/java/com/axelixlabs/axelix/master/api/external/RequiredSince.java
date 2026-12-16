@@ -24,8 +24,12 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * The annotation that signals that this field is indeed required, and it will alsways present, but only since
+ * The annotation that signals that this field is indeed required, and it will always be present, but only since
  * a given version of Axelix starter.
+ *
+ * <p>The field is {@code @Nullable} only while the starters older than that version are still within the
+ * compatibility window. Once the window has passed, the build fails (see {@code checkNullabilityWindow}) until
+ * {@code @Nullable} is removed. This annotation has served its purpose by then, so it should be removed as well.
  *
  * @author Mikhail Polivakha
  */
