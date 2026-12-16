@@ -19,7 +19,10 @@ package com.axelixlabs.axelix.master.api.external.response.configprops;
 
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import org.jspecify.annotations.Nullable;
+
+import com.axelixlabs.axelix.master.api.external.response.DangerousValueResponse;
 
 /**
  * The configuration properties of a service.
@@ -41,11 +44,9 @@ public record ConfigurationPropertiesFeedResponse(List<Bean> beans) {
      * @param dangerousValue The dangerous value details, if any.
      */
     public record Entry(
-            String key, @Nullable String value, @Nullable DangerousValue dangerousValue) {}
+            String key,
+            @Nullable String value,
 
-    /**
-     * @param rationale The reason the value is dangerous.
-     * @param alternativeExample A safer example, if available.
-     */
-    public record DangerousValue(String rationale, String alternativeExample) {}
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable
+            DangerousValueResponse dangerousValue) {}
 }

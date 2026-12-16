@@ -27,8 +27,8 @@ import org.springframework.stereotype.Service;
 import com.axelixlabs.axelix.common.contract.configprops.ConfigurationPropertiesEntry;
 import com.axelixlabs.axelix.common.contract.configprops.ConfigurationPropertiesFeed;
 import com.axelixlabs.axelix.common.utils.PropertyNameNormalizer;
+import com.axelixlabs.axelix.master.api.external.response.DangerousValueResponse;
 import com.axelixlabs.axelix.master.api.external.response.configprops.ConfigurationPropertiesFeedResponse;
-import com.axelixlabs.axelix.master.api.external.response.configprops.ConfigurationPropertiesFeedResponse.DangerousValue;
 import com.axelixlabs.axelix.master.api.external.response.configprops.ConfigurationPropertiesFeedResponse.Entry;
 import com.axelixlabs.axelix.master.domain.DangerousPropertyValue;
 import com.axelixlabs.axelix.master.service.convert.response.Converter;
@@ -67,15 +67,11 @@ public class ConfigurationPropertiesFeedConverter
                 .toList();
     }
 
-    private @Nullable DangerousValue detectDangerousValue(String prefix, ConfigurationPropertiesEntry entry) {
+    private @Nullable DangerousValueResponse detectDangerousValue(String prefix, ConfigurationPropertiesEntry entry) {
         String entryKey = entry.getKey();
         String name = prefix.isEmpty() ? entryKey : prefix + "." + entryKey;
         // Match collection elements against the dictionary entry without the index, e.g. include[0] -> include.
         String normalizedName = propertyNameNormalizer.normalize(name.replaceAll("\\[\\d+\\]", ""));
-        DangerousPropertyValue.DangerousValue dangerousValue =
-                DangerousPropertyValue.resolve(normalizedName, entry.getValue());
-        return dangerousValue == null
-                ? null
-                : new DangerousValue(dangerousValue.rationale(), dangerousValue.alternative());
+        return DangerousValueResponse.from(DangerousPropertyValue.resolve(normalizedName, entry.getValue()));
     }
 }

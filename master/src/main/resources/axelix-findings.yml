@@ -1,0 +1,182 @@
+# Allocate new IDs sequentially. Keep published IDs stable and never reuse retired IDs.
+
+AXLX-1000:
+  title: Disable Open Session in View
+  concern: PERFORMANCE
+  rationale: >-
+    Open Session In View keeps the persistence context open for the whole duration of the request, which
+    hides the transaction boundaries, silently triggers lazy loading in the view layer and, as a
+    consequence, leads to the N+1 problem and to the database connections being held much longer than
+    necessary.
+
+AXLX-1001:
+  title: Disable automatic schema recreation
+  concern: RELIABILITY
+  rationale: >-
+    Hibernate recreates the whole schema on every startup, which means a guaranteed data loss. This is
+    acceptable for a throwaway local setup, but never for an environment whose data matters.
+
+AXLX-1002:
+  title: Prevent Liquibase from dropping the schema
+  concern: RELIABILITY
+  rationale: >-
+    Liquibase drops existing database objects before running migrations at startup. If the application
+    points to a production database, a restart can erase tables and their data.
+
+AXLX-1003:
+  title: Disable the Flyway clean command
+  concern: RELIABILITY
+  rationale: >-
+    This permits Flyway's clean operation to run against the configured schemas. An accidental clean against
+    production can delete tables and their data.
+
+AXLX-1004:
+  title: Disable SQL output to the console
+  concern: PERFORMANCE
+  rationale: >-
+    The generated SQL is printed straight to the standard output, bypassing the logging subsystem entirely,
+    so it can be neither formatted, nor filtered, nor correlated with anything else. Raising the
+    'org.hibernate.SQL' logger to DEBUG achieves the same goal without any of that.
+
+AXLX-1005:
+  title: Disable trace logging of Hibernate bind parameters
+  concern: SECURITY
+  rationale: >-
+    Hibernate logs the values it binds to SQL parameters, including personal data or tokens. These values
+    can reach application logs even if the statement fails or the transaction rolls back. To inspect SQL
+    statements, use the org.hibernate.SQL logger at DEBUG.
+
+AXLX-1006:
+  title: Disable trace logging of Hibernate query results
+  concern: SECURITY
+  rationale: >-
+    Hibernate logs values it reads from JDBC results, which can include sensitive stored data. Those values
+    can reach application logs even if they are never returned to the caller. To inspect SQL statements, use
+    the org.hibernate.SQL logger at DEBUG.
+
+AXLX-1007:
+  title: Disable lazy loading outside transactions
+  concern: PERFORMANCE
+  rationale: >-
+    Every lazy association accessed outside of a transaction is loaded in a separate short-lived session of
+    its own. This masks the missing transaction boundaries instead of exposing them, and turns a
+    LazyInitializationException into a swarm of unnoticed queries.
+
+AXLX-1008:
+  title: Remove stack traces from error responses
+  concern: SECURITY
+  rationale: >-
+    Spring Boot includes stack traces in error responses whenever a trace is available. These traces reveal
+    internal class and method names and which libraries the application uses.
+
+AXLX-1009:
+  title: Remove internal messages from error responses
+  concern: SECURITY
+  rationale: >-
+    Spring Boot includes internal error messages in HTTP error responses when available. Those messages can
+    reveal file paths, SQL statements, or database details to callers.
+
+AXLX-1010:
+  title: Remove binding errors from error responses
+  concern: SECURITY
+  rationale: >-
+    Spring Boot includes binding and validation errors in HTTP error responses when available. This can
+    reveal internal field names and echo rejected input, including sensitive values.
+
+AXLX-1011:
+  title: Hide exception class names in error responses
+  concern: SECURITY
+  rationale: >-
+    Spring Boot can include the fully qualified exception class name in HTTP error responses. This reveals
+    internal class and package names that can help callers identify the application components and libraries
+    behind a failure.
+
+AXLX-1012:
+  title: Disable detailed request logging in Spring MVC
+  concern: SECURITY
+  rationale: >-
+    Spring MVC can log unmasked request parameters and headers when DEBUG or TRACE logging is active. This
+    can put sensitive form values, session cookies, or authorization tokens in application logs.
+
+AXLX-1013:
+  title: Disable detailed request logging in HTTP codecs
+  concern: SECURITY
+  rationale: >-
+    Reactive HTTP codecs can log form values at DEBUG and headers at TRACE. This can put sensitive form
+    values, session cookies, or authorization tokens in application logs.
+
+AXLX-1014:
+  title: Enable graceful shutdown
+  concern: RELIABILITY
+  rationale: >-
+    Immediate shutdown can interrupt in-flight HTTP requests during restarts and deployments. Graceful
+    shutdown gives active requests time to complete.
+
+AXLX-1015:
+  title: Mask values in the Actuator env endpoint
+  concern: SECURITY
+  rationale: >-
+    The Actuator env endpoint can return environment values without masking them. Anyone with endpoint
+    access could see credentials or API tokens stored in environment properties. Use the Axelix UI or MCP
+    server to inspect environment properties and keep the standard Actuator env endpoint unexposed.
+
+AXLX-1016:
+  title: Mask values in the Actuator configprops endpoint
+  concern: SECURITY
+  rationale: >-
+    The Actuator configprops endpoint can return configuration values without masking them. Anyone with
+    endpoint access could see passwords or tokens bound to configuration beans. Use the Axelix UI or MCP
+    server to inspect configuration properties and keep the standard Actuator configprops endpoint
+    unexposed.
+
+AXLX-1017:
+  title: Limit HTTP exposure of Actuator endpoints
+  concern: SECURITY
+  rationale: >-
+    Every actuator endpoint present on the classpath is exposed over HTTP, including the ones that dump the
+    heap, the thread stacks, the environment and the configuration properties. The endpoints that are
+    actually needed are better listed explicitly.
+
+AXLX-1018:
+  title: Disable the H2 Console
+  concern: SECURITY
+  rationale: >-
+    This enables the H2 development console over HTTP. Anyone who can reach the console and sign in can run
+    SQL to read, change, or delete database data.
+
+AXLX-1019:
+  title: Disable automatic schema creation and removal
+  concern: RELIABILITY
+  rationale: >-
+    Hibernate creates the schema on startup and drops it on shutdown, which means a guaranteed data loss.
+    This is acceptable for a throwaway local setup, but never for an environment whose data matters.
+
+AXLX-1020:
+  title: Disable automatic schema updates
+  concern: RELIABILITY
+  rationale: >-
+    Hibernate alters the schema implicitly at runtime, based on whatever the entity mapping happens to be.
+    The resulting migration is neither reviewed nor reproducible, and Hibernate never drops or renames
+    anything, so the schema silently drifts away from the mapping. A dedicated migration tool, such as
+    Liquibase or Flyway, is the way to evolve a schema you care about.
+
+AXLX-1021:
+  title: Prevent clients from requesting stack traces
+  concern: SECURITY
+  rationale: >-
+    Clients can ask Spring Boot to include stack traces in error responses. Those traces reveal internal
+    class names and library details that help callers map the application.
+
+AXLX-1022:
+  title: Prevent clients from requesting internal error messages
+  concern: SECURITY
+  rationale: >-
+    Clients can ask Spring Boot to include internal error messages in HTTP error responses. Those messages
+    can reveal file paths, SQL statements, or database details.
+
+AXLX-1023:
+  title: Prevent clients from requesting binding errors
+  concern: SECURITY
+  rationale: >-
+    Clients can ask Spring Boot to include binding and validation errors in HTTP error responses. Those
+    errors can reveal internal field names or echo sensitive input.

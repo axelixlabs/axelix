@@ -26,8 +26,8 @@ import com.axelixlabs.axelix.common.contract.env.EnvironmentFeed;
 import com.axelixlabs.axelix.common.contract.env.Property;
 import com.axelixlabs.axelix.common.contract.env.PropertySource;
 import com.axelixlabs.axelix.common.utils.DefaultPropertyNameNormalizer;
-import com.axelixlabs.axelix.master.domain.DangerousPropertyValue;
 import com.axelixlabs.axelix.master.domain.DangerousPropertyValue.DangerousValue;
+import com.axelixlabs.axelix.master.domain.findings.FindingId;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -36,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @author Sergey Cherkasov
  */
-class DefaultDangerousPropertyValueDetectorTest {
+class DefaultDangerousPropertyDetectorTest {
 
     private final DefaultDangerousPropertyDetector subject =
             new DefaultDangerousPropertyDetector(new DefaultPropertyNameNormalizer());
@@ -51,11 +51,8 @@ class DefaultDangerousPropertyValueDetectorTest {
         Map<Property, DangerousValue> result = subject.detect(feed);
 
         // then.
-        DangerousValue openInView = DangerousPropertyValue.OPEN_IN_VIEW.getDangerousValues().stream()
-                .filter(value -> "true".equals(value.value()))
-                .findFirst()
-                .orElseThrow();
-        assertThat(result).containsExactly(Map.entry(property, openInView));
+        assertThat(result)
+                .containsExactly(Map.entry(property, new DangerousValue("true", new FindingId("AXLX-1000"), "false")));
     }
 
     @Test

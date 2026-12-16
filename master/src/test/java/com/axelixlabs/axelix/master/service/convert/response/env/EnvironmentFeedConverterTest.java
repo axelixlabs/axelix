@@ -26,9 +26,10 @@ import org.junit.jupiter.api.Test;
 import com.axelixlabs.axelix.common.contract.env.EnvironmentFeed;
 import com.axelixlabs.axelix.common.contract.env.Property;
 import com.axelixlabs.axelix.common.contract.env.PropertySource;
+import com.axelixlabs.axelix.master.api.external.response.DangerousValueResponse;
 import com.axelixlabs.axelix.master.api.external.response.env.EnvironmentFeedResponse;
-import com.axelixlabs.axelix.master.domain.DangerousPropertyValue;
 import com.axelixlabs.axelix.master.domain.DangerousPropertyValue.DangerousValue;
+import com.axelixlabs.axelix.master.domain.findings.FindingId;
 import com.axelixlabs.axelix.master.service.transport.PropertySanitizer;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -58,13 +59,11 @@ class EnvironmentFeedConverterTest {
 
         // then.
         verify(sanitizer).sanitize(same(feed));
-        DangerousValue openInView = DangerousPropertyValue.OPEN_IN_VIEW
-                .getDangerousValues()
-                .iterator()
-                .next();
-        assertThat(response.propertySources().get(0).properties().get(0).dangerousValue())
-                .isEqualTo(
-                        new EnvironmentFeedResponse.DangerousValue(openInView.rationale(), openInView.alternative()));
+        DangerousValueResponse dangerousValue =
+                response.propertySources().getFirst().properties().getFirst().dangerousValue();
+        assertThat(dangerousValue.findingId()).isEqualTo("AXLX-1000");
+        assertThat(dangerousValue.title()).isEqualTo("Disable Open Session in View");
+        assertThat(dangerousValue.alternativeExample()).isEqualTo("false");
         assertThat(response.propertySources().get(1).properties().get(0).dangerousValue())
                 .isNull();
     }
@@ -72,12 +71,7 @@ class EnvironmentFeedConverterTest {
     private EnvironmentFeed openInViewFeedDetectedInFirstSource() {
         Property effective = new Property().name("spring.jpa.open-in-view").value("true");
         Property overridden = new Property().name("spring.jpa.open-in-view").value("true");
-        dangerousProperties.put(
-                effective,
-                DangerousPropertyValue.OPEN_IN_VIEW
-                        .getDangerousValues()
-                        .iterator()
-                        .next());
+        dangerousProperties.put(effective, new DangerousValue("true", new FindingId("AXLX-1000"), "false"));
 
         return new EnvironmentFeed()
                 .activeProfiles(List.of("production"))

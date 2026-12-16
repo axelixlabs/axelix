@@ -24,6 +24,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.axelixlabs.axelix.common.contract.env.DeprecationLevel;
 import com.axelixlabs.axelix.common.contract.env.InjectionType;
+import com.axelixlabs.axelix.master.api.external.response.DangerousValueResponse;
 
 /**
  * The environment properties of a service.
@@ -74,7 +75,7 @@ public record EnvironmentFeedResponse(
             @Nullable List<InjectionPoint> injectionPoints,
 
             @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable
-            DangerousValue dangerousValue) {}
+            DangerousValueResponse dangerousValue) {}
 
     /**
      * The deprecation details of a property.
@@ -102,14 +103,4 @@ public record EnvironmentFeedResponse(
      */
     public record InjectionPoint(
             String beanName, InjectionType injectionType, String targetName, String propertyExpression) {}
-
-    /**
-     * Details of a dangerous property value.
-     *
-     * @param rationale The reason the value is dangerous.
-     * @param alternativeExample A safer example, if available.
-     *
-     * @author Sergey Cherkasov
-     */
-    public record DangerousValue(String rationale, @Nullable String alternativeExample) {}
 }
