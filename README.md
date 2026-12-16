@@ -44,7 +44,7 @@ Axelix analyses your app on every layer, from the JVM up through the framework a
   `spring.jpa.show-sql=true` in production, actuator endpoints exposed via a `*` wildcard.
 
 ## Look inside a running application
-https://github.com/user-attachments/assets/81a884f0-a04e-4800-a683-5ed54f4ce8eb
+https://github.com/user-attachments/assets/d2b28a61-7cc3-46da-b8fd-599c5bfbb5f4
 
 Beyond detection, Axelix lets you inspect the live state of a running Spring Boot application, which
 is what advanced runtime debugging really comes down to. The web console exposes the capabilities below. The built-in MCP server gives AI agents access to
