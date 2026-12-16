@@ -19,7 +19,6 @@ package com.axelixlabs.axelix.master.service.env;
 
 import java.util.HashMap;
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
@@ -28,10 +27,8 @@ import com.axelixlabs.axelix.common.contract.env.EnvironmentFeed;
 import com.axelixlabs.axelix.common.contract.env.Property;
 import com.axelixlabs.axelix.common.contract.env.PropertySource;
 import com.axelixlabs.axelix.common.utils.PropertyNameNormalizer;
-import com.axelixlabs.axelix.master.domain.findings.FindingRegistry;
-import com.axelixlabs.axelix.master.domain.findings.FindingTechnology;
-import com.axelixlabs.axelix.master.domain.findings.PropertyFinding;
-import com.axelixlabs.axelix.master.domain.findings.PropertyFindingDiscoveryFunction;
+import com.axelixlabs.axelix.master.domain.DangerousPropertyValue;
+import com.axelixlabs.axelix.master.domain.DangerousPropertyValue.DangerousValue;
 
 /**
  * Default {@link DangerousPropertyDetector}.
@@ -48,7 +45,7 @@ public class DefaultDangerousPropertyDetector implements DangerousPropertyDetect
     }
 
     @Override
-    public Map<Property, List<PropertyFinding>> detect(EnvironmentFeed feed) {
+    public Map<Property, DangerousValue> detect(EnvironmentFeed feed) {
         Map<String, Property> effectiveProperties = new HashMap<>();
 
         for (PropertySource propertySource : feed.getPropertySources()) {
@@ -57,15 +54,13 @@ public class DefaultDangerousPropertyDetector implements DangerousPropertyDetect
             }
         }
 
-        List<PropertyFindingDiscoveryFunction> checks =
-                FindingRegistry.getPropertyChecks(FindingTechnology.CONFIGURATION);
-        Map<Property, List<PropertyFinding>> dangerousProperties = new IdentityHashMap<>();
+        Map<Property, DangerousValue> dangerousProperties = new IdentityHashMap<>();
 
         effectiveProperties.forEach((normalizedName, property) -> {
-            List<PropertyFinding> findings = FindingRegistry.checkProperty(checks, normalizedName, property.getValue());
+            DangerousValue dangerousProperty = DangerousPropertyValue.resolve(normalizedName, property.getValue());
 
-            if (!findings.isEmpty()) {
-                dangerousProperties.put(property, findings);
+            if (dangerousProperty != null) {
+                dangerousProperties.put(property, dangerousProperty);
             }
         });
 

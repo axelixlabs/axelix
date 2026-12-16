@@ -17,18 +17,17 @@
  */
 package com.axelixlabs.axelix.master.domain.findings;
 
-import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
-/**
- * Checks a source for one finding type and returns the matching evidence.
- *
- * @param <S> source type
- * @param <R> evidence type
- */
-public interface FindingDiscoveryFunction<S, R> {
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-    @Nullable
-    R check(@Nullable S source);
+class FindingIdTest {
 
-    AxelixFinding responsibleFor();
+    @ParameterizedTest // GH-2074
+    @ValueSource(strings = {"", "AXLX-123", "AXLX-12345", "AXLX-123A", "axlx-1000", "1000"})
+    void rejectsMalformedIds(String value) {
+        // when / then.
+        assertThatThrownBy(() -> new FindingId(value)).isInstanceOf(IllegalArgumentException.class);
+    }
 }

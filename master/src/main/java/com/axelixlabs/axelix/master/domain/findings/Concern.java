@@ -17,7 +17,10 @@
  */
 package com.axelixlabs.axelix.master.domain.findings;
 
-public enum FindingConcern {
+/**
+ * The primary concern addressed by a finding.
+ */
+public enum Concern {
     SECURITY,
     PERFORMANCE,
     RELIABILITY

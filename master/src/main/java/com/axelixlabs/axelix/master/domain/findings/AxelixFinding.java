@@ -20,22 +20,14 @@ package com.axelixlabs.axelix.master.domain.findings;
 import java.util.Objects;
 
 /**
- * Stable metadata for a type of finding. An occurrence supplies its own explanation and remediation.
+ * An actionable recommendation and the reason for it.
  */
-public record AxelixFinding(FindingId findingId, FindingConcern concern, FindingTechnology technology) {
+public record AxelixFinding(FindingId id, String title, Concern concern, String rationale) {
 
     public AxelixFinding {
-        Objects.requireNonNull(findingId);
+        Objects.requireNonNull(id);
+        Objects.requireNonNull(title);
         Objects.requireNonNull(concern);
-        Objects.requireNonNull(technology);
-    }
-
-    public record FindingId(String id) {
-
-        public FindingId {
-            if (!id.matches("AXLX-[0-9]{4}")) {
-                throw new IllegalArgumentException("Invalid Axelix finding ID: " + id);
-            }
-        }
+        Objects.requireNonNull(rationale);
     }
 }

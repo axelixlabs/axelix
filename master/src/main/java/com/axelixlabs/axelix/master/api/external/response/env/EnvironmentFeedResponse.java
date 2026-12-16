@@ -20,12 +20,11 @@ package com.axelixlabs.axelix.master.api.external.response.env;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import org.jspecify.annotations.Nullable;
 
 import com.axelixlabs.axelix.common.contract.env.DeprecationLevel;
 import com.axelixlabs.axelix.common.contract.env.InjectionType;
-import com.axelixlabs.axelix.master.api.external.response.PropertyFindingResponse;
+import com.axelixlabs.axelix.master.api.external.response.DangerousValueResponse;
 
 /**
  * The environment properties of a service.
@@ -60,7 +59,7 @@ public record EnvironmentFeedResponse(
      * @param description The property description, if any.
      * @param deprecation The deprecation details, if any.
      * @param injectionPoints The injection points, if available.
-     * @param findings The findings that matched this property.
+     * @param dangerousValue The dangerous value details, if any.
      *
      * @author Sergey Cherkasov
      */
@@ -75,15 +74,8 @@ public record EnvironmentFeedResponse(
 
             @Nullable List<InjectionPoint> injectionPoints,
 
-            List<PropertyFindingResponse> findings) {
-
-        // Compatibility field for console versions that consume a single dangerous value.
-        @JsonProperty("dangerousValue")
-        @JsonInclude(JsonInclude.Include.NON_NULL)
-        public @Nullable PropertyFindingResponse dangerousValue() {
-            return findings.isEmpty() ? null : findings.getFirst();
-        }
-    }
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable
+            DangerousValueResponse dangerousValue) {}
 
     /**
      * The deprecation details of a property.

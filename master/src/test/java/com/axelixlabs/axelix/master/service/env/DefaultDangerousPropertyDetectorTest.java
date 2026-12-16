@@ -26,7 +26,8 @@ import com.axelixlabs.axelix.common.contract.env.EnvironmentFeed;
 import com.axelixlabs.axelix.common.contract.env.Property;
 import com.axelixlabs.axelix.common.contract.env.PropertySource;
 import com.axelixlabs.axelix.common.utils.DefaultPropertyNameNormalizer;
-import com.axelixlabs.axelix.master.domain.findings.PropertyFinding;
+import com.axelixlabs.axelix.master.domain.DangerousPropertyValue.DangerousValue;
+import com.axelixlabs.axelix.master.domain.findings.FindingId;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -47,14 +48,11 @@ class DefaultDangerousPropertyDetectorTest {
         EnvironmentFeed feed = feed(propertySource(property));
 
         // when.
-        Map<Property, List<PropertyFinding>> result = subject.detect(feed);
+        Map<Property, DangerousValue> result = subject.detect(feed);
 
         // then.
-        assertThat(result).containsOnlyKeys(property);
-        assertThat(result.get(property))
-                .singleElement()
-                .satisfies(finding ->
-                        assertThat(finding.finding().findingId().id()).isEqualTo("AXLX-1000"));
+        assertThat(result)
+                .containsExactly(Map.entry(property, new DangerousValue("true", new FindingId("AXLX-1000"), "false")));
     }
 
     @Test
@@ -65,7 +63,7 @@ class DefaultDangerousPropertyDetectorTest {
         EnvironmentFeed feed = feed(propertySource(effective), propertySource(overridden));
 
         // when.
-        Map<Property, List<PropertyFinding>> result = subject.detect(feed);
+        Map<Property, DangerousValue> result = subject.detect(feed);
 
         // then.
         assertThat(result).hasSize(1);
@@ -80,7 +78,7 @@ class DefaultDangerousPropertyDetectorTest {
                 propertySource(property("spring.jpa.open-in-view", "true")));
 
         // when.
-        Map<Property, List<PropertyFinding>> result = subject.detect(feed);
+        Map<Property, DangerousValue> result = subject.detect(feed);
 
         // then.
         assertThat(result).isEmpty();
@@ -94,7 +92,7 @@ class DefaultDangerousPropertyDetectorTest {
                 propertySource(property("spring.jpa.open-in-view", "true")));
 
         // when.
-        Map<Property, List<PropertyFinding>> result = subject.detect(feed);
+        Map<Property, DangerousValue> result = subject.detect(feed);
 
         // then.
         assertThat(result).isEmpty();
@@ -106,7 +104,7 @@ class DefaultDangerousPropertyDetectorTest {
         EnvironmentFeed feed = feed(propertySource(property("spring.jpa.open-in-view", "false")));
 
         // when.
-        Map<Property, List<PropertyFinding>> result = subject.detect(feed);
+        Map<Property, DangerousValue> result = subject.detect(feed);
 
         // then.
         assertThat(result).isEmpty();

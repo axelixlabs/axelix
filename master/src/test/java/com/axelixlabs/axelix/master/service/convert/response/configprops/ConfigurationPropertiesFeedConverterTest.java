@@ -20,6 +20,7 @@ package com.axelixlabs.axelix.master.service.convert.response.configprops;
 import java.util.List;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -29,6 +30,7 @@ import com.axelixlabs.axelix.common.contract.configprops.ConfigurationProperties
 import com.axelixlabs.axelix.common.contract.configprops.ConfigurationPropertiesFeed;
 import com.axelixlabs.axelix.common.contract.configprops.ConfigurationPropertiesFeedBean;
 import com.axelixlabs.axelix.common.utils.DefaultPropertyNameNormalizer;
+import com.axelixlabs.axelix.master.api.external.response.DangerousValueResponse;
 import com.axelixlabs.axelix.master.api.external.response.configprops.ConfigurationPropertiesFeedResponse;
 import com.axelixlabs.axelix.master.service.transport.PropertySanitizer;
 
@@ -75,8 +77,8 @@ class ConfigurationPropertiesFeedConverterTest {
                         "client",
                         "app",
                         List.of(
-                                new ConfigurationPropertiesFeedResponse.Entry("secret", "sanitized", List.of()),
-                                new ConfigurationPropertiesFeedResponse.Entry("empty", null, List.of()))));
+                                new ConfigurationPropertiesFeedResponse.Entry("secret", "sanitized", null),
+                                new ConfigurationPropertiesFeedResponse.Entry("empty", null, null))));
         verify(sanitizer).sanitize(same(feed));
         verifyNoMoreInteractions(sanitizer);
     }
@@ -104,13 +106,17 @@ class ConfigurationPropertiesFeedConverterTest {
                 Arguments.of("spring.jpa", "open-in-view", "false", null),
                 Arguments.of("", "spring.jpa.showSql", "TRUE", "AXLX-1004"),
                 Arguments.of("management.endpoints.web", "exposure.include[2]", "*", "AXLX-1017"),
+                Arguments.of("spring.jpa.hibernate", "ddl-auto", "create", "AXLX-1001"),
+                Arguments.of("spring.jpa.hibernate", "ddl-auto", "create-drop", "AXLX-1019"),
+                Arguments.of("spring.jpa.hibernate", "ddl-auto", "update", "AXLX-1020"),
                 Arguments.of("server.error", "include-message", "always", "AXLX-1009"),
-                Arguments.of("spring.web.error", "include-message", "on-param", "AXLX-1009"));
+                Arguments.of("server.error", "include-message", "on-param", "AXLX-1022"),
+                Arguments.of("spring.web.error", "include-message", "on-param", "AXLX-1022"));
     }
 
-    @ParameterizedTest
+    @ParameterizedTest // GH-2074
     @MethodSource("dangerousBoundValues")
-    void detectsDangerousBoundValues(String prefix, String key, String value, String expectedFindingId) {
+    void detectsDangerousBoundValues(String prefix, String key, @Nullable String value, @Nullable String expectedId) {
         // given.
         ConfigurationPropertiesFeed feed = new ConfigurationPropertiesFeed()
                 .beans(List.of(new ConfigurationPropertiesFeedBean()
@@ -125,16 +131,13 @@ class ConfigurationPropertiesFeedConverterTest {
         ConfigurationPropertiesFeedResponse response = subject.convertNonNull(feed);
 
         // then.
-        ConfigurationPropertiesFeedResponse.Bean bean = response.beans().get(0);
-        var findings = bean.properties().get(0).findings();
-        if (expectedFindingId == null) {
-            assertThat(findings).isEmpty();
+        DangerousValueResponse dangerousValue =
+                response.beans().getFirst().properties().getFirst().dangerousValue();
+        if (expectedId == null) {
+            assertThat(dangerousValue).isNull();
         } else {
-            assertThat(findings).singleElement().satisfies(finding -> {
-                assertThat(finding.findingId()).isEqualTo(expectedFindingId);
-                assertThat(finding.rationale()).isNotBlank();
-                assertThat(finding.alternativeExample()).isNotBlank();
-            });
+            assertThat(dangerousValue.findingId()).isEqualTo(expectedId);
+            assertThat(dangerousValue.alternativeExample()).isNotBlank();
         }
     }
 }

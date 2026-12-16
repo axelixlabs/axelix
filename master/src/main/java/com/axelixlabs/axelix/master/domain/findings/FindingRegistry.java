@@ -17,74 +17,56 @@
  */
 package com.axelixlabs.axelix.master.domain.findings;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Properties;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.util.HashMap;
+import java.util.Map;
 
-import org.jspecify.annotations.Nullable;
+import tools.jackson.core.StreamReadFeature;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
-import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
 import org.springframework.core.io.ClassPathResource;
 
-import com.axelixlabs.axelix.common.utils.DefaultPropertyNameNormalizer;
-import com.axelixlabs.axelix.master.domain.findings.AxelixFinding.FindingId;
-import com.axelixlabs.axelix.master.domain.findings.PropertyFindingDiscoveryFunction.PropertyValue;
-import com.axelixlabs.axelix.master.domain.findings.PropertyFindingDiscoveryFunction.Rule;
-
 /**
- * Catalog of built-in property finding checks.
+ * Built-in recommendations indexed by their stable finding IDs.
  */
 public final class FindingRegistry {
 
-    private static final List<PropertyFindingDiscoveryFunction> PROPERTY_CHECKS = load();
+    private static final Map<FindingId, AxelixFinding> FINDINGS = load();
 
     private FindingRegistry() {}
 
-    public static List<PropertyFindingDiscoveryFunction> getPropertyChecks(FindingTechnology technology) {
-        return PROPERTY_CHECKS.stream()
-                .filter(check -> check.responsibleFor().technology() == technology)
-                .toList();
+    /**
+     * @return the finding with the given ID
+     * @throws IllegalArgumentException if the ID is absent from the catalog
+     */
+    public static AxelixFinding getFinding(FindingId id) {
+        AxelixFinding finding = FINDINGS.get(id);
+        if (finding == null) {
+            throw new IllegalArgumentException("Unknown Axelix finding: " + id.value());
+        }
+        return finding;
     }
 
-    public static List<PropertyFinding> checkProperty(
-            List<PropertyFindingDiscoveryFunction> checks, String normalizedName, @Nullable String value) {
-        PropertyValue source = new PropertyValue(normalizedName, value);
-        return checks.stream()
-                .map(check -> check.check(source))
-                .filter(Objects::nonNull)
-                .toList();
+    private static Map<FindingId, AxelixFinding> load() {
+        try (InputStream source = new ClassPathResource("axelix-findings.yml").getInputStream()) {
+            YAMLMapper mapper = YAMLMapper.builder()
+                    .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+                    .build();
+            Map<String, Definition> definitions = mapper.readValue(source, new TypeReference<>() {});
+            Map<FindingId, AxelixFinding> findings = new HashMap<>();
+            definitions.forEach((key, definition) -> {
+                FindingId id = new FindingId(key);
+                findings.put(
+                        id, new AxelixFinding(id, definition.title(), definition.concern(), definition.rationale()));
+            });
+            return Map.copyOf(findings);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to load axelix-findings.yml", e);
+        }
     }
 
-    private static List<PropertyFindingDiscoveryFunction> load() {
-        YamlPropertiesFactoryBean yaml = new YamlPropertiesFactoryBean();
-        yaml.setResources(new ClassPathResource("axelix-findings.yml"));
-        Properties properties = Objects.requireNonNull(yaml.getObject());
-        DefaultPropertyNameNormalizer normalizer = new DefaultPropertyNameNormalizer();
-        return properties.stringPropertyNames().stream()
-                .filter(key -> key.endsWith(".technology"))
-                .sorted()
-                .map(key -> {
-                    String id = key.substring(0, key.length() - ".technology".length());
-                    AxelixFinding finding = new AxelixFinding(
-                            new FindingId(id),
-                            FindingConcern.valueOf(properties.getProperty(id + ".concern")),
-                            FindingTechnology.valueOf(properties.getProperty(key)));
-                    List<Rule> rules = new ArrayList<>();
-                    for (int index = 0; ; index++) {
-                        String prefix = id + ".property-checks[" + index + "].";
-                        String property = properties.getProperty(prefix + "property");
-                        if (property == null) {
-                            break;
-                        }
-                        rules.add(new Rule(
-                                normalizer.normalize(property),
-                                properties.getProperty(prefix + "value"),
-                                Objects.requireNonNull(properties.getProperty(prefix + "rationale")),
-                                Objects.requireNonNull(properties.getProperty(prefix + "alternative"))));
-                    }
-                    return new PropertyFindingDiscoveryFunction(finding, rules);
-                })
-                .toList();
-    }
+    private record Definition(String title, Concern concern, String rationale) {}
 }

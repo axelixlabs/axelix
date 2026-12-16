@@ -17,7 +17,14 @@
  */
 package com.axelixlabs.axelix.master.domain.findings;
 
-public enum FindingTechnology {
-    JPA,
-    CONFIGURATION
+/**
+ * Stable identifier of a finding in the Axelix catalog.
+ */
+public record FindingId(String value) {
+
+    public FindingId {
+        if (!value.matches("AXLX-[0-9]{4}")) {
+            throw new IllegalArgumentException("Invalid Axelix finding ID: " + value);
+        }
+    }
 }
