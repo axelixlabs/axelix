@@ -1,0 +1,115 @@
+---
+title: "Oracle24Shell. What Is an HTTP Server Doing in My Database?"
+date: 2026-12-16
+authors: ["Mikhail Polivakha"]
+tags: ["Databases", "Security", "Java"]
+heroImagePath: /posts/oracle24shell/preview.webp
+description: "Oracle says the protocol is HTTPS. We only opened port 1521 for JDBC. So how come we still have a problem?"
+metaDescription: "How Oracle24Shell (CVE-2026-127507) affects Oracle Database, why JDBC-only applications should care and which database releases to patch."
+---
+
+Let's say we have a Spring Boot application that once a day builds a report on yesterday's orders. In its `application.yml` we have, among other things, the following couple of lines.
+
+```yaml
+spring:
+  datasource:
+    url: jdbc:oracle:thin:@//db.internal:1521/orders
+    username: reports
+```
+
+The DBA, being a reasonable person, gave our `reports` user the right to do a `SELECT` from one view. That's it. If tomorrow I decide to add, say, the customer's phone number to the report, I'll have to go to the DBA and ask him to add it to the view.
+
+Now, a question. Suppose someone got control of the pod in which our application is running. What can they do on the DB server?
+
+Well, read yesterday's orders. Although, wait a minute. Where did we put the restriction by date? If it's in the `WHERE` clause of the query in our `OrderRepository`, then, of course, you can read the orders for the entire history of our online store :) In any case, we're limited to whatever the DBA put in the view.
+
+And now let's complicate the task a bit. **Let's take away the DB user altogether.** What can you do now?
+
+On a default installation of Oracle Database Free `23.26.3.0.0`, [Taisic Yun and the team at Xint](https://www.oracle24shell.com/) managed to execute operating system commands on the DB server as the `oracle` OS user. They didn't need a database account to do it.
+
+Hi everyone! My name is Mikhail Polivakha, I'm the tech lead of the [Axelix project](https://github.com/axelixlabs/axelix). Today I want to talk about **Oracle24Shell**, aka **CVE-2026-127507**.
+
+Before we go any further, if you have Oracle Database, please check the [December 15 security update](https://www.oracle.com/security-alerts/cspudec2026.html) with your DBA and apply the fix for your release as soon as possible. Oracle rates the vulnerability **9.8 out of 10**. Bumping the version of `ojdbc11` in your `pom.xml` won't help here. The fix is on the DB server.
+
+### Where did we get HTTPS from?
+
+Let's open the advisory above and find our CVE. I'll leave just a few columns from Oracle's table.
+
+| Component | Protocol | Remotely exploitable without authentication? |
+|---|---|---|
+| XML Database | HTTPS | Yes |
+
+I don't know about you, but of the three columns, I personally have questions about the first two :)
+
+What XML? We have an ordinary relational DB. There isn't a single column of type `XMLType` in our schema. And, most importantly, what does HTTPS have to do with all this? Look at the JDBC URL at the beginning of the article. Where do you see HTTPS there?
+
+Nowhere. And, by the way, if you start looking for the code in the Oracle JDBC driver that wraps your `SELECT` in an HTTP request, you can spend quite a bit of time on this fascinating activity.
+
+Let's take a closer look at the URL.
+
+```text
+jdbc:oracle:thin:@//db.internal:1521/orders
+```
+
+What is `orders` here? The name of the schema? The name of the database?
+
+In this particular [form of the JDBC URL](https://docs.oracle.com/en/database/oracle/oracle-database/19/jjdbc/data-sources-and-URLs.html) it's the **service name**. On `db.internal:1521` we have the [Oracle Net Listener](https://docs.oracle.com/en/database/oracle/oracle-database/19/netag/configuring-and-administering-oracle-net-listener.html). Several services can register with one and the same listener. Our JDBC driver asks for `orders`, and the listener hands the connection over to a handler for this service.
+
+And who said that `orders` is the only service registered there?
+
+Oracle Database comes with Oracle XML DB, aka XDB. Among other things, XDB has [its own HTTP server](https://docs.oracle.com/en/database/oracle/oracle-database/19/adxdb/repository-access-using-protocols.html). For example, you can work with the contents of the XML DB repository via WebDAV. Whether you and I have ever stored a single XML document in our application is, by and large, of little interest to this server.
+
+And here is the detail that made me want to write this article. On [the installation that Xint tested](https://www.oracle24shell.com/), XDB registered its service with the listener automatically. **It was possible to get to XDB through the very same listener on port `1521`.**
+
+When we asked the guys from infrastructure to "open access to the `orders` DB", what exactly did they open for us? Most likely, they allowed TCP connections from our pod to `db.internal:1521`. Where in this rule is the word `orders`?
+
+By the way, this is why I deliberately said at the beginning that someone got control of the pod. A user who can download a report via our REST API doesn't automatically get access to the listener. A process running in the pod can open its own connection, and it's under no obligation whatsoever to read our `application.yml`.
+
+### But you still have to authenticate, don't you?
+
+Quite recently, [we discussed how a filter in Axelix Master decides whether it needs to check your credentials at all](https://axelix.io/blog/which-path-does-your-filter-see). Here I suggest we go one step further. Suppose we've decided that yes, we absolutely have to check them.
+
+How do you check the credentials passed to you in an HTTP header?
+
+Well, for starters, it would be nice to figure out what exactly was passed to us in this header. I.e. **some code has to work with the data supplied by a completely unknown person in order to find out who this person is**.
+
+It was in this very code that [Xint found the problem](https://www.oracle24shell.com/). While parsing a malformed `Authorization` header, XDB could write a single zero byte outside the buffer. That's all. One byte, and you don't even get to choose what to write there.
+
+What's particularly interesting is that the same worker subsequently used the corrupted memory while it was *handling the error*. I.e. by the time XDB figured out there was something wrong with the request, it had already damaged the data it needed to process the error.
+
+And where did the number 24 come from? The researchers went back and found the same bug in Oracle Database `9.2.0.1`, released in **2002**. Twenty-four years.
+
+You know the argument *"We've had this code in production for 20 years and nobody has complained"*? Well, apparently, sometimes you have to wait another four :)
+
+### What to upgrade
+
+Here are the affected **supported** versions from [Oracle's risk matrix](https://www.oracle.com/security-alerts/cspudec2026.html) and the fixes [listed by Xint](https://www.oracle24shell.com/) for this particular CVE.
+
+| Oracle Database | Affected versions | Fix for CVE-2026-127507 |
+|---|---|---|
+| 19c | `19.3` through `19.32` | `19.33` or later |
+| 21c | `21.3` through `21.24` | December 2026 Critical Security Patch Update |
+| 23.x | `23.4.0` through `23.26.3` | `23.26.4` or later |
+
+Please pay attention to the word *supported*. We've just discussed Oracle 9i. Do you see it in the table? If you're running an older release, its absence from this list tells you very little. Check the actual patch IDs installed on your servers with your DBA or, in the case of a managed DB, with your provider.
+
+While you're rolling out the patch, [Xint recommends](https://www.oracle24shell.com/) restricting access to the listener to trusted clients and blocking HTTP access to XDB if you don't use it. Closing a separate HTTP port alone can still leave XDB accessible through the listener.
+
+### And what about our report?
+
+Let's change one thing in our example. Say six months ago we rewrote the reporting service. Now the orders team exports the data to a CSV file every night, and we build our report from this file. We deleted the `DataSource`, removed `ojdbc11` from the classpath and even asked the DBA to drop the `reports` user.
+
+In general, at this point I would have closed the task.
+
+And now a question. Who remembered to remove the rule allowing connections from the reporting pod to `db.internal:1521`?
+
+If the rule is still there and the vulnerable XDB service is still accessible through that listener, then, as far as Oracle24Shell is concerned, **we've achieved absolutely nothing by removing Oracle from our application**.
+
+So, apart from patching the DB, I would ask for two lists.
+
+1. From the developers. Which of our services actually need access to Oracle?
+2. From the infrastructure team. Which of our services can connect to the listener from their pods?
+
+I'd be very curious to see how many services you have in the second list that are missing from the first one. Our reporting service, for example.
+
+Good luck, everyone!
