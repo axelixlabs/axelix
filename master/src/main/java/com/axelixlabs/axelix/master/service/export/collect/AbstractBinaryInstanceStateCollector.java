@@ -23,6 +23,7 @@ import org.springframework.core.io.Resource;
 
 import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
 import com.axelixlabs.axelix.master.exception.StateExportException;
+import com.axelixlabs.axelix.master.exception.auth.AuthorizationException;
 
 /**
  * Abstract {@link InstanceStateCollector} that applies common binary data handling for binary state components.
@@ -37,7 +38,7 @@ public abstract class AbstractBinaryInstanceStateCollector implements InstanceSt
         try {
             Resource resource = collectResource(instanceId, parameters);
             return resource.getContentAsByteArray();
-        } catch (InstanceNotFoundException e) {
+        } catch (InstanceNotFoundException | AuthorizationException e) {
             throw e;
         } catch (Exception e) {
             throw new StateExportException(instanceId, e);

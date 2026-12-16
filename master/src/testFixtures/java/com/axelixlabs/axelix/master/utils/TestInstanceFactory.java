@@ -57,6 +57,10 @@ public final class TestInstanceFactory {
     }
 
     public static Instance withApplicationId(String id, ApplicationId applicationId) {
+        return withApplicationId(id, DEFAULT_URL, applicationId);
+    }
+
+    public static Instance withApplicationId(String id, String actuatorUrl, ApplicationId applicationId) {
         return new Instance(
                 InstanceId.of(id),
                 applicationId,
@@ -73,7 +77,7 @@ public final class TestInstanceFactory {
                 Instant.now(),
                 DEFAULT_STATUS,
                 new MemoryUsage(1000L),
-                DEFAULT_URL,
+                actuatorUrl,
                 null);
     }
 

@@ -17,6 +17,7 @@
  */
 package com.axelixlabs.axelix.master.service.dashboard;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.cache.annotation.Cacheable;
@@ -30,6 +31,8 @@ import com.axelixlabs.axelix.master.api.external.response.dashboard.PersistenceD
 import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioApplication;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
+import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.LatestStarterVersion;
+import com.axelixlabs.axelix.master.service.InstanceFilters;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyAnalysisService;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyApplicationsQuery;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyLibrariesQuery;
@@ -51,36 +54,39 @@ public class DashboardService {
     private final DatabaseHistoricalApplicationSnapshotService snapshotService;
     private final DependencyAnalysisService dependencyAnalysisService;
     private final PersistenceDashboardService persistenceDashboardService;
+    private final InstanceFilters instanceFilters;
 
     public DashboardService(
             SpringPortfolioService springPortfolioService,
             LanguagesProfileService languagesProfileService,
             DatabaseHistoricalApplicationSnapshotService snapshotService,
             DependencyAnalysisService dependencyAnalysisService,
-            PersistenceDashboardService persistenceDashboardService) {
+            PersistenceDashboardService persistenceDashboardService,
+            InstanceFilters instanceFilters) {
         this.springPortfolioService = springPortfolioService;
         this.languagesProfileService = languagesProfileService;
         this.snapshotService = snapshotService;
         this.dependencyAnalysisService = dependencyAnalysisService;
         this.persistenceDashboardService = persistenceDashboardService;
+        this.instanceFilters = instanceFilters;
     }
 
-    @Cacheable(cacheNames = DashboardCaches.PERSISTENCE, sync = true)
+    @Cacheable(cacheNames = DashboardCaches.PERSISTENCE, sync = true, condition = "#root.target.isUnrestricted()")
     public PersistenceDashboardResponse getPersistenceDashboard() {
         return persistenceDashboardService.getDashboard(applications());
     }
 
-    @Cacheable(cacheNames = DashboardCaches.DEPENDENCIES, sync = true)
+    @Cacheable(cacheNames = DashboardCaches.DEPENDENCIES, sync = true, condition = "#root.target.isUnrestricted()")
     public DependenciesDashboardResponse getDependenciesDashboard() {
         return dependencyAnalysisService.getDashboard(applications());
     }
 
-    @Cacheable(cacheNames = DashboardCaches.SPRING_PORTFOLIO, sync = true)
+    @Cacheable(cacheNames = DashboardCaches.SPRING_PORTFOLIO, sync = true, condition = "#root.target.isUnrestricted()")
     public SpringPortfolioResponse getSpringPortfolio() {
         return springPortfolioService.getSpringPortfolio(applications());
     }
 
-    @Cacheable(cacheNames = DashboardCaches.LANGUAGES, sync = true)
+    @Cacheable(cacheNames = DashboardCaches.LANGUAGES, sync = true, condition = "#root.target.isUnrestricted()")
     public LanguagesProfileResponse getLanguagesProfile() {
         return languagesProfileService.getLanguagesProfile(applications());
     }
@@ -101,7 +107,18 @@ public class DashboardService {
         return dependencyAnalysisService.getApplications(query, applications());
     }
 
+    public List<LatestStarterVersion> getStarterVersionsSince(LocalDate since) {
+        return snapshotService.getStarterVersionsSince(since, applications());
+    }
+
+    /**
+     * Whether dashboard data can use the shared cache.
+     */
+    public boolean isUnrestricted() {
+        return !instanceFilters.isFilteringEnabled();
+    }
+
     private List<ApplicationId> applications() {
-        return snapshotService.getApplications();
+        return instanceFilters.filterApplications(snapshotService.getApplications());
     }
 }

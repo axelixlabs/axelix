@@ -34,8 +34,8 @@ import com.axelixlabs.axelix.master.api.external.response.upgrades.StarterVersio
 import com.axelixlabs.axelix.master.api.external.response.upgrades.UpgradeImpactResponse;
 import com.axelixlabs.axelix.master.api.external.response.upgrades.UpgradesResponse;
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.LatestStarterVersion;
+import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
 import com.axelixlabs.axelix.master.service.discovery.WindowCompatibilityDetectionStrategy;
-import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
 import com.axelixlabs.axelix.master.service.transport.BadRequestException;
 import com.axelixlabs.axelix.master.utils.SemanticVersion;
 
@@ -51,13 +51,11 @@ public class DefaultUpgradesService implements UpgradesService {
 
     public static final int OBSERVATION_WINDOW_DAYS = 30;
 
-    private final DatabaseHistoricalApplicationSnapshotService snapshotService;
+    private final DashboardService dashboardService;
     private final AxelixVersionDiscoverer axelixVersionDiscoverer;
 
-    public DefaultUpgradesService(
-            DatabaseHistoricalApplicationSnapshotService snapshotService,
-            AxelixVersionDiscoverer axelixVersionDiscoverer) {
-        this.snapshotService = snapshotService;
+    public DefaultUpgradesService(DashboardService dashboardService, AxelixVersionDiscoverer axelixVersionDiscoverer) {
+        this.dashboardService = dashboardService;
         this.axelixVersionDiscoverer = axelixVersionDiscoverer;
     }
 
@@ -67,7 +65,7 @@ public class DefaultUpgradesService implements UpgradesService {
                 SemanticVersion.parse(axelixVersionDiscoverer.getVersion()).majorMinor();
 
         LocalDate since = LocalDate.now(ZoneOffset.UTC).minusDays(OBSERVATION_WINDOW_DAYS);
-        List<LatestStarterVersion> snapshots = snapshotService.getLatestStarterVersionsSince(since);
+        List<LatestStarterVersion> snapshots = dashboardService.getStarterVersionsSince(since);
 
         List<ObservedService> services = new ArrayList<>();
         Map<String, Integer> serviceCountByVersion = new HashMap<>();
@@ -101,7 +99,7 @@ public class DefaultUpgradesService implements UpgradesService {
         LocalDate since = LocalDate.now(ZoneOffset.UTC).minusDays(OBSERVATION_WINDOW_DAYS);
 
         int lostApplications = 0;
-        for (LatestStarterVersion snapshot : snapshotService.getLatestStarterVersionsSince(since)) {
+        for (LatestStarterVersion snapshot : dashboardService.getStarterVersionsSince(since)) {
             if (!WindowCompatibilityDetectionStrategy.isCompatible(
                     target, SemanticVersion.parse(snapshot.starterVersion()))) {
                 lostApplications++;

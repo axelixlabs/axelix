@@ -41,6 +41,7 @@ import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.contract.metadata.GarbageCollector;
+import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
@@ -61,6 +62,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Integration tests for {@link DetailsApi}.
  *
  * @author Sergey Cherkasov
+ * @author Nikita Kirillov
  */
 public class DetailsApiTest extends AbstractProtectedEndpointTest {
 
@@ -268,15 +270,20 @@ public class DetailsApiTest extends AbstractProtectedEndpointTest {
             }
         });
 
-        registry.register(
-                TestInstanceFactory.create(activeInstanceId, mockWebServer.url(activeInstanceId) + "/actuator"));
+        registry.register(TestInstanceFactory.withApplicationId(
+                activeInstanceId,
+                mockWebServer.url(activeInstanceId) + "/actuator",
+                ApplicationId.of("org.springframework.samples", "spring-petclinic")));
 
-        registry.register(TestInstanceFactory.create(
-                instanceWithoutPluginId, mockWebServer.url(instanceWithoutPluginId) + "/actuator"));
+        registry.register(TestInstanceFactory.withApplicationId(
+                instanceWithoutPluginId,
+                mockWebServer.url(instanceWithoutPluginId) + "/actuator",
+                ApplicationId.of("com.registered", "without-plugin")));
 
         historicalApplicationSnapshotService.reloadCurrentState(
                 metadata("org.springframework.samples", "spring-petclinic", GarbageCollector.G1));
-        historicalApplicationSnapshotService.reloadCurrentState(metadata("", "", GarbageCollector.ZGC));
+        historicalApplicationSnapshotService.reloadCurrentState(
+                metadata("com.registered", "without-plugin", GarbageCollector.ZGC));
     }
 
     @AfterEach

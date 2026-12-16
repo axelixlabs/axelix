@@ -27,6 +27,7 @@ import org.slf4j.LoggerFactory;
 
 import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
 import com.axelixlabs.axelix.master.exception.StateExportException;
+import com.axelixlabs.axelix.master.exception.auth.AuthorizationException;
 
 /**
  * Abstract {@link InstanceStateCollector} that applies common marshalling and exception
@@ -34,6 +35,7 @@ import com.axelixlabs.axelix.master.exception.StateExportException;
  *
  * @author Sergey Cherkasov
  * @author Mikhail Polivakha
+ * @author Nikita Kirillov
  */
 public abstract class AbstractJsonInstanceStateCollector implements InstanceStateCollector {
 
@@ -50,7 +52,7 @@ public abstract class AbstractJsonInstanceStateCollector implements InstanceStat
             JsonNode json = OBJECT_MAPPER.readTree(state);
 
             return OBJECT_MAPPER.writeValueAsBytes(json);
-        } catch (InstanceNotFoundException e) {
+        } catch (InstanceNotFoundException | AuthorizationException e) {
             throw e;
         } catch (Exception e) {
             log.warn("Unable to serialize state provided by collector responsible for : {}", this.responsibleFor(), e);

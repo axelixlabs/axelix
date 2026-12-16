@@ -33,7 +33,6 @@ import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsRespons
 import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse.OSProfile;
 import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse.RuntimeProfile;
 import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse.SpringProfile;
-import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
@@ -44,7 +43,7 @@ import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
 /**
  * The {@link Converter} from {@link InstanceDetails} to {@link InstanceDetailsResponse}.
  *
- * @author Nikita Kirilov
+ * @author Nikita Kirillov
  * @author Sergey Cherkasov
  * @author Mikhail Polivakha
  */
@@ -71,8 +70,8 @@ public class InstanceDetailsConverter implements Converter<DetailsConversionRequ
 
         // Strictly speaking, there must be a wrapping tran
         Instance instance = instanceRegistry.getOrThrow(instanceId);
-        HistoricalApplicationSnapshot currentRecord = applicationSnapshotService.getCurrentRecord(new ApplicationId(
-                source.getBuild().getGroup(), source.getBuild().getArtifact()));
+        HistoricalApplicationSnapshot currentRecord =
+                applicationSnapshotService.getCurrentRecord(instance.applicationId());
 
         String serviceName = instance.name();
         GitProfile gitProfile = gitDetailsConverter(source.getGit());

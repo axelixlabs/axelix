@@ -53,6 +53,7 @@ import com.axelixlabs.axelix.master.domain.auth.SecurityContextExecutor;
 import com.axelixlabs.axelix.master.domain.http.NoHttpPayload;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
+import com.axelixlabs.axelix.master.service.InstanceFilters;
 import com.axelixlabs.axelix.master.service.auth.StarterAuthenticationTokenProvider;
 import com.axelixlabs.axelix.master.service.serde.JacksonMessageDeserializationStrategy;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
@@ -70,6 +71,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * Integration tests for {@link DefaultEndpointInvoker}.
  *
  * @author Sergey Cherkasov
+ * @author Nikita Kirillov
  */
 @SpringBootTest
 @Import(DefaultEndpointInvokerTest.DefaultEndpointInvokerTestConfiguration.class)
@@ -245,7 +247,7 @@ public class DefaultEndpointInvokerTest {
     void invokeNoValueForInstances_shouldInvokeEndpointNoValueForAllInstances() {
         // given.
         RecordingEndpointProber prober = new RecordingEndpointProber(METHOD_INVOKE_NO_VALUE, List.of());
-        DefaultEndpointInvoker subject = new DefaultEndpointInvoker(List.of(prober));
+        DefaultEndpointInvoker subject = new DefaultEndpointInvoker(List.of(prober), new InstanceFilters(List.of()));
 
         // when.
         assertThatNoException()
@@ -260,7 +262,7 @@ public class DefaultEndpointInvokerTest {
     void invokeNoValueForInstances_shouldIgnoreBlankAndDuplicatedInstanceIds() {
         // given.
         RecordingEndpointProber prober = new RecordingEndpointProber(METHOD_INVOKE_NO_VALUE, List.of());
-        DefaultEndpointInvoker subject = new DefaultEndpointInvoker(List.of(prober));
+        DefaultEndpointInvoker subject = new DefaultEndpointInvoker(List.of(prober), new InstanceFilters(List.of()));
 
         // when.
         assertThatNoException()
@@ -278,7 +280,7 @@ public class DefaultEndpointInvokerTest {
         // given.
         RecordingEndpointProber prober =
                 new RecordingEndpointProber(METHOD_INVOKE_NO_VALUE, List.of("failed-instance"));
-        DefaultEndpointInvoker subject = new DefaultEndpointInvoker(List.of(prober));
+        DefaultEndpointInvoker subject = new DefaultEndpointInvoker(List.of(prober), new InstanceFilters(List.of()));
 
         // when.
         ThrowableAssert.ThrowingCallable callable = () -> subject.invokeNoValueForInstances(
@@ -297,7 +299,7 @@ public class DefaultEndpointInvokerTest {
         // given.
         RecordingEndpointProber prober =
                 new RecordingEndpointProber(METHOD_INVOKE_NO_VALUE, List.of("first-instance", "second-instance"));
-        DefaultEndpointInvoker subject = new DefaultEndpointInvoker(List.of(prober));
+        DefaultEndpointInvoker subject = new DefaultEndpointInvoker(List.of(prober), new InstanceFilters(List.of()));
 
         // when.
         ThrowableAssert.ThrowingCallable callable = () -> subject.invokeNoValueForInstances(
@@ -315,7 +317,7 @@ public class DefaultEndpointInvokerTest {
     void invokeNoValueForInstances_shouldThrowEndpointInvocationException_OnUnknownActuatorEndpoint() {
         // given.
         RecordingEndpointProber prober = new RecordingEndpointProber(METHOD_INVOKE_NO_VALUE, List.of());
-        DefaultEndpointInvoker subject = new DefaultEndpointInvoker(List.of(prober));
+        DefaultEndpointInvoker subject = new DefaultEndpointInvoker(List.of(prober), new InstanceFilters(List.of()));
 
         // when.
         ThrowableAssert.ThrowingCallable callable = () ->

@@ -31,8 +31,18 @@ import com.axelixlabs.axelix.master.domain.instance.Instance;
  * @param artifactId the artifact id of the application artifact (the A inside the GAV coordinate).
  *
  * @author Mikhail Polivakha
+ * @author Nikita Kirillov
  */
 public record ApplicationId(String groupId, String artifactId) {
+
+    public ApplicationId {
+        if (groupId == null || artifactId == null) {
+            throw new IllegalArgumentException("Application coordinates are required");
+        }
+        if (artifactId.isBlank()) {
+            throw new IllegalArgumentException("Application artifactId is required");
+        }
+    }
 
     public static ApplicationId of(String groupId, String artifactId) {
         return new ApplicationId(groupId, artifactId);

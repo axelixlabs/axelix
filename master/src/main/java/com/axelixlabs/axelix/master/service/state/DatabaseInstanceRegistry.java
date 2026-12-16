@@ -35,6 +35,7 @@ import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
 import com.axelixlabs.axelix.master.repository.InstanceRepository;
+import com.axelixlabs.axelix.master.service.InstanceFilters;
 
 /**
  * JDBC-based implementation of {@link InstanceRegistry} that persists instances in a relational database.
@@ -52,11 +53,15 @@ public class DatabaseInstanceRegistry implements InstanceRegistry {
     // the brightest idea, but that is a trade-off for not making Instance implement Persistable and stuff.
     private final InstanceRepository instanceRepository;
     private final JdbcAggregateTemplate jdbcAggregateTemplate;
+    private final InstanceFilters instanceFilters;
 
     public DatabaseInstanceRegistry(
-            InstanceRepository instanceRepository, JdbcAggregateTemplate jdbcAggregateTemplate) {
+            InstanceRepository instanceRepository,
+            JdbcAggregateTemplate jdbcAggregateTemplate,
+            InstanceFilters instanceFilters) {
         this.instanceRepository = instanceRepository;
         this.jdbcAggregateTemplate = jdbcAggregateTemplate;
+        this.instanceFilters = instanceFilters;
     }
 
     @Override
@@ -82,21 +87,25 @@ public class DatabaseInstanceRegistry implements InstanceRegistry {
 
     @Override
     public Optional<Instance> get(InstanceId instanceId) {
+        instanceFilters.filter(instanceId);
         return instanceRepository.findById(instanceId);
     }
 
     @Override
     public List<Instance> getAll() {
-        return instanceRepository.findAll();
+        return instanceFilters.filter(instanceRepository.findAll());
     }
 
     @Override
     public Set<Instance> findByQuery(String query) {
-        return instanceRepository.findByNameLikeIgnoreCase("%" + query + "%");
+        List<Instance> instances = instanceRepository.findByNameLikeIgnoreCase("%" + query + "%").stream()
+                .toList();
+        return new HashSet<>(instanceFilters.filter(instances));
     }
 
     @Override
     public List<Instance> findSiblings(InstanceId instanceId) throws InstanceNotFoundException {
+        instanceFilters.filter(instanceId);
         List<Instance> siblings = instanceRepository.findSiblings(instanceId.instanceId());
 
         // The siblings always include the instance itself, so nothing found means there is no such instance
@@ -104,7 +113,7 @@ public class DatabaseInstanceRegistry implements InstanceRegistry {
             throw new InstanceNotFoundException(instanceId);
         }
 
-        return siblings.stream()
+        return instanceFilters.filter(siblings).stream()
                 .sorted(Comparator.comparing(Instance::name, String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }

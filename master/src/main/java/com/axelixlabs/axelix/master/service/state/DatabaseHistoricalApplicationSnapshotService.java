@@ -43,6 +43,7 @@ import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepo
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.ApplicationPlatformVersions;
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.LatestStarterVersion;
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.ServicePersistenceInsights;
+import com.axelixlabs.axelix.master.service.InstanceFilters;
 import com.axelixlabs.axelix.master.service.convert.HistoricalApplicationSnapshotConverter;
 
 /**
@@ -58,14 +59,17 @@ public class DatabaseHistoricalApplicationSnapshotService {
     private final HistoricalApplicationSnapshotConverter converter;
     private final JdbcAggregateTemplate jdbcAggregateTemplate;
     private final HistoricalApplicationSnapshotRepository repository;
+    private final InstanceFilters instanceFilters;
 
     public DatabaseHistoricalApplicationSnapshotService(
             HistoricalApplicationSnapshotConverter converter,
             JdbcAggregateTemplate jdbcAggregateTemplate,
-            HistoricalApplicationSnapshotRepository repository) {
+            HistoricalApplicationSnapshotRepository repository,
+            InstanceFilters instanceFilters) {
         this.converter = converter;
         this.jdbcAggregateTemplate = jdbcAggregateTemplate;
         this.repository = repository;
+        this.instanceFilters = instanceFilters;
     }
 
     /**
@@ -114,21 +118,15 @@ public class DatabaseHistoricalApplicationSnapshotService {
                 : repository.findLatestStarterVersionsSince(since, coordinates(applications));
     }
 
-    /**
-     * Returns the latest starter versions observed since the given date.
-     */
-    @Transactional(readOnly = true)
-    public List<LatestStarterVersion> getLatestStarterVersionsSince(LocalDate since) {
-        return getStarterVersionsSince(since, getApplications());
-    }
-
     @Transactional(readOnly = true)
     public HistoricalApplicationSnapshot getCurrentRecord(ApplicationId applicationId) {
+        instanceFilters.filter(applicationId);
         return repository.findLatestApplicationSnapshot(applicationId.groupId(), applicationId.artifactId());
     }
 
     @Transactional(readOnly = true)
     public @Nullable PersistenceInsights getLatestPersistenceInsights(InstanceId instanceId) {
+        instanceFilters.filter(instanceId);
         return repository.findLatestPersistenceInsightsForInstance(instanceId.instanceId());
     }
 
@@ -148,7 +146,8 @@ public class DatabaseHistoricalApplicationSnapshotService {
      */
     @Transactional
     public void reloadTransactions(ApplicationId applicationId, List<TransactionAggregatedProfile> transactions) {
-        HistoricalApplicationSnapshot latest = getCurrentRecord(applicationId);
+        HistoricalApplicationSnapshot latest =
+                repository.findLatestApplicationSnapshot(applicationId.groupId(), applicationId.artifactId());
 
         if (latest == null) {
             return;

@@ -39,6 +39,7 @@ import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsRespons
 import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse.OSProfile;
 import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse.RuntimeProfile;
 import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse.SpringProfile;
+import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.convert.response.details.DetailsConversionRequest;
 import com.axelixlabs.axelix.master.service.convert.response.details.InstanceDetailsConverter;
@@ -69,7 +70,8 @@ public class InstanceDetailsConverterTest {
 
     @BeforeEach
     void prepare() {
-        instanceRegistry.register(TestInstanceFactory.create(activeInstanceId));
+        instanceRegistry.register(TestInstanceFactory.withApplicationId(
+                activeInstanceId, ApplicationId.of("org.springframework.samples", "spring-petclinic")));
         applicationSnapshotService.reloadCurrentState(
                 TestMetadataFactory.create("org.springframework.samples", "spring-petclinic", GarbageCollector.G1));
         converter = new InstanceDetailsConverter(instanceRegistry, applicationSnapshotService);
