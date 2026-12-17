@@ -15,11 +15,25 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { type ComponentType, createContext } from "react";
+import { type ComponentType, type ReactNode, createContext } from "react";
 
-import type { ILicensing } from "@/models";
+import type { EAuthorities, ILicensing, IUser } from "@/models";
+
+export interface IAdministrationPage {
+    /** Path segment under "/administration", also used as the sider menu key. */
+    path: string;
+    /** Translation key of the sider menu label. */
+    labelKey: string;
+    /** Icon of the sider menu item. */
+    icon: ReactNode;
+    /** Authority required to see the page in the sider menu. Shown to everyone when omitted. */
+    authority?: EAuthorities;
+    /** Rendered for the path and everything below it, so it can declare nested routes. */
+    Page: ComponentType;
+}
 
 export interface IConsoleExtensions {
+    administrationPages?: IAdministrationPage[];
     /** Returns the toggle default and export parameters when obfuscation is available. */
     getHeapDumpObfuscation?: (licensing: ILicensing) =>
         | {
@@ -30,6 +44,8 @@ export interface IConsoleExtensions {
     LicenseMenuBadge?: ComponentType<{ licensing: ILicensing }>;
     LicenseDetails?: ComponentType<{ licensing: ILicensing }>;
     LicenseStatusAlert?: ComponentType<{ hideSider: boolean }>;
+    /** Extra card of the user profile, rendered between the roles and the permissions. */
+    UserProfileSection?: ComponentType<{ user: IUser }>;
 }
 
 export const ConsoleExtensionsContext = createContext<IConsoleExtensions>({});

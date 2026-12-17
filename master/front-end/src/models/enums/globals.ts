@@ -67,4 +67,5 @@ export enum EAuthorities {
     GARBAGE_COLLECTOR = "gc:manage",
     USERS_VIEW = "users:read",
     LICENSE_ENTER = "license:enter",
+    ACCESS_TAGS_MANAGE = "access-tags:manage",
 }

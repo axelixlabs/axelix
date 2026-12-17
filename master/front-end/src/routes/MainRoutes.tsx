@@ -15,10 +15,11 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { lazy } from "react";
+import { lazy, useContext } from "react";
 import { Navigate, Route, Routes } from "react-router";
 
 import Loadable from "@/components";
+import { ConsoleExtensionsContext } from "@/extensions";
 import { useAppSelector } from "@/hooks";
 import { MainLayout } from "@/layout";
 import { AdminHeader } from "@/layout/AdminHeader";
@@ -52,6 +53,7 @@ const MCP = Loadable(lazy(() => import("@/pages/MCP")));
 
 export const MainRoutes = () => {
     const settings = useAppSelector((state) => state.settings);
+    const { administrationPages } = useContext(ConsoleExtensionsContext);
 
     return (
         <>
@@ -79,6 +81,9 @@ export const MainRoutes = () => {
                     <Route path="users" element={<Users />} />
                     <Route path="users/:userId" element={<UserProfile />} />
                     <Route path="roles" element={<Roles />} />
+                    {administrationPages?.map(({ path, Page }) => (
+                        <Route key={path} path={`${path}/*`} element={<Page />} />
+                    ))}
                 </Route>
 
                 <Route element={<MainLayout siderContent={<InstanceSiderMenu />} />}>
