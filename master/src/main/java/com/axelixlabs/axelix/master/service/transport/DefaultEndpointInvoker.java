@@ -34,12 +34,14 @@ import com.axelixlabs.axelix.common.domain.http.HttpPayload;
 import com.axelixlabs.axelix.master.domain.ActuatorEndpoint;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
+import com.axelixlabs.axelix.master.service.InstanceFilters;
 
 /**
  * Default {@link EndpointInvoker} that delegates the actual query execution to selected {@link EndpointProber}.
  *
  * @author Mikhail Polivakha
  * @author Sergey Cherkasov
+ * @author Nikita Kirillov
  */
 @Component
 public class DefaultEndpointInvoker implements EndpointInvoker {
@@ -47,8 +49,10 @@ public class DefaultEndpointInvoker implements EndpointInvoker {
     private static final Logger log = LoggerFactory.getLogger(DefaultEndpointInvoker.class);
 
     private final Map<ActuatorEndpoint, EndpointProber<?>> endpointProbers;
+    private final InstanceFilters instanceFilters;
 
-    public DefaultEndpointInvoker(List<EndpointProber<?>> endpointProbers) {
+    public DefaultEndpointInvoker(List<EndpointProber<?>> endpointProbers, InstanceFilters instanceFilters) {
+        this.instanceFilters = instanceFilters;
         this.endpointProbers =
                 endpointProbers.stream().collect(Collectors.toMap(EndpointProber::supports, Function.identity()));
     }
@@ -56,6 +60,7 @@ public class DefaultEndpointInvoker implements EndpointInvoker {
     @Override
     @SuppressWarnings("unchecked")
     public <O> O invoke(InstanceId instanceId, ActuatorEndpoint endpoint, HttpPayload httpPayload) {
+        instanceFilters.filter(instanceId);
         EndpointProber<?> prober = getEndpointProber(endpoint);
 
         Object result = prober.invoke(instanceId, httpPayload);
@@ -71,6 +76,7 @@ public class DefaultEndpointInvoker implements EndpointInvoker {
     @Override
     public void invokeNoValue(InstanceId instanceId, ActuatorEndpoint endpoint, HttpPayload httpPayload)
             throws EndpointInvocationException, BadRequestException, InstanceNotFoundException {
+        instanceFilters.filter(instanceId);
         getEndpointProber(endpoint).invoke(instanceId, httpPayload);
     }
 
@@ -81,6 +87,7 @@ public class DefaultEndpointInvoker implements EndpointInvoker {
         List<String> uniqueInstanceIds =
                 instanceIds.stream().filter(StringUtils::hasText).distinct().toList();
 
+        uniqueInstanceIds.forEach(id -> instanceFilters.filter(InstanceId.of(id)));
         EndpointProber<?> prober = getEndpointProber(endpoint);
 
         List<String> failedInstanceIds = new ArrayList<>();

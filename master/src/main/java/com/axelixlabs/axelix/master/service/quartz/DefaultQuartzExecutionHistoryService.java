@@ -42,6 +42,7 @@ import com.axelixlabs.axelix.master.domain.QuartzJobIdentity;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
 import com.axelixlabs.axelix.master.repository.QuartzExecutionResultRepository;
+import com.axelixlabs.axelix.master.service.InstanceFilters;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
 import com.axelixlabs.axelix.master.service.transport.BadRequestException;
 
@@ -57,11 +58,15 @@ public class DefaultQuartzExecutionHistoryService implements QuartzExecutionHist
 
     private final InstanceRegistry instanceRegistry;
     private final QuartzExecutionResultRepository executionResultRepository;
+    private final InstanceFilters instanceFilters;
 
     public DefaultQuartzExecutionHistoryService(
-            InstanceRegistry instanceRegistry, QuartzExecutionResultRepository executionResultRepository) {
+            InstanceRegistry instanceRegistry,
+            QuartzExecutionResultRepository executionResultRepository,
+            InstanceFilters instanceFilters) {
         this.instanceRegistry = instanceRegistry;
         this.executionResultRepository = executionResultRepository;
+        this.instanceFilters = instanceFilters;
     }
 
     @Override
@@ -79,6 +84,7 @@ public class DefaultQuartzExecutionHistoryService implements QuartzExecutionHist
     @Override
     public Map<QuartzJobIdentity, Double> findSuccessRates(
             ApplicationId applicationId, String schedulerName, Set<String> jobNames) {
+        instanceFilters.filter(applicationId);
         if (jobNames.isEmpty()) {
             return Map.of();
         }

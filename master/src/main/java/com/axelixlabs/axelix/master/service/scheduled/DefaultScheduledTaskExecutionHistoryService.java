@@ -39,6 +39,7 @@ import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.ScheduledTaskExecutionResult;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.repository.ScheduledTaskExecutionResultRepository;
+import com.axelixlabs.axelix.master.service.InstanceFilters;
 import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
 
 /**
@@ -54,11 +55,15 @@ public class DefaultScheduledTaskExecutionHistoryService implements ScheduledTas
 
     private final ScheduledTaskExecutionResultRepository executionResultRepository;
     private final InstanceRegistry instanceRegistry;
+    private final InstanceFilters instanceFilters;
 
     public DefaultScheduledTaskExecutionHistoryService(
-            ScheduledTaskExecutionResultRepository executionResultRepository, InstanceRegistry instanceRegistry) {
+            ScheduledTaskExecutionResultRepository executionResultRepository,
+            InstanceRegistry instanceRegistry,
+            InstanceFilters instanceFilters) {
         this.executionResultRepository = executionResultRepository;
         this.instanceRegistry = instanceRegistry;
+        this.instanceFilters = instanceFilters;
     }
 
     @Override
@@ -77,6 +82,7 @@ public class DefaultScheduledTaskExecutionHistoryService implements ScheduledTas
 
     @Override
     public Map<String, Double> findSuccessRates(ApplicationId applicationId, Set<String> taskIds) {
+        instanceFilters.filter(applicationId);
         if (taskIds.isEmpty()) {
             return Map.of();
         }
@@ -100,6 +106,7 @@ public class DefaultScheduledTaskExecutionHistoryService implements ScheduledTas
     @Override
     public ScheduledTaskExecutionHistoryResponse findHistory(
             ApplicationId applicationId, String taskId, int page, int size) {
+        instanceFilters.filter(applicationId);
         List<ScheduledTaskExecutionResult> executions = findAllOfTask(applicationId, taskId);
         int from = (int) Math.min((long) page * size, executions.size());
         int to = (int) Math.min((long) from + size, executions.size());

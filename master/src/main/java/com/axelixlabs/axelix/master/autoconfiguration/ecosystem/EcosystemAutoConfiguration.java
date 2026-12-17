@@ -26,6 +26,7 @@ import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import com.axelixlabs.axelix.master.repository.ApplicationDependenciesRepository;
+import com.axelixlabs.axelix.master.service.InstanceFilters;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardCaches;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardRefreshScheduler;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
@@ -131,13 +132,15 @@ public class EcosystemAutoConfiguration {
             LanguagesProfileService languagesProfileService,
             DatabaseHistoricalApplicationSnapshotService snapshotService,
             DependencyAnalysisService dependencyAnalysisService,
-            PersistenceDashboardService persistenceDashboardService) {
+            PersistenceDashboardService persistenceDashboardService,
+            InstanceFilters instanceFilters) {
         return new DashboardService(
                 springPortfolioService,
                 languagesProfileService,
                 snapshotService,
                 dependencyAnalysisService,
-                persistenceDashboardService);
+                persistenceDashboardService,
+                instanceFilters);
     }
 
     @Bean
