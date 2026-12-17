@@ -34,6 +34,8 @@ import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.contract.metadata.ExecutionStats;
+import com.axelixlabs.axelix.common.contract.metadata.JpaEntities;
+import com.axelixlabs.axelix.common.contract.metadata.MappedEntity;
 import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
 import com.axelixlabs.axelix.common.contract.metadata.TransactionAggregatedProfile;
 import com.axelixlabs.axelix.common.contract.metadata.TransactionOrigin;
@@ -62,7 +64,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class TransactionMonitoringApiTest extends AbstractProtectedEndpointTest {
 
-    private static final String EXPECTED_PERSISTENCE_INSIGHTS_JSON =
+    private static final String EXPECTED_TRANSACTIONS_JSON =
             // language=json
             """
             {
@@ -87,17 +89,15 @@ class TransactionMonitoringApiTest extends AbstractProtectedEndpointTest {
                   "isolation": "DEFAULT",
                   "readOnly": false
                 }
-              ],
-              "entitiesMap": null
+              ]
             }
             """;
 
-    private static final String EXPECTED_EMPTY_PERSISTENCE_INSIGHTS_JSON =
+    private static final String EXPECTED_EMPTY_TRANSACTIONS_JSON =
             // language=json
             """
             {
-              "transactions": [],
-              "entitiesMap": null
+              "transactions": []
             }
             """;
 
@@ -127,7 +127,7 @@ class TransactionMonitoringApiTest extends AbstractProtectedEndpointTest {
     }
 
     @Test
-    void shouldReturnPersistenceInsights() {
+    void shouldReturnOnlyTransactions() {
         // given.
         TransactionAggregatedProfile profile = new TransactionAggregatedProfile()
                 .transactionOrigin(TransactionOrigin.APPLICATION_DECLARATIVE)
@@ -142,8 +142,11 @@ class TransactionMonitoringApiTest extends AbstractProtectedEndpointTest {
                 .propagation("REQUIRED")
                 .isolation("DEFAULT")
                 .readOnly(false);
-        BasicRegistrationMetadata metadata = TestMetadataFactory.withPersistenceInsights(
-                groupId, artifactId, new PersistenceInsights().transactions(List.of(profile)));
+        MappedEntity owner = new MappedEntity().name("Owner").table("owners");
+        PersistenceInsights insights = new PersistenceInsights()
+                .transactions(List.of(profile))
+                .entitiesMap(new JpaEntities().entities(List.of(owner)));
+        BasicRegistrationMetadata metadata = TestMetadataFactory.withPersistenceInsights(groupId, artifactId, insights);
         registry.register(TestInstanceFactory.create(activeInstanceId, groupId, artifactId));
         historicalApplicationSnapshotService.reloadCurrentState(metadata);
 
@@ -157,14 +160,12 @@ class TransactionMonitoringApiTest extends AbstractProtectedEndpointTest {
         // then.
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
         assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getResponseBody())
-                .when(IGNORING_ARRAY_ORDER)
-                .isEqualTo(EXPECTED_PERSISTENCE_INSIGHTS_JSON);
+        assertThatJson(response.getResponseBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(EXPECTED_TRANSACTIONS_JSON);
         assertSuccessfulCallback(MasterWebEndpoints.TRANSACTION_MONITORING_READ, viewer.getActor());
     }
 
     @Test
-    void shouldReturnEmptyPersistenceInsights() {
+    void shouldReturnEmptyTransactions() {
         // given.
         registry.register(TestInstanceFactory.create(activeInstanceId, groupId, artifactId));
         historicalApplicationSnapshotService.reloadCurrentState(TestMetadataFactory.create(groupId, artifactId));
@@ -179,12 +180,12 @@ class TransactionMonitoringApiTest extends AbstractProtectedEndpointTest {
         // then.
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
         assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getResponseBody()).isEqualTo(EXPECTED_EMPTY_PERSISTENCE_INSIGHTS_JSON);
+        assertThatJson(response.getResponseBody()).isEqualTo(EXPECTED_EMPTY_TRANSACTIONS_JSON);
         assertSuccessfulCallback(MasterWebEndpoints.TRANSACTION_MONITORING_READ, viewer.getActor());
     }
 
     @Test
-    void shouldReturnEmptyPersistenceInsightsWhenNoSnapshotExists() {
+    void shouldReturnBadRequestWhenNoSnapshotExists() {
         // given.
         registry.register(TestInstanceFactory.create(activeInstanceId));
 

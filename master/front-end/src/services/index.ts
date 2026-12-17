@@ -22,6 +22,7 @@ export * from "./dashboard/dashboardDependencies";
 export * from "./scheduledTasks";
 export * from "./quartz";
 export * from "./transactional";
+export * from "./entitiesMap";
 export * from "./dependencies";
 export * from "./instanceProfile";
 export * from "./environment";

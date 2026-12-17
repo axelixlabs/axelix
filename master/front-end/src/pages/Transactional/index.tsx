@@ -20,7 +20,7 @@ import { useParams } from "react-router";
 
 import { EmptyHandler, Loader, PageSearch } from "@/components";
 import { fetchData, filterTransactions, isProblematic } from "@/helpers";
-import { type EProblemType, type IPersistenceInsights, StatefulRequest } from "@/models";
+import { type EProblemType, type ITransactionMonitoringResponse, StatefulRequest } from "@/models";
 import { getTransactionalData } from "@/services";
 
 import { CleanState } from "./CleanState";
@@ -30,25 +30,25 @@ import { TransactionsTable } from "./TransactionsTable";
 import styles from "./styles.module.css";
 
 const Transactional = () => {
-    const [insights, setInsights] = useState(StatefulRequest.loading<IPersistenceInsights>());
+    const [feed, setFeed] = useState(StatefulRequest.loading<ITransactionMonitoringResponse>());
     const [search, setSearch] = useState<string>("");
     const [activeProblemTypes, setActiveProblemTypes] = useState<EProblemType[]>([]);
 
     const { instanceId } = useParams();
 
     useEffect(() => {
-        fetchData(setInsights, () => getTransactionalData(instanceId!));
-    }, []);
+        fetchData(setFeed, () => getTransactionalData(instanceId!));
+    }, [instanceId]);
 
-    if (insights.loading) {
+    if (feed.loading) {
         return <Loader />;
     }
 
-    if (insights.error) {
+    if (feed.error) {
         return <EmptyHandler isEmpty />;
     }
 
-    const transactions = insights.response!.transactions ?? [];
+    const transactions = feed.response?.transactions ?? [];
     const analyzed = transactions.length;
     const problematic = transactions.filter(isProblematic).length;
 

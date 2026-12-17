@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
 import com.axelixlabs.axelix.master.api.external.ApiPaths;
 import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
+import com.axelixlabs.axelix.master.api.external.response.TransactionMonitoringResponse;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
 import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
@@ -46,10 +47,12 @@ public class TransactionMonitoringApi {
     }
 
     @GetMapping(path = ApiPaths.TransactionMonitoringApi.INSTANCE_ID, produces = MediaType.APPLICATION_JSON_VALUE)
-    public PersistenceInsights getTransactionFeed(@PathVariable("instanceId") String instanceId) {
+    public TransactionMonitoringResponse getTransactionFeed(@PathVariable("instanceId") String instanceId) {
         InstanceId id = InstanceId.of(instanceId);
 
-        return Optional.ofNullable(historicalApplicationSnapshotService.getLatestPersistenceInsights(id))
+        PersistenceInsights insights = Optional.ofNullable(
+                        historicalApplicationSnapshotService.getLatestPersistenceInsights(id))
                 .orElseThrow(() -> new InstanceNotFoundException(id));
+        return new TransactionMonitoringResponse(insights.getTransactions());
     }
 }

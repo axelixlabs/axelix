@@ -16,7 +16,8 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { apiFetch } from "@/api";
+import type { ITransactionMonitoringResponse } from "@/models";
 
 export const getTransactionalData = (instanceId: string) => {
-    return apiFetch.get(`transaction-monitoring/${instanceId}`);
+    return apiFetch.get<ITransactionMonitoringResponse>(`transaction-monitoring/${instanceId}`);
 };

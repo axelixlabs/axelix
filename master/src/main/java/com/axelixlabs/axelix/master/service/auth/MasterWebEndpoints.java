@@ -240,6 +240,10 @@ public final class MasterWebEndpoints {
     public static final MasterWebEndpoint TRANSACTION_MONITORING_READ = register(
             "transaction-monitoring:read", HttpMethod.GET, ApiPaths.TransactionMonitoringApi.INSTANCE_ID, null);
 
+    // Entities map
+    public static final MasterWebEndpoint ENTITIES_MAP_READ =
+            register("entities-map:read", HttpMethod.GET, ApiPaths.EntitiesMapApi.INSTANCE_ID, null);
+
     // State export
     public static final MasterWebEndpoint STATE_EXPORT =
             register("state:export", HttpMethod.POST, ApiPaths.StateExportApi.INSTANCE_ID, null);

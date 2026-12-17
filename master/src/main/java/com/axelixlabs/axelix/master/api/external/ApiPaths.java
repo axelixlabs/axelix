@@ -420,6 +420,11 @@ public final class ApiPaths {
         public static final String INSTANCE_ID = "/transaction-monitoring/{instanceId}";
     }
 
+    public static final class EntitiesMapApi {
+
+        public static final String INSTANCE_ID = "/entities-map/{instanceId}";
+    }
+
     public static final class ThreadDumpApi {
 
         /**

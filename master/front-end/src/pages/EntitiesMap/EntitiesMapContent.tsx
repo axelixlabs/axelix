@@ -19,8 +19,8 @@ import { useEffect, useState } from "react";
 
 import { EmptyHandler, Loader } from "@/components";
 import { fetchData } from "@/helpers";
-import { type IPersistenceInsights, StatefulRequest } from "@/models";
-import { getTransactionalData } from "@/services";
+import { type IJpaEntities, StatefulRequest } from "@/models";
+import { getEntitiesMap } from "@/services";
 
 import { EntityBrowser } from "./EntityBrowser";
 
@@ -30,18 +30,18 @@ interface IProps {
 }
 
 export const EntitiesMapContent = ({ instanceId }: IProps) => {
-    const [insights, setInsights] = useState(StatefulRequest.loading<IPersistenceInsights>());
+    const [entitiesMap, setEntitiesMap] = useState(StatefulRequest.loading<IJpaEntities>());
 
     useEffect(() => {
-        fetchData(setInsights, () => getTransactionalData(instanceId));
+        fetchData(setEntitiesMap, () => getEntitiesMap(instanceId));
     }, [instanceId]);
 
-    if (insights.loading) {
+    if (entitiesMap.loading) {
         return <Loader />;
     }
 
-    const entities = insights.response?.entitiesMap?.entities ?? [];
-    if (insights.error || entities.length === 0) {
+    const entities = entitiesMap.response?.entities ?? [];
+    if (entitiesMap.error || entities.length === 0) {
         return <EmptyHandler isEmpty />;
     }
 
