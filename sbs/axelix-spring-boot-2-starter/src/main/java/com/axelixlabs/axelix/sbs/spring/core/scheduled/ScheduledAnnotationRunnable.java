@@ -45,6 +45,7 @@ import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskLaunchType;
  * @author Sergey Chaerkasov
  * @author Vyacheslav Yanin
  * @author Nikita Kirillov
+ * @author Aleksei Ermakov
  */
 public final class ScheduledAnnotationRunnable implements SchedulingAwareRunnable {
 
