@@ -180,3 +180,12 @@ AXLX-1023:
   rationale: >-
     Clients can ask Spring Boot to include binding and validation errors in HTTP error responses. Those
     errors can reveal internal field names or echo sensitive input.
+
+AXLX-1024:
+  title: Enable Hibernate batch fetching
+  concern: PERFORMANCE
+  rationale: >-
+    A batch fetch size of 0 or 1 leaves Hibernate batch fetching disabled by default. Accessing lazy
+    associations in a loop can then trigger a separate query for each parent entity (the N+1 problem).
+    Try a batch size of 32 and measure query counts on a typical workload, or use @BatchSize on
+    selected entities or collections.

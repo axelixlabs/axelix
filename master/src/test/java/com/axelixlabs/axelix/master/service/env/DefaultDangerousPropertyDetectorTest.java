@@ -21,6 +21,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.axelixlabs.axelix.common.contract.env.EnvironmentFeed;
 import com.axelixlabs.axelix.common.contract.env.Property;
@@ -53,6 +55,35 @@ class DefaultDangerousPropertyDetectorTest {
         // then.
         assertThat(result)
                 .containsExactly(Map.entry(property, new DangerousValue("true", new FindingId("AXLX-1000"), "false")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "1"})
+    void shouldDetectDisabledHibernateBatchFetching(String batchSize) {
+        // given.
+        Property property = property("spring.jpa.properties.hibernate.default_batch_fetch_size", batchSize);
+        EnvironmentFeed feed = feed(propertySource(property));
+
+        // when.
+        Map<Property, DangerousValue> result = subject.detect(feed);
+
+        // then.
+        assertThat(result)
+                .containsExactly(Map.entry(property, new DangerousValue(batchSize, new FindingId("AXLX-1024"), "32")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"2", "32", "1024"})
+    void shouldIgnoreEnabledHibernateBatchFetching(String batchSize) {
+        // given.
+        Property property = property("spring.jpa.properties.hibernate.default_batch_fetch_size", batchSize);
+        EnvironmentFeed feed = feed(propertySource(property));
+
+        // when.
+        Map<Property, DangerousValue> result = subject.detect(feed);
+
+        // then.
+        assertThat(result).isEmpty();
     }
 
     @Test

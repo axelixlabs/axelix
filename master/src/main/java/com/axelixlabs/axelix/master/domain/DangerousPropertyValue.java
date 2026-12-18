@@ -71,6 +71,12 @@ public enum DangerousPropertyValue {
             "spring.jpa.properties.hibernate.enable_lazy_load_no_trans",
             Set.of(new DangerousValue("true", new FindingId("AXLX-1007"), "false"))),
 
+    HIBERNATE_DEFAULT_BATCH_FETCH_SIZE(
+            "spring.jpa.properties.hibernate.default_batch_fetch_size",
+            Set.of(
+                    new DangerousValue("0", new FindingId("AXLX-1024"), "32"),
+                    new DangerousValue("1", new FindingId("AXLX-1024"), "32"))),
+
     INCLUDE_STACKTRACE_ALWAYS(
             "server.error.include-stacktrace",
             Set.of(
