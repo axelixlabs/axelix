@@ -19,6 +19,11 @@ jobs:
           # dates for the sitemap's <lastmod>; a shallow clone makes them all equal.
           fetch-depth: 0
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
       - name: Loading Secrets
         uses: ./.github/actions/bitwarden
         with:
