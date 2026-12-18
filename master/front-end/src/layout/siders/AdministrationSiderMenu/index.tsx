@@ -16,11 +16,13 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { Menu } from "antd";
+import { useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
 
 import { ShieldIcon, UpgradeIcon, UsersIcon } from "@/assets";
-import { useAuthority } from "@/hooks";
+import { ConsoleExtensionsContext } from "@/extensions";
+import { useAppSelector, useAuthority } from "@/hooks";
 import { EAuthorities, type TMenuItem } from "@/models";
 
 const UPGRADES_PATH = "/administration/upgrades";
@@ -31,6 +33,8 @@ export const AdministrationSiderMenu = () => {
     const { t } = useTranslation();
     const { pathname } = useLocation();
     const hasUsersViewAccess = useAuthority(EAuthorities.USERS_VIEW);
+    const authorities = useAppSelector((state) => state.authorities);
+    const { administrationPages = [] } = useContext(ConsoleExtensionsContext);
 
     const items: TMenuItem[] = [
         {
@@ -53,6 +57,19 @@ export const AdministrationSiderMenu = () => {
                 label: <Link to={ROLES_PATH}>{t("Header.roles")}</Link>,
             },
         );
+    }
+
+    for (const { path, labelKey, icon, authority } of administrationPages) {
+        if (authority && !authorities.includes(authority)) {
+            continue;
+        }
+
+        const pagePath = `/administration/${path}`;
+        items.push({
+            key: pagePath,
+            icon,
+            label: <Link to={pagePath}>{t(labelKey)}</Link>,
+        });
     }
 
     // The user profile page (/administration/users/:userId) still belongs to the "Users" entry

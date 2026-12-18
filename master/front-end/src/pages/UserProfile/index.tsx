@@ -15,10 +15,11 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { useParams } from "react-router";
 
 import { EmptyHandler, Loader } from "@/components";
+import { ConsoleExtensionsContext } from "@/extensions";
 import { fetchData, getUserFullName } from "@/helpers";
 import { EUserOrigin, type IUserProfile, StatefulRequest } from "@/models";
 import { getUserProfile } from "@/services";
@@ -34,6 +35,7 @@ import styles from "./styles.module.css";
 
 const UserProfile = () => {
     const { userId } = useParams();
+    const { UserProfileSection } = useContext(ConsoleExtensionsContext);
     const [userResponse, setUserResponse] = useState(StatefulRequest.loading<IUserProfile>());
     const [editing, setEditing] = useState(false);
     const [changingRoles, setChangingRoles] = useState(false);
@@ -72,6 +74,7 @@ const UserProfile = () => {
                 <ProfileDetails user={user} />
                 <div>
                     <ProfileRoles user={user} roles={roles} onChangeRoles={() => setChangingRoles(true)} />
+                    {UserProfileSection && <UserProfileSection user={user} />}
                     <ProfilePermissions authorities={authorities} />
                 </div>
             </div>
