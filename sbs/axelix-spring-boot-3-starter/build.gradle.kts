@@ -23,9 +23,9 @@ dependencies {
     // Impl
     implementation(platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}"))
     implementation(platform("org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"))
-    implementation("org.slf4j:slf4j-api")
 
     // Compile
+    compileOnly("org.slf4j:slf4j-api")
     compileOnly("org.springframework.boot:spring-boot-starter-actuator")
     compileOnly("org.springframework.boot:spring-boot-starter-web")
     compileOnly("org.springframework.boot:spring-boot-starter-webflux")

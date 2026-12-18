@@ -1,3 +1,4 @@
+import java.io.File
 import net.ltgt.gradle.errorprone.errorprone
 
 plugins {
@@ -40,4 +41,32 @@ tasks.named<JavaCompile>("compileJava") {
     options.errorprone {
         option("NullAway:UnannotatedSubPackages", "com.axelixlabs.axelix.common.contract(\\..*)?")
     }
+}
+
+// Test the shipped bytecode in isolation: source-set tests cannot detect broken relocation.
+val repackagedTest = sourceSets.create("repackagedTest")
+dependencies {
+    add(repackagedTest.implementationConfigurationName, "org.junit.jupiter:junit-jupiter:5.11.4")
+    add(repackagedTest.runtimeOnlyConfigurationName, "org.junit.platform:junit-platform-launcher:1.11.4")
+    // Deliberately older application dependencies must coexist with the private JWT stack.
+    add(repackagedTest.implementationConfigurationName, enforcedPlatform("com.fasterxml.jackson:jackson-bom:2.13.5"))
+    add(repackagedTest.implementationConfigurationName, "com.fasterxml.jackson.core:jackson-databind")
+    add(repackagedTest.implementationConfigurationName, "io.jsonwebtoken:jjwt-api:0.11.5")
+    add(repackagedTest.runtimeOnlyConfigurationName, "io.jsonwebtoken:jjwt-impl:0.11.5")
+    add(repackagedTest.runtimeOnlyConfigurationName, "io.jsonwebtoken:jjwt-jackson:0.11.5")
+}
+val starterJars = (2..4).map {
+    project(":sbs:axelix-spring-boot-$it-starter").tasks.named<Jar>("jar")
+}
+tasks.register<Test>("repackagedTest") {
+    description = "Verifies JWT isolation and interoperability in the repackaged starter JARs."
+    group = "verification"
+    dependsOn(starterJars)
+    inputs.files(starterJars)
+    testClassesDirs = repackagedTest.output.classesDirs
+    classpath = repackagedTest.runtimeClasspath
+    systemProperty("axelix.starter.jars", starterJars.joinToString(File.pathSeparator) {
+        it.get().archiveFile.get().asFile.absolutePath
+    })
+    useJUnitPlatform()
 }

@@ -32,12 +32,15 @@ dependencies {
     compileOnly("org.jspecify:jspecify:${jspecifyVersion}")
     testImplementation("org.jspecify:jspecify:${jspecifyVersion}")
 
-    // Api
-    api("io.jsonwebtoken:jjwt-api:${jsonwebtokenVersion}")
-
-    // Runtime
-    runtimeOnly("io.jsonwebtoken:jjwt-impl:${jsonwebtokenVersion}")
-    runtimeOnly("io.jsonwebtoken:jjwt-jackson:${jsonwebtokenVersion}")
+    // Published starters embed a relocated JWT implementation instead of exposing it to consumers.
+    if (project.path.startsWith(":sbs:axelix-spring-boot-")) {
+        compileOnly("io.jsonwebtoken:jjwt-api:${jsonwebtokenVersion}")
+        testImplementation("io.jsonwebtoken:jjwt-api:${jsonwebtokenVersion}")
+    } else {
+        api("io.jsonwebtoken:jjwt-api:${jsonwebtokenVersion}")
+        runtimeOnly("io.jsonwebtoken:jjwt-impl:${jsonwebtokenVersion}")
+        runtimeOnly("io.jsonwebtoken:jjwt-jackson:${jsonwebtokenVersion}")
+    }
 
     // Test
     testRuntimeOnly("io.jsonwebtoken:jjwt-impl:${jsonwebtokenVersion}")
