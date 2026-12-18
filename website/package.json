@@ -2,6 +2,9 @@
   "name": "axelix-website",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -38,5 +41,8 @@
     "stylelint-config-standard": "^40.0.0",
     "typescript": "5.9.3",
     "typescript-eslint": "^8.65.0"
+  },
+  "overrides": {
+    "css-what@6": "8.1.0"
   }
 }

@@ -16,6 +16,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
       - name: Loading Secrets
         uses: ./.github/actions/bitwarden
         with:
