@@ -21,16 +21,15 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { HintTooltip } from "@/components";
-import { extractErrorCode, showErrorNotification } from "@/helpers";
+import { extractErrorCode } from "@/helpers";
 import {
-    ERoles,
     type ICreateUserFormFields,
     type ICreateUserRequestData,
     type IErrorResponse,
     type IRoleProfile,
     StatelessRequest,
 } from "@/models";
-import { createUser, getRolesFeed } from "@/services";
+import { createUser } from "@/services";
 
 import styles from "./styles.module.css";
 
@@ -39,6 +38,9 @@ interface IProps {
      * Whether local user creation is enabled in Axelix Master
      */
     localAuthEnabled: boolean;
+
+    /** Roles available for assignment, in the order returned by the backend. */
+    roles: IRoleProfile[];
 
     /**
      * Total number of users, shown in the modal subtitle
@@ -51,9 +53,6 @@ interface IProps {
     fetchUsers: () => void;
 }
 
-// From the least to the most privileged
-const ROLES_ORDER = [ERoles.VIEWER, ERoles.EDITOR, ERoles.ADMIN];
-
 const GENERATED_PASSWORD_LENGTH = 16;
 const PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_=+";
 
@@ -64,7 +63,7 @@ const generatePassword = (): string => {
 
 const toNullable = (value: string | undefined): string | null => value?.trim() || null;
 
-export const CreateUser = ({ localAuthEnabled, usersCount, fetchUsers }: IProps) => {
+export const CreateUser = ({ localAuthEnabled, roles, usersCount, fetchUsers }: IProps) => {
     const { t } = useTranslation();
     const { message } = App.useApp();
 
@@ -73,19 +72,6 @@ export const CreateUser = ({ localAuthEnabled, usersCount, fetchUsers }: IProps)
     const [requestData, setRequestData] = useState(StatelessRequest.inactive());
     const [form] = Form.useForm<ICreateUserFormFields>();
     const selectedRoleIds = Form.useWatch("roleIds", form) ?? [];
-    const [roles, setRoles] = useState<IRoleProfile[]>([]);
-    const [loadingRoles, setLoadingRoles] = useState(false);
-
-    const onOpen = (): void => {
-        setLoadingRoles(true);
-        getRolesFeed()
-            .then(({ data }) => {
-                setRoles(data);
-                setModalOpen(true);
-            })
-            .catch((error: AxiosError<IErrorResponse>) => showErrorNotification(extractErrorCode(error.response?.data)))
-            .finally(() => setLoadingRoles(false));
-    };
 
     const handleSubmit = async (): Promise<void> => {
         let data: ICreateUserFormFields;
@@ -141,7 +127,6 @@ export const CreateUser = ({ localAuthEnabled, usersCount, fetchUsers }: IProps)
 
     const passwordVisibility = { visible: passwordVisible, onVisibleChange: setPasswordVisible };
     const buttonLabel = t("Users.createUser");
-    const orderedRoles = ROLES_ORDER.flatMap((name) => roles.filter((role) => role.name === name));
 
     if (!localAuthEnabled) {
         return (
@@ -157,7 +142,7 @@ export const CreateUser = ({ localAuthEnabled, usersCount, fetchUsers }: IProps)
 
     return (
         <>
-            <Button type="primary" loading={loadingRoles} onClick={onOpen}>
+            <Button type="primary" disabled={roles.length === 0} onClick={() => setModalOpen(true)}>
                 {buttonLabel}
             </Button>
 
@@ -230,7 +215,7 @@ export const CreateUser = ({ localAuthEnabled, usersCount, fetchUsers }: IProps)
                         ]}
                     >
                         <Checkbox.Group className={styles.Roles}>
-                            {orderedRoles.map((role) => (
+                            {roles.map((role) => (
                                 <Checkbox
                                     key={role.id}
                                     value={role.id}
@@ -238,9 +223,7 @@ export const CreateUser = ({ localAuthEnabled, usersCount, fetchUsers }: IProps)
                                 >
                                     <span className={styles.RoleText}>
                                         <span className={styles.RoleName}>{role.name}</span>
-                                        <span className={styles.RoleDescription}>
-                                            {t(`Users.Create.RoleDescriptions.${role.name}`)}
-                                        </span>
+                                        <span className={styles.RoleDescription}>{role.description}</span>
                                     </span>
                                 </Checkbox>
                             ))}

@@ -16,13 +16,22 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { Select } from "antd";
-import type { Dispatch, SetStateAction } from "react";
+import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { PageSearch } from "@/components";
+import { fetchData } from "@/helpers";
 import { useAppSelector } from "@/hooks";
-import { ERoles, EUserDisplayStatus, EUserOrigin, type IUser, type IUsersFilters } from "@/models";
-import { LOCAL_AUTH_OPTION_TYPE_NAME, roleOptions } from "@/utils";
+import {
+    EUserDisplayStatus,
+    EUserOrigin,
+    type IRoleProfile,
+    type IUser,
+    type IUsersFilters,
+    StatefulRequest,
+} from "@/models";
+import { getRolesFeed } from "@/services";
+import { LOCAL_AUTH_OPTION_TYPE_NAME } from "@/utils";
 
 import { CreateUser } from "./CreateUser";
 import { UsersMetrics } from "./UsersMetrics";
@@ -64,6 +73,13 @@ export const UsersFirstSection = ({ users, rangeLabel, setSearch, filters, setFi
     const { t } = useTranslation();
     const settings = useAppSelector((state) => state.settings);
 
+    const [rolesData, setRolesData] = useState(StatefulRequest.loading<IRoleProfile[]>());
+
+    useEffect(() => {
+        fetchData(setRolesData, getRolesFeed);
+    }, []);
+
+    const roles = rolesData.response ?? [];
     const isLocalAuthEnabled = settings.authenticationOptions.some(
         (value) => value.type === LOCAL_AUTH_OPTION_TYPE_NAME,
     );
@@ -92,7 +108,12 @@ export const UsersFirstSection = ({ users, rangeLabel, setSearch, filters, setFi
                     <div className="TextLarge">{t("Users.title")}</div>
                     <p className={`TextSmall ${styles.Subtitle}`}>{t("Users.subtitle")}</p>
                 </div>
-                <CreateUser localAuthEnabled={isLocalAuthEnabled} usersCount={users.length} fetchUsers={fetchUsers} />
+                <CreateUser
+                    localAuthEnabled={isLocalAuthEnabled}
+                    roles={roles}
+                    usersCount={users.length}
+                    fetchUsers={fetchUsers}
+                />
             </div>
 
             <UsersMetrics users={users} />
@@ -116,8 +137,10 @@ export const UsersFirstSection = ({ users, rangeLabel, setSearch, filters, setFi
                         placeholder={t("Users.roles")}
                         maxTagCount={1}
                         value={filters.roles}
-                        onChange={(value: ERoles[]) => updateFilter("roles", value)}
-                        options={roleOptions}
+                        onChange={(value: string[]) => updateFilter("roles", value)}
+                        loading={rolesData.loading}
+                        disabled={roles.length === 0}
+                        options={roles.map((role) => ({ value: role.name }))}
                         className={styles.Filter}
                     />
                     <Select

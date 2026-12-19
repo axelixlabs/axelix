@@ -15,7 +15,7 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { ERoles, EUserDisplayStatus, EUserOrigin, EUserStatus } from "@/models";
+import type { EUserDisplayStatus, EUserOrigin, EUserStatus } from "@/models";
 
 export interface IUser {
     /**
@@ -56,7 +56,7 @@ export interface IUser {
     /**
      * The roles granted to this user
      */
-    roles: ERoles[];
+    roles: string[];
 
     /**
      * Login name of the user
@@ -199,18 +199,6 @@ export interface IRoleProfile {
     description: string;
 }
 
-export interface IRoleUsersCount {
-    /**
-     * Name of the role
-     */
-    role: string;
-
-    /**
-     * Number of users who hold this role. A user who holds several roles is counted once for each of them.
-     */
-    usersCount: number;
-}
-
 export interface IUsersFilters {
     /**
      * Statuses of the user, as shown in the users list.
@@ -220,7 +208,7 @@ export interface IUsersFilters {
     /**
      * The roles granted to this user.
      */
-    roles: ERoles[];
+    roles: string[];
 
     /**
      * Origins of users account
