@@ -40,6 +40,7 @@ import com.axelixlabs.axelix.master.exception.auth.UserNotFoundException;
 import com.axelixlabs.axelix.master.exception.auth.UserRoleNotFoundException;
 import com.axelixlabs.axelix.master.exception.auth.UserStatusChangeNotAllowedException;
 import com.axelixlabs.axelix.master.exception.auth.UsernameAlreadyExistsException;
+import com.axelixlabs.axelix.master.repository.RoleRepository;
 import com.axelixlabs.axelix.master.repository.UserRepository;
 import com.axelixlabs.axelix.master.service.state.auth.DatabaseUserService;
 import com.axelixlabs.axelix.master.service.state.auth.UserService;
@@ -63,6 +64,9 @@ class DatabaseUserServiceTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private RoleRepository roleRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -530,7 +534,7 @@ class DatabaseUserServiceTest {
                 "Last",
                 "new@example.com",
                 "newPass",
-                Set.of("ADMIN", "EDITOR"),
+                Set.of(roleId("ADMIN"), roleId("EDITOR")),
                 null);
 
         // then.
@@ -552,7 +556,14 @@ class DatabaseUserServiceTest {
 
         // when.
         userService.updateUserPatch(
-                existing.id(), "newName", null, null, "new@example.com", null, Set.of("ADMIN", "EDITOR"), null);
+                existing.id(),
+                "newName",
+                null,
+                null,
+                "new@example.com",
+                null,
+                Set.of(roleId("ADMIN"), roleId("EDITOR")),
+                null);
 
         // then.
         UserEntity updated = userRepository.findById(existing.id()).orElseThrow();
@@ -569,14 +580,7 @@ class DatabaseUserServiceTest {
 
         // when.
         userService.updateUserPatch(
-                existing.id(),
-                existing.username(),
-                null,
-                null,
-                null,
-                "newPass",
-                userService.findRoleNamesByUserId(existing.id()),
-                null);
+                existing.id(), existing.username(), null, null, null, "newPass", Set.of(roleId("VIEWER")), null);
 
         // then.
         UserEntity updated = userRepository.findById(existing.id()).orElseThrow();
@@ -585,16 +589,17 @@ class DatabaseUserServiceTest {
     }
 
     @Test
-    void updateUserPatch_shouldThrowWhenRoleIsNotAllowed() {
+    void updateUserPatch_shouldRollBackWhenOneRoleIdIsUnknown() {
         userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("VIEWER"));
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         // when. / then.
         assertThatThrownBy(() -> userService.updateUserPatch(
-                        existing.id(), "alice", null, null, null, null, Set.of("SUPER_ADMIN"), null))
+                        existing.id(), "changed", null, null, null, null, Set.of(roleId("ADMIN"), "unknown-id"), null))
                 .isInstanceOf(UserRoleNotFoundException.class);
 
         UserEntity untouched = userRepository.findById(existing.id()).orElseThrow();
+        assertThat(untouched.username()).isEqualTo(existing.username());
         assertThat(userService.findRoleNamesByUserId(untouched.id())).containsExactly("VIEWER");
     }
 
@@ -605,7 +610,7 @@ class DatabaseUserServiceTest {
 
         // when. / then.
         assertThatThrownBy(() -> userService.updateUserPatch(
-                        existing.id(), "   ", null, null, "alice@example.com", "p", Set.of("VIEWER"), null))
+                        existing.id(), "   ", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER")), null))
                 .isInstanceOf(UserInvalidValueException.class);
 
         UserEntity untouched = userRepository.findById(existing.id()).orElseThrow();
@@ -619,7 +624,7 @@ class DatabaseUserServiceTest {
 
         // when. / then.
         assertThatThrownBy(() -> userService.updateUserPatch(
-                        existing.id(), "alice", null, null, "   ", "p", Set.of("VIEWER"), null))
+                        existing.id(), "alice", null, null, "   ", "p", Set.of(roleId("VIEWER")), null))
                 .isInstanceOf(UserInvalidValueException.class);
 
         UserEntity untouched = userRepository.findById(existing.id()).orElseThrow();
@@ -633,7 +638,7 @@ class DatabaseUserServiceTest {
 
         // when. / then.
         assertThatThrownBy(() -> userService.updateUserPatch(
-                        existing.id(), "alice", null, null, "alice@example.com", "   ", Set.of("VIEWER"), null))
+                        existing.id(), "alice", null, null, "alice@example.com", "   ", Set.of(roleId("VIEWER")), null))
                 .isInstanceOf(UserInvalidValueException.class);
 
         UserEntity untouched = userRepository.findById(existing.id()).orElseThrow();
@@ -661,7 +666,14 @@ class DatabaseUserServiceTest {
 
         // when. / then.
         assertThatThrownBy(() -> userService.updateUserPatch(
-                        existing.id(), "alice", null, null, "alice@example.com", "p", Set.of("VIEWER", "   "), null))
+                        existing.id(),
+                        "alice",
+                        null,
+                        null,
+                        "alice@example.com",
+                        "p",
+                        Set.of(roleId("VIEWER"), "   "),
+                        null))
                 .isInstanceOf(UserInvalidValueException.class);
 
         UserEntity untouched = userRepository.findById(existing.id()).orElseThrow();
@@ -677,7 +689,7 @@ class DatabaseUserServiceTest {
 
         // when.
         assertThatThrownBy(() -> userService.updateUserPatch(
-                        bob.id(), "alice", null, null, "bob@example.com", null, Set.of("VIEWER"), null))
+                        bob.id(), "alice", null, null, "bob@example.com", null, Set.of(roleId("VIEWER")), null))
                 // then.
                 .isInstanceOf(UsernameAlreadyExistsException.class);
 
@@ -699,7 +711,7 @@ class DatabaseUserServiceTest {
                         null,
                         "alice@example.com",
                         null,
-                        Set.of("VIEWER"),
+                        Set.of(roleId("VIEWER")),
                         null))
                 // then.
                 .isInstanceOf(UsernameAlreadyExistsException.class);
@@ -717,7 +729,7 @@ class DatabaseUserServiceTest {
 
         // when.
         assertThatThrownBy(() -> userService.updateUserPatch(
-                        bob.id(), "bob", null, null, "alice@example.com", null, Set.of("VIEWER"), null))
+                        bob.id(), "bob", null, null, "alice@example.com", null, Set.of(roleId("VIEWER")), null))
                 // then.
                 .isInstanceOf(EmailAlreadyExistsException.class);
 
@@ -732,7 +744,8 @@ class DatabaseUserServiceTest {
         UserEntity alice = userRepository.findByUsername("alice").orElseThrow();
 
         // when.
-        userService.updateUserPatch(alice.id(), "alice", null, null, "alice@example.com", null, Set.of("ADMIN"), null);
+        userService.updateUserPatch(
+                alice.id(), "alice", null, null, "alice@example.com", null, Set.of(roleId("ADMIN")), null);
 
         // then.
         UserEntity updated = userRepository.findById(alice.id()).orElseThrow();
@@ -748,7 +761,14 @@ class DatabaseUserServiceTest {
 
         // when.
         userService.updateUserPatch(
-                existing.id(), existing.username(), null, null, existing.email(), "newPass", Set.of("ADMIN"), null);
+                existing.id(),
+                existing.username(),
+                null,
+                null,
+                existing.email(),
+                "newPass",
+                Set.of(roleId("ADMIN")),
+                null);
 
         // then.
         UserEntity updated = userRepository.findById(existing.id()).orElseThrow();
@@ -790,7 +810,7 @@ class DatabaseUserServiceTest {
                 null,
                 existing.email(),
                 null,
-                Set.of("ADMIN", "EDITOR"),
+                Set.of(roleId("ADMIN"), roleId("EDITOR")),
                 null);
 
         // then.
@@ -840,5 +860,9 @@ class DatabaseUserServiceTest {
 
         // then.
         assertThat(counts).containsEntry("ADMIN", 2).containsEntry("EDITOR", 1).containsEntry("VIEWER", 0);
+    }
+
+    private String roleId(String name) {
+        return roleRepository.findIdByName(name).orElseThrow();
     }
 }

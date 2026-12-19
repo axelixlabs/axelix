@@ -42,6 +42,7 @@ import com.axelixlabs.axelix.master.domain.auth.User;
 import com.axelixlabs.axelix.master.domain.iam.UserEntity;
 import com.axelixlabs.axelix.master.domain.iam.UserOrigin;
 import com.axelixlabs.axelix.master.domain.iam.UserStatus;
+import com.axelixlabs.axelix.master.exception.auth.UserRoleNotFoundException;
 import com.axelixlabs.axelix.master.exception.auth.UserSuspendedException;
 import com.axelixlabs.axelix.master.service.auth.CookieService;
 import com.axelixlabs.axelix.master.service.auth.jwt.UserJwtEncoderService;
@@ -51,6 +52,7 @@ import com.axelixlabs.axelix.master.service.auth.oauth.OidcSubjectHash;
 import com.axelixlabs.axelix.master.service.auth.oauth.Tokens;
 import com.axelixlabs.axelix.master.service.auth.oauth.UserInfoJsonAccessor;
 import com.axelixlabs.axelix.master.service.auth.oauth.ValidatedOidcIdentity;
+import com.axelixlabs.axelix.master.service.state.auth.RoleService;
 import com.axelixlabs.axelix.master.service.state.auth.UserService;
 import com.axelixlabs.axelix.master.service.transport.BadRequestException;
 
@@ -79,6 +81,7 @@ public class OAuth2CallbackController {
     private final UserJwtEncoderService userJwtEncoderService;
     private final OAuth2Properties oAuth2Properties;
     private final UserService userService;
+    private final RoleService roleService;
     private final UserInfoJsonAccessor userInfoJsonAccessor;
     private final List<OidcIdTokenClaimsValidator> claimsValidators;
 
@@ -88,6 +91,7 @@ public class OAuth2CallbackController {
             UserJwtEncoderService userJwtEncoderService,
             OAuth2Properties oAuth2Properties,
             UserService userService,
+            RoleService roleService,
             UserInfoJsonAccessor userInfoJsonAccessor,
             List<OidcIdTokenClaimsValidator> claimsValidators) {
         this.oidcClient = oidcClient;
@@ -95,6 +99,7 @@ public class OAuth2CallbackController {
         this.userJwtEncoderService = userJwtEncoderService;
         this.oAuth2Properties = oAuth2Properties;
         this.userService = userService;
+        this.roleService = roleService;
         this.userInfoJsonAccessor = userInfoJsonAccessor;
         this.claimsValidators = claimsValidators;
     }
@@ -149,6 +154,9 @@ public class OAuth2CallbackController {
         if (entity != null) {
             checkUserIsSuspended(entity);
 
+            String roleId =
+                    roleService.findIdByName(role.name()).orElseThrow(() -> new UserRoleNotFoundException(role.name()));
+
             userService.updateUserPatch(
                     entity.id(),
                     username,
@@ -156,7 +164,7 @@ public class OAuth2CallbackController {
                     metadata.lastName() == null ? entity.lastName() : metadata.lastName(),
                     metadata.email(),
                     null,
-                    Set.of(role.name()),
+                    Set.of(roleId),
                     Instant.now());
             return entity.id();
         } else {

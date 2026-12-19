@@ -79,7 +79,13 @@ const UserProfile = () => {
                 </div>
             </div>
             {user.userOrigin === EUserOrigin.LOCAL && (
-                <EditUser user={user} open={editing} onClose={() => setEditing(false)} onSaved={loadUser} />
+                <EditUser
+                    user={user}
+                    roles={roles}
+                    open={editing}
+                    onClose={() => setEditing(false)}
+                    onSaved={loadUser}
+                />
             )}
             <ChangeRoles
                 user={user}

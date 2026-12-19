@@ -23,6 +23,7 @@ import { InfoIcon } from "@/assets";
 import { extractErrorCode, showErrorNotification } from "@/helpers";
 import { type IRoleProfile, type IUser, StatelessRequest } from "@/models";
 import { editUser } from "@/services";
+import { UNKNOWN_ERROR } from "@/utils";
 
 import { userUpdateFrom } from "../userUpdate";
 
@@ -104,9 +105,14 @@ export const ChangeRoles = ({ user, roles, displayName, givenName, open, onClose
             return;
         }
 
-        setRequestData(StatelessRequest.loading());
+        const request = userUpdateFrom(user, roles, { roles: selected });
+        if (!request) {
+            showErrorNotification(UNKNOWN_ERROR);
+            return;
+        }
 
-        editUser(userUpdateFrom(user, { roles: selected }))
+        setRequestData(StatelessRequest.loading());
+        editUser(request)
             .then(() => {
                 setRequestData(StatelessRequest.success());
                 message.success(t("Users.userEdited"));
