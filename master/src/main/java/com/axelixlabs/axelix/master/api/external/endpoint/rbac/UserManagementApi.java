@@ -88,9 +88,6 @@ public class UserManagementApi {
         }
     }
 
-    /**
-     * Replaces the user's roles with the supplied role IDs. An unknown ID returns HTTP 400 and leaves the user unchanged.
-     */
     @PutMapping(path = ApiPaths.UsersManagementApi.USERS_UPDATE)
     public ResponseEntity<Void> updateUser(@RequestBody UserUpdateRequest request) {
         try {
