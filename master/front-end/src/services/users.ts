@@ -28,10 +28,6 @@ export const getUsers = () => {
     return apiFetch.get("users/feed");
 };
 
-export const getRoleUserCounts = () => {
-    return apiFetch.get("users/role-counts");
-};
-
 export const getCurrentUser = () => apiFetch.get<ICurrentUserResponseBody>("users/me");
 
 export const getUserProfile = (userId: string) => {

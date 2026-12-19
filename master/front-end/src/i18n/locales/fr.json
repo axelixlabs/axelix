@@ -1049,8 +1049,6 @@
         },
         "Metrics": {
             "totalUsers": "Nombre total d’utilisateurs",
-            "admins": "Administrateurs",
-            "adminsHint": "administration complète",
             "suspended": "Suspendus",
             "suspendedHint": "connexion bloquée",
             "dormant": "Inactifs depuis 90 j ou plus",
@@ -1073,11 +1071,6 @@
             "usernameHint": "Utilisé pour se connecter avec un mot de passe local. Doit être unique.",
             "confirmPassword": "Confirmer le mot de passe",
             "generate": "Générer",
-            "RoleDescriptions": {
-                "VIEWER": "Accès en lecture seule aux applications et à leurs tableaux de bord",
-                "EDITOR": "Gérer les tâches planifiées, les caches et la journalisation du ramasse-miettes",
-                "ADMIN": "Toutes les actions d’un éditeur, ainsi que la lecture des valeurs de l’environnement et des propriétés de configuration"
-            },
             "usersCount_many": "{{count}} utilisateurs"
         },
         "ValidationErrors": {
@@ -1124,21 +1117,7 @@
     },
     "Roles": {
         "title": "Rôles et permissions",
-        "subtitle": "Édition Community · trois rôles intégrés, attribuables sur la page Utilisateurs",
-        "Builtin": {
-            "ADMIN": {
-                "description": "Toutes les actions d’un éditeur, ainsi que la lecture des valeurs de l’environnement et des propriétés de configuration.",
-                "grants": "Tâches planifiées, caches, ramasse-miettes et valeurs sensibles des propriétés"
-            },
-            "EDITOR": {
-                "description": "Gérer les tâches planifiées, les caches et la journalisation du ramasse-miettes.",
-                "grants": "Activer, désactiver et exécuter les tâches planifiées ; vider, activer et désactiver les caches ; déclencher le ramasse-miettes"
-            },
-            "VIEWER": {
-                "description": "Vue en lecture seule des applications, tableaux de bord et murs de supervision.",
-                "grants": "Aucune autorisation de modification"
-            }
-        },
+        "subtitle": "Attribuez les rôles sur la page Utilisateurs.",
         "Enterprise": {
             "title": "Les rôles personnalisés sont une fonctionnalité Enterprise",
             "body": "Définissez vos propres rôles à partir de permissions individuelles, composez des rôles à partir d’autres rôles et gérez-les sous forme de code dans un fichier YAML.",

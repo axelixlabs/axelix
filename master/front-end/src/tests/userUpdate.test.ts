@@ -17,7 +17,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { ERoles, EUserOrigin, EUserStatus, type IUser } from "@/models";
+import { EUserOrigin, EUserStatus, type IUser } from "@/models";
 import { userUpdateFrom } from "@/pages/UserProfile/userUpdate";
 
 describe("userUpdateFrom", () => {
@@ -30,11 +30,11 @@ describe("userUpdateFrom", () => {
         status: EUserStatus.ACTIVE,
         lastLoginAt: null,
         userOrigin: EUserOrigin.LOCAL,
-        roles: [ERoles.VIEWER],
+        roles: ["Audit team"],
     };
     const roles = [
-        { id: "viewer-id", name: "VIEWER", membersCount: 1, description: "" },
-        { id: "editor-id", name: "EDITOR", membersCount: 0, description: "" },
+        { id: "audit-id", name: "Audit team", membersCount: 1, description: "" },
+        { id: "release-id", name: "Release managers", membersCount: 0, description: "" },
     ];
 
     it("Keeps the current role by ID when editing profile fields", () => {
@@ -42,21 +42,21 @@ describe("userUpdateFrom", () => {
         const request = userUpdateFrom(user, roles, { firstName: "Alice" });
 
         // then.
-        expect(request).toMatchObject({ firstName: "Alice", roleIds: ["viewer-id"] });
+        expect(request).toMatchObject({ firstName: "Alice", roleIds: ["audit-id"] });
         expect(request).not.toHaveProperty("roles");
     });
 
     it("Sends the selected role ID when replacing roles", () => {
         // when.
-        const request = userUpdateFrom(user, roles, { roles: ["EDITOR"] });
+        const request = userUpdateFrom(user, roles, { roles: ["Release managers"] });
 
         // then.
-        expect(request?.roleIds).toEqual(["editor-id"]);
+        expect(request?.roleIds).toEqual(["release-id"]);
     });
 
     it("Rejects a partial assignment when a role is missing from the feed", () => {
         // when.
-        const request = userUpdateFrom(user, roles, { roles: ["EDITOR", "MISSING"] });
+        const request = userUpdateFrom(user, roles, { roles: ["Release managers", "MISSING"] });
 
         // then.
         expect(request).toBeNull();

@@ -1038,8 +1038,6 @@
         },
         "Metrics": {
             "totalUsers": "Benutzer insgesamt",
-            "admins": "Administratoren",
-            "adminsHint": "voller Administrationszugriff",
             "suspended": "Gesperrt",
             "suspendedHint": "Anmeldung gesperrt",
             "dormant": "Seit mind. 90 Tagen inaktiv",
@@ -1061,12 +1059,7 @@
             "optional": "optional",
             "usernameHint": "Dient zur Anmeldung mit einem lokalen Passwort. Der Benutzername muss eindeutig sein.",
             "confirmPassword": "Passwort bestätigen",
-            "generate": "Generieren",
-            "RoleDescriptions": {
-                "VIEWER": "Ausschließlich Lesezugriff auf Anwendungen und ihre Dashboards",
-                "EDITOR": "Geplante Aufgaben, Caches und Garbage-Collector-Protokollierung verwalten",
-                "ADMIN": "Alle Berechtigungen der Editor-Rolle sowie Lesezugriff auf Werte unter „Eigenschaften“ und „Konfigurationseigenschaften“"
-            }
+            "generate": "Generieren"
         },
         "ValidationErrors": {
             "username": "Geben Sie einen Benutzernamen ein.",
@@ -1112,21 +1105,7 @@
     },
     "Roles": {
         "title": "Rollen und Berechtigungen",
-        "subtitle": "Community Edition · drei integrierte Rollen, zuweisbar auf der Seite „Benutzer“",
-        "Builtin": {
-            "ADMIN": {
-                "description": "Alle Berechtigungen der Editor-Rolle sowie Lesezugriff auf Werte unter „Eigenschaften“ und „Konfigurationseigenschaften“.",
-                "grants": "Geplante Aufgaben, Caches, Garbage Collection und sensible Eigenschaftswerte"
-            },
-            "EDITOR": {
-                "description": "Geplante Aufgaben, Caches und Garbage-Collector-Protokollierung verwalten.",
-                "grants": "Geplante Aufgaben aktivieren, deaktivieren und ausführen, Caches leeren und ein- oder ausschalten sowie Garbage Collection auslösen"
-            },
-            "VIEWER": {
-                "description": "Ausschließlich Lesezugriff auf Anwendungen, Dashboards und Wallboards.",
-                "grants": "Keine Berechtigungen zum Ändern"
-            }
-        },
+        "subtitle": "Weisen Sie Rollen auf der Seite „Benutzer“ zu.",
         "Enterprise": {
             "title": "Benutzerdefinierte Rollen sind eine Enterprise-Funktion",
             "body": "Definieren Sie eigene Rollen aus einzelnen Berechtigungen, setzen Sie Rollen aus anderen Rollen zusammen und verwalten Sie sie als Code in einer YAML-Datei.",
