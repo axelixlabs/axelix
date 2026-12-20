@@ -1,5 +1,28 @@
 # Dockerfile for the OSS (community) distribution of Axelix Master.
-FROM eclipse-temurin:27-jre-alpine AS training
+FROM eclipse-temurin:27-jre-alpine AS temurin
+FROM alpine:3.25 AS runtime
+
+ENV JAVA_HOME=/opt/java/openjdk
+ENV PATH="$JAVA_HOME/bin:$PATH" LANG=en_US.UTF-8 LANGUAGE=en_US:en LC_ALL=en_US.UTF-8
+COPY --from=temurin /opt/java/openjdk /opt/java/openjdk
+
+RUN apk add --no-cache --upgrade \
+    ca-certificates coreutils fontconfig musl-locales musl-locales-lang p11-kit-trust ttf-dejavu tzdata \
+    "busybox>=1.38.0-r13" \
+    "busybox-binsh>=1.38.0-r13" \
+    "ssl_client>=1.38.0-r13" \
+    "openssl>=3.5.9-r1" \
+    "libssl3>=3.5.9-r1" \
+    "libcrypto3>=3.5.9-r1" \
+    "libfontenc>=1.1.10-r0" \
+    "libexpat>=2.11.0-r0" \
+    "zlib>=1.4-r0" \
+    "libpng>=1.6.59-r0" \
+    "brotli-libs>=1.2.1-r0" \
+    "musl>=1.2.6-r3" \
+    "musl-utils>=1.2.6-r3"
+
+FROM runtime AS training
 
 WORKDIR /application
 
@@ -26,24 +49,9 @@ RUN java \
     -jar /application/master.jar
 
 # Stage: final runtime image
-FROM eclipse-temurin:27-jre-alpine AS final
+FROM runtime AS final
 
 VOLUME /tmp
-
-RUN apk add --no-cache --upgrade \
-    "busybox>=1.37.0-r35" \
-    "busybox-binsh>=1.37.0-r35" \
-    "ssl_client>=1.37.0-r35" \
-    "openssl>=3.5.9-r1" \
-    "libssl3>=3.5.9-r1" \
-    "libcrypto3>=3.5.9-r1" \
-    "libfontenc>=1.1.10-r0" \
-    "libexpat>=2.11.0-r0" \
-    "zlib>=1.4-r0" \
-    "libpng>=1.6.59-r0" \
-    "brotli-libs>=1.2.1-r0" \
-    "musl>=1.2.6-r3" \
-    "musl-utils>=1.2.6-r3"
 
 # Configure non-root user
 RUN adduser -S axelix
