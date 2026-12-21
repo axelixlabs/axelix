@@ -1,0 +1,383 @@
+/*
+ * Copyright (C) 2025-2026 Axelix Labs
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program; if not, write to the Free Software Foundation,
+ * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+ */
+package com.axelixlabs.axelix.sbs.spring.autoconfiguration.repositories;
+
+import java.util.List;
+import java.util.Set;
+
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.NamedAttributeNode;
+import jakarta.persistence.NamedEntityGraph;
+import jakarta.persistence.NamedQuery;
+import jakarta.persistence.NamedSubgraph;
+import jakarta.persistence.OneToMany;
+
+import org.hibernate.SessionFactory;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.data.repository.NoRepositoryBean;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+
+import com.axelixlabs.axelix.sbs.spring.autoconfiguration.JpaRepositoryInspectionAutoConfiguration;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner.Check;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner.Finding;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner.MethodProfile;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner.RepositoryProfile;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner.Source;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringJUnitConfig
+@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+class JpaRepositoryScannerTest {
+
+    @Autowired
+    private JpaRepositoryScanner scanner;
+
+    @Autowired
+    private EntityManagerFactory factory;
+
+    @Test
+    void discoversRepositoryInterfacesAndOverloadsWithoutExecutingSql() {
+        // given.
+        var statistics = factory.unwrap(SessionFactory.class).getStatistics();
+        long before = statistics.getPrepareStatementCount();
+
+        // when.
+        List<RepositoryProfile> profiles = scanner.scan();
+
+        // then.
+        assertThat(statistics.isStatisticsEnabled()).isTrue();
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(before);
+        assertThat(profiles)
+                .extracting(RepositoryProfile::repositoryInterface)
+                .containsExactly(CustomerRepository.class.getName(), PurchaseRepository.class.getName());
+        assertThat(profiles.get(0).domainType()).isEqualTo(Customer.class.getName());
+        assertThat(profiles.get(0).methods())
+                .filteredOn(m -> m.name().equals("findByRegion"))
+                .extracting(MethodProfile::parameterTypes)
+                .containsExactlyInAnyOrder(
+                        List.of("java.lang.String"), List.of("java.lang.String", Pageable.class.getName()));
+        assertThat(profiles.get(1).methods()).extracting(MethodProfile::name).containsExactly("findByIdIn");
+    }
+
+    @Test
+    void resolvesGenericReturnTypesAgainstConcreteRepositories() {
+        // when.
+        RepositoryProfile repository = scanner.scan().stream()
+                .filter(r -> r.repositoryInterface().equals(PurchaseRepository.class.getName()))
+                .findFirst()
+                .orElseThrow();
+
+        // then.
+        assertThat(repository.methods()).singleElement().satisfies(m -> {
+            assertThat(m.source()).isEqualTo(Source.DERIVED);
+            assertThat(m.returnType()).isEqualTo("java.util.List<" + Purchase.class.getName() + ">");
+        });
+    }
+
+    @Test
+    void reportsBothParallelCollectionsAndPaginationOnRedeclaredCrudMethod() {
+        // when.
+        MethodProfile method = method("findAll");
+
+        // then.
+        assertThat(method.source()).isEqualTo(Source.CRUD);
+        assertThat(method.findings())
+                .extracting(Finding::check)
+                .containsExactly(Check.PARALLEL_ENTITY_GRAPH_COLLECTIONS, Check.PAGINATION_WITH_COLLECTION_FETCH);
+        assertThat(method.findings()).allSatisfy(f -> assertThat(f.paths()).containsExactly("orders", "tags"));
+    }
+
+    @Test
+    void combinesAnEntityGraphWithAFetchJoin() {
+        // when.
+        MethodProfile method = method("combined");
+
+        // then.
+        assertThat(method.findings())
+                .containsExactly(new Finding(Check.PARALLEL_FETCH_JOINS, List.of("orders", "tags"), null));
+    }
+
+    @Test
+    void resolvesNamedQueriesThroughHibernate() {
+        // when.
+        MethodProfile method = method("history");
+
+        // then.
+        assertThat(method.source()).isEqualTo(Source.NAMED);
+        assertThat(method.findings())
+                .containsExactly(new Finding(Check.PARALLEL_FETCH_JOINS, List.of("orders", "tags"), null));
+    }
+
+    @Test
+    void resolvesBranchesInsideANamedSubgraph() {
+        // when.
+        MethodProfile method = method("findByName");
+
+        // then.
+        assertThat(method.findings())
+                .containsExactly(new Finding(
+                        Check.PARALLEL_ENTITY_GRAPH_COLLECTIONS, List.of("orders.items", "orders.payments"), null));
+    }
+
+    @Test
+    void resolvesFetchJoinAliasesAndCollectionPaginationEvenForLists() {
+        // when.
+        MethodProfile method = method("details");
+
+        // then.
+        assertThat(method.source()).isEqualTo(Source.JPQL);
+        assertThat(method.findings())
+                .extracting(Finding::check)
+                .containsExactly(Check.PARALLEL_FETCH_JOINS, Check.PAGINATION_WITH_COLLECTION_FETCH);
+        assertThat(method.findings().get(0).paths()).containsExactly("orders.items", "orders.payments");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"findFirstByRegion", "limited"})
+    void detectsLimitsOnFetchedCollections(String name) {
+        // when.
+        MethodProfile method = method(name);
+
+        // then.
+        assertThat(method.findings())
+                .extracting(Finding::check)
+                .containsExactly(Check.PAGINATION_WITH_COLLECTION_FETCH);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"deleteByRegion", "removeByName"})
+    void reportsOnlyDerivedDeletes(String name) {
+        // when.
+        MethodProfile method = method(name);
+
+        // then.
+        assertThat(method.source()).isEqualTo(Source.DERIVED);
+        assertThat(method.findings()).extracting(Finding::check).containsExactly(Check.DERIVED_DELETE);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "nested",
+                "ordinary",
+                "nativeQuery",
+                "deleteByName",
+                "deleteByIdIn",
+                "findByIdNotNull",
+                "findByRegion",
+                "findByNameContaining"
+            })
+    void avoidsUnrelatedFindings(String name) {
+        // when.
+        List<MethodProfile> methods =
+                customerMethods().stream().filter(m -> m.name().equals(name)).toList();
+
+        // then.
+        assertThat(methods)
+                .isNotEmpty()
+                .allSatisfy(m -> assertThat(m.findings()).isEmpty());
+    }
+
+    @Test
+    void identifiesTheSpecificCallerDiscardingPageTotals() {
+        // when.
+        MethodProfile method = method("findByNameStartingWith");
+
+        // then.
+        assertThat(method.returnType()).isEqualTo(Page.class.getName() + "<" + Customer.class.getName() + ">");
+        assertThat(method.findings()).singleElement().satisfies(f -> {
+            assertThat(f.check()).isEqualTo(Check.UNUSED_PAGE_TOTALS);
+            assertThat(f.caller().className()).isEqualTo(Directory.class.getName());
+            assertThat(f.caller().methodName()).isEqualTo("content");
+            assertThat(f.caller().line()).isPositive();
+        });
+    }
+
+    private MethodProfile method(String name) {
+        return customerMethods().stream()
+                .filter(m -> m.name().equals(name))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private List<MethodProfile> customerMethods() {
+        return scanner.scan().stream()
+                .filter(r -> r.repositoryInterface().equals(CustomerRepository.class.getName()))
+                .findFirst()
+                .orElseThrow()
+                .methods();
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @ImportAutoConfiguration({
+        DataSourceAutoConfiguration.class,
+        HibernateJpaAutoConfiguration.class,
+        JpaRepositoryInspectionAutoConfiguration.class
+    })
+    @EnableJpaRepositories(considerNestedRepositories = true)
+    @EntityScan(basePackageClasses = Customer.class)
+    static class Config {
+        @Bean
+        Directory directory(CustomerRepository repository) {
+            return new Directory(repository);
+        }
+    }
+
+    record Directory(CustomerRepository repository) {
+        List<Customer> content(Pageable page) {
+            return repository.findByNameStartingWith("a", page).getContent();
+        }
+
+        long total(Pageable page) {
+            return repository.findByNameStartingWith("b", page).getTotalElements();
+        }
+
+        Page<Customer> forward(Pageable page) {
+            return repository.findByRegion("EU", page);
+        }
+
+        List<Customer> unrelated(Pageable page, Page<Customer> another) {
+            repository.findByNameContaining("a", page);
+            return another.getContent();
+        }
+    }
+
+    @Entity(name = "Customer")
+    @NamedQuery(name = "Customer.deleteByIdIn", query = "select c from Customer c where c.id in :ids")
+    @NamedQuery(name = "Customer.history", query = "select c from Customer c join fetch c.orders join fetch c.tags")
+    @NamedEntityGraph(
+            name = "history",
+            attributeNodes = @NamedAttributeNode(value = "orders", subgraph = "details"),
+            subgraphs =
+                    @NamedSubgraph(
+                            name = "details",
+                            attributeNodes = {@NamedAttributeNode("items"), @NamedAttributeNode("payments")}))
+    static class Customer {
+        @Id
+        Long id;
+
+        String region;
+        String name;
+
+        @OneToMany
+        Set<Purchase> orders;
+
+        @ElementCollection
+        Set<String> tags;
+
+        @ManyToOne
+        Customer parent;
+    }
+
+    @Entity(name = "Purchase")
+    static class Purchase {
+        @Id
+        Long id;
+
+        @ElementCollection
+        Set<String> items;
+
+        @ElementCollection
+        Set<String> payments;
+    }
+
+    @NoRepositoryBean
+    interface BaseRepository<T> extends JpaRepository<T, Long> {
+        List<T> findByIdIn(List<Long> ids);
+    }
+
+    interface PurchaseRepository extends BaseRepository<Purchase> {}
+
+    interface CustomerRepository extends JpaRepository<Customer, Long> {
+        @Override
+        @EntityGraph(attributePaths = {"tags", "orders"})
+        Page<Customer> findAll(Pageable pageable);
+
+        @EntityGraph("history")
+        List<Customer> findByName(String name);
+
+        @EntityGraph(attributePaths = "orders.items")
+        Customer findFirstByRegion(String region);
+
+        @EntityGraph(attributePaths = {"parent", "parent.parent"})
+        List<Customer> findByIdNotNull(Pageable pageable);
+
+        @Query("select c from Customer c join fetch c.orders o join fetch o.items join fetch o.payments")
+        List<Customer> details(Pageable pageable);
+
+        @Query("select c from Customer c join fetch c.orders o join fetch o.items")
+        List<Customer> nested();
+
+        @Query("select c from Customer c join c.orders o join c.tags t")
+        List<Customer> ordinary(Pageable pageable);
+
+        @Query("select c from Customer c join fetch c.orders limit 10")
+        List<Customer> limited();
+
+        @Query(value = "select * from customer", nativeQuery = true)
+        List<Customer> nativeQuery(Pageable pageable);
+
+        long deleteByRegion(String region);
+
+        void removeByName(String name);
+
+        @Modifying
+        @Query("delete from Customer c where c.name = :name")
+        int deleteByName(String name);
+
+        @EntityGraph(attributePaths = "tags")
+        @Query("select c from Customer c join fetch c.orders")
+        List<Customer> combined();
+
+        List<Customer> history();
+
+        List<Customer> deleteByIdIn(List<Long> ids);
+
+        List<Customer> findByRegion(String region);
+
+        Page<Customer> findByRegion(String region, Pageable page);
+
+        Page<Customer> findByNameStartingWith(String name, Pageable page);
+
+        Page<Customer> findByNameContaining(String name, Pageable page);
+    }
+}
