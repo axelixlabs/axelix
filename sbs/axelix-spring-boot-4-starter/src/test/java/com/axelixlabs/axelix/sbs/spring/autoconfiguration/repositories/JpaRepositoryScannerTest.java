@@ -41,6 +41,7 @@ import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -50,8 +51,6 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.data.repository.NoRepositoryBean;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import com.axelixlabs.axelix.sbs.spring.autoconfiguration.JpaRepositoryInspectionAutoConfiguration;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.Finding;
@@ -68,8 +67,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @author Mikhail Polivakha
  */
-@SpringJUnitConfig
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.NONE,
+        properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class JpaRepositoryScannerTest {
 
     @Autowired
@@ -244,7 +244,7 @@ class JpaRepositoryScannerTest {
     })
     @EnableJpaRepositories(considerNestedRepositories = true)
     @EntityScan(basePackageClasses = Customer.class)
-    static class Config {}
+    static class InternalTestConfig {}
 
     @Entity(name = "Customer")
     @NamedQuery(name = "Customer.deleteByIdIn", query = "select c from Customer c where c.id in :ids")
