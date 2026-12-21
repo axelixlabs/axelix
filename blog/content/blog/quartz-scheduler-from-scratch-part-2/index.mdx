@@ -1,0 +1,485 @@
+---
+title: "Quartz Scheduler from Scratch. Part 2. Running Quartz Jobs in Spring Boot"
+date: 2026-12-21
+authors: ["Mikhail Polivakha"]
+tags: ["Java", "Spring Boot", "Quartz", "Scheduled"]
+heroImagePath: /posts/quartz-scheduler-from-scratch-part-2/preview.png
+description: "Our order import runs three times. Each time, its counter says it’s the first run. Who creates the job, and how does it get a Spring bean in its constructor?"
+metaDescription: "Register a Quartz job and trigger in Spring Boot, see how Spring injects dependencies, and use Axelix to rerun a failed import and check its execution history."
+---
+
+To run a Quartz job in Spring Boot, add `spring-boot-starter-quartz`, implement `Job` and declare two beans, a `JobDetail` and a `Trigger`. Spring Boot will start the `Scheduler` and register both for you. In our example, we'll fetch the orders as soon as the application starts. Once you see `job=imports.orders` and `rows=2` in the logs, you know we've made it all the way to the orders file.
+
+Well, I could probably end the article right here :) Sounds simple enough. Hand it off to an AI agent and let it get on with it.
+
+There are a few interesting subtleties to how Spring Boot integrates with Quartz, though. Let me show you one right away.
+
+Remember this bit of code from [Part 1](https://axelix.io/blog/quartz-scheduler-from-scratch-part-1)?
+
+```java
+public class ImportJob implements Job {
+
+    @Override
+    public void execute(JobExecutionContext ctx) {
+        partnerImport.load();
+        // the rest...
+    }
+}
+```
+
+I quite happily wrote `partnerImport.load()` and went on to talk about triggers. Where on earth did I get that `partnerImport` from?
+
+Suppose `PartnerImport` is an ordinary Spring `@Service`. How would you inject it into `ImportJob`?
+
+I suspect most of you would write a constructor that takes a `PartnerImport`. So would I. There's just one little problem. The [Quartz tutorial](https://www.quartz-scheduler.org/documentation/quartz-2.5.x/tutorials/tutorial-lesson-03.html) says in black and white that if you use the default `JobFactory`, your job needs a **no-argument constructor**.
+
+Let's give ours an argument anyway. And while we're at it, I'll make good on my promise at the end of Part 1 and we'll build the order import in Spring Boot.
+
+### Back to our online store
+
+A quick reminder. Every day by 02\:00 UTC, our partner uploads an `orders.csv` file with yesterday's orders. We give them 15 minutes' grace and go fetch the file at 02\:15.
+
+Today we'll play the part of the partner ourselves. Put the same `orders.csv` we used in Part 1 next to `pom.xml`.
+
+```csv
+order_id,sku,quantity
+7512,keyboard,1
+7513,monitor,2
+```
+
+I tested the example with Java 27 and Spring Boot 4.0.7. I let Spring Boot pick the Quartz version for me. In this case it's 2.5.2.
+
+Here's the entire `pom.xml`.
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.0.7</version>
+        <relativePath/>
+    </parent>
+    <groupId>demo</groupId>
+    <artifactId>orders</artifactId>
+    <version>1.0</version>
+    <properties>
+        <java.version>27</java.version>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-quartz</artifactId>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+```
+
+Put all three classes in `src/main/java/demo`. To keep things simple, I'll leave out the download, CSV parsing and database writes. We'll just read the file and count the lines, skipping the header.
+
+```java
+package demo;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.springframework.stereotype.Service;
+
+@Service
+class PartnerImport {
+
+    long load(String feed) throws IOException {
+        try (var lines = Files.lines(Path.of(feed + ".csv"))) {
+            return lines.skip(1).count();
+        }
+    }
+}
+```
+
+Now for the job itself.
+
+```java
+package demo;
+
+import java.io.IOException;
+import org.quartz.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class ImportJob implements Job {
+
+    private static final Logger log = LoggerFactory.getLogger(ImportJob.class);
+
+    private final PartnerImport partnerImport;
+    private int executions;
+
+    public ImportJob(PartnerImport partnerImport) {
+        this.partnerImport = partnerImport;
+    }
+
+    @Override
+    public void execute(JobExecutionContext ctx) throws JobExecutionException {
+        String feed = ctx.getMergedJobDataMap().getString("feed");
+        try {
+            long rows = partnerImport.load(feed);
+            log.info("job={}, trigger={}, rows={}, executions={}",
+                    ctx.getJobDetail().getKey(), ctx.getTrigger().getKey(),
+                    rows, ++executions);
+        } catch (IOException e) {
+            throw new JobExecutionException(e);
+        }
+    }
+}
+```
+
+Two things I'd like you to notice here.
+
+1. I deliberately left `@Component` off `ImportJob`. It has exactly one constructor, and that constructor takes a Spring bean.
+2. I've added an `executions` field to `ImportJob`. I'll keep the reason to myself for a moment. Just take a guess at what values you'll see in the logs if you let the application run for, say, 25 seconds.
+
+That leaves us with those two beans. If you'll excuse me, I'd rather not stay up until two in the morning to see whether any of this works. For now, let's fetch the orders every 10 seconds.
+
+```java
+package demo;
+
+import org.quartz.*;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
+
+@SpringBootApplication
+public class OrdersApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(OrdersApplication.class, args);
+    }
+
+    @Bean
+    JobDetail ordersJobDetail() {
+        return JobBuilder.newJob(ImportJob.class)
+                .withIdentity("orders", "imports")
+                .usingJobData("feed", "orders")
+                .storeDurably()
+                .build();
+    }
+
+    @Bean
+    Trigger ordersTrigger(JobDetail ordersJobDetail) {
+        return TriggerBuilder.newTrigger()
+                .withIdentity("orders-every-10s", "imports")
+                .forJob(ordersJobDetail)
+                .startNow()
+                .withSchedule(SimpleScheduleBuilder.simpleSchedule()
+                        .withIntervalInSeconds(10)
+                        .repeatForever())
+                .build();
+    }
+}
+```
+
+As you'll recall from Part 1, `imports.orders` identifies the job that imports orders. I put `feed=orders` in its `JobDataMap`, which is where we pick it up in `execute`. If tomorrow we decide to import customers as well, we can create a second `JobDetail` with the very same `ImportJob.class` and `feed=customers`.
+
+The call to `forJob(ordersJobDetail)` ties our ten-second schedule to the order import. For a [`SimpleTrigger`](https://www.quartz-scheduler.org/documentation/quartz-2.5.x/tutorials/tutorial-lesson-05.html), those 10 seconds are the interval between scheduled fire times.
+
+As far as *calculating the schedule* goes, that's similar to Spring's `@Scheduled(fixedRate = 10000)`. But what if the import itself takes 15 seconds? Will two instances of the same job run in parallel? I'll leave that one open for now :)
+
+Run the application from the directory containing `pom.xml` and `orders.csv`.
+
+```bash
+mvn spring-boot:run
+```
+
+Here's what I got once I trimmed the logs a bit.
+
+```text
+13:52:19.116 job=imports.orders, trigger=imports.orders-every-10s, rows=2, executions=1
+13:52:29.020 job=imports.orders, trigger=imports.orders-every-10s, rows=2, executions=1
+13:52:39.020 job=imports.orders, trigger=imports.orders-every-10s, rows=2, executions=1
+```
+
+First, our constructor with an argument worked just fine. Second, we do have two orders in the file. And third, we've had **three first runs** in the space of 20 seconds.
+
+### So who created ImportJob?
+
+Let's back up a bit. In Part 1 we wrote something along these lines.
+
+```java
+Scheduler scheduler = StdSchedulerFactory.getDefaultScheduler();
+scheduler.scheduleJob(orders, ordersNightly);
+scheduler.start();
+```
+
+Where did all that code go? We haven't even put `@EnableScheduling` anywhere.
+
+When the Spring Boot team [split Spring Boot 4 into modules](https://spring.io/blog/2025/10/28/modularizing-spring-boot/), Quartz got one of its own, `spring-boot-quartz`. That's where [`QuartzAutoConfiguration`](https://github.com/spring-projects/spring-boot/blob/v4.0.7/module/spring-boot-quartz/src/main/java/org/springframework/boot/quartz/autoconfigure/QuartzAutoConfiguration.java#L65-L87) lives. If you open its `quartzScheduler` method and strip out everything we don't care about for the moment, you're left with roughly this.
+
+```java
+var factory = new SchedulerFactoryBean();
+
+var jobFactory = new SpringBeanJobFactory();
+jobFactory.setApplicationContext(applicationContext);
+factory.setJobFactory(jobFactory);
+
+factory.setJobDetails(jobDetails.orderedStream().toArray(JobDetail[]::new));
+factory.setTriggers(triggers.orderedStream().toArray(Trigger[]::new));
+
+return factory;
+```
+
+The bottom half is fairly straightforward. Spring Boot collects all the `JobDetail` and `Trigger` beans in the application context and hands them to Spring Framework's `SchedulerFactoryBean`. The latter creates the `Scheduler`, registers the jobs and triggers, and starts and stops the scheduler. `@EnableScheduling` tells Spring to process `@Scheduled` methods. Quartz has no use for it.
+
+The top half is much more interesting to me. Spring Boot has swapped out Quartz's default `JobFactory` for a `SpringBeanJobFactory` and given it our `ApplicationContext`.
+
+Here's [what that factory does](https://github.com/spring-projects/spring-framework/blob/v7.0.8/spring-context-support/src/main/java/org/springframework/scheduling/quartz/SpringBeanJobFactory.java#L84-L87) each time our trigger fires. I've deliberately split a single line of code into three.
+
+```java
+this.applicationContext
+        .getAutowireCapableBeanFactory()
+        .createBean(bundle.getJobDetail().getJobClass());
+```
+
+Take a good look at the name of that last method, **`createBean`**. Imagine for a second it said `getBean(ImportJob.class)`. What would happen?
+
+We'd get a `NoSuchBeanDefinitionException`. Where would a bean of type `ImportJob` come from? We never declared one. Look again at the return type of `ordersJobDetail()`. It's `JobDetail`!
+
+With `createBean`, the factory is effectively asking Spring for a favor.
+
+> Here's the `ImportJob` class. Could you make me an instance of it? And since you know how to resolve dependencies, would you mind doing that while you're at it?
+
+Spring finds our `partnerImport` singleton in the context and passes it to the constructor of a brand-new `ImportJob`. Ten seconds later, it passes **the very same** `partnerImport` to the constructor of **another** `ImportJob`. That's where the three ones in the logs came from.
+
+I'll go one step further. Just for fun, put `@Component` from `org.springframework.stereotype` on `ImportJob`. Now you have an `importJob` singleton in the context as well. Do you think Quartz will start using it?
+
+I added one line to the constructor.
+
+```java
+log.info("new job={}, partner={}", this, partnerImport);
+```
+
+Here's what I got at startup with `@Component` and ten seconds later. I've dropped the package names.
+
+```text
+main            new job=ImportJob@5215cd9a, partner=PartnerImport@36b6964d
+SchedulerThread new job=ImportJob@27a9a026, partner=PartnerImport@36b6964d
+SchedulerThread new job=ImportJob@2d56cbd, partner=PartnerImport@36b6964d
+```
+
+That first instance, `ImportJob@5215cd9a`, is our singleton. Nobody ever called its `execute` method. Quartz kept asking Spring for a fresh instance every time the trigger fired. Now look at the right-hand column. Same object every time.
+
+### We got away without storeDurably() in Part 1
+
+So we know where that new instance of `ImportJob` comes from each time the trigger fires. I did rather gloss over how the job got registered with the `Scheduler` in the first place. I said `SchedulerFactoryBean` took care of it and left it at that :)
+
+Here's why I bring it up. Suppose you took the code we used to build the `JobDetail` for the order import in [Part 1](https://axelix.io/blog/quartz-scheduler-from-scratch-part-1) and simply wrapped it in an `@Bean` method. What would you end up with?
+
+```java
+@Bean
+JobDetail ordersJobDetail() {
+    return JobBuilder.newJob(ImportJob.class)
+            .withIdentity("orders", "imports")
+            .usingJobData("feed", "orders")
+            .build();
+}
+```
+
+Compare that with the method I wrote above. They differ by exactly one line. We got by perfectly well without `.storeDurably()` in Part 1. Why on earth do we need it as soon as Spring enters the picture?
+
+Let's start the application with this version of `ordersJobDetail()`. Leave the `ordersTrigger` bean exactly as it is.
+
+```text
+Caused by: org.quartz.SchedulerException: Jobs added with no trigger must be durable.
+    at org.quartz.core.QuartzScheduler.addJob(QuartzScheduler.java:920)
+    at org.quartz.core.QuartzScheduler.addJob(QuartzScheduler.java:913)
+    at org.quartz.impl.StdScheduler.addJob(StdScheduler.java:269)
+    at org.springframework.scheduling.quartz.SchedulerAccessor.addJobToScheduler(SchedulerAccessor.java:275)
+    at org.springframework.scheduling.quartz.SchedulerAccessor.registerJobsAndTriggers(SchedulerAccessor.java:217)
+```
+
+What do you mean, *with no trigger*? Half my configuration is a trigger declaration! I even said `.forJob(ordersJobDetail)` explicitly. What else do you want from me?
+
+Look at the stack trace. Which method did Spring call on the `Scheduler`? In Part 1 we made a single call to `scheduleJob(jobDetail, trigger)`. [Spring Framework does things a little differently](https://github.com/spring-projects/spring-framework/blob/v7.0.8/spring-context-support/src/main/java/org/springframework/scheduling/quartz/SchedulerAccessor.java#L198-L238). In our case, it boils down to two calls.
+
+```java
+scheduler.addJob(ordersJobDetail, true);  // fails right here
+scheduler.scheduleJob(ordersTrigger);
+```
+
+Spring registers all the job details first, then all the triggers. There are also calendars in between, but we can leave those aside for now. At the time of the first call, Quartz has no idea whether we'll ever attach a trigger to this job. [Here's the exact check in Quartz](https://github.com/quartz-scheduler/quartz/blob/v2.5.2/quartz/src/main/java/org/quartz/core/QuartzScheduler.java#L912-L924).
+
+In Quartz, `durable` means a job can live in the `JobStore` even when no trigger points to it. For instance, if you remove its last trigger, the job sticks around. We managed to get ourselves into that very situation before we'd even added the **first** trigger.
+
+That's why I had to put `.storeDurably()` before `.build()`. If you tried the experiment, put that line back in.
+
+### Connecting our store to Axelix
+
+On my laptop, I can put a breakpoint in the `ImportJob` constructor and see who called it. On a test server, I'd like to pull up the list of Spring beans and see right there which ones made it into Quartz.
+
+Let me show you how to do that in [Axelix](https://github.com/axelixlabs/axelix). I'm the tech lead on the project, and we added Quartz support in [1.4.0](https://github.com/axelixlabs/axelix/releases/tag/v1.4.0). Everything I'll show you below is available for free under our open source license.
+
+First, if you did put `@Component` on `ImportJob`, take it off again. We've seen why we don't need it.
+
+I'll walk you through running Axelix locally and connecting our store to it. If you've already set it up or you'd just like to see the results, skip ahead to [What Spring sees and what Quartz sees](#what-spring-sees-and-what-quartz-sees).
+
+Stop the application for a moment and start Axelix Master in Docker with a single command.
+
+```bash
+docker run --rm --network host -e SERVER_ADDRESS=127.0.0.1 axelixlabs/axelix:1.4.0
+```
+
+With `--network host`, the store registers with Master at `127.0.0.1:2935`, and Master calls back to the store at `127.0.0.1:8080` to fetch the beans and jobs. I'm on Linux. If you're using Docker Desktop 4.34 or later, check [Enable host networking](https://docs.docker.com/engine/network/drivers/host/#docker-desktop) in Settings. You could also set up a separate bridge network and adjust the addresses accordingly. I'm keeping things simple here.
+
+Our store doesn't even have an HTTP server yet. Master makes HTTP calls to the Actuator endpoints that the Axelix starter adds. So let's add three more dependencies to the `dependencies` section of `pom.xml`.
+
+```xml
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-webmvc</artifactId>
+</dependency>
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-actuator</artifactId>
+</dependency>
+<dependency>
+    <groupId>com.axelixlabs</groupId>
+    <artifactId>axelix-spring-boot-4-starter</artifactId>
+    <version>1.4.0</version>
+</dependency>
+```
+
+Under `build/plugins`, add our Maven plugin alongside `spring-boot-maven-plugin`. During the `prepare-package` phase, it collects project metadata, including the `groupId` and `artifactId` that Master uses to identify the application.
+
+```xml
+<plugin>
+    <groupId>com.axelixlabs</groupId>
+    <artifactId>axelix-maven-plugin</artifactId>
+    <version>1.4.0</version>
+    <executions>
+        <execution>
+            <goals>
+                <goal>axelix-generate-project-info</goal>
+            </goals>
+        </execution>
+    </executions>
+</plugin>
+```
+
+All that's left is to put both addresses in `src/main/resources/application.properties`.
+
+```properties
+server.address=127.0.0.1
+axelix.sbs.discovery.self-registration=true
+axelix.sbs.discovery.instance-name=orders-service
+axelix.sbs.discovery.master-url=http://127.0.0.1:2935/api/internal/service/register
+axelix.sbs.discovery.instance-actuator-url=http://127.0.0.1:8080/actuator
+```
+
+In a second terminal, build and run the application from the directory containing `orders.csv`.
+
+```bash
+mvn package
+java -jar target/orders-1.0.jar
+```
+
+Open `http://127.0.0.1:2935` (2935 is the default port for Axelix Master), sign in with `admin` / `admin` and select the `orders-service` instance on the **Wallboard**. You'll see a generated suffix at the end of its name.
+
+The default credentials and built-in JWT signing key are strictly for this local experiment. For your own environments, see [how to configure Master and the starter](https://axelix.io/docs/start/getting-started).
+
+### What Spring sees and what Quartz sees
+
+Go to **Spring Boot → Beans** and search for `orders`. I got exactly three beans.
+
+![Searching for orders in Axelix Beans returns ordersApplication, ordersJobDetail and ordersTrigger](/posts/quartz-scheduler-from-scratch-part-2/beans.png)
+
+There are the two Quartz beans we declared, `ordersJobDetail` and `ordersTrigger`. Both are singletons. You can also get the same information via MCP if you prefer.
+
+Search for `partnerImport` on its own. There it is. Now try `importJob`. Nothing. And while you were busy searching, `ImportJob` has probably run several times already :)
+
+Now switch to [**Quartz**](https://axelix.io/docs/features/spring-framework/quartz). Where did `ordersJobDetail` go?
+
+![Axelix shows the orders-every-10s trigger for imports.orders and a history of runs ten seconds apart](/posts/quartz-scheduler-from-scratch-part-2/schedule.png)
+
+In Spring, `ordersJobDetail` is the bean name. By default, Spring takes it from the name of the `@Bean` method. Quartz knows absolutely nothing about the name of my Java method. What we told Quartz was `.withIdentity("orders", "imports")`. So under `quartzScheduler`, open the `imports` group and select `orders`.
+
+For `imports.orders`, Axelix shows a `SimpleTrigger` called `orders-every-10s`, its schedule and its next fire time. Under **Executions** we already have a few runs marked **Scheduled**.
+
+### Our partner was late after all
+
+Let's go back to the original requirement. We need to fetch the orders at 02\:15 UTC. In `OrdersApplication`, add `import java.util.TimeZone;` and replace **only** the `ordersTrigger` method.
+
+```java
+@Bean
+Trigger ordersTrigger(JobDetail ordersJobDetail) {
+    return TriggerBuilder.newTrigger()
+            .withIdentity("orders-nightly")
+            .forJob(ordersJobDetail)
+            .withSchedule(CronScheduleBuilder.dailyAtHourAndMinute(2, 15)
+                    .inTimeZone(TimeZone.getTimeZone("UTC")))
+            .build();
+}
+```
+
+Wait until you see at least one scheduled run in **Executions**. Stop the application, rebuild it and start it again with the same two commands, `mvn package` and `java -jar target/orders-1.0.jar`. Leave Master running.
+
+Open **Quartz** in Axelix for the new instance. My `orders` job now has a single `CronTrigger` called `orders-nightly` with the cron expression `0 15 2 ? * *`. By the way, the trigger belongs to the `DEFAULT` group. That's exactly what I'd expect. We specified `imports` for the job and left the group out of the trigger's `withIdentity` call, just as we did in Part 1.
+
+P.S. **Next fire** shows the time in your browser's time zone. I'm in UTC+3, so I see 05\:15 for a 02\:15 UTC run. Hover over the description below the cron expression (mine says `At 02:15 AM`) to see the trigger's own time zone.
+
+Now imagine we went to fetch the file at 02\:15 and our partner hadn't uploaded it yet. At 02\:17 they call to apologize. They've fixed the problem and we can pick up the file now.
+
+*Well, you're the team lead. What's the plan? :)*
+
+I can just picture myself changing that 15 to 25 in the code, pushing the change and sitting there watching the pipeline, wondering if it'll finish in eight minutes. And then, of course, I'll have to deploy again to change it back.
+
+Let's reproduce this locally. To spare ourselves the wait until 02\:15, we'll start the first run by hand as well.
+
+1. Rename `orders.csv` to `orders.csv.part`. Our partner is still uploading the file.
+2. Click **Run now** next to the **job** name, `orders`, and confirm. You'll see `java.nio.file.NoSuchFileException: orders.csv` in the application logs.
+3. Rename the file back to `orders.csv` and click **Run now** again.
+
+Give the service a little time to report the results to Axelix Master (allow about a minute), then refresh the page. I now have two **Manual** runs under **Executions**, literally a second apart.
+
+![Two manual runs of imports.orders in Axelix. The first failed because orders.csv was missing and the second succeeded](/posts/quartz-scheduler-from-scratch-part-2/manual.png)
+
+In the execution history for `imports.orders`, the first manual run ended with a `JobExecutionException` wrapping a `NoSuchFileException`. The second succeeded. The next firing of `orders-nightly` is still scheduled for 02\:15 UTC.
+
+Now I can show you why I bothered logging the trigger name in the first place. Here's what I got on the second run.
+
+```text
+job=imports.orders, trigger=DEFAULT.MT_4vacbfq6r72j9, rows=2, executions=1
+```
+
+What on earth is `MT_4vacbfq6r72j9`? Where's my `orders-nightly`? And if I've just run the job twice, why is **Previous fire** still blank for `orders-nightly`?
+
+Because, my friends, **it hasn't fired once**.
+
+When you click **Run now**, [Axelix calls](https://github.com/axelixlabs/axelix/blob/v1.4.0/sbs/axelix-spring-boot-4-starter/src/main/java/com/axelixlabs/axelix/sbs/spring/core/quartz/DefaultAxelixQuartzService.java#L88-L103) `Scheduler.triggerJob(...)` with the `JobKey`. If you [follow that call into Quartz](https://github.com/quartz-scheduler/quartz/blob/v2.5.2/quartz/src/main/java/org/quartz/core/QuartzScheduler.java#L1121-L1158), you'll see that Quartz creates a separate, one-off trigger for each call. Quartz also generates its name, complete with the `MT_` prefix. Your suffix will be different, of course.
+
+In Part 1 I said that the relationship between jobs and triggers was one-to-many, but in practice most people define one trigger per job. I certainly have just one in my code. And yet, since the last restart alone, **three different triggers** have been attached to that one job :)
+
+### So what survived the restart?
+
+If you've followed along, you should now see something rather odd on that same page in Axelix. The execution history still has runs from `orders-every-10s`. But look at the list of triggers for the very same job and there's no sign of `orders-every-10s`. Where did it go?
+
+Scroll back to the screenshot with the ten-second trigger. Just under `quartzScheduler` it says `RAMJobStore`. That's [Spring Boot's default job store](https://docs.spring.io/spring-boot/4.0/reference/io/quartz.html). When we stopped the JVM, we lost both the job and its ten-second trigger. Remember, `.storeDurably()` lets a job survive the removal of its last trigger. It says nothing about surviving a JVM restart. On startup, Spring ran our `@Bean` methods again and registered `imports.orders` in an empty store, this time with the nightly trigger. Axelix Master had already collected and saved the earlier executions.
+
+Now think back to the very problem we started [Part 1](https://axelix.io/blog/quartz-scheduler-from-scratch-part-1) with. Kubernetes restarted all our pods just when we were supposed to fetch the orders. Did the code we wrote today solve that problem?
+
+**No.**
+
+If we shut down the store at 02\:14 and bring it back up at 02\:17, the next 02\:15 for our freshly created `orders-nightly` is tomorrow. As far as that trigger is concerned, it hasn't missed a thing. At 02\:15 it didn't exist.
+
+For the scheduler to know at 02\:17 that it had work to do at 02\:15 *today*, we'll need that shared database and JDBC job store from Part 1.
+
+In the meantime, here's one more experiment to try. Bring back the ten-second trigger and add a 15-second delay to `load`. While the file is “downloading,” pause the trigger in Axelix. What do you think will happen to the import that's already running? Will it stop?
+
+That's what we'll talk about next time.
+
+Good luck!
