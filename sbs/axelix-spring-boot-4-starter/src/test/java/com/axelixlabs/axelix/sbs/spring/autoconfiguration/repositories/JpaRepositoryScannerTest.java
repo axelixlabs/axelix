@@ -119,7 +119,7 @@ class JpaRepositoryScannerTest {
         MethodProfile method = method("findAll");
 
         // then.
-        assertThat(method.source()).isEqualTo(Source.CRUD);
+        assertThat(method.source()).isEqualTo(Source.BUILT_IN);
         assertThat(method.findings())
                 .extracting(Finding::check)
                 .containsExactly(Check.PARALLEL_ENTITY_GRAPH_COLLECTIONS, Check.PAGINATION_WITH_COLLECTION_FETCH);

@@ -165,7 +165,7 @@ public final class JpaRepositoryScanner implements BeanPostProcessor {
             if (info.isQueryMethod(method)) {
                 return Source.NAMED;
             }
-            return info.isBaseClassMethod(method) ? Source.CRUD : Source.CUSTOM;
+            return info.isBaseClassMethod(method) ? Source.BUILT_IN : Source.CUSTOM;
         }
     }
 

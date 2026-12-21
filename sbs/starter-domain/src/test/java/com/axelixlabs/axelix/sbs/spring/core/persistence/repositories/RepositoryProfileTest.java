@@ -72,7 +72,7 @@ class RepositoryProfileTest {
         Caller caller = new Caller("Directory", "customers", line);
         Finding finding = new Finding(Finding.Check.UNUSED_PAGE_TOTALS, List.of(), caller);
         MethodProfile method = new MethodProfile(
-                "findAll", List.of("Pageable"), "Page<Customer>", MethodProfile.Source.CRUD, List.of(finding));
+                "findAll", List.of("Pageable"), "Page<Customer>", MethodProfile.Source.BUILT_IN, List.of(finding));
         return new RepositoryProfile("customers", "CustomerRepository", "Customer", List.of(method));
     }
 }

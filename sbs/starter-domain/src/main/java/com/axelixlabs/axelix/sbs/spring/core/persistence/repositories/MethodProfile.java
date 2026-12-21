@@ -20,16 +20,44 @@ package com.axelixlabs.axelix.sbs.spring.core.persistence.repositories;
 import java.util.List;
 import java.util.Objects;
 
-/** A repository method identified by its name and parameter types, with its query source and findings. */
+/**
+ * A repository method identified by its name and parameter types, with its query source and findings.
+ *
+ * @author Mikhail Polivakha
+ */
 public final class MethodProfile {
 
     public enum Source {
+
+        /**
+         * Derived from the method name like "findBySomething"
+         */
         DERIVED,
+
+        /**
+         * JQPL
+         */
         JPQL,
+
+        /**
+         * Native queries
+         */
         NATIVE,
+
+        /**
+         * Named Queries. Rare thing but sometimes people use.
+         */
         NAMED,
+
+        /**
+         * Custom method like default methods and stuff
+         */
         CUSTOM,
-        CRUD
+
+        /**
+         * Defined in Spring Data's own Repository interface
+         */
+        BUILT_IN
     }
 
     private final String name;

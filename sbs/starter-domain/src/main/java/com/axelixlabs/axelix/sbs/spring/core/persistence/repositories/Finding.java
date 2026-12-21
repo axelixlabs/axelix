@@ -22,7 +22,11 @@ import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
 
-/** A potential repository problem with the affected collection paths or the caller that triggered the check. */
+/**
+ * A potential repository problem with the affected collection paths or the caller that triggered the check.
+ *
+ * @author Mikhail Polivakha
+ */
 public final class Finding {
 
     public enum Check {
