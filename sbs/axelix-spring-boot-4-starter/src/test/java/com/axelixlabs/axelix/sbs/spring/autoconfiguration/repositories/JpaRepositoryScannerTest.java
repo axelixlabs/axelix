@@ -41,7 +41,6 @@ import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -120,6 +119,7 @@ class JpaRepositoryScannerTest {
 
         // then.
         assertThat(method.source()).isEqualTo(Source.BUILT_IN);
+        assertThat(method.returnType()).isEqualTo(Page.class.getName() + "<" + Customer.class.getName() + ">");
         assertThat(method.findings())
                 .extracting(Finding::check)
                 .containsExactly(Check.PARALLEL_ENTITY_GRAPH_COLLECTIONS, Check.PAGINATION_WITH_COLLECTION_FETCH);
@@ -133,7 +133,7 @@ class JpaRepositoryScannerTest {
 
         // then.
         assertThat(method.findings())
-                .containsExactly(new Finding(Check.PARALLEL_FETCH_JOINS, List.of("orders", "tags"), null));
+                .containsExactly(new Finding(Check.PARALLEL_FETCH_JOINS, List.of("orders", "tags")));
     }
 
     @Test
@@ -144,7 +144,7 @@ class JpaRepositoryScannerTest {
         // then.
         assertThat(method.source()).isEqualTo(Source.NAMED);
         assertThat(method.findings())
-                .containsExactly(new Finding(Check.PARALLEL_FETCH_JOINS, List.of("orders", "tags"), null));
+                .containsExactly(new Finding(Check.PARALLEL_FETCH_JOINS, List.of("orders", "tags")));
     }
 
     @Test
@@ -155,7 +155,7 @@ class JpaRepositoryScannerTest {
         // then.
         assertThat(method.findings())
                 .containsExactly(new Finding(
-                        Check.PARALLEL_ENTITY_GRAPH_COLLECTIONS, List.of("orders.items", "orders.payments"), null));
+                        Check.PARALLEL_ENTITY_GRAPH_COLLECTIONS, List.of("orders.items", "orders.payments")));
     }
 
     @Test
@@ -203,8 +203,7 @@ class JpaRepositoryScannerTest {
                 "deleteByName",
                 "deleteByIdIn",
                 "findByIdNotNull",
-                "findByRegion",
-                "findByNameContaining"
+                "findByRegion"
             })
     void avoidsUnrelatedFindings(String name) {
         // when.
@@ -215,21 +214,6 @@ class JpaRepositoryScannerTest {
         assertThat(methods)
                 .isNotEmpty()
                 .allSatisfy(m -> assertThat(m.findings()).isEmpty());
-    }
-
-    @Test
-    void identifiesTheSpecificCallerDiscardingPageTotals() {
-        // when.
-        MethodProfile method = method("findByNameStartingWith");
-
-        // then.
-        assertThat(method.returnType()).isEqualTo(Page.class.getName() + "<" + Customer.class.getName() + ">");
-        assertThat(method.findings()).singleElement().satisfies(f -> {
-            assertThat(f.check()).isEqualTo(Check.UNUSED_PAGE_TOTALS);
-            assertThat(f.caller().className()).isEqualTo(Directory.class.getName());
-            assertThat(f.caller().methodName()).isEqualTo("content");
-            assertThat(f.caller().line()).isPositive();
-        });
     }
 
     private MethodProfile method(String name) {
@@ -255,31 +239,7 @@ class JpaRepositoryScannerTest {
     })
     @EnableJpaRepositories(considerNestedRepositories = true)
     @EntityScan(basePackageClasses = Customer.class)
-    static class Config {
-        @Bean
-        Directory directory(CustomerRepository repository) {
-            return new Directory(repository);
-        }
-    }
-
-    record Directory(CustomerRepository repository) {
-        List<Customer> content(Pageable page) {
-            return repository.findByNameStartingWith("a", page).getContent();
-        }
-
-        long total(Pageable page) {
-            return repository.findByNameStartingWith("b", page).getTotalElements();
-        }
-
-        Page<Customer> forward(Pageable page) {
-            return repository.findByRegion("EU", page);
-        }
-
-        List<Customer> unrelated(Pageable page, Page<Customer> another) {
-            repository.findByNameContaining("a", page);
-            return another.getContent();
-        }
-    }
+    static class Config {}
 
     @Entity(name = "Customer")
     @NamedQuery(name = "Customer.deleteByIdIn", query = "select c from Customer c where c.id in :ids")
@@ -375,9 +335,5 @@ class JpaRepositoryScannerTest {
         List<Customer> findByRegion(String region);
 
         Page<Customer> findByRegion(String region, Pageable page);
-
-        Page<Customer> findByNameStartingWith(String name, Pageable page);
-
-        Page<Customer> findByNameContaining(String name, Pageable page);
     }
 }

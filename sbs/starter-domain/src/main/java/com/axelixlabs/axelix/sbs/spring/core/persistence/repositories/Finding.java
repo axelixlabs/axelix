@@ -20,10 +20,8 @@ package com.axelixlabs.axelix.sbs.spring.core.persistence.repositories;
 import java.util.List;
 import java.util.Objects;
 
-import org.jspecify.annotations.Nullable;
-
 /**
- * A potential repository problem with the affected collection paths or the caller that triggered the check.
+ * A potential repository problem and any affected collection paths.
  *
  * @author Mikhail Polivakha
  */
@@ -33,18 +31,15 @@ public final class Finding {
         PARALLEL_ENTITY_GRAPH_COLLECTIONS,
         PARALLEL_FETCH_JOINS,
         PAGINATION_WITH_COLLECTION_FETCH,
-        DERIVED_DELETE,
-        UNUSED_PAGE_TOTALS
+        DERIVED_DELETE
     }
 
     private final Check check;
     private final List<String> paths;
-    private final @Nullable Caller caller;
 
-    public Finding(Check check, List<String> paths, @Nullable Caller caller) {
+    public Finding(Check check, List<String> paths) {
         this.check = check;
         this.paths = List.copyOf(paths);
-        this.caller = caller;
     }
 
     public Check check() {
@@ -53,10 +48,6 @@ public final class Finding {
 
     public List<String> paths() {
         return paths;
-    }
-
-    public @Nullable Caller caller() {
-        return caller;
     }
 
     @Override
@@ -68,16 +59,16 @@ public final class Finding {
             return false;
         }
         Finding that = (Finding) other;
-        return check == that.check && Objects.equals(paths, that.paths) && Objects.equals(caller, that.caller);
+        return check == that.check && Objects.equals(paths, that.paths);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(check, paths, caller);
+        return Objects.hash(check, paths);
     }
 
     @Override
     public String toString() {
-        return "Finding[check=" + check + ", paths=" + paths + ", caller=" + caller + "]";
+        return "Finding[check=" + check + ", paths=" + paths + "]";
     }
 }

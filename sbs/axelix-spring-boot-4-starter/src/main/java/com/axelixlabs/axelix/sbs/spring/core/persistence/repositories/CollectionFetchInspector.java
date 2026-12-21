@@ -71,7 +71,7 @@ final class CollectionFetchInspector {
             limited |= Hibernate.inspectQuery(factory, domain, method, query, collections, findings);
         }
         if (limited && !collections.isEmpty() && Hibernate.mayPaginateInMemory(factory)) {
-            findings.add(new Finding(Check.PAGINATION_WITH_COLLECTION_FETCH, branches(collections), null));
+            findings.add(new Finding(Check.PAGINATION_WITH_COLLECTION_FETCH, branches(collections)));
         }
     }
 
@@ -85,7 +85,7 @@ final class CollectionFetchInspector {
             }
             List<String> branches = branches(collections);
             if (branches.size() > 1) {
-                findings.add(new Finding(Check.PARALLEL_ENTITY_GRAPH_COLLECTIONS, branches, null));
+                findings.add(new Finding(Check.PARALLEL_ENTITY_GRAPH_COLLECTIONS, branches));
             }
         }
         return collections;
@@ -168,7 +168,7 @@ final class CollectionFetchInspector {
             collections.addAll(joins);
             List<String> paths = branches(collections);
             if (paths.size() > 1 && (!parallelGraph || branches(joins).size() > 1)) {
-                findings.add(new Finding(Check.PARALLEL_FETCH_JOINS, paths, null));
+                findings.add(new Finding(Check.PARALLEL_FETCH_JOINS, paths));
             }
             return spec.getFetchExpression() != null || spec.getOffsetExpression() != null;
         }

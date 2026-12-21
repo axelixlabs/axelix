@@ -32,7 +32,7 @@ class RepositoryProfileTest {
         // given.
         List<String> paths = new ArrayList<>(List.of("orders", "addresses"));
         List<Finding> findings =
-                new ArrayList<>(List.of(new Finding(Finding.Check.PARALLEL_ENTITY_GRAPH_COLLECTIONS, paths, null)));
+                new ArrayList<>(List.of(new Finding(Finding.Check.PARALLEL_ENTITY_GRAPH_COLLECTIONS, paths)));
         List<String> parameters = new ArrayList<>(List.of("java.lang.String"));
         MethodProfile method =
                 new MethodProfile("findByName", parameters, "Customer", MethodProfile.Source.DERIVED, findings);
@@ -55,22 +55,21 @@ class RepositoryProfileTest {
     }
 
     @Test
-    void comparesProfilesByValueIncludingTheCallSite() {
+    void comparesProfilesByValueIncludingTheCollectionPath() {
         // given.
-        RepositoryProfile original = profileWithCaller(42);
+        RepositoryProfile original = profileWithPath("orders");
 
         // when.
-        RepositoryProfile same = profileWithCaller(42);
-        RepositoryProfile different = profileWithCaller(43);
+        RepositoryProfile same = profileWithPath("orders");
+        RepositoryProfile different = profileWithPath("tags");
 
         // then.
         assertThat(same).isEqualTo(original).hasSameHashCodeAs(original);
         assertThat(different).isNotEqualTo(original);
     }
 
-    private static RepositoryProfile profileWithCaller(int line) {
-        Caller caller = new Caller("Directory", "customers", line);
-        Finding finding = new Finding(Finding.Check.UNUSED_PAGE_TOTALS, List.of(), caller);
+    private static RepositoryProfile profileWithPath(String path) {
+        Finding finding = new Finding(Finding.Check.PAGINATION_WITH_COLLECTION_FETCH, List.of(path));
         MethodProfile method = new MethodProfile(
                 "findAll", List.of("Pageable"), "Page<Customer>", MethodProfile.Source.BUILT_IN, List.of(finding));
         return new RepositoryProfile("customers", "CustomerRepository", "Customer", List.of(method));

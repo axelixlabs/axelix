@@ -92,14 +92,11 @@ public final class JpaRepositoryScanner implements BeanPostProcessor {
         Class<?> type = info.getRepositoryInterface();
         Class<?> domain = info.getDomainType();
         EntityManagerFactory factory = resolveFactory(domain);
-        List<Method> declared = Arrays.stream(type.getMethods())
+        List<MethodProfile> methods = Arrays.stream(type.getMethods())
                 .filter(method -> !method.isSynthetic() && !Modifier.isStatic(method.getModifiers()))
                 .filter(method -> !method.getDeclaringClass().getName().startsWith("org.springframework.data."))
                 .sorted(Comparator.comparing(Method::getName).thenComparing(Method::toGenericString))
-                .toList();
-        Map<Method, List<Caller>> callers = PageUsageInspector.inspect(beans, beanName, type, declared);
-        List<MethodProfile> methods = declared.stream()
-                .map(method -> inspectMethod(repository, method, factory, callers.getOrDefault(method, List.of())))
+                .map(method -> inspectMethod(repository, method, factory))
                 .toList();
         return new RepositoryProfile(beanName, type.getName(), domain.getName(), methods);
     }
@@ -118,8 +115,7 @@ public final class JpaRepositoryScanner implements BeanPostProcessor {
         }
     }
 
-    private MethodProfile inspectMethod(
-            Repository repository, Method method, @Nullable EntityManagerFactory factory, List<Caller> callers) {
+    private MethodProfile inspectMethod(Repository repository, Method method, @Nullable EntityManagerFactory factory) {
         Query query = AnnotatedElementUtils.findMergedAnnotation(method, Query.class);
         Source source = repository.source(method, query);
         List<Finding> findings = new ArrayList<>();
@@ -130,7 +126,7 @@ public final class JpaRepositoryScanner implements BeanPostProcessor {
             PartTree tree = new PartTree(method.getName(), domain);
             limited |= tree.isLimiting();
             if (tree.isDelete()) {
-                findings.add(new Finding(Check.DERIVED_DELETE, List.of(), null));
+                findings.add(new Finding(Check.DERIVED_DELETE, List.of()));
             }
         }
         if (factory != null && source != Source.NATIVE && source != Source.CUSTOM) {
@@ -139,9 +135,6 @@ public final class JpaRepositoryScanner implements BeanPostProcessor {
             } catch (RuntimeException | LinkageError e) {
                 log.debug("Cannot inspect fetches for {}", method, e);
             }
-        }
-        for (Caller caller : callers) {
-            findings.add(new Finding(Check.UNUSED_PAGE_TOTALS, List.of(), caller));
         }
         return new MethodProfile(
                 method.getName(),
