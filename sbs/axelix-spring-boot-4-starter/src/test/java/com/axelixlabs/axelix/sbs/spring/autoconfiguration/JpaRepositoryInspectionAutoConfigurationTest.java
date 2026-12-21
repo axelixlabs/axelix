@@ -57,13 +57,15 @@ class JpaRepositoryInspectionAutoConfigurationTest {
     }
 
     @Test
-    void reportsEmptyStateWithoutRepositories() {
+    void registersScannerWhenSpringDataJpaIsAvailable() {
         // given.
         var runner = contextRunner.withBean(EntityManagerFactory.class, () -> mock(EntityManagerFactory.class));
 
         // when / then.
-        runner.run(context ->
-                assertThat(context.getBean(JpaRepositoryScanner.class).scan()).isEmpty());
+        runner.run(context -> {
+            assertThat(context).hasSingleBean(JpaRepositoryScanner.class);
+            assertThat(context.getBean(JpaRepositoryScanner.class).scan()).isEmpty();
+        });
     }
 
     @Test
