@@ -92,6 +92,7 @@ class EntitiesMapApiTest extends AbstractProtectedEndpointTest {
                 .table("orders")
                 .associationsCount(1)
                 .ordinalEnumAttributes(List.of("status"))
+                .legacyTemporalAttributes(List.of("createdAt"))
                 .flaggedAssociations(List.of(customer));
         PersistenceInsights insights =
                 new PersistenceInsights().entitiesMap(new JpaEntities().entities(List.of(order)));
@@ -115,6 +116,7 @@ class EntitiesMapApiTest extends AbstractProtectedEndpointTest {
                     "table": "orders",
                     "associationsCount": 1,
                     "ordinalEnumAttributes": ["status"],
+                    "legacyTemporalAttributes": ["createdAt"],
                     "flaggedAssociations": [{
                       "association": {"entity": "Order", "field": "customer"},
                       "mapping": "@ManyToOne",

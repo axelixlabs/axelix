@@ -888,7 +888,8 @@
             "toString": "Zugriff durch toString()",
             "equalsOrHashCode": "Zugriff durch equals() oder hashCode()",
             "ineffectiveLazyOneToOne": "Verzögertes Laden bei @OneToOne unwirksam",
-            "ordinalEnum": "Enum-Mapping über die Ordinalzahl"
+            "ordinalEnum": "Enum-Mapping über die Ordinalzahl",
+            "legacyTemporal": "Veralteter Datums- oder Zeittyp"
         },
         "problemFixes": {
             "eager": "Die Daten werden bei jedem Ladevorgang mitgeladen, unabhängig davon, ob sie verwendet werden. Verwenden Sie stets FetchType.LAZY und laden Sie Beziehungen bei Bedarf ausdrücklich mit JOIN FETCH.",
@@ -898,7 +899,8 @@
             "toString": "Wenn toString() auf eine Assoziation zugreift, kann es eine verzögert geladene Beziehung unerwartet initialisieren. Das kann zusätzliche SQL-Abfragen oder eine LazyInitializationException verursachen. Wird dabei ein großer Teil des Entitätsgraphen in den Arbeitsspeicher geladen, kann es zu einem OutOfMemoryError kommen. Schließen Sie Assoziationen aus toString() aus.",
             "ineffectiveLazyOneToOne": "Hibernate kann diese Assoziation trotz FetchType.LAZY sofort laden. Prüfen Sie, ob Bytecode Enhancement oder ein anderes Mapping verzögertes Laden ermöglicht.",
             "equalsOrHashCode": "Wenn equals() oder hashCode() auf eine Assoziation zugreift, kann das bei Vergleichen oder beim Einsatz hashbasierter Collections verzögertes Laden auslösen. Schließen Sie Assoziationen aus beiden Methoden aus.",
-            "ordinalEnum": "Die Datenbank speichert die Position der Enum-Konstante. Eine neue Reihenfolge der Konstanten kann verändern, wie vorhandene Werte gelesen werden. Planen Sie vor dem Wechsel zu EnumType.STRING eine Datenmigration."
+            "ordinalEnum": "Die Datenbank speichert die Position der Enum-Konstante. Eine neue Reihenfolge der Konstanten kann verändern, wie vorhandene Werte gelesen werden. Planen Sie vor dem Wechsel zu EnumType.STRING eine Datenmigration.",
+            "legacyTemporal": "Dieses Attribut verwendet einen veränderlichen Datums- oder Zeittyp. Wählen Sie einen passenden unveränderlichen Typ aus java.time, etwa LocalDate für ein Kalenderdatum, LocalTime für eine Uhrzeit oder Instant für einen Zeitpunkt."
         }
     },
     "DependenciesAnalyzer": {

@@ -21,6 +21,7 @@ import java.lang.reflect.AnnotatedElement;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EnumType;
@@ -49,6 +50,13 @@ import com.axelixlabs.axelix.sbs.spring.core.persistence.entities.EntityInspecto
  * @author Nikita Kirillov
  */
 public class EntityMappingScanner {
+
+    private static final Set<Class<?>> LEGACY_TEMPORAL_TYPES = Set.of(
+            java.sql.Date.class,
+            java.sql.Time.class,
+            java.sql.Timestamp.class,
+            java.util.Date.class,
+            java.util.Calendar.class);
 
     private final EntityManagerFactory entityManagerFactory;
     private final EntityInspector entityInspector;
@@ -96,7 +104,16 @@ public class EntityMappingScanner {
                 .table(resolveTable(entityType.getJavaType(), entityName))
                 .associationsCount(inspection.associationsCount())
                 .flaggedAssociations(flagged)
-                .ordinalEnumAttributes(findOrdinalEnumAttributes(entityType));
+                .ordinalEnumAttributes(findOrdinalEnumAttributes(entityType))
+                .legacyTemporalAttributes(findLegacyTemporalAttributes(entityType));
+    }
+
+    private static List<String> findLegacyTemporalAttributes(EntityType<?> entityType) {
+        return entityType.getAttributes().stream()
+                .filter(attribute -> LEGACY_TEMPORAL_TYPES.contains(attribute.getJavaType()))
+                .map(Attribute::getName)
+                .sorted()
+                .toList();
     }
 
     private static List<String> findOrdinalEnumAttributes(EntityType<?> entityType) {

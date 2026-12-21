@@ -37,7 +37,7 @@ import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationS
 
 /**
  * MCP Tools that expose the entities profile (the JPA entities Axelix mapped in an application together with the
- * association-mapping problems detected inside each of them) of a given application.
+ * mapping problems detected inside each of them) of a given application.
  *
  * @since 26.07.2026
  * @author Mikhail Polivakha
@@ -59,8 +59,9 @@ public class EntitiesMcpServerTools {
             title = "Entities Profile",
             description = """
             Get the entities profile of an application: the JPA entities Axelix detected in the app (their name and the
-            table they map to) together with the association-mapping problems detected inside each of them, such as
-            eager fetching, list-backed @ManyToMany, cascade REMOVE/ALL and unidirectional @OneToMany.
+            table they map to) together with the mapping problems detected inside each of them, such as
+            eager fetching, list-backed @ManyToMany, cascade REMOVE/ALL, unidirectional @OneToMany,
+            ordinal enum mappings and legacy date or time attributes.
 
             The application is identified by its 'artifactId' (the A of the GAV coordinate of the service artifact),
             together with its 'groupId' (the G). You can typically find them in the build file of the
@@ -75,8 +76,7 @@ public class EntitiesMcpServerTools {
         """,
             annotations =
                     @McpAnnotations(
-                            title = "JPA entities mapped in an application and the problems detected in their"
-                                    + " associations",
+                            title = "JPA entities mapped in an application and their mapping problems",
                             readOnlyHint = true,
                             destructiveHint = false,
                             idempotentHint = true,

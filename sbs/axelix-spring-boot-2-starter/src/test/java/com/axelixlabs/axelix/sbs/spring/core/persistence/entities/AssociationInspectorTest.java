@@ -18,6 +18,17 @@
 package com.axelixlabs.axelix.sbs.spring.core.persistence.entities;
 
 import java.lang.reflect.AnnotatedElement;
+import java.sql.Blob;
+import java.sql.Clob;
+import java.sql.NClob;
+import java.sql.Time;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
 import java.util.Set;
 
@@ -35,6 +46,7 @@ import javax.persistence.ManyToOne;
 import javax.persistence.OneToMany;
 import javax.persistence.OneToOne;
 import javax.persistence.Table;
+import javax.persistence.Transient;
 import javax.persistence.metamodel.Attribute;
 
 import lombok.EqualsAndHashCode;
@@ -139,6 +151,25 @@ class AssociationInspectorTest {
     }
 
     @Test
+    void shouldFlagOnlyPersistentLegacyDateAndTimeAttributes() {
+        jpaContextRunner.run(context -> {
+            // given.
+            EntityManagerFactory entityManagerFactory = context.getBean(EntityManagerFactory.class);
+
+            // when.
+            JpaEntities profile = new EntityMappingScanner(entityManagerFactory).scan();
+
+            // then.
+            assertThat(entity(profile, "Order").getLegacyTemporalAttributes())
+                    .containsExactly("createdAt", "deliveryDate", "pickupTime", "scheduledAt");
+            assertThat(entity(profile, "Shipment").getLegacyTemporalAttributes())
+                    .containsExactly("shippedAt");
+            assertThat(entity(profile, "OrderEvent").getLegacyTemporalAttributes())
+                    .isEmpty();
+        });
+    }
+
+    @Test
     void shouldScanEveryEntityWithItsExpectedProblems() {
         jpaContextRunner.run(context -> {
             // given.
@@ -240,6 +271,14 @@ class AssociationInspectorTest {
 
         private Status unannotatedStatus;
 
+        private java.sql.Date deliveryDate;
+        private Time pickupTime;
+        private Date createdAt;
+        private Calendar scheduledAt;
+
+        @Transient
+        private Timestamp cachedAt;
+
         @ManyToOne
         private Customer customer;
 
@@ -312,6 +351,14 @@ class AssociationInspectorTest {
     @Table(name = "order_events")
     static class OrderEvent {
 
+        private Instant occurredAt;
+        private LocalDate eventDate;
+        private LocalTime eventTime;
+        private LocalDateTime recordedAt;
+        private Blob attachment;
+        private Clob description;
+        private NClob notes;
+
         @Id
         private Long id;
 
@@ -326,6 +373,16 @@ class AssociationInspectorTest {
         private Long id;
 
         private Status status;
+
+        private Timestamp shippedAt;
+
+        public Timestamp getShippedAt() {
+            return shippedAt;
+        }
+
+        public void setShippedAt(Timestamp shippedAt) {
+            this.shippedAt = shippedAt;
+        }
 
         @Id
         public final Long getId() {
