@@ -47,9 +47,8 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.util.ClassUtils;
 
-import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner.Check;
-import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner.Finding;
-import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner.Source;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.Finding.Check;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.MethodProfile.Source;
 
 /** Resolves graph and fetch-join paths against the mapping of the repository's domain type. */
 final class CollectionFetchInspector {

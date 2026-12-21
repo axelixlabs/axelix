@@ -47,6 +47,9 @@ import org.springframework.data.repository.core.RepositoryInformation;
 import org.springframework.data.repository.core.support.QueryCreationListener;
 import org.springframework.data.repository.query.parser.PartTree;
 
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.Finding.Check;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.MethodProfile.Source;
+
 /**
  * Inspects initialized Spring Data JPA repositories without invoking their methods.
  * Includes application-defined methods, including inherited queries and redeclared CRUD methods.
@@ -61,34 +64,6 @@ public final class JpaRepositoryScanner implements BeanPostProcessor {
     public JpaRepositoryScanner(ConfigurableListableBeanFactory beans) {
         this.beans = beans;
     }
-
-    public record RepositoryProfile(
-            String beanName, String repositoryInterface, String domainType, List<MethodProfile> methods) {}
-
-    public record MethodProfile(
-            String name, List<String> parameterTypes, String returnType, Source source, List<Finding> findings) {}
-
-    public enum Source {
-        DERIVED,
-        JPQL,
-        NATIVE,
-        NAMED,
-        CUSTOM,
-        CRUD
-    }
-
-    public enum Check {
-        PARALLEL_ENTITY_GRAPH_COLLECTIONS,
-        PARALLEL_FETCH_JOINS,
-        PAGINATION_WITH_COLLECTION_FETCH,
-        DERIVED_DELETE,
-        UNUSED_PAGE_TOTALS
-    }
-
-    public record Finding(
-            Check check, List<String> paths, @Nullable Caller caller) {}
-
-    public record Caller(String className, String methodName, int line) {}
 
     @Override
     public Object postProcessBeforeInitialization(Object bean, String beanName) {
@@ -176,7 +151,7 @@ public final class JpaRepositoryScanner implements BeanPostProcessor {
                 ResolvableType.forMethodReturnType(method, repository.info().getRepositoryInterface())
                         .toString(),
                 source,
-                List.copyOf(findings));
+                findings);
     }
 
     private record Repository(RepositoryInformation info, DerivedQueries derived) {

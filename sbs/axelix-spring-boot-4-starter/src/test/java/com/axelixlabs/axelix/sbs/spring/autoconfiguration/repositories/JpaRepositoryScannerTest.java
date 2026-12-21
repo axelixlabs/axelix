@@ -55,12 +55,12 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import com.axelixlabs.axelix.sbs.spring.autoconfiguration.JpaRepositoryInspectionAutoConfiguration;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.Finding;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.Finding.Check;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner;
-import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner.Check;
-import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner.Finding;
-import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner.MethodProfile;
-import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner.RepositoryProfile;
-import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner.Source;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.MethodProfile;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.MethodProfile.Source;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.RepositoryProfile;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

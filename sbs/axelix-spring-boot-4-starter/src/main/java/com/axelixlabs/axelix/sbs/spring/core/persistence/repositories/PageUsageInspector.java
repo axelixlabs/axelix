@@ -42,8 +42,6 @@ import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.util.ClassUtils;
 
-import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner.Caller;
-
 /** Recognizes direct {@code repository.query(...).getContent()} calls in dependent Spring beans. */
 final class PageUsageInspector {
     private static final Logger log = LoggerFactory.getLogger(PageUsageInspector.class);
