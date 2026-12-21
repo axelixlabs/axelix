@@ -17,8 +17,8 @@ plugins {
   id("org.cyclonedx.bom") version "3.4.1"
   id("com.diffplug.spotless") version "8.6.0"
   id("io.spring.nohttp") version "0.0.11"
-  // Pinned to the released 1.4.0 (compatibility window playground).
-  id("com.axelixlabs.axelix") version "1.4.0"
+  // Pinned to the released 1.4.1 (compatibility window playground).
+  id("com.axelixlabs.axelix") version "1.4.1"
 }
 
 // Spring Boot AOT / GraalVM native (enabled by the org.graalvm.buildtools.native plugin) requires a
@@ -54,8 +54,8 @@ configurations.all {
 }
 
 dependencies {
-  // Pinned to the released 1.4.0 (compatibility window playground).
-  implementation("com.axelixlabs:axelix-spring-boot-3-starter:1.4.0")
+  // Pinned to the released 1.4.1 (compatibility window playground).
+  implementation("com.axelixlabs:axelix-spring-boot-3-starter:1.4.1")
   implementation("org.springframework.boot:spring-boot-starter-cache")
   implementation("org.springframework.boot:spring-boot-starter-data-jpa")
   implementation("org.springframework.boot:spring-boot-starter-thymeleaf")

@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 export const PLACEHOLDER = "AXELIX_VERSION_PLACEHOLDER";
 
 /** Used when no release tag can be read, e.g. a shallow clone or sources without `.git`. */
-export const FALLBACK_VERSION = "1.4.0";
+export const FALLBACK_VERSION = "1.4.1";
 
 let latestVersion: string | undefined;
 
@@ -12,7 +12,7 @@ let latestVersion: string | undefined;
  * The newest release tag (`vX.Y.Z`) in the local repository. Pre-release tags such as `v1.3.0-RC1` are skipped.
  * Read once per process — it is a local `git` call, so the MDX workers need no shared state.
  */
-function getLatestVersion(): string {
+export function getLatestVersion(): string {
     if (latestVersion) return latestVersion;
 
     try {

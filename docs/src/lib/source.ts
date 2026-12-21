@@ -5,6 +5,7 @@ import { defineDocs } from "fumadocs-mdx/macro";
 
 import { BASE_PATH, DEFAULT_LOCALE } from "./constants.mjs";
 import { i18n } from "./i18n";
+import { PLACEHOLDER, getLatestVersion } from "./remark-axelix-version";
 
 const docs = defineDocs({
     dir: "content/docs",
@@ -59,5 +60,5 @@ export const docsLlms = llms(llmsSource, {
 
 ${page.data.description ?? ""}
 
-${await page.data.getText("processed")}`,
+${(await page.data.getText("processed")).replaceAll(PLACEHOLDER, getLatestVersion())}`,
 });
