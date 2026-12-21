@@ -18,6 +18,8 @@
 package com.axelixlabs.axelix.sbs.spring.core.master;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -28,17 +30,18 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class SpringCloudVersionResolverTest {
 
-    @Test
-    void shouldResolveSpringCloudReleaseTrainFromKnownSpringCloudCommonsVersion() {
+    @ParameterizedTest
+    @CsvSource({"4.0.4, 2022.0.4", "5.1.0, 2026.0.0", "5.1.1, 2026.0.1"})
+    void shouldResolveSpringCloudReleaseTrainFromKnownSpringCloudCommonsVersion(
+            String springCloudCommonsVersion, String expectedSpringCloudReleaseTrain) {
         // given.
         var subject = new SpringCloudVersionResolver();
-        String springCloudCommonsVersion = "4.0.4";
 
         // when.
         String springCloudVersion = subject.resolveFromSpringCloudCommonsVersion(springCloudCommonsVersion);
 
         // then.
-        assertThat(springCloudVersion).isEqualTo("2022.0.4");
+        assertThat(springCloudVersion).isEqualTo(expectedSpringCloudReleaseTrain);
     }
 
     @Test
