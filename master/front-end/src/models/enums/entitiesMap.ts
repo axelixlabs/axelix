@@ -36,4 +36,5 @@ export enum EAssociationProblem {
  */
 export enum EAttributeProblem {
     ORDINAL_ENUM = "ORDINAL_ENUM",
+    LEGACY_TEMPORAL = "LEGACY_TEMPORAL",
 }

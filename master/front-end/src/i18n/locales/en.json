@@ -888,7 +888,8 @@
             "toString": "Read by toString()",
             "equalsOrHashCode": "Read by equals() or hashCode()",
             "ineffectiveLazyOneToOne": "Ineffective lazy @OneToOne",
-            "ordinalEnum": "Ordinal enum mapping"
+            "ordinalEnum": "Ordinal enum mapping",
+            "legacyTemporal": "Legacy date or time type"
         },
         "problemFixes": {
             "eager": "Fetched on every load whether or not the data is used. Always use FetchType.LAZY and load relations explicitly with a JOIN FETCH when needed.",
@@ -898,7 +899,8 @@
             "toString": "Reading an association from toString() can initialize a lazy relation unexpectedly, causing extra SQL queries, a LazyInitializationException, or an OutOfMemoryError when a large part of the entity graph is loaded into memory. Exclude associations from toString().",
             "ineffectiveLazyOneToOne": "Hibernate may still load this association eagerly despite FetchType.LAZY. Check whether bytecode enhancement or a different mapping can make it lazy.",
             "equalsOrHashCode": "Reading an association in equals() or hashCode() can trigger lazy loading during comparisons or when using hash-based collections. Exclude associations from both methods.",
-            "ordinalEnum": "The database stores the position of the enum constant. Reordering constants can change how existing values are read. Plan a data migration before switching to EnumType.STRING."
+            "ordinalEnum": "The database stores the position of the enum constant. Reordering constants can change how existing values are read. Plan a data migration before switching to EnumType.STRING.",
+            "legacyTemporal": "This attribute uses a mutable date or time type. Choose an immutable java.time type that matches the value, such as LocalDate for a calendar date, LocalTime for a time of day or Instant for a point in time."
         }
     },
     "DependenciesAnalyzer": {

@@ -650,6 +650,14 @@ components:
           x-axelix-introduced-in: 1.4.0
           items:
             type: string
+        legacyTemporalAttributes:
+          type: array
+          description: >-
+            Names of persistent attributes of type java.sql.Date, java.sql.Time, java.sql.Timestamp,
+            java.util.Date or java.util.Calendar.
+          x-axelix-introduced-in: 1.5.0
+          items:
+            type: string
         flaggedAssociations:
           type: array
           description: The associations of this entity in which a problem was detected.

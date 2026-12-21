@@ -26,6 +26,7 @@ export const ENTITY_CHECK_LABELS = new Map<string, string>([
     [EAssociationProblem.ACCESSED_IN_TO_STRING, "toString"],
     [EAssociationProblem.ACCESSED_IN_EQUALS_OR_HASH_CODE, "equalsOrHashCode"],
     [EAttributeProblem.ORDINAL_ENUM, "ordinalEnum"],
+    [EAttributeProblem.LEGACY_TEMPORAL, "legacyTemporal"],
 ]);
 
 export type TEntityFindingLocation = "association" | "attribute";
@@ -53,6 +54,11 @@ export interface IEntityResult {
 export const getEntityFindings = (entity: IMappedEntity): IEntityFinding[] => [
     ...(entity.ordinalEnumAttributes ?? []).map((member): IEntityFinding => ({
         check: EAttributeProblem.ORDINAL_ENUM,
+        location: "attribute",
+        member,
+    })),
+    ...(entity.legacyTemporalAttributes ?? []).map((member): IEntityFinding => ({
+        check: EAttributeProblem.LEGACY_TEMPORAL,
         location: "attribute",
         member,
     })),

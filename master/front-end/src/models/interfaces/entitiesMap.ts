@@ -80,6 +80,11 @@ export interface IMappedEntity {
      * Attributes explicitly mapped with @Enumerated using EnumType.ORDINAL, when reported by the starter.
      */
     ordinalEnumAttributes?: string[] | null;
+
+    /**
+     * Persistent attributes using legacy java.sql or java.util date and time types, when reported by the starter.
+     */
+    legacyTemporalAttributes?: string[] | null;
 }
 
 /**

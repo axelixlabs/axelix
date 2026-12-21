@@ -74,8 +74,9 @@ class EntitiesMcpServerToolsTest extends AbstractMcpServerToolsTest {
             // given.
             MappedEntity order =
                     entity("Order", "orders", 2, List.of(flagged("Order", "items", AssociationProblem.EAGER_FETCHING)));
-            MappedEntity customer =
-                    entity("Customer", "customers", 0, List.of()).ordinalEnumAttributes(List.of("status"));
+            MappedEntity customer = entity("Customer", "customers", 0, List.of())
+                    .ordinalEnumAttributes(List.of("status"))
+                    .legacyTemporalAttributes(List.of("createdAt"));
             stubApplication(new JpaEntities().entities(List.of(order, customer)));
 
             // when.
@@ -90,6 +91,7 @@ class EntitiesMcpServerToolsTest extends AbstractMcpServerToolsTest {
                         "table": "orders",
                         "associationsCount": 2,
                         "ordinalEnumAttributes": [],
+                        "legacyTemporalAttributes": [],
                         "flaggedAssociations": [
                           {
                             "association": { "entity": "Order", "field": "items" },
@@ -103,6 +105,7 @@ class EntitiesMcpServerToolsTest extends AbstractMcpServerToolsTest {
                         "table": "customers",
                         "associationsCount": 0,
                         "ordinalEnumAttributes": ["status"],
+                        "legacyTemporalAttributes": ["createdAt"],
                         "flaggedAssociations": []
                       }
                     ]
@@ -132,6 +135,7 @@ class EntitiesMcpServerToolsTest extends AbstractMcpServerToolsTest {
                       "table": "orders",
                       "associationsCount": 3,
                       "ordinalEnumAttributes": [],
+                      "legacyTemporalAttributes": [],
                       "flaggedAssociations": [
                         {
                           "association": { "entity": "Order", "field": "items" },
@@ -177,6 +181,7 @@ class EntitiesMcpServerToolsTest extends AbstractMcpServerToolsTest {
                         "table": "customers",
                         "associationsCount": 0,
                         "ordinalEnumAttributes": [],
+                        "legacyTemporalAttributes": [],
                         "flaggedAssociations": []
                       }
                     ]
