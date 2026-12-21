@@ -50,7 +50,11 @@ import org.springframework.util.ClassUtils;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.Finding.Check;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.MethodProfile.Source;
 
-/** Resolves graph and fetch-join paths against the mapping of the repository's domain type. */
+/**
+ * Resolves entity graph and fetch join paths against the repository's domain model.
+ *
+ * @author Mikhail Polivakha
+ */
 final class CollectionFetchInspector {
 
     static void inspect(

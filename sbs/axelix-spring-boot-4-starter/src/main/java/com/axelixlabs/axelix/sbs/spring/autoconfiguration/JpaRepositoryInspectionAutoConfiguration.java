@@ -26,7 +26,11 @@ import org.springframework.context.annotation.Bean;
 import com.axelixlabs.axelix.sbs.spring.autoconfiguration.annotations.AxelixAutoConfiguration;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner;
 
-/** Enables repository inspection only in applications with Spring Data JPA. */
+/**
+ * Enables repository inspection when Spring Data JPA and an entity manager factory are present.
+ *
+ * @author Mikhail Polivakha
+ */
 @AxelixAutoConfiguration(afterName = "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration")
 @ConditionalOnClass(name = "org.springframework.data.jpa.repository.support.JpaRepositoryFactoryBean")
 @ConditionalOnBean(type = "jakarta.persistence.EntityManagerFactory")

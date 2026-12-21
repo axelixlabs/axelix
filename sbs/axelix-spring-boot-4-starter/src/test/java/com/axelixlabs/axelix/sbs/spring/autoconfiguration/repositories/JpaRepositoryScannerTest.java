@@ -63,6 +63,11 @@ import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.Repository
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Integration tests for {@link JpaRepositoryScanner}.
+ *
+ * @author Mikhail Polivakha
+ */
 @SpringJUnitConfig
 @TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class JpaRepositoryScannerTest {

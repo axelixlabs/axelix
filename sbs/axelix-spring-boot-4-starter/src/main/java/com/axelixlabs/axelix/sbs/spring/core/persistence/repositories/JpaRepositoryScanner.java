@@ -54,6 +54,8 @@ import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.MethodProf
  * Inspects initialized Spring Data JPA repositories without invoking their methods.
  * Includes application-defined methods, including inherited queries and redeclared CRUD methods.
  * Each finding describes a potential problem, independent of transaction monitoring.
+ *
+ * @author Mikhail Polivakha
  */
 public final class JpaRepositoryScanner implements BeanPostProcessor {
 

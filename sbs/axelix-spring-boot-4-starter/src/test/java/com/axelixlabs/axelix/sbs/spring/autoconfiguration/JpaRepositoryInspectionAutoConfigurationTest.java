@@ -30,6 +30,11 @@ import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaReposit
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+/**
+ * Integration tests for {@link JpaRepositoryInspectionAutoConfiguration}.
+ *
+ * @author Mikhail Polivakha
+ */
 class JpaRepositoryInspectionAutoConfigurationTest {
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(JpaRepositoryInspectionAutoConfiguration.class));

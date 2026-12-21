@@ -25,6 +25,11 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Unit tests for {@link RepositoryProfile}.
+ *
+ * @author Mikhail Polivakha
+ */
 class RepositoryProfileTest {
 
     @Test

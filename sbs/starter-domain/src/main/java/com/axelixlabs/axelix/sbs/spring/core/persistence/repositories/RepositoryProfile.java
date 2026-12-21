@@ -20,7 +20,11 @@ package com.axelixlabs.axelix.sbs.spring.core.persistence.repositories;
 import java.util.List;
 import java.util.Objects;
 
-/** An immutable snapshot of an application repository and the methods inspected on it. */
+/**
+ * An immutable snapshot of a repository and its inspected methods.
+ *
+ * @author Mikhail Polivakha
+ */
 public final class RepositoryProfile {
 
     private final String beanName;
