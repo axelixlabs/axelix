@@ -22,7 +22,7 @@ val jsonUnitVersion = "4.1.1"
 
 dependencies {
     implementation("org.eclipse.jgit:org.eclipse.jgit:${jgitVersion}")
-    implementation("org.cyclonedx:cyclonedx-core-java:13.2.0")
+    implementation("org.cyclonedx:cyclonedx-core-java:13.5.0")
 
     compileOnly("org.apache.maven:maven-plugin-api:${mavenPluginVersion}")
     compileOnly("org.apache.maven:maven-core:${mavenPluginVersion}")
