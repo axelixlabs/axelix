@@ -1,0 +1,95 @@
+.Panel {
+    container-type: inline-size;
+    padding: 0 20px;
+    background-color: var(--axelix-grey-50);
+    border-bottom: 1px solid var(--axelix-grey-200);
+}
+
+.Summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    font-weight: var(--axelix-font-weight-semibold);
+    cursor: pointer;
+    list-style: none;
+}
+
+.Summary::-webkit-details-marker {
+    display: none;
+}
+
+.Arrow {
+    color: var(--axelix-grey-600);
+    font-size: var(--axelix-font-size-caption);
+}
+
+.Panel[open] .Arrow {
+    transform: rotate(90deg);
+}
+
+.Held {
+    color: var(--axelix-green-700);
+    background-color: var(--axelix-green-50);
+}
+
+.Neutral {
+    color: var(--axelix-grey-600);
+    background-color: var(--axelix-white);
+}
+
+.Body {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 0;
+    border-top: 1px solid var(--axelix-grey-200);
+}
+
+.Fields {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.3fr 1.15fr 1fr 1fr;
+    gap: 12px 16px;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.Fields dt {
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-600);
+}
+
+.Fields dd {
+    margin: 4px 0 0;
+    font-family: var(--axelix-font-family-code);
+}
+
+.Body .Release {
+    color: var(--axelix-red-700);
+    font-weight: var(--axelix-font-weight-semibold);
+}
+
+.Identity {
+    color: var(--axelix-grey-600);
+    overflow-wrap: anywhere;
+    margin-bottom: 16px;
+}
+
+@container (width <= 720px) {
+    .Fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (width <= 480px) {
+    .Body {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .Fields {
+        width: 100%;
+    }
+}

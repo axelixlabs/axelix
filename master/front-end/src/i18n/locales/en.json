@@ -323,6 +323,20 @@
         "noHistoryTitle": "No execution data for this task",
         "noHistoryDescription": "Axelix has no recorded executions of this scheduled task. Runs, durations and failures appear here once executions are reported."
     },
+    "ShedLock": {
+        "held": "Held",
+        "available": "Available",
+        "unknown": "Unknown",
+        "name": "Lock name",
+        "lockedBy": "Locked by",
+        "lastLockedBy": "Last locked by",
+        "acquiredAt": "Acquired at",
+        "lockUntil": "Locked until",
+        "release": "Release lock",
+        "confirmRelease": "Release lock?",
+        "warning": "This releases the lock even if the owner has changed. Another instance can acquire it immediately. Any execution already in progress continues.",
+        "unsupported": "Axelix cannot release locks with this ShedLock provider. Release requires a supported JDBC configuration."
+    },
     "EditTrigger": {
         "editTrigger": "Edit trigger",
         "editPreviewRuns": "Runs:",

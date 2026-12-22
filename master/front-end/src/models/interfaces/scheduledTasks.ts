@@ -132,6 +132,17 @@ export interface IScheduledTaskHistoryResponse {
     size: number;
 }
 
+export interface IShedLockState {
+    name: string;
+    releaseSupported: boolean;
+
+    /** Unknown when the provider does not support inspection. */
+    held?: boolean | null;
+    lockedBy?: string | null;
+    lockedAt?: string | null;
+    lockUntil?: string | null;
+}
+
 export interface IUpdateScheduledTasksStatusRequestData {
     instanceId: string;
     trigger: string;

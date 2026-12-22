@@ -19,6 +19,7 @@ import { apiFetch } from "@/api";
 import type {
     IChangeScheduledTaskIntervalRequestData,
     IForceRunRequestData,
+    IShedLockState,
     IUpdateCronExpressionDataRequestData,
     IUpdateScheduledTasksStatusRequestData,
 } from "@/models";
@@ -29,6 +30,17 @@ export const getScheduledTasksData = (instanceId: string) => {
 
 export const getScheduledTaskHistory = (instanceId: string, taskId: string) => {
     return apiFetch.get(`scheduled-tasks/${instanceId}/history`, { params: { taskId: taskId } });
+};
+
+export const getScheduledTaskShedLock = async (instanceId: string, taskId: string) => {
+    const response = await apiFetch.get<IShedLockState>(`scheduled-tasks/${instanceId}/shedlock`, {
+        params: { taskId },
+    });
+    return response.status === 204 ? null : response.data;
+};
+
+export const releaseShedLock = (instanceId: string, name: string) => {
+    return apiFetch.post(`scheduled-tasks/${instanceId}/shedlock/release`, { name });
 };
 
 export const updateScheduledTasksStatus = (data: IUpdateScheduledTasksStatusRequestData) => {

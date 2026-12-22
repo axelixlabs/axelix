@@ -323,6 +323,20 @@
         "noHistoryTitle": "Aucune donnée d’exécution pour cette tâche",
         "noHistoryDescription": "Axelix n’a enregistré aucune exécution de cette tâche planifiée. Les exécutions, durées et échecs apparaîtront ici dès que des exécutions seront signalées."
     },
+    "ShedLock": {
+        "held": "Détenu",
+        "available": "Disponible",
+        "unknown": "Inconnu",
+        "name": "Nom du verrou",
+        "lockedBy": "Détenu par",
+        "lastLockedBy": "Dernier détenteur",
+        "acquiredAt": "Acquis à",
+        "lockUntil": "Verrouillé jusqu’à",
+        "release": "Libérer le verrou",
+        "confirmRelease": "Libérer le verrou ?",
+        "warning": "Le verrou sera libéré même s’il a changé de détenteur. Une autre instance pourra l’acquérir immédiatement. Toute exécution en cours se poursuivra.",
+        "unsupported": "Axelix ne peut pas libérer les verrous avec ce fournisseur ShedLock. Une configuration JDBC prise en charge est nécessaire."
+    },
     "EditTrigger": {
         "editTrigger": "Modifier le déclencheur",
         "editPreviewRuns": "Exécutions :",
