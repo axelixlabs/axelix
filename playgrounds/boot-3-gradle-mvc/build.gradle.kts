@@ -14,7 +14,7 @@ plugins {
   id("org.springframework.boot") version "3.5.0"
   id("io.spring.dependency-management") version "1.1.7"
   id("org.graalvm.buildtools.native") version "0.10.6"
-  id("org.cyclonedx.bom") version "3.4.1"
+  id("org.cyclonedx.bom") version "3.6.1"
   id("com.diffplug.spotless") version "8.6.0"
   id("io.spring.nohttp") version "0.0.11"
   // Pinned to the released 1.4.1 (compatibility window playground).
