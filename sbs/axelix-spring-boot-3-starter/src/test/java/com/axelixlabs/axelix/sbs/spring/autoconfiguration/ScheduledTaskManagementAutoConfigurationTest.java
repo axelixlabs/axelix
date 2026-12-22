@@ -812,6 +812,12 @@ class ScheduledTaskManagementAutoConfigurationTest {
         private final ApplicationContextRunner lockedTaskContextRunner =
                 contextRunner.withUserConfiguration(LockedTaskConfig.class);
 
+        private final ApplicationContextRunner jdbcTaskContextRunner = contextRunner
+                .withUserConfiguration(ShedLockMethodProxyConfig.class)
+                .withPropertyValues(NOT_SCHEDULED_SOON)
+                .withBean(LockCounters.class)
+                .withBean(LockedTask.class);
+
         @ParameterizedTest
         @ValueSource(booleans = {true, false})
         void releasesByNameOnTheProvidersOwnTable(boolean useDbTime) throws Exception {
@@ -820,11 +826,13 @@ class ScheduledTaskManagementAutoConfigurationTest {
             source.setURL("jdbc:h2:mem:" + UUID.randomUUID());
             try (var connection = source.getConnection()) {
                 JdbcTemplate jdbc = new JdbcTemplate(source);
-                jdbc.execute("CREATE TABLE task_locks (name VARCHAR PRIMARY KEY, locked_by VARCHAR,"
-                        + " locked_at TIMESTAMP(6), lock_until TIMESTAMP(6))");
+                jdbc.execute("CREATE TABLE task_locks (lock_name VARCHAR PRIMARY KEY, owner_id VARCHAR,"
+                        + " acquired_at TIMESTAMP(6), expires_at TIMESTAMP(6))");
                 var config = JdbcTemplateLockProvider.Configuration.builder()
                         .withJdbcTemplate(jdbc)
                         .withTableName("task_locks")
+                        .withColumnNames(new JdbcTemplateLockProvider.ColumnNames(
+                                "lock_name", "expires_at", "acquired_at", "owner_id"))
                         .withLockedByValue("billing-api-02");
                 if (useDbTime) {
                     config.usingDbTime();
@@ -834,12 +842,8 @@ class ScheduledTaskManagementAutoConfigurationTest {
                         new LockConfiguration(Instant.now(), "lockedTask", Duration.ofHours(1), Duration.ZERO);
                 provider.lock(lease).orElseThrow();
 
-                contextRunner
-                        .withUserConfiguration(ShedLockMethodProxyConfig.class)
-                        .withPropertyValues(NOT_SCHEDULED_SOON)
+                jdbcTaskContextRunner
                         .withBean(LockProvider.class, () -> provider)
-                        .withBean(LockCounters.class)
-                        .withBean(LockedTask.class)
                         .run(context -> {
                             AxelixScheduledTasksEndpoint endpoint = context.getBean(AxelixScheduledTasksEndpoint.class);
                             String id = taskId(context);
@@ -865,6 +869,27 @@ class ScheduledTaskManagementAutoConfigurationTest {
                                     .isPresent();
                         });
             }
+        }
+
+        @Test
+        void disablesReleaseWhenJdbcProviderHasNoDataSource() {
+            // given.
+            JdbcTemplate jdbc = new JdbcTemplate(new JdbcDataSource());
+            LockProvider provider = new JdbcTemplateLockProvider(jdbc);
+            jdbc.setDataSource(null);
+
+            jdbcTaskContextRunner.withBean(LockProvider.class, () -> provider).run(context -> {
+                var endpoint = context.getBean(AxelixScheduledTasksEndpoint.class);
+
+                // when.
+                var state = endpoint.getShedLock(taskId(context)).getBody();
+                var release = endpoint.releaseShedLock(new ShedLockReleaseRequest().name("lockedTask"));
+
+                // then.
+                assertThat(state)
+                        .isEqualTo(new ShedLockState().name("lockedTask").releaseSupported(false));
+                assertThat(release.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            });
         }
 
         @Test
