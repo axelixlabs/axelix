@@ -354,6 +354,8 @@ public class InstanceSelfRegistrationInternalApiTest {
         assertThat(snapshot.insights().hotSpot().projectLilliput().compactObjectHeadersEnabled())
                 .isFalse();
         assertThat(snapshot.insights().springFramework().osivEnabled()).isTrue();
+        assertThat(snapshot.insights().persistenceInsights().getJpaRepositories())
+                .isNull();
         assertThat(snapshot.insights().persistenceInsights().getTransactions())
                 .hasSize(1)
                 .first()

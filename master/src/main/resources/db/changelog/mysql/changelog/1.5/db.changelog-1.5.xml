@@ -7,4 +7,5 @@
             http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
 
   <include file="db/changelog/mysql/changelog/1.5/001-create-spring-batch-execution-results.xml"/>
+  <include file="db/changelog/mysql/changelog/1.5/002-widen-persistence-insights.xml"/>
 </databaseChangeLog>
