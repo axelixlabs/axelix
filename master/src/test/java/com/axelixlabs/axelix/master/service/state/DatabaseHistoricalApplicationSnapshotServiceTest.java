@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +34,11 @@ import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.contract.metadata.CountedLazyLoadingTarget;
 import com.axelixlabs.axelix.common.contract.metadata.ExecutionStats;
+import com.axelixlabs.axelix.common.contract.metadata.JpaRepositoryCheck;
+import com.axelixlabs.axelix.common.contract.metadata.JpaRepositoryFinding;
+import com.axelixlabs.axelix.common.contract.metadata.JpaRepositoryMethod;
+import com.axelixlabs.axelix.common.contract.metadata.JpaRepositoryMethodSource;
+import com.axelixlabs.axelix.common.contract.metadata.JpaRepositoryProfile;
 import com.axelixlabs.axelix.common.contract.metadata.LazyLoadingTarget;
 import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
 import com.axelixlabs.axelix.common.contract.metadata.TransactionAggregatedProfile;
@@ -192,6 +198,39 @@ class DatabaseHistoricalApplicationSnapshotServiceTest {
 
     @Nested
     class ReloadTransactions {
+
+        @Test
+        void preservesRegisteredRepositoriesWhenTransactionsAreRefreshed() {
+            // given. A large repository catalog can exceed 64 KiB of JSON.
+            List<JpaRepositoryProfile> repositories = IntStream.range(0, 300)
+                    .mapToObj(index -> new JpaRepositoryProfile()
+                            .beanName("customerRepository" + index)
+                            .repositoryInterface("com.example.CustomerRepository" + index)
+                            .domainType("com.example.Customer")
+                            .addMethodsItem(new JpaRepositoryMethod()
+                                    .name("findByName")
+                                    .parameterTypes(List.of("java.lang.String"))
+                                    .returnType("java.util.List<com.example.Customer>")
+                                    .source(JpaRepositoryMethodSource.DERIVED)
+                                    .addFindingsItem(new JpaRepositoryFinding()
+                                            .check(JpaRepositoryCheck.PARALLEL_ENTITY_GRAPH_COLLECTIONS)
+                                            .paths(List.of("orders", "tags")))))
+                    .toList();
+            subject.reloadCurrentState(TestMetadataFactory.withPersistenceInsights(
+                    "com.example",
+                    "service-a",
+                    new PersistenceInsights().transactions(List.of()).jpaRepositories(repositories)));
+
+            // when.
+            subject.reloadTransactions(ApplicationId.of("com.example", "service-a"), List.of());
+
+            // then.
+            HistoricalApplicationSnapshot updated = jdbcAggregateTemplate.findById(
+                    new SnapshotId("com.example", "service-a", LocalDate.now(ZoneOffset.UTC)),
+                    HistoricalApplicationSnapshot.class);
+            assertThat(updated.insights().persistenceInsights().getJpaRepositories())
+                    .isEqualTo(repositories);
+        }
 
         @Test
         void shouldReplaceTransactionsOfCurrentSnapshot() {

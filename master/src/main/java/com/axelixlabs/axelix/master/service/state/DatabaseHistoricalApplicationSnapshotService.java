@@ -156,7 +156,8 @@ public class DatabaseHistoricalApplicationSnapshotService {
         Insights insights = latest.insights();
         PersistenceInsights persistenceInsights = new PersistenceInsights()
                 .transactions(transactions)
-                .entitiesMap(insights.persistenceInsights().getEntitiesMap());
+                .entitiesMap(insights.persistenceInsights().getEntitiesMap())
+                .jpaRepositories(insights.persistenceInsights().getJpaRepositories());
 
         jdbcAggregateTemplate.upsert(new HistoricalApplicationSnapshot(
                 new SnapshotId(applicationId.groupId(), applicationId.artifactId(), LocalDate.now(ZoneOffset.UTC)),

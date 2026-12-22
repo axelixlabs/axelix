@@ -410,6 +410,120 @@ components:
             classpath, or an older agent).
           x-axelix-introduced-in: 1.2.0
           $ref: '#/components/schemas/JpaEntities'
+        jpaRepositories:
+          type: [array, 'null']
+          description: >-
+            Spring Data JPA repositories inspected at registration. Absent when inspection is unavailable
+            or the starter predates this field. An empty list means no repositories were discovered.
+          x-axelix-introduced-in: 1.5.0
+          items:
+            $ref: '#/components/schemas/JpaRepositoryProfile'
+    JpaRepositoryProfile:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: object
+      description: A Spring Data JPA repository and its application-defined methods.
+      required:
+        - beanName
+        - repositoryInterface
+        - domainType
+        - methods
+      properties:
+        beanName:
+          type: string
+          description: The Spring bean name of the repository.
+          x-axelix-introduced-in: 1.5.0
+        repositoryInterface:
+          type: string
+          description: Fully qualified name of the repository interface.
+          x-axelix-introduced-in: 1.5.0
+        domainType:
+          type: string
+          description: Fully qualified name of the managed domain type.
+          x-axelix-introduced-in: 1.5.0
+        methods:
+          type: array
+          description: Methods declared or inherited by the application, including redeclared built-in methods.
+          x-axelix-introduced-in: 1.5.0
+          items:
+            $ref: '#/components/schemas/JpaRepositoryMethod'
+    JpaRepositoryMethod:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: object
+      description: A repository method and the findings from inspecting its definition.
+      required:
+        - name
+        - parameterTypes
+        - returnType
+        - source
+        - findings
+      properties:
+        name:
+          type: string
+          description: The Java method name.
+          x-axelix-introduced-in: 1.5.0
+        parameterTypes:
+          type: array
+          description: Ordered Java parameter type names that distinguish overloads.
+          x-axelix-introduced-in: 1.5.0
+          items:
+            type: string
+        returnType:
+          type: string
+          description: The return type resolved against the concrete repository interface.
+          x-axelix-introduced-in: 1.5.0
+        source:
+          description: How Spring Data implements the method.
+          x-axelix-introduced-in: 1.5.0
+          $ref: '#/components/schemas/JpaRepositoryMethodSource'
+        findings:
+          type: array
+          description: Potential problems detected for this method, empty when none were found.
+          x-axelix-introduced-in: 1.5.0
+          items:
+            $ref: '#/components/schemas/JpaRepositoryFinding'
+    JpaRepositoryMethodSource:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: string
+      description: The source of a Spring Data JPA repository method.
+      enum:
+        - DERIVED
+        - JPQL
+        - NATIVE
+        - NAMED
+        - CUSTOM
+        - BUILT_IN
+    JpaRepositoryFinding:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: object
+      description: A potential problem identified by inspecting a repository method.
+      required:
+        - check
+        - paths
+      properties:
+        check:
+          description: The check that produced the finding.
+          x-axelix-introduced-in: 1.5.0
+          $ref: '#/components/schemas/JpaRepositoryCheck'
+        paths:
+          type: array
+          description: Collection paths involved in the finding, empty for derived deletes.
+          x-axelix-introduced-in: 1.5.0
+          items:
+            type: string
+    JpaRepositoryCheck:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: string
+      description: A static check applied to a Spring Data JPA repository method.
+      enum:
+        - PARALLEL_ENTITY_GRAPH_COLLECTIONS
+        - PARALLEL_FETCH_JOINS
+        - PAGINATION_WITH_COLLECTION_FETCH
+        - DERIVED_DELETE
     TransactionAggregatedProfile:
       x-axelix-produced-by: starter
       x-axelix-introduced-in: 1.2.0
