@@ -22,6 +22,7 @@ com.axelixlabs.axelix.sbs.spring.autoconfiguration.ScheduledTaskManagementAutoCo
 com.axelixlabs.axelix.sbs.spring.autoconfiguration.HeartBeatAutoConfiguration
 com.axelixlabs.axelix.sbs.spring.autoconfiguration.ThreadDumpManagementEndpointAutoConfiguration
 com.axelixlabs.axelix.sbs.spring.autoconfiguration.TransactionMonitoringAutoConfiguration
+com.axelixlabs.axelix.sbs.spring.autoconfiguration.JpaRepositoryInspectionAutoConfiguration
 com.axelixlabs.axelix.sbs.spring.autoconfiguration.ValidationListenerAutoConfiguration
 com.axelixlabs.axelix.sbs.spring.autoconfiguration.AxelixCoreNamingAutoConfiguration
 com.axelixlabs.axelix.sbs.spring.autoconfiguration.AxelixQuartzEndpointAutoConfiguration
