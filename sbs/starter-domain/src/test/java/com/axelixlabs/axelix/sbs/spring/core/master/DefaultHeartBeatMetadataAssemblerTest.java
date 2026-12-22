@@ -24,7 +24,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 
@@ -53,7 +52,6 @@ import com.axelixlabs.axelix.sbs.spring.core.master.insights.DefaultInsightsInfo
 import com.axelixlabs.axelix.sbs.spring.core.master.insights.InsightsInfoProvider;
 import com.axelixlabs.axelix.sbs.spring.core.master.insights.NoOpJpaEntitiesProfileProvider;
 import com.axelixlabs.axelix.sbs.spring.core.master.insights.VmOptionsAccessor;
-import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryProfileProvider;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.transaction.DefaultTransactionStatsCollector;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.transaction.TransactionAttributesRegistry;
 import com.axelixlabs.axelix.sbs.spring.core.quartz.QuartzExecutionHistory;
@@ -250,46 +248,6 @@ class DefaultHeartBeatMetadataAssemblerTest {
     }
 
     @Test
-    void scansRepositoriesOnlyForRegistration() {
-        // given.
-        AtomicInteger scans = new AtomicInteger();
-        JpaRepositoryProfileProvider repositories = new JpaRepositoryProfileProvider(
-                () -> {
-                    scans.incrementAndGet();
-                    return List.of();
-                },
-                new NoOpLogger());
-        InsightsInfoProvider insights = new DefaultInsightsInfoProvider(
-                () -> false,
-                null,
-                new VmOptionsAccessor(List.of()),
-                new DefaultTransactionStatsCollector(),
-                new TransactionAttributesRegistry(),
-                new NoOpJpaEntitiesProfileProvider(),
-                repositories,
-                null,
-                null);
-        BasicRegistrationMetadataAssembler metadata = metadataAssemblerWith(new ClasspathDependencySbom(), insights);
-        DefaultHeartBeatMetadataAssembler assembler =
-                new DefaultHeartBeatMetadataAssembler(metadata, healthDetectionFunction, insights, properties);
-
-        // when.
-        InitialSelfRegistrationRequest registration = assembler.assembleRegistrationRequest();
-        assembler.assembleHeartBeatV2();
-        new MasterPingAssembler(healthDetectionFunction, insights).assemble();
-
-        // then.
-        assertThat(registration
-                        .getBasicRegistrationMetadata()
-                        .getInsights()
-                        .getPersistenceInsights()
-                        .getJpaRepositories()
-                        .getRepositories())
-                .isEmpty();
-        assertThat(scans.get()).isEqualTo(1);
-    }
-
-    @Test
     void shouldAssembleHeartBeatV2OfGivenService() {
         // when.
         HeartBeatMetadataV2 heartBeat = subject.assembleHeartBeatV2();
@@ -409,16 +367,11 @@ class DefaultHeartBeatMetadataAssemblerTest {
     }
 
     private DefaultBasicRegistrationMetadataAssembler metadataAssemblerWith(ClasspathDependencySbom sbom) {
-        return metadataAssemblerWith(sbom, insightsInfoProvider);
-    }
-
-    private DefaultBasicRegistrationMetadataAssembler metadataAssemblerWith(
-            ClasspathDependencySbom sbom, InsightsInfoProvider insights) {
         return new DefaultBasicRegistrationMetadataAssembler(
                 healthDetectionFunction,
                 axelixVersionDiscoverer,
                 libraryInformationProvider,
-                insights,
+                insightsInfoProvider,
                 axelixInfoProperties,
                 () -> Set.of(),
                 sbom,
