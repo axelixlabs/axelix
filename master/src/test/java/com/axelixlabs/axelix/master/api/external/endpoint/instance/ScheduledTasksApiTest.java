@@ -80,7 +80,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
     // language=json
     private static final String EXPECTED_MASTER_RESPONSE = """
-         {
+        {
           "cron": [
             {
               "taskId": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.alive",
@@ -154,17 +154,32 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
         }
         """;
 
+    // language=json
     private static final String LEASE = """
-            {"name":"billing.reconcile","lockedBy":"billing-api-02",
-             "lockedAt":"2026-12-22T10:00:00.123456Z","lockUntil":"2026-12-22T10:30:00Z",
-             "releaseSupported":true,"held":true}
-            """;
+        {
+          "name": "billing.reconcile",
+          "lockedBy": "billing-api-02",
+          "lockedAt": "2026-12-22T10:00:00.123456Z",
+          "lockUntil": "2026-12-22T10:30:00Z",
+          "releaseSupported": true,
+          "held": true
+        }
+        """;
+
+    // language=json
     private static final String UNSUPPORTED = """
-            {"name":"billing.reconcile","releaseSupported":false}
-            """;
+        {
+          "name": "billing.reconcile",
+          "releaseSupported": false
+        }
+        """;
+
+    // language=json
     private static final String RELEASE = """
-            {"name":"billing.reconcile"}
-            """;
+        {
+          "name": "billing.reconcile"
+        }
+        """;
 
     private static final String activeInstanceId = UUID.randomUUID().toString();
 
@@ -199,59 +214,59 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
             {
               "cron": [
                 {
-                    "runnable": {
-                      "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.alive"
-                    },
-                    "nextExecutionTime": 1796742000000,
-                    "expression": "*/2 * * * * *",
-                    "timeZone": "Europe/Paris",
-                    "timeZoneExplicit": false,
-                    "enabled": true
+                  "runnable": {
+                    "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.alive"
+                  },
+                  "nextExecutionTime": 1796742000000,
+                  "expression": "*/2 * * * * *",
+                  "timeZone": "Europe/Paris",
+                  "timeZoneExplicit": false,
+                  "enabled": true
                 },
                 {
-                    "runnable": {
-                      "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.cronTask"
-                    },
-                    "expression": "*/5 * * * * *",
-                    "timeZone": "Asia/Tokyo",
-                    "timeZoneExplicit": true,
-                    "enabled": true
+                  "runnable": {
+                    "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.cronTask"
+                  },
+                  "expression": "*/5 * * * * *",
+                  "timeZone": "Asia/Tokyo",
+                  "timeZoneExplicit": true,
+                  "enabled": true
                 },
                 {
-                    "runnable": {
-                      "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.cronTask"
-                    },
-                    "expression": "*/2 * * * * *",
-                    "enabled": true
+                  "runnable": {
+                    "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.cronTask"
+                  },
+                  "expression": "*/2 * * * * *",
+                  "enabled": true
                 }
               ],
               "fixedDelay": [
                 {
-                    "runnable": {
-                      "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.fixedDelayTask"
-                    },
-                    "initialDelay": 0,
-                    "interval": 2000,
-                    "enabled": true
+                  "runnable": {
+                    "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.fixedDelayTask"
+                  },
+                  "initialDelay": 0,
+                  "interval": 2000,
+                  "enabled": true
                 }
               ],
               "fixedRate": [
                 {
-                    "runnable": {
-                      "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.fixedRateTask"
-                    },
-                    "initialDelay": 100,
-                    "interval": 2000,
-                    "enabled": false
+                  "runnable": {
+                    "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.fixedRateTask"
+                  },
+                  "initialDelay": 100,
+                  "interval": 2000,
+                  "enabled": false
                 }
               ],
               "custom": [
                 {
-                    "runnable": {
-                      "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig$$Lambda$1969/0x000001ed01b91ca8@1e1c1634"
-                    },
-                    "trigger": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig$CustomTrigger@4323cbe0",
-                    "enabled": false
+                  "runnable": {
+                    "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig$$Lambda$1969/0x000001ed01b91ca8@1e1c1634"
+                  },
+                  "trigger": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig$CustomTrigger@4323cbe0",
+                  "enabled": false
                 }
               ]
             }
@@ -312,7 +327,12 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
     @MethodSource("infersMissingMetadata")
     void infersMissingMetadata(String taskId, String className, String methodName) {
         // given.
-        scheduledTasksFeed("{\"target\":\"" + taskId + "\"}");
+        // language=json
+        scheduledTasksFeed("""
+            {
+              "target": "%s"
+            }
+            """.formatted(taskId));
 
         // when.
         EntityExchangeResult<String> response = restClient
@@ -333,8 +353,14 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
     @MethodSource("prefersExplicitMetadata")
     void prefersExplicitMetadata(String taskId, String className, String methodName) {
         // given.
-        scheduledTasksFeed("{\"target\":\"" + taskId + "\",\"className\":\"" + className + "\",\"methodName\":\""
-                + methodName + "\"}");
+        // language=json
+        scheduledTasksFeed("""
+            {
+              "target": "%s",
+              "className": "%s",
+              "methodName": "%s"
+            }
+            """.formatted(taskId, className, methodName));
 
         // when.
         EntityExchangeResult<String> response = restClient
@@ -372,8 +398,21 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
     }
 
     private void scheduledTasksFeed(String runnable) {
-        String body = "{\"cron\":[{\"runnable\":" + runnable
-                + ",\"expression\":\"* * * * * *\",\"enabled\":true}],\"fixedDelay\":[],\"fixedRate\":[],\"custom\":[]}";
+        String body = """
+            {
+              "cron": [
+                {
+                  "runnable": %s,
+                  "expression": "* * * * * *",
+                  "enabled": true
+                }
+              ],
+              "fixedDelay": [],
+              "fixedRate": [],
+              "custom": []
+            }
+            """.formatted(runnable.strip());
+
         mockWebServer.setDispatcher(new Dispatcher() {
             @Override
             public @NotNull MockResponse dispatch(@NotNull RecordedRequest request) {
@@ -805,8 +844,8 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
         // and.
         String expectedResponse = """
             {
-                "errorCode" : "%s",
-                "attributes" : {}
+              "errorCode": "%s",
+              "attributes": {}
             }
             """.formatted(ApiErrorCodes.INVALID_CRON_EXPRESSION.getErrorCode());
 
