@@ -411,10 +411,22 @@ components:
           x-axelix-introduced-in: 1.2.0
           $ref: '#/components/schemas/JpaEntities'
         jpaRepositories:
-          type: [array, 'null']
           description: >-
-            Spring Data JPA repositories inspected at registration. Absent when inspection is unavailable
-            or the starter predates this field. An empty list means no repositories were discovered.
+            Spring Data JPA inspection results. Absent when inspection is unavailable
+            or the starter predates this field.
+          x-axelix-introduced-in: 1.5.0
+          $ref: '#/components/schemas/JpaRepositories'
+    JpaRepositories:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: object
+      description: Spring Data JPA repositories inspected at registration.
+      required:
+        - repositories
+      properties:
+        repositories:
+          type: array
+          description: The inspected repositories. An empty list means no repositories were discovered.
           x-axelix-introduced-in: 1.5.0
           items:
             $ref: '#/components/schemas/JpaRepositoryProfile'

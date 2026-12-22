@@ -34,6 +34,7 @@ import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.common.contract.metadata.CountedLazyLoadingTarget;
 import com.axelixlabs.axelix.common.contract.metadata.ExecutionStats;
+import com.axelixlabs.axelix.common.contract.metadata.JpaRepositories;
 import com.axelixlabs.axelix.common.contract.metadata.JpaRepositoryCheck;
 import com.axelixlabs.axelix.common.contract.metadata.JpaRepositoryFinding;
 import com.axelixlabs.axelix.common.contract.metadata.JpaRepositoryMethod;
@@ -202,20 +203,21 @@ class DatabaseHistoricalApplicationSnapshotServiceTest {
         @Test
         void preservesRegisteredRepositoriesWhenTransactionsAreRefreshed() {
             // given. A large repository catalog can exceed 64 KiB of JSON.
-            List<JpaRepositoryProfile> repositories = IntStream.range(0, 300)
-                    .mapToObj(index -> new JpaRepositoryProfile()
-                            .beanName("customerRepository" + index)
-                            .repositoryInterface("com.example.CustomerRepository" + index)
-                            .domainType("com.example.Customer")
-                            .addMethodsItem(new JpaRepositoryMethod()
-                                    .name("findByName")
-                                    .parameterTypes(List.of("java.lang.String"))
-                                    .returnType("java.util.List<com.example.Customer>")
-                                    .source(JpaRepositoryMethodSource.DERIVED)
-                                    .addFindingsItem(new JpaRepositoryFinding()
-                                            .check(JpaRepositoryCheck.PARALLEL_ENTITY_GRAPH_COLLECTIONS)
-                                            .paths(List.of("orders", "tags")))))
-                    .toList();
+            JpaRepositories repositories = new JpaRepositories()
+                    .repositories(IntStream.range(0, 300)
+                            .mapToObj(index -> new JpaRepositoryProfile()
+                                    .beanName("customerRepository" + index)
+                                    .repositoryInterface("com.example.CustomerRepository" + index)
+                                    .domainType("com.example.Customer")
+                                    .addMethodsItem(new JpaRepositoryMethod()
+                                            .name("findByName")
+                                            .parameterTypes(List.of("java.lang.String"))
+                                            .returnType("java.util.List<com.example.Customer>")
+                                            .source(JpaRepositoryMethodSource.DERIVED)
+                                            .addFindingsItem(new JpaRepositoryFinding()
+                                                    .check(JpaRepositoryCheck.PARALLEL_ENTITY_GRAPH_COLLECTIONS)
+                                                    .paths(List.of("orders", "tags")))))
+                            .toList());
             subject.reloadCurrentState(TestMetadataFactory.withPersistenceInsights(
                     "com.example",
                     "service-a",
