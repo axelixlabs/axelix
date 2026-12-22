@@ -53,6 +53,7 @@ import com.axelixlabs.axelix.sbs.spring.core.master.insights.InsightsInfoProvide
 import com.axelixlabs.axelix.sbs.spring.core.master.insights.JpaEntitiesProfileProvider;
 import com.axelixlabs.axelix.sbs.spring.core.master.insights.NoOpJpaEntitiesProfileProvider;
 import com.axelixlabs.axelix.sbs.spring.core.master.insights.VmOptionsAccessor;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryProfileProvider;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.transaction.NoOpTransactionStatsCollector;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.transaction.TransactionAttributesRegistry;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.transaction.TransactionStatsCollector;
@@ -103,6 +104,7 @@ public class AxelixMasterProtocolAutoConfiguration {
             ObjectProvider<TransactionStatsCollector> transactionStatsCollectorProvider,
             ObjectProvider<TransactionAttributesRegistry> transactionAttributesRegistryProvider,
             ObjectProvider<JpaEntitiesProfileProvider> entitiesMapProvider,
+            ObjectProvider<JpaRepositoryProfileProvider> repositoriesProvider,
             ObjectProvider<ScheduledTaskExecutionHistory> scheduledTaskExecutionHistoryProvider,
             ObjectProvider<QuartzExecutionHistory> quartzExecutionHistoryProvider) {
 
@@ -113,6 +115,7 @@ public class AxelixMasterProtocolAutoConfiguration {
                 transactionStatsCollectorProvider.getIfAvailable(NoOpTransactionStatsCollector::new),
                 transactionAttributesRegistryProvider.getIfAvailable(TransactionAttributesRegistry::new),
                 entitiesMapProvider.getIfAvailable(NoOpJpaEntitiesProfileProvider::new),
+                repositoriesProvider.getIfAvailable(),
                 scheduledTaskExecutionHistoryProvider.getIfAvailable(),
                 quartzExecutionHistoryProvider.getIfAvailable());
     }
