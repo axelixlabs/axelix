@@ -284,7 +284,8 @@ class DefaultHeartBeatMetadataAssemblerTest {
                         .getBasicRegistrationMetadata()
                         .getInsights()
                         .getPersistenceInsights()
-                        .getJpaRepositories())
+                        .getJpaRepositories()
+                        .getRepositories())
                 .isEmpty();
         assertThat(scans.get()).isEqualTo(1);
     }

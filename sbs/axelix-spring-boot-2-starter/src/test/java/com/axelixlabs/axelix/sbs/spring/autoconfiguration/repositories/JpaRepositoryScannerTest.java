@@ -92,8 +92,12 @@ class JpaRepositoryScannerTest {
     @Test
     void includesInspectedRepositoriesInRegistration(@Autowired BasicRegistrationMetadataAssembler assembler) {
         // when.
-        List<JpaRepositoryProfile> repositories =
-                assembler.assemble().getInsights().getPersistenceInsights().getJpaRepositories();
+        List<JpaRepositoryProfile> repositories = assembler
+                .assemble()
+                .getInsights()
+                .getPersistenceInsights()
+                .getJpaRepositories()
+                .getRepositories();
 
         // then.
         assertThat(repositories)

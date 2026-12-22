@@ -23,6 +23,7 @@ import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 
+import com.axelixlabs.axelix.common.contract.metadata.JpaRepositories;
 import com.axelixlabs.axelix.common.contract.metadata.JpaRepositoryCheck;
 import com.axelixlabs.axelix.common.contract.metadata.JpaRepositoryFinding;
 import com.axelixlabs.axelix.common.contract.metadata.JpaRepositoryMethod;
@@ -48,11 +49,12 @@ public final class JpaRepositoryProfileProvider {
     /**
      * @return the inspected repositories, or {@code null} if inspection failed.
      */
-    public @Nullable List<JpaRepositoryProfile> getRepositories() {
+    public @Nullable JpaRepositories getRepositories() {
         try {
-            return scanner.get().stream()
-                    .map(JpaRepositoryProfileProvider::repository)
-                    .collect(Collectors.toList());
+            return new JpaRepositories()
+                    .repositories(scanner.get().stream()
+                            .map(JpaRepositoryProfileProvider::repository)
+                            .collect(Collectors.toList()));
         } catch (RuntimeException | LinkageError e) {
             logger.info("Failed to inspect Spring Data JPA repositories, registering without them", e);
             return null;
