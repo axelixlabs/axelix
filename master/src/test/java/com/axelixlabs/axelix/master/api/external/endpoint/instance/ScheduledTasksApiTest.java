@@ -154,9 +154,24 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
         }
         """;
 
+    private static final String LEASE = """
+            {"name":"billing.reconcile","lockedBy":"billing-api-02",
+             "lockedAt":"2026-12-22T10:00:00.123456Z","lockUntil":"2026-12-22T10:30:00Z",
+             "releaseSupported":true,"held":true}
+            """;
+    private static final String UNSUPPORTED = """
+            {"name":"billing.reconcile","releaseSupported":false}
+            """;
+    private static final String RELEASE = """
+            {"taskId":"Billing.run#cron0","name":"billing.reconcile","lockedBy":"billing-api-02",
+             "lockedAt":"2026-12-22T10:00:00.123456Z","lockUntil":"2026-12-22T10:30:00Z"}
+            """;
+
     private static final String activeInstanceId = UUID.randomUUID().toString();
 
     private static MockWebServer mockWebServer;
+
+    private volatile @Nullable RecordedRequest releaseRequest;
 
     @Autowired
     private RestTestClientBuilder restClient;
@@ -262,6 +277,20 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                     return new MockResponse();
                 } else if (path.equals("/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/disable")) {
                     return new MockResponse();
+                } else if (path.equals("/" + activeInstanceId
+                        + "/actuator/axelix-scheduled-tasks/shedlock?taskId=Billing.run%23cron0")) {
+                    return new MockResponse().setBody(LEASE).addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE);
+                } else if (path.equals(
+                        "/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/shedlock?taskId=unsupported")) {
+                    return new MockResponse()
+                            .setBody(UNSUPPORTED)
+                            .addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE);
+                } else if (path.equals(
+                        "/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/shedlock?taskId=unlocked")) {
+                    return new MockResponse().setResponseCode(204);
+                } else if (path.equals("/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/shedlock/release")) {
+                    releaseRequest = request;
+                    return new MockResponse().setResponseCode(204);
                 } else if (path.equals("/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/execute")) {
                     return new MockResponse();
                 } else {
@@ -815,6 +844,81 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
         // then
         assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertSuccessfulCallback(MasterWebEndpoints.SCHEDULED_TASK_MODIFY_INTERVAL, editor.getActor());
+    }
+
+    static Stream<Arguments> shedLockStates() {
+        return Stream.of(Arguments.of("Billing.run#cron0", LEASE), Arguments.of("unsupported", UNSUPPORTED));
+    }
+
+    @ParameterizedTest
+    @MethodSource("shedLockStates")
+    void viewerCanReadShedLockByTaskId(String taskId, String expected) {
+        // given.
+        var viewer = restClient.asViewer();
+
+        // when.
+        var response = viewer.get()
+                .uri("/api/external/scheduled-tasks/{instanceId}/shedlock?taskId={taskId}", activeInstanceId, taskId)
+                .exchange()
+                .returnResult(String.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThatJson(response.getResponseBody()).isEqualTo(expected);
+        assertSuccessfulCallback(MasterWebEndpoints.SCHEDULED_TASK_SHEDLOCK_READ, viewer.getActor());
+    }
+
+    @Test
+    void preservesNoContentForTasksWithoutShedLock() {
+        // given.
+        var viewer = restClient.asViewer();
+
+        // when.
+        var response = viewer.get()
+                .uri("/api/external/scheduled-tasks/{instanceId}/shedlock?taskId=unlocked", activeInstanceId)
+                .exchange()
+                .returnResult(Void.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void editorCanReleaseTheConfirmedLease() {
+        // given.
+        var editor = restClient.asEditor();
+
+        // when.
+        var response = editor.post()
+                .uri("/api/external/scheduled-tasks/{instanceId}/shedlock/release", activeInstanceId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(RELEASE)
+                .exchange()
+                .returnResult(Void.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(releaseRequest.getMethod()).isEqualTo("POST");
+        assertThatJson(releaseRequest.getBody().readUtf8()).isEqualTo(RELEASE);
+        assertSuccessfulCallback(MasterWebEndpoints.SCHEDULED_TASK_SHEDLOCK_RELEASE, editor.getActor());
+    }
+
+    @Test
+    void viewerCannotReleaseShedLock() {
+        // given.
+        var viewer = restClient.asViewer();
+
+        // when.
+        var response = viewer.post()
+                .uri("/api/external/scheduled-tasks/{instanceId}/shedlock/release", activeInstanceId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(RELEASE)
+                .exchange()
+                .returnResult(Void.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(releaseRequest).isNull();
     }
 
     @Test

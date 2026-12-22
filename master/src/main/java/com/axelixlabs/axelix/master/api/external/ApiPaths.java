@@ -380,6 +380,9 @@ public final class ApiPaths {
          */
         public static final String EXECUTION_HISTORY = "/scheduled-tasks/{instanceId}/history";
 
+        public static final String SHEDLOCK = INSTANCE_ID + "/shedlock";
+        public static final String RELEASE_SHEDLOCK = SHEDLOCK + "/release";
+
         /**
          * Endpoint allows enabling a scheduled task.
          */

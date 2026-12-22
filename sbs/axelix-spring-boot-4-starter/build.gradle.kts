@@ -37,6 +37,9 @@ dependencies {
     compileOnly("com.fasterxml.jackson.core:jackson-databind")
     compileOnly("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
 
+    compileOnly("net.javacrumbs.shedlock:shedlock-provider-jdbc-template:${shedLockVersion}") {
+        exclude(group = "org.springframework")
+    }
     compileOnly("org.quartz-scheduler:quartz")
 
     // processor
@@ -68,6 +71,9 @@ dependencies {
 
     testImplementation("net.javacrumbs.json-unit:json-unit-assertj:${jsonUnitAssertJVersion}")
     testImplementation("com.tngtech.archunit:archunit:${archUnitVersion}")
+    testImplementation("net.javacrumbs.shedlock:shedlock-provider-jdbc-template:${shedLockVersion}") {
+        exclude(group = "org.springframework")
+    }
     testImplementation("net.javacrumbs.shedlock:shedlock-spring:${shedLockVersion}")
 }
 

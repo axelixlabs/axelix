@@ -1,0 +1,72 @@
+openapi: 3.1.0
+info:
+  title: scheduled-task-shedlock
+  version: ""
+  description: Inspecting and releasing a scheduled task's ShedLock lease.
+components:
+  schemas:
+    ShedLockState:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: object
+      description: The configured lock and its current or last lease when the provider supports inspection.
+      required:
+        - name
+        - releaseSupported
+      properties:
+        name:
+          type: string
+          description: The resolved name of the task's lock.
+          x-axelix-introduced-in: 1.5.0
+        releaseSupported:
+          type: boolean
+          description: Whether Axelix supports releasing locks with the configured provider. Enable release only for a held lock.
+          x-axelix-introduced-in: 1.5.0
+        held:
+          type: [boolean, 'null']
+          description: Whether the lease has yet to expire according to the provider clock. Unknown for unsupported providers.
+          x-axelix-introduced-in: 1.5.0
+        lockedBy:
+          type: [string, 'null']
+          description: Current or last owner, absent before the first acquisition or for unsupported providers.
+          x-axelix-introduced-in: 1.5.0
+        lockedAt:
+          type: [string, 'null']
+          description: Acquisition time as an ISO-8601 UTC instant, absent before the first acquisition or for unsupported providers.
+          x-axelix-introduced-in: 1.5.0
+        lockUntil:
+          type: [string, 'null']
+          description: Expiry as an ISO-8601 UTC instant, absent before the first acquisition or for unsupported providers.
+          x-axelix-introduced-in: 1.5.0
+    ShedLockReleaseRequest:
+      x-axelix-produced-by: master
+      x-axelix-introduced-in: 1.5.0
+      type: object
+      description: Release only the lease observed when the user confirmed the operation.
+      required:
+        - taskId
+        - name
+        - lockedBy
+        - lockedAt
+        - lockUntil
+      properties:
+        taskId:
+          type: string
+          description: Identifier of the scheduled task.
+          x-axelix-introduced-in: 1.5.0
+        name:
+          type: string
+          description: Expected resolved lock name.
+          x-axelix-introduced-in: 1.5.0
+        lockedBy:
+          type: string
+          description: Expected owner.
+          x-axelix-introduced-in: 1.5.0
+        lockedAt:
+          type: string
+          description: Acquisition instant exactly as returned by the state endpoint.
+          x-axelix-introduced-in: 1.5.0
+        lockUntil:
+          type: string
+          description: Expiry instant exactly as returned by the state endpoint.
+          x-axelix-introduced-in: 1.5.0

@@ -364,6 +364,17 @@ public class EndpointProbersAutoConfiguration {
     }
 
     @Bean
+    public ProxyingEndpointProber getShedLockEndpointProber() {
+        return new ProxyingEndpointProber(instanceRegistry, ActuatorEndpoints.GET_SHEDLOCK, tokenProvider, httpClient);
+    }
+
+    @Bean
+    public DiscardingAbstractEndpointProber releaseShedLockEndpointProber() {
+        return new DiscardingAbstractEndpointProber(
+                instanceRegistry, ActuatorEndpoints.RELEASE_SHEDLOCK, tokenProvider, httpClient);
+    }
+
+    @Bean
     public DiscardingAbstractEndpointProber executeScheduledTasksEndpointProber() {
         return new DiscardingAbstractEndpointProber(
                 instanceRegistry, ActuatorEndpoints.EXECUTE_SCHEDULED_TASK, tokenProvider, httpClient);

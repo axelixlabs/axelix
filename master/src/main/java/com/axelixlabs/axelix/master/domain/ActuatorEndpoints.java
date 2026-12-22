@@ -146,6 +146,9 @@ public class ActuatorEndpoints implements Iterable<ActuatorEndpoint> {
             endpoint("/axelix-scheduled-tasks/enable", HttpMethod.POST);
     public static final ActuatorEndpoint DISABLE_SCHEDULED_TASK =
             endpoint("/axelix-scheduled-tasks/disable", HttpMethod.POST);
+    public static final ActuatorEndpoint GET_SHEDLOCK = endpoint("/axelix-scheduled-tasks/shedlock", HttpMethod.GET);
+    public static final ActuatorEndpoint RELEASE_SHEDLOCK =
+            endpoint("/axelix-scheduled-tasks/shedlock/release", HttpMethod.POST);
     public static final ActuatorEndpoint EXECUTE_SCHEDULED_TASK =
             endpoint("/axelix-scheduled-tasks/execute", HttpMethod.POST);
 
