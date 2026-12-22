@@ -27,6 +27,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -588,6 +589,12 @@ class AxelixScheduledTasksEndpointTest {
         assertThat(response).isNotNull().returns(HttpStatus.BAD_REQUEST, ResponseEntity::getStatusCode);
     }
 
+    @ProtectedEndpointTests(method = HttpMethod.GET, path = "/actuator/axelix-scheduled-tasks/shedlock?taskId=test")
+    void shedLockReadRequiresAuthentication() {}
+
+    @ProtectedEndpointTests(method = HttpMethod.POST, path = "/actuator/axelix-scheduled-tasks/shedlock/release")
+    void shedLockReleaseRequiresAuthentication() {}
+
     @ProtectedEndpointTests(method = HttpMethod.GET, path = "/actuator/axelix-scheduled-tasks")
     void negativeAuthTests() {}
 
@@ -679,8 +686,10 @@ class AxelixScheduledTasksEndpointTest {
 
         @Bean
         public AxelixScheduledTasksEndpoint scheduledTasksEndpointExtension(
-                ScheduledTaskService service, ScheduledTasksAssembler scheduledTasksAssembler) {
-            return new AxelixScheduledTasksEndpoint(service, scheduledTasksAssembler);
+                ScheduledTaskService service,
+                ScheduledTasksAssembler scheduledTasksAssembler,
+                ObjectProvider<ShedLockService> shedLock) {
+            return new AxelixScheduledTasksEndpoint(service, scheduledTasksAssembler, shedLock);
         }
 
         // Cron tasks

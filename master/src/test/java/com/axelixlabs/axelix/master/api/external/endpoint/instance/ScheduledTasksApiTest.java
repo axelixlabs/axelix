@@ -80,7 +80,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
 
     // language=json
     private static final String EXPECTED_MASTER_RESPONSE = """
-         {
+        {
           "cron": [
             {
               "taskId": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.alive",
@@ -154,9 +154,38 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
         }
         """;
 
+    // language=json
+    private static final String LEASE = """
+        {
+          "name": "billing.reconcile",
+          "lockedBy": "billing-api-02",
+          "lockedAt": "2026-12-22T10:00:00.123456Z",
+          "lockUntil": "2026-12-22T10:30:00Z",
+          "releaseSupported": true,
+          "held": true
+        }
+        """;
+
+    // language=json
+    private static final String UNSUPPORTED = """
+        {
+          "name": "billing.reconcile",
+          "releaseSupported": false
+        }
+        """;
+
+    // language=json
+    private static final String RELEASE = """
+        {
+          "name": "billing.reconcile"
+        }
+        """;
+
     private static final String activeInstanceId = UUID.randomUUID().toString();
 
     private static MockWebServer mockWebServer;
+
+    private volatile @Nullable RecordedRequest releaseRequest;
 
     @Autowired
     private RestTestClientBuilder restClient;
@@ -185,59 +214,59 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
             {
               "cron": [
                 {
-                    "runnable": {
-                      "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.alive"
-                    },
-                    "nextExecutionTime": 1796742000000,
-                    "expression": "*/2 * * * * *",
-                    "timeZone": "Europe/Paris",
-                    "timeZoneExplicit": false,
-                    "enabled": true
+                  "runnable": {
+                    "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.alive"
+                  },
+                  "nextExecutionTime": 1796742000000,
+                  "expression": "*/2 * * * * *",
+                  "timeZone": "Europe/Paris",
+                  "timeZoneExplicit": false,
+                  "enabled": true
                 },
                 {
-                    "runnable": {
-                      "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.cronTask"
-                    },
-                    "expression": "*/5 * * * * *",
-                    "timeZone": "Asia/Tokyo",
-                    "timeZoneExplicit": true,
-                    "enabled": true
+                  "runnable": {
+                    "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.cronTask"
+                  },
+                  "expression": "*/5 * * * * *",
+                  "timeZone": "Asia/Tokyo",
+                  "timeZoneExplicit": true,
+                  "enabled": true
                 },
                 {
-                    "runnable": {
-                      "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.cronTask"
-                    },
-                    "expression": "*/2 * * * * *",
-                    "enabled": true
+                  "runnable": {
+                    "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.cronTask"
+                  },
+                  "expression": "*/2 * * * * *",
+                  "enabled": true
                 }
               ],
               "fixedDelay": [
                 {
-                    "runnable": {
-                      "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.fixedDelayTask"
-                    },
-                    "initialDelay": 0,
-                    "interval": 2000,
-                    "enabled": true
+                  "runnable": {
+                    "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.fixedDelayTask"
+                  },
+                  "initialDelay": 0,
+                  "interval": 2000,
+                  "enabled": true
                 }
               ],
               "fixedRate": [
                 {
-                    "runnable": {
-                      "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.fixedRateTask"
-                    },
-                    "initialDelay": 100,
-                    "interval": 2000,
-                    "enabled": false
+                  "runnable": {
+                    "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.fixedRateTask"
+                  },
+                  "initialDelay": 100,
+                  "interval": 2000,
+                  "enabled": false
                 }
               ],
               "custom": [
                 {
-                    "runnable": {
-                      "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig$$Lambda$1969/0x000001ed01b91ca8@1e1c1634"
-                    },
-                    "trigger": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig$CustomTrigger@4323cbe0",
-                    "enabled": false
+                  "runnable": {
+                    "target": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig$$Lambda$1969/0x000001ed01b91ca8@1e1c1634"
+                  },
+                  "trigger": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig$CustomTrigger@4323cbe0",
+                  "enabled": false
                 }
               ]
             }
@@ -262,6 +291,20 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                     return new MockResponse();
                 } else if (path.equals("/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/disable")) {
                     return new MockResponse();
+                } else if (path.equals("/" + activeInstanceId
+                        + "/actuator/axelix-scheduled-tasks/shedlock?taskId=Billing.run%23cron0")) {
+                    return new MockResponse().setBody(LEASE).addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE);
+                } else if (path.equals(
+                        "/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/shedlock?taskId=unsupported")) {
+                    return new MockResponse()
+                            .setBody(UNSUPPORTED)
+                            .addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE);
+                } else if (path.equals(
+                        "/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/shedlock?taskId=unlocked")) {
+                    return new MockResponse().setResponseCode(204);
+                } else if (path.equals("/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/shedlock/release")) {
+                    releaseRequest = request;
+                    return new MockResponse().setResponseCode(204);
                 } else if (path.equals("/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/execute")) {
                     return new MockResponse();
                 } else {
@@ -284,7 +327,12 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
     @MethodSource("infersMissingMetadata")
     void infersMissingMetadata(String taskId, String className, String methodName) {
         // given.
-        scheduledTasksFeed("{\"target\":\"" + taskId + "\"}");
+        // language=json
+        scheduledTasksFeed("""
+            {
+              "target": "%s"
+            }
+            """.formatted(taskId));
 
         // when.
         EntityExchangeResult<String> response = restClient
@@ -305,8 +353,14 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
     @MethodSource("prefersExplicitMetadata")
     void prefersExplicitMetadata(String taskId, String className, String methodName) {
         // given.
-        scheduledTasksFeed("{\"target\":\"" + taskId + "\",\"className\":\"" + className + "\",\"methodName\":\""
-                + methodName + "\"}");
+        // language=json
+        scheduledTasksFeed("""
+            {
+              "target": "%s",
+              "className": "%s",
+              "methodName": "%s"
+            }
+            """.formatted(taskId, className, methodName));
 
         // when.
         EntityExchangeResult<String> response = restClient
@@ -344,8 +398,21 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
     }
 
     private void scheduledTasksFeed(String runnable) {
-        String body = "{\"cron\":[{\"runnable\":" + runnable
-                + ",\"expression\":\"* * * * * *\",\"enabled\":true}],\"fixedDelay\":[],\"fixedRate\":[],\"custom\":[]}";
+        String body = """
+            {
+              "cron": [
+                {
+                  "runnable": %s,
+                  "expression": "* * * * * *",
+                  "enabled": true
+                }
+              ],
+              "fixedDelay": [],
+              "fixedRate": [],
+              "custom": []
+            }
+            """.formatted(runnable.strip());
+
         mockWebServer.setDispatcher(new Dispatcher() {
             @Override
             public @NotNull MockResponse dispatch(@NotNull RecordedRequest request) {
@@ -777,8 +844,8 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
         // and.
         String expectedResponse = """
             {
-                "errorCode" : "%s",
-                "attributes" : {}
+              "errorCode": "%s",
+              "attributes": {}
             }
             """.formatted(ApiErrorCodes.INVALID_CRON_EXPRESSION.getErrorCode());
 
@@ -815,6 +882,81 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
         // then
         assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertSuccessfulCallback(MasterWebEndpoints.SCHEDULED_TASK_MODIFY_INTERVAL, editor.getActor());
+    }
+
+    static Stream<Arguments> shedLockStates() {
+        return Stream.of(Arguments.of("Billing.run#cron0", LEASE), Arguments.of("unsupported", UNSUPPORTED));
+    }
+
+    @ParameterizedTest
+    @MethodSource("shedLockStates")
+    void viewerCanReadShedLockByTaskId(String taskId, String expected) {
+        // given.
+        var viewer = restClient.asViewer();
+
+        // when.
+        var response = viewer.get()
+                .uri("/api/external/scheduled-tasks/{instanceId}/shedlock?taskId={taskId}", activeInstanceId, taskId)
+                .exchange()
+                .returnResult(String.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThatJson(response.getResponseBody()).isEqualTo(expected);
+        assertSuccessfulCallback(MasterWebEndpoints.SCHEDULED_TASK_SHEDLOCK_READ, viewer.getActor());
+    }
+
+    @Test
+    void preservesNoContentForTasksWithoutShedLock() {
+        // given.
+        var viewer = restClient.asViewer();
+
+        // when.
+        var response = viewer.get()
+                .uri("/api/external/scheduled-tasks/{instanceId}/shedlock?taskId=unlocked", activeInstanceId)
+                .exchange()
+                .returnResult(Void.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void editorCanForceReleaseByLockName() {
+        // given.
+        var editor = restClient.asEditor();
+
+        // when.
+        var response = editor.post()
+                .uri("/api/external/scheduled-tasks/{instanceId}/shedlock/release", activeInstanceId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(RELEASE)
+                .exchange()
+                .returnResult(Void.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(releaseRequest.getMethod()).isEqualTo("POST");
+        assertThatJson(releaseRequest.getBody().readUtf8()).isEqualTo(RELEASE);
+        assertSuccessfulCallback(MasterWebEndpoints.SCHEDULED_TASK_SHEDLOCK_RELEASE, editor.getActor());
+    }
+
+    @Test
+    void viewerCannotReleaseShedLock() {
+        // given.
+        var viewer = restClient.asViewer();
+
+        // when.
+        var response = viewer.post()
+                .uri("/api/external/scheduled-tasks/{instanceId}/shedlock/release", activeInstanceId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(RELEASE)
+                .exchange()
+                .returnResult(Void.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(releaseRequest).isNull();
     }
 
     @Test

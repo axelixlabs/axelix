@@ -18,10 +18,12 @@
 package com.axelixlabs.axelix.sbs.spring.autoconfiguration;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -29,14 +31,18 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
+import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockProvider;
+import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
 import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.boot.LazyInitializationBeanFactoryPostProcessor;
@@ -51,6 +57,7 @@ import org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguratio
 import org.springframework.boot.autoconfigure.task.TaskSchedulingAutoConfiguration;
 import org.springframework.boot.autoconfigure.web.servlet.ServletWebServerFactoryAutoConfiguration;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -58,6 +65,8 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.event.SimpleApplicationEventMulticaster;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -74,6 +83,8 @@ import org.springframework.scheduling.config.TriggerTask;
 
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskExecution;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskLaunchType;
+import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockReleaseRequest;
+import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockState;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.AxelixScheduledAnnotationBeanPostProcessor;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.AxelixScheduledTasksEndpoint;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledAnnotationRunnable;
@@ -802,6 +813,170 @@ class ScheduledTaskManagementAutoConfigurationTest {
         private final ApplicationContextRunner lockedTaskContextRunner =
                 contextRunner.withUserConfiguration(LockedTaskConfig.class);
 
+        private final ApplicationContextRunner jdbcTaskContextRunner = contextRunner
+                .withUserConfiguration(ShedLockMethodProxyConfig.class)
+                .withPropertyValues(NOT_SCHEDULED_SOON)
+                .withBean(LockCounters.class)
+                .withBean(LockedTask.class);
+
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void releasesByNameOnTheProvidersOwnTable(boolean useDbTime) throws Exception {
+            // given.
+            JdbcDataSource source = new JdbcDataSource();
+            source.setURL("jdbc:h2:mem:" + UUID.randomUUID());
+            try (var connection = source.getConnection()) {
+                JdbcTemplate jdbc = new JdbcTemplate(source);
+                jdbc.execute("CREATE TABLE task_locks (lock_name VARCHAR PRIMARY KEY, owner_id VARCHAR,"
+                        + " acquired_at TIMESTAMP(6), expires_at TIMESTAMP(6))");
+                var config = JdbcTemplateLockProvider.Configuration.builder()
+                        .withJdbcTemplate(jdbc)
+                        .withTableName("task_locks")
+                        .withColumnNames(new JdbcTemplateLockProvider.ColumnNames(
+                                "lock_name", "expires_at", "acquired_at", "owner_id"))
+                        .withLockedByValue("billing-api-02");
+                if (useDbTime) {
+                    config.usingDbTime();
+                }
+                LockProvider provider = new JdbcTemplateLockProvider(config.build());
+                LockConfiguration lease =
+                        new LockConfiguration(Instant.now(), "lockedTask", Duration.ofHours(1), Duration.ZERO);
+                provider.lock(lease).orElseThrow();
+
+                jdbcTaskContextRunner
+                        .withBean(LockProvider.class, () -> provider)
+                        .run(context -> {
+                            AxelixScheduledTasksEndpoint endpoint = context.getBean(AxelixScheduledTasksEndpoint.class);
+                            String id = taskId(context);
+                            ShedLockState state = endpoint.getShedLock(id).getBody();
+                            ShedLockReleaseRequest request = new ShedLockReleaseRequest().name(state.getName());
+
+                            // when.
+                            var result = endpoint.releaseShedLock(request);
+
+                            // then.
+                            assertThat(state.getReleaseSupported()).isTrue();
+                            assertThat(state.getHeld()).isTrue();
+                            assertThat(state.getName()).isEqualTo("lockedTask");
+                            assertThat(state.getLockedBy()).isEqualTo("billing-api-02");
+                            assertThat(result.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+                            ShedLockState available = endpoint.getShedLock(id).getBody();
+                            assertThat(available.getReleaseSupported()).isTrue();
+                            assertThat(available.getHeld()).isFalse();
+                            assertThat(available.getLockedBy()).isEqualTo("billing-api-02");
+                            assertThat(available.getLockedAt()).isEqualTo(state.getLockedAt());
+                            assertThat(provider.lock(new LockConfiguration(
+                                            Instant.now(), "lockedTask", Duration.ofMinutes(1), Duration.ZERO)))
+                                    .isPresent();
+                        });
+            }
+        }
+
+        @ParameterizedTest
+        @NullAndEmptySource
+        @ValueSource(strings = {"  "})
+        void refusesReleaseWithoutALockName(String name) {
+            // given.
+            LockProvider provider = new JdbcTemplateLockProvider(new JdbcDataSource());
+            jdbcTaskContextRunner.withBean(LockProvider.class, () -> provider).run(context -> {
+                var endpoint = context.getBean(AxelixScheduledTasksEndpoint.class);
+                var request = new ShedLockReleaseRequest().name(name);
+
+                // when.
+                var response = endpoint.releaseShedLock(request);
+
+                // then.
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            });
+        }
+
+        @Test
+        void disablesReleaseWhenJdbcProviderHasNoDataSource() {
+            // given.
+            JdbcTemplate jdbc = new JdbcTemplate(new JdbcDataSource());
+            LockProvider provider = new JdbcTemplateLockProvider(jdbc);
+            jdbc.setDataSource(null);
+
+            jdbcTaskContextRunner.withBean(LockProvider.class, () -> provider).run(context -> {
+                var endpoint = context.getBean(AxelixScheduledTasksEndpoint.class);
+
+                // when.
+                var state = endpoint.getShedLock(taskId(context)).getBody();
+                var release = endpoint.releaseShedLock(new ShedLockReleaseRequest().name("lockedTask"));
+
+                // then.
+                assertThat(state)
+                        .isEqualTo(new ShedLockState().name("lockedTask").releaseSupported(false));
+                assertThat(release.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            });
+        }
+
+        @Test
+        void scheduledTasksRemainAccessibleWithoutShedLockOnTheClasspath() {
+            // given.
+            contextRunner
+                    .withClassLoader(new FilteredClassLoader("net.javacrumbs.shedlock"))
+                    .run(context -> {
+                        var endpoint = context.getBean(AxelixScheduledTasksEndpoint.class);
+                        String id = context.getBean(ScheduledTaskService.class)
+                                .getAll()
+                                .iterator()
+                                .next()
+                                .getId();
+
+                        // when.
+                        var response = endpoint.getShedLock(id);
+
+                        // then.
+                        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+                    });
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void reportsUnsupportedProviderRegardlessOfJdbcLibraryPresence(boolean jdbcPresent) {
+            // given.
+            ApplicationContextRunner runner = lockedTaskContextRunner
+                    .withUserConfiguration(ShedLockMethodProxyConfig.class)
+                    .withPropertyValues(NOT_SCHEDULED_SOON);
+            if (!jdbcPresent) {
+                runner = runner.withClassLoader(
+                        new FilteredClassLoader("net.javacrumbs.shedlock.provider.jdbctemplate"));
+            }
+
+            runner.run(context -> {
+                // when.
+                var response =
+                        context.getBean(AxelixScheduledTasksEndpoint.class).getShedLock(taskId(context));
+
+                // then.
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+                assertThat(response.getBody())
+                        .isEqualTo(new ShedLockState().name("lockedTask").releaseSupported(false));
+                assertThat(context.getBean(LockCounters.class).lockAttempts).hasValue(0);
+            });
+        }
+
+        @Test
+        void refusesReleaseForUnsupportedProvider() {
+            // given.
+            lockedTaskContextRunner
+                    .withUserConfiguration(ShedLockMethodProxyConfig.class)
+                    .withPropertyValues(NOT_SCHEDULED_SOON)
+                    .run(context -> {
+                        var request = new ShedLockReleaseRequest().name("lockedTask");
+
+                        // when.
+                        var response = context.getBean(AxelixScheduledTasksEndpoint.class)
+                                .releaseShedLock(request);
+
+                        // then.
+                        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                        assertThat(context.getBean(LockCounters.class).lockAttempts)
+                                .hasValue(0);
+                    });
+        }
+
         @Test
         void shouldNotRunTheTaskLockedByAnotherInstance_withMethodProxy() {
             lockedTaskContextRunner
@@ -911,11 +1086,11 @@ class ScheduledTaskManagementAutoConfigurationTest {
             final AtomicInteger executions = new AtomicInteger();
         }
 
-        static class LockedTask {
+        public static class LockedTask {
 
             private final LockCounters counters;
 
-            LockedTask(LockCounters counters) {
+            public LockedTask(LockCounters counters) {
                 this.counters = counters;
             }
 

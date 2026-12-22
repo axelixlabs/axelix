@@ -20,6 +20,7 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-starter-actuator")
     testImplementation("org.springframework:spring-web")
+    testImplementation("com.h2database:h2")
     testImplementation("com.squareup.okhttp3:mockwebserver")
     testImplementation("digital.pragmatech.testing:spring-test-profiler:0.2.3")
     testImplementation("net.javacrumbs.json-unit:json-unit-assertj:${jsonUnitAssertJVersion}")

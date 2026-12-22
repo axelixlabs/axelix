@@ -17,6 +17,10 @@
  */
 package com.axelixlabs.axelix.master.api.external.endpoint.instance;
 
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.support.CronExpression;
@@ -32,6 +36,8 @@ import com.axelixlabs.axelix.common.contract.scheduledtask.ScheduledTaskDisableR
 import com.axelixlabs.axelix.common.contract.scheduledtask.ScheduledTaskEnableRequest;
 import com.axelixlabs.axelix.common.contract.scheduledtask.ScheduledTaskExecuteRequest;
 import com.axelixlabs.axelix.common.contract.scheduledtask.ScheduledTaskIntervalModifyRequest;
+import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockReleaseRequest;
+import com.axelixlabs.axelix.common.domain.http.DefaultHttpPayload;
 import com.axelixlabs.axelix.common.domain.http.HttpPayload;
 import com.axelixlabs.axelix.master.api.external.ApiPaths;
 import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
@@ -40,6 +46,7 @@ import com.axelixlabs.axelix.master.api.external.response.ScheduledTaskCronExpre
 import com.axelixlabs.axelix.master.api.external.response.scheduled.ScheduledTaskExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.api.external.response.scheduled.ScheduledTasksResponse;
 import com.axelixlabs.axelix.master.domain.ActuatorEndpoints;
+import com.axelixlabs.axelix.master.domain.http.SingleValueQueryParameter;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.exception.InvalidCronExpressionException;
 import com.axelixlabs.axelix.master.service.scheduled.ScheduledTasksService;
@@ -86,6 +93,25 @@ public class ScheduledTasksApi {
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "30") int size) {
         return scheduledTasksService.getExecutionHistory(InstanceId.of(instanceId), taskId, page, size);
+    }
+
+    @GetMapping(path = ApiPaths.ScheduledTasksApi.SHEDLOCK)
+    public ResponseEntity<byte[]> getShedLock(
+            @PathVariable("instanceId") String instanceId, @RequestParam("taskId") String taskId) {
+        HttpPayload payload =
+                new DefaultHttpPayload(List.of(new SingleValueQueryParameter("taskId", taskId)), Map.of());
+        byte[] body = endpointInvoker.invoke(InstanceId.of(instanceId), ActuatorEndpoints.GET_SHEDLOCK, payload);
+        return body.length == 0
+                ? ResponseEntity.noContent().build()
+                : ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(body);
+    }
+
+    @PostMapping(path = ApiPaths.ScheduledTasksApi.RELEASE_SHEDLOCK)
+    public ResponseEntity<Void> releaseShedLock(
+            @PathVariable("instanceId") String instanceId, @RequestBody ShedLockReleaseRequest request) {
+        HttpPayload payload = HttpPayload.json(jacksonMessageSerializationStrategy.serialize(request));
+        endpointInvoker.invokeNoValue(InstanceId.of(instanceId), ActuatorEndpoints.RELEASE_SHEDLOCK, payload);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping(path = ApiPaths.ScheduledTasksApi.ENABLE_TASK)

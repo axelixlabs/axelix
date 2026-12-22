@@ -175,6 +175,13 @@ public final class MasterWebEndpoints {
             HttpMethod.DELETE,
             ApiPaths.ScheduledTasksApi.EXECUTION_HISTORY,
             () -> "scheduled-tasks:write");
+    public static final MasterWebEndpoint SCHEDULED_TASK_SHEDLOCK_READ =
+            register("scheduled-task:read-shedlock", HttpMethod.GET, ApiPaths.ScheduledTasksApi.SHEDLOCK, null);
+    public static final MasterWebEndpoint SCHEDULED_TASK_SHEDLOCK_RELEASE = register(
+            "scheduled-task:release-shedlock",
+            HttpMethod.POST,
+            ApiPaths.ScheduledTasksApi.RELEASE_SHEDLOCK,
+            () -> "scheduled-tasks:write");
     public static final MasterWebEndpoint SCHEDULED_TASK_ENABLE = register(
             "scheduled-task:enable",
             HttpMethod.POST,
