@@ -17,34 +17,22 @@
  */
 import { RightOutlined } from "@ant-design/icons";
 
-import { Button, Modal, Tooltip } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
-import { useAuthority } from "@/hooks";
-import { EAuthorities, type IShedLockState } from "@/models";
-import { getScheduledTaskShedLock, releaseShedLock } from "@/services";
+import type { IShedLockState } from "@/models";
+import { getScheduledTaskShedLock } from "@/services";
 
 import shared from "../../shared.module.css";
 
+import { LockDetails } from "./LockDetails";
+import { ReleaseButton } from "./ReleaseButton";
 import styles from "./styles.module.css";
 
 interface IProps {
     taskId: string;
 }
-
-const LockTime = ({ value }: { value?: string | null }) => {
-    if (!value) {
-        return "—";
-    }
-
-    return (
-        <time dateTime={value} title={value}>
-            {new Date(value).toISOString().slice(11, 19)} UTC
-        </time>
-    );
-};
 
 export const ShedLockPanel = ({ taskId }: IProps) => {
     const { instanceId } = useParams();
@@ -92,98 +80,11 @@ export const ShedLockPanel = ({ taskId }: IProps) => {
                 </span>
             </summary>
             <div className={styles.Body}>
-                <dl className={styles.Fields}>
-                    <div>
-                        <dt>{t("ShedLock.name")}</dt>
-                        <dd>{lock.name}</dd>
-                    </div>
-                    <div>
-                        <dt>{lock.held === false ? t("ShedLock.lastLockedBy") : t("ShedLock.lockedBy")}</dt>
-                        <dd>{lock.lockedBy ?? "—"}</dd>
-                    </div>
-                    <div>
-                        <dt>{t("ShedLock.acquiredAt")}</dt>
-                        <dd>
-                            <LockTime value={lock.lockedAt} />
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>{t("ShedLock.lockUntil")}</dt>
-                        <dd>
-                            <LockTime value={lock.lockUntil} />
-                        </dd>
-                    </div>
-                </dl>
+                <LockDetails lock={lock} />
                 {lock.held !== false && (
                     <ReleaseButton lock={lock} releasing={releasing} onReleasingChange={setReleasing} />
                 )}
             </div>
         </details>
-    );
-};
-
-interface IReleaseButtonProps {
-    lock: IShedLockState;
-    releasing: boolean;
-    onReleasingChange: (releasing: boolean) => void;
-}
-
-const ReleaseButton = ({ lock, releasing, onReleasingChange }: IReleaseButtonProps) => {
-    const { t } = useTranslation();
-    const { instanceId } = useParams();
-    const canModify = useAuthority(EAuthorities.SCHEDULED_TASKS_MODIFY);
-    const [confirming, setConfirming] = useState(false);
-
-    const label = `${t("ShedLock.release")}…`;
-    const supported = lock.releaseSupported && lock.held;
-    if (!supported || !canModify) {
-        const reason = !supported ? t("ShedLock.unsupported") : t("notEnoughAuthorities");
-        return (
-            <Tooltip title={reason} trigger={["hover", "focus"]}>
-                <span tabIndex={0}>
-                    <Button disabled>{label}</Button>
-                </span>
-            </Tooltip>
-        );
-    }
-
-    const release = async () => {
-        onReleasingChange(true);
-        try {
-            await releaseShedLock(instanceId!, lock.name);
-        } catch {
-            // The API interceptor reports the error. Refresh even if the lease already expired.
-        } finally {
-            setConfirming(false);
-            onReleasingChange(false);
-        }
-    };
-
-    return (
-        <>
-            <Button onClick={() => setConfirming(true)} className={styles.Release}>
-                {label}
-            </Button>
-            <Modal
-                open={confirming}
-                centered
-                width={410}
-                closable={false}
-                title={t("ShedLock.confirmRelease")}
-                okText={t("ShedLock.release")}
-                okButtonProps={{ danger: true }}
-                cancelText={t("cancel")}
-                cancelButtonProps={{ autoFocus: true, disabled: releasing }}
-                confirmLoading={releasing}
-                onCancel={() => setConfirming(false)}
-                onOk={release}
-            >
-                <div className={styles.Identity}>
-                    <span className={shared.Mono}>{lock.name}</span>
-                    {lock.lockedBy && ` · ${lock.lockedBy}`}
-                </div>
-                <p>{t("ShedLock.warning")}</p>
-            </Modal>
-        </>
     );
 };
