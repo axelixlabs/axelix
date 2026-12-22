@@ -42,6 +42,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import reactor.core.publisher.Mono;
 
@@ -942,6 +943,12 @@ class ScheduledTaskManagementAutoConfigurationTest {
         private final ApplicationContextRunner lockedTaskContextRunner =
                 contextRunner.withUserConfiguration(LockedTaskConfig.class);
 
+        private final ApplicationContextRunner jdbcTaskContextRunner = contextRunner
+                .withUserConfiguration(ShedLockMethodProxyConfig.class)
+                .withPropertyValues(NOT_SCHEDULED_SOON)
+                .withBean(LockCounters.class)
+                .withBean(LockedTask.class);
+
         @ParameterizedTest
         @ValueSource(booleans = {true, false})
         void releasesByNameOnTheProvidersOwnTable(boolean useDbTime) throws Exception {
@@ -964,12 +971,8 @@ class ScheduledTaskManagementAutoConfigurationTest {
                         new LockConfiguration(Instant.now(), "lockedTask", Duration.ofHours(1), Duration.ZERO);
                 provider.lock(lease).orElseThrow();
 
-                contextRunner
-                        .withUserConfiguration(ShedLockMethodProxyConfig.class)
-                        .withPropertyValues(NOT_SCHEDULED_SOON)
+                jdbcTaskContextRunner
                         .withBean(LockProvider.class, () -> provider)
-                        .withBean(LockCounters.class)
-                        .withBean(LockedTask.class)
                         .run(context -> {
                             AxelixScheduledTasksEndpoint endpoint = context.getBean(AxelixScheduledTasksEndpoint.class);
                             String id = taskId(context);
@@ -993,6 +996,38 @@ class ScheduledTaskManagementAutoConfigurationTest {
                             assertThat(provider.lock(new LockConfiguration(
                                             Instant.now(), "lockedTask", Duration.ofMinutes(1), Duration.ZERO)))
                                     .isPresent();
+                        });
+            }
+        }
+
+        @ParameterizedTest
+        @NullAndEmptySource
+        @ValueSource(strings = {"  ", "another.lock"})
+        void refusesReleaseWithoutAMatchingScheduledTask(String name) throws Exception {
+            // given.
+            JdbcDataSource source = new JdbcDataSource();
+            source.setURL("jdbc:h2:mem:" + UUID.randomUUID());
+            try (var connection = source.getConnection()) {
+                JdbcTemplate jdbc = new JdbcTemplate(source);
+                jdbc.execute("CREATE TABLE shedlock (name VARCHAR PRIMARY KEY, locked_by VARCHAR,"
+                        + " locked_at TIMESTAMP(6), lock_until TIMESTAMP(6))");
+                LockProvider provider = new JdbcTemplateLockProvider(jdbc);
+                LockConfiguration lease =
+                        new LockConfiguration(Instant.now(), "another.lock", Duration.ofHours(1), Duration.ZERO);
+                provider.lock(lease).orElseThrow();
+
+                jdbcTaskContextRunner
+                        .withBean(LockProvider.class, () -> provider)
+                        .run(context -> {
+                            var endpoint = context.getBean(AxelixScheduledTasksEndpoint.class);
+                            var request = new ShedLockReleaseRequest().name(name);
+
+                            // when.
+                            var response = endpoint.releaseShedLock(request);
+
+                            // then.
+                            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                            assertThat(provider.lock(lease)).isEmpty();
                         });
             }
         }

@@ -25,16 +25,12 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.TimeZone;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockState;
 
@@ -144,15 +140,13 @@ class ShedLockServiceTest {
     @Nested
     class Release {
 
-        @ParameterizedTest
-        @NullSource
-        @ValueSource(strings = {"", "  ", "another.lock"})
-        void refusesUnknownOrMissingName(String name) throws SQLException {
+        @Test
+        void refusesAnUnknownLock() throws SQLException {
             // given.
             insert(EXPIRY);
 
             // when.
-            boolean released = locks.release(name, Stream.of(TASK));
+            boolean released = locks.release("another.lock");
 
             // then.
             assertThat(released).isFalse();
@@ -165,23 +159,10 @@ class ShedLockServiceTest {
             ShedLockService unsupported = new ShedLockService(task -> Optional.of("billing.reconcile"), null);
 
             // when.
-            boolean released = unsupported.release("billing.reconcile", Stream.of(TASK));
+            boolean released = unsupported.release("billing.reconcile");
 
             // then.
             assertThat(released).isFalse();
-        }
-
-        @Test
-        void refusesAnExistingLockUnusedByThisApplication() throws SQLException {
-            // given.
-            insert(EXPIRY);
-
-            // when.
-            boolean released = locks.release("billing.reconcile", Stream.of(() -> {}));
-
-            // then.
-            assertThat(released).isFalse();
-            assertThat(locks.read(TASK).orElseThrow().getHeld()).isTrue();
         }
 
         @Test
@@ -190,7 +171,7 @@ class ShedLockServiceTest {
             insert(NOW.toString());
 
             // when.
-            boolean released = locks.release("billing.reconcile", Stream.of(TASK));
+            boolean released = locks.release("billing.reconcile");
 
             // then.
             assertThat(released).isFalse();
@@ -208,7 +189,7 @@ class ShedLockServiceTest {
             }
 
             // when.
-            boolean released = locks.release(displayed.getName(), Stream.of(() -> {}, TASK));
+            boolean released = locks.release(displayed.getName());
 
             // then.
             assertThat(released).isTrue();

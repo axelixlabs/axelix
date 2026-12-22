@@ -20,7 +20,6 @@ package com.axelixlabs.axelix.sbs.spring.core.scheduled;
 import java.sql.SQLException;
 import java.util.Optional;
 import java.util.function.Function;
-import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 
@@ -39,11 +38,19 @@ public final class ShedLockService {
         this.store = store;
     }
 
+    public Optional<String> lockName(Runnable task) {
+        return lockName.apply(task);
+    }
+
+    public boolean isReleaseSupported() {
+        return store != null;
+    }
+
     /**
      * @return empty for an unguarded task, or the lock name and available provider details.
      */
     public Optional<ShedLockState> read(Runnable task) throws SQLException {
-        Optional<String> name = lockName.apply(task);
+        Optional<String> name = lockName(task);
         if (name.isEmpty()) {
             return Optional.empty();
         }
@@ -55,15 +62,10 @@ public final class ShedLockService {
 
     /**
      * Force release the current holder, even if ownership changed since the lock was displayed.
-     * Only names used by this application's scheduled tasks may be released from a shared table.
      *
      * @return true if an active lock was released.
      */
-    public boolean release(@Nullable String name, Stream<Runnable> tasks) throws SQLException {
-        return store != null
-                && name != null
-                && !name.isBlank()
-                && tasks.map(lockName).flatMap(Optional::stream).anyMatch(name::equals)
-                && store.release(name);
+    public boolean release(String name) throws SQLException {
+        return store != null && store.release(name);
     }
 }
