@@ -147,6 +147,7 @@ class DefaultBasicRegistrationMetadataAssemblerTest extends AbstractDetailsShare
                 new NoOpJpaEntitiesProfileProvider(),
                 null,
                 null,
+                null,
                 null);
     }
 
@@ -158,6 +159,7 @@ class DefaultBasicRegistrationMetadataAssemblerTest extends AbstractDetailsShare
                 new DefaultTransactionStatsCollector(),
                 new TransactionAttributesRegistry(),
                 new NoOpJpaEntitiesProfileProvider(),
+                null,
                 null,
                 history,
                 null);
