@@ -38,19 +38,11 @@ public final class ShedLockService {
         this.store = store;
     }
 
-    public Optional<String> lockName(Runnable task) {
-        return lockName.apply(task);
-    }
-
-    public boolean isReleaseSupported() {
-        return store != null;
-    }
-
     /**
      * @return empty for an unguarded task, or the lock name and available provider details.
      */
     public Optional<ShedLockState> read(Runnable task) throws SQLException {
-        Optional<String> name = lockName(task);
+        Optional<String> name = lockName.apply(task);
         if (name.isEmpty()) {
             return Optional.empty();
         }

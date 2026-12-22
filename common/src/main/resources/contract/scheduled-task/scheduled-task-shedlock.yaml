@@ -48,5 +48,5 @@ components:
       properties:
         name:
           type: string
-          description: The resolved lock name of a scheduled task managed by this application.
+          description: Name of the lock to force release in the configured ShedLock table.
           x-axelix-introduced-in: 1.5.0

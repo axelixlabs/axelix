@@ -874,8 +874,24 @@ class ScheduledTaskManagementAutoConfigurationTest {
 
         @ParameterizedTest
         @NullAndEmptySource
-        @ValueSource(strings = {"  ", "another.lock"})
-        void refusesReleaseWithoutAMatchingScheduledTask(String name) throws Exception {
+        @ValueSource(strings = {"  "})
+        void refusesReleaseWithoutALockName(String name) {
+            // given.
+            LockProvider provider = new JdbcTemplateLockProvider(new JdbcDataSource());
+            jdbcTaskContextRunner.withBean(LockProvider.class, () -> provider).run(context -> {
+                var endpoint = context.getBean(AxelixScheduledTasksEndpoint.class);
+                var request = new ShedLockReleaseRequest().name(name);
+
+                // when.
+                var response = endpoint.releaseShedLock(request);
+
+                // then.
+                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            });
+        }
+
+        @Test
+        void releasesLockHeldByAnotherInstanceWithoutAMatchingLocalTask() throws Exception {
             // given.
             JdbcDataSource source = new JdbcDataSource();
             source.setURL("jdbc:h2:mem:" + UUID.randomUUID());
@@ -884,22 +900,27 @@ class ScheduledTaskManagementAutoConfigurationTest {
                 jdbc.execute("CREATE TABLE shedlock (name VARCHAR PRIMARY KEY, locked_by VARCHAR,"
                         + " locked_at TIMESTAMP(6), lock_until TIMESTAMP(6))");
                 LockProvider provider = new JdbcTemplateLockProvider(jdbc);
+                LockProvider otherInstance =
+                        new JdbcTemplateLockProvider(JdbcTemplateLockProvider.Configuration.builder()
+                                .withJdbcTemplate(jdbc)
+                                .withLockedByValue("other-instance")
+                                .build());
                 LockConfiguration lease =
                         new LockConfiguration(Instant.now(), "another.lock", Duration.ofHours(1), Duration.ZERO);
-                provider.lock(lease).orElseThrow();
+                otherInstance.lock(lease).orElseThrow();
 
                 jdbcTaskContextRunner
                         .withBean(LockProvider.class, () -> provider)
                         .run(context -> {
                             var endpoint = context.getBean(AxelixScheduledTasksEndpoint.class);
-                            var request = new ShedLockReleaseRequest().name(name);
+                            var request = new ShedLockReleaseRequest().name("another.lock");
 
                             // when.
                             var response = endpoint.releaseShedLock(request);
 
                             // then.
-                            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-                            assertThat(provider.lock(lease)).isEmpty();
+                            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+                            assertThat(provider.lock(lease)).isPresent();
                         });
             }
         }
