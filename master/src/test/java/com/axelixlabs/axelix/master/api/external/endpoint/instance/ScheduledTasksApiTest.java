@@ -163,8 +163,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
             {"name":"billing.reconcile","releaseSupported":false}
             """;
     private static final String RELEASE = """
-            {"taskId":"Billing.run#cron0","name":"billing.reconcile","lockedBy":"billing-api-02",
-             "lockedAt":"2026-12-22T10:00:00.123456Z","lockUntil":"2026-12-22T10:30:00Z"}
+            {"name":"billing.reconcile"}
             """;
 
     private static final String activeInstanceId = UUID.randomUUID().toString();
@@ -884,7 +883,7 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
     }
 
     @Test
-    void editorCanReleaseTheConfirmedLease() {
+    void editorCanForceReleaseByLockName() {
         // given.
         var editor = restClient.asEditor();
 

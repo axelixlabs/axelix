@@ -85,11 +85,10 @@ public class AxelixScheduledTasksEndpoint {
     @PostMapping("/shedlock/release")
     public ResponseEntity<Void> releaseShedLock(@RequestBody ShedLockReleaseRequest request) throws SQLException {
         ShedLockService locks = shedLock.getIfAvailable();
-        if (locks == null || request.getTaskId() == null) {
-            return ResponseEntity.badRequest().build();
-        }
-        Optional<ScheduledAnnotationRunnable> task = taskService.find(request.getTaskId());
-        if (task.isEmpty() || !locks.release(task.get().schedulable(), request)) {
+        if (locks == null
+                || !locks.release(
+                        request.getName(),
+                        taskService.getAll().stream().map(ScheduledAnnotationRunnable::schedulable))) {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.noContent().build();

@@ -23,7 +23,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
-import java.time.format.DateTimeParseException;
 import java.util.Calendar;
 import java.util.TimeZone;
 import java.util.function.Supplier;
@@ -32,12 +31,11 @@ import javax.sql.DataSource;
 
 import org.jspecify.annotations.Nullable;
 
-import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockReleaseRequest;
 import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockState;
 
 /**
  * Inspects the shared ShedLock table without acquiring locks. Identifiers come exclusively from the
- * application's provider configuration. Task names and lease details are bound as statement parameters.
+ * application's provider configuration. Lock names are bound as statement parameters.
  */
 public final class JdbcShedLock {
 
@@ -65,8 +63,8 @@ public final class JdbcShedLock {
         this.select = "SELECT " + lockedBy + ", " + lockedAt + ", " + lockUntil + ", CASE WHEN " + lockUntil
                 + " > %s THEN 1 ELSE 0 END FROM " + table
                 + " WHERE " + name + " = ?";
-        this.update = "UPDATE " + table + " SET " + lockUntil + " = %s WHERE " + name + " = ? AND " + lockedBy
-                + " = ? AND " + lockedAt + " = ? AND " + lockUntil + " = ? AND " + lockUntil + " > %s";
+        this.update =
+                "UPDATE " + table + " SET " + lockUntil + " = %s WHERE " + name + " = ? AND " + lockUntil + " > %s";
     }
 
     ShedLockState read(String name) throws SQLException {
@@ -99,30 +97,19 @@ public final class JdbcShedLock {
         }
     }
 
-    /**
-     * Expire only the confirmed lease. A concurrent acquisition, extension or release makes the update
-     * a no-op. Keep the row because ShedLock caches the names of records it has already inserted.
-     */
-    boolean release(ShedLockReleaseRequest request) throws SQLException {
-        if (request.getLockedBy() == null || request.getLockedAt() == null || request.getLockUntil() == null) {
-            return false;
-        }
+    // Keep the row because ShedLock caches the names of records it has already inserted.
+    boolean release(String name) throws SQLException {
         try (Connection connection = dataSource.getConnection()) {
-            String product = clock == null ? connection.getMetaData().getDatabaseProductName() : null;
-            String now = product == null ? "?" : databaseTime(product);
-            Calendar calendar = calendar(product);
+            String now = clock == null ? databaseTime(connection.getMetaData().getDatabaseProductName()) : "?";
             try (PreparedStatement statement = connection.prepareStatement(String.format(update, now, now))) {
-                int index = 1;
-                Timestamp timestamp = clock == null ? null : Timestamp.from(clock.get());
-                if (timestamp != null) {
-                    statement.setTimestamp(index++, timestamp, calendar);
-                }
-                statement.setString(index++, request.getName());
-                statement.setString(index++, request.getLockedBy());
-                statement.setTimestamp(index++, Timestamp.from(Instant.parse(request.getLockedAt())), calendar);
-                statement.setTimestamp(index++, Timestamp.from(Instant.parse(request.getLockUntil())), calendar);
-                if (timestamp != null) {
-                    statement.setTimestamp(index, timestamp, calendar);
+                if (clock == null) {
+                    statement.setString(1, name);
+                } else {
+                    Timestamp timestamp = Timestamp.from(clock.get());
+                    Calendar calendar = calendar(null);
+                    statement.setTimestamp(1, timestamp, calendar);
+                    statement.setString(2, name);
+                    statement.setTimestamp(3, timestamp, calendar);
                 }
                 boolean released = statement.executeUpdate() == 1;
                 if (!connection.getAutoCommit()) {
@@ -130,8 +117,6 @@ public final class JdbcShedLock {
                 }
                 return released;
             }
-        } catch (DateTimeParseException e) {
-            return false;
         }
     }
 

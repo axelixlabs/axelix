@@ -819,7 +819,7 @@ class ScheduledTaskManagementAutoConfigurationTest {
 
         @ParameterizedTest
         @ValueSource(booleans = {true, false})
-        void releasesTheDisplayedLeaseOnTheProvidersOwnTable(boolean useDbTime) throws Exception {
+        void releasesByNameOnTheProvidersOwnTable(boolean useDbTime) throws Exception {
             // given.
             JdbcDataSource source = new JdbcDataSource();
             source.setURL("jdbc:h2:mem:" + UUID.randomUUID());
@@ -849,12 +849,7 @@ class ScheduledTaskManagementAutoConfigurationTest {
                             AxelixScheduledTasksEndpoint endpoint = context.getBean(AxelixScheduledTasksEndpoint.class);
                             String id = taskId(context);
                             ShedLockState state = endpoint.getShedLock(id).getBody();
-                            ShedLockReleaseRequest request = new ShedLockReleaseRequest()
-                                    .taskId(id)
-                                    .name(state.getName())
-                                    .lockedBy(state.getLockedBy())
-                                    .lockedAt(state.getLockedAt())
-                                    .lockUntil(state.getLockUntil());
+                            ShedLockReleaseRequest request = new ShedLockReleaseRequest().name(state.getName());
 
                             // when.
                             var result = endpoint.releaseShedLock(request);
@@ -930,12 +925,7 @@ class ScheduledTaskManagementAutoConfigurationTest {
                     .withUserConfiguration(ShedLockMethodProxyConfig.class)
                     .withPropertyValues(LOCKED_TASK_NOT_SCHEDULED_SOON)
                     .run(context -> {
-                        var request = new ShedLockReleaseRequest()
-                                .taskId(taskId(context))
-                                .name("lockedTask")
-                                .lockedBy("billing-api-02")
-                                .lockedAt("2026-01-01T10:00:00Z")
-                                .lockUntil("2026-01-01T10:30:00Z");
+                        var request = new ShedLockReleaseRequest().name("lockedTask");
 
                         // when.
                         var response = context.getBean(AxelixScheduledTasksEndpoint.class)

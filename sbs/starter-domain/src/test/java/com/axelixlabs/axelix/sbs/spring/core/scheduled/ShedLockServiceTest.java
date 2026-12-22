@@ -33,10 +33,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
-import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockReleaseRequest;
 import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockState;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -142,36 +141,18 @@ class ShedLockServiceTest {
         }
     }
 
-    private static ShedLockReleaseRequest confirmation() {
-        return new ShedLockReleaseRequest()
-                .taskId("Billing.run#cron0")
-                .name("billing.reconcile")
-                .lockedBy("api-02")
-                .lockedAt(ACQUIRED)
-                .lockUntil(EXPIRY);
-    }
-
-    static Stream<Arguments> invalidConfirmations() {
-        return Stream.of(
-                Arguments.of(confirmation().name("another.lock")),
-                Arguments.of(confirmation().lockedBy("api-01")),
-                Arguments.of(confirmation().lockedAt("2026-01-01T10:00:00.123455Z")),
-                Arguments.of(confirmation().lockUntil("2026-01-01T10:29:00Z")),
-                Arguments.of(confirmation().lockedAt("invalid")),
-                Arguments.of(new ShedLockReleaseRequest().name("billing.reconcile")));
-    }
-
     @Nested
     class Release {
 
         @ParameterizedTest
-        @MethodSource("com.axelixlabs.axelix.sbs.spring.core.scheduled.ShedLockServiceTest#invalidConfirmations")
-        void staleOrMalformedConfirmationLeavesTheLeaseIntact(ShedLockReleaseRequest request) throws SQLException {
+        @NullSource
+        @ValueSource(strings = {"", "  ", "another.lock"})
+        void refusesUnknownOrMissingName(String name) throws SQLException {
             // given.
             insert(EXPIRY);
 
             // when.
-            boolean released = locks.release(TASK, request);
+            boolean released = locks.release(name, Stream.of(TASK));
 
             // then.
             assertThat(released).isFalse();
@@ -184,19 +165,19 @@ class ShedLockServiceTest {
             ShedLockService unsupported = new ShedLockService(task -> Optional.of("billing.reconcile"), null);
 
             // when.
-            boolean released = unsupported.release(TASK, confirmation());
+            boolean released = unsupported.release("billing.reconcile", Stream.of(TASK));
 
             // then.
             assertThat(released).isFalse();
         }
 
         @Test
-        void cannotReleaseAnotherTasksLock() throws SQLException {
+        void refusesAnExistingLockUnusedByThisApplication() throws SQLException {
             // given.
             insert(EXPIRY);
 
             // when.
-            boolean released = locks.release(() -> {}, confirmation());
+            boolean released = locks.release("billing.reconcile", Stream.of(() -> {}));
 
             // then.
             assertThat(released).isFalse();
@@ -209,23 +190,33 @@ class ShedLockServiceTest {
             insert(NOW.toString());
 
             // when.
-            boolean released = locks.release(TASK, confirmation().lockUntil(NOW.toString()));
+            boolean released = locks.release("billing.reconcile", Stream.of(TASK));
 
             // then.
             assertThat(released).isFalse();
         }
 
         @Test
-        void expiresAtProviderTime() throws SQLException {
+        void releasesCurrentOwnerEvenWhenTheLeaseChangedSinceDisplay() throws SQLException {
             // given.
             insert(EXPIRY);
+            ShedLockState displayed = locks.read(TASK).orElseThrow();
+            try (var statement = connection.createStatement()) {
+                statement.executeUpdate(
+                        "UPDATE locks SET holder = 'api-03', acquired = TIMESTAMP '2026-01-01 10:11:00', "
+                                + "expires = TIMESTAMP '2026-01-01 11:00:00' WHERE id = 'billing.reconcile'");
+            }
 
             // when.
-            boolean released = locks.release(TASK, confirmation());
+            boolean released = locks.release(displayed.getName(), Stream.of(() -> {}, TASK));
 
             // then.
             assertThat(released).isTrue();
-            assertThat(locks.read(TASK).orElseThrow().getLockUntil()).isEqualTo(NOW.toString());
+            ShedLockState available = locks.read(TASK).orElseThrow();
+            assertThat(available.getHeld()).isFalse();
+            assertThat(available.getLockedBy()).isEqualTo("api-03");
+            assertThat(available.getLockedAt()).isEqualTo("2026-01-01T10:11:00Z");
+            assertThat(available.getLockUntil()).isEqualTo(NOW.toString());
         }
     }
 }
