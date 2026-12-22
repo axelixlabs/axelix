@@ -195,6 +195,13 @@ assembled from sources with `make master-oss` (jar) or `make master-oss-image` (
 link:README.md#building-the-community-distribution-from-source[Building the community distribution from source]
 in the README for the full walkthrough.
 
+[[openapi-models]]
+=== OpenAPI-generated Master API models
+
+The API models of Axelix Master are generated from the OpenAPI documents in `master/openapi`.
+See link:master/openapi/README.md[master/openapi/README.md] for how to regenerate the Java and
+TypeScript models, how to add a new endpoint document, and how the drift check works.
+
 [[ai-agents]]
 === Using AI agents
 

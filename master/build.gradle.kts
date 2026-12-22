@@ -1,8 +1,10 @@
+import net.ltgt.gradle.errorprone.errorprone
 import org.apache.tools.ant.filters.ReplaceTokens
 import org.gradle.kotlin.dsl.axelix
 
 plugins {
     id("master-runtime")
+    id("master-openapi")
     id("com.axelixlabs.axelix-internal")
     id("java-test-fixtures")
 }
@@ -141,4 +143,15 @@ tasks.processResources {
 
 axelix {
     properties.put("version", version.toString())
+}
+
+// The generated OpenAPI models cannot pass NullAway: a required property is non-null under
+// JSpecify, yet the generator emits a Jackson-friendly no-arg constructor that leaves its field
+// uninitialized (the same exemption :common applies to its generated contract classes).
+tasks.named<JavaCompile>("compileJava") {
+    options.errorprone {
+        option(
+            "NullAway:UnannotatedSubPackages",
+            "com.axelixlabs.axelix.master.api.external.response.mcp(\\..*)?")
+    }
 }

@@ -18,7 +18,7 @@
 import { Badge, Tooltip } from "antd";
 import { useEffect, useRef, useState } from "react";
 
-import { EMCPToolStatus, type IMCPTool } from "@/models";
+import { type McpTool, McpToolStatus } from "@/models";
 
 import { MCPCardDescription } from "../MCPCardDescription";
 import { MCPCardFooter } from "../MCPCardFooter";
@@ -29,7 +29,7 @@ interface IProps {
     /**
      * Single MCP tool data
      */
-    mcpTool: IMCPTool;
+    mcpTool: McpTool;
 }
 
 export const MCPCard = ({ mcpTool }: IProps) => {
@@ -49,13 +49,13 @@ export const MCPCard = ({ mcpTool }: IProps) => {
         setIsEllipsis(element.scrollHeight > element.clientHeight + 1);
     }, []);
 
-    const isEnabled = status === EMCPToolStatus.UP;
+    const isEnabled = status === McpToolStatus.Up;
 
     return (
         <>
             <div className={styles.Card}>
                 <div className={`${styles.Header} ${isEllipsis ? styles.TwoLinesHeader : ""}`}>
-                    <Tooltip title={isEllipsis ? title : undefined}>
+                    <Tooltip title={isEllipsis ? (title ?? undefined) : undefined}>
                         <div ref={textRef} className={styles.Title}>
                             {title}
                         </div>
