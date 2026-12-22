@@ -272,41 +272,37 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
             }
             """;
 
+        String basePath = "/" + activeInstanceId + "/actuator/axelix-scheduled-tasks";
+        Set<String> emptyResponsePaths = Set.of(
+                basePath + "/modify/cron-expression",
+                basePath + "/modify/interval",
+                basePath + "/enable",
+                basePath + "/disable",
+                basePath + "/execute");
+
         mockWebServer.setDispatcher(new Dispatcher() {
             @Override
             public @NotNull MockResponse dispatch(@NotNull RecordedRequest request) {
                 String path = request.getPath();
                 assert path != null;
 
-                if (path.equals("/" + activeInstanceId + "/actuator/axelix-scheduled-tasks")) {
+                if (path.equals(basePath)) {
                     return new MockResponse()
                             .setBody(jsonResponse)
                             .addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE);
-                } else if (path.equals(
-                        "/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/modify/cron-expression")) {
+                } else if (emptyResponsePaths.contains(path)) {
                     return new MockResponse();
-                } else if (path.equals("/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/modify/interval")) {
-                    return new MockResponse();
-                } else if (path.equals("/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/enable")) {
-                    return new MockResponse();
-                } else if (path.equals("/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/disable")) {
-                    return new MockResponse();
-                } else if (path.equals("/" + activeInstanceId
-                        + "/actuator/axelix-scheduled-tasks/shedlock?taskId=Billing.run%23cron0")) {
+                } else if (path.equals(basePath + "/shedlock?taskId=Billing.run%23cron0")) {
                     return new MockResponse().setBody(LEASE).addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE);
-                } else if (path.equals(
-                        "/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/shedlock?taskId=unsupported")) {
+                } else if (path.equals(basePath + "/shedlock?taskId=unsupported")) {
                     return new MockResponse()
                             .setBody(UNSUPPORTED)
                             .addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE);
-                } else if (path.equals(
-                        "/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/shedlock?taskId=unlocked")) {
+                } else if (path.equals(basePath + "/shedlock?taskId=unlocked")) {
                     return new MockResponse().setResponseCode(204);
-                } else if (path.equals("/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/shedlock/release")) {
+                } else if (path.equals(basePath + "/shedlock/release")) {
                     releaseRequest = request;
                     return new MockResponse().setResponseCode(204);
-                } else if (path.equals("/" + activeInstanceId + "/actuator/axelix-scheduled-tasks/execute")) {
-                    return new MockResponse();
                 } else {
                     return new MockResponse().setResponseCode(404);
                 }
