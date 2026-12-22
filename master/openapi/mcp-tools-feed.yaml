@@ -1,0 +1,77 @@
+openapi: 3.1.0
+info:
+  title: mcp-tools-feed
+  version: ""
+  description: |
+    Schemas for the MCP tools feed endpoint served by Axelix Master.
+paths:
+  /api/external/mcp/tools-feed:
+    get:
+      operationId: getMcpToolFeed
+      summary: Returns the feed of MCP tools registered in Axelix Master.
+      responses:
+        '200':
+          description: The registered MCP tools feed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpToolFeedResponse'
+components:
+  schemas:
+    McpToolFeedResponse:
+      type: object
+      description: The feed of all MCP tools registered in Axelix Master.
+      required:
+        - tools
+      properties:
+        tools:
+          type: array
+          description: The list of all registered MCP tools.
+          items:
+            $ref: '#/components/schemas/McpTool'
+    McpTool:
+      type: object
+      description: A single MCP tool registered in Axelix Master.
+      required:
+        - title
+        - description
+        - annotations
+        - status
+      properties:
+        title:
+          type: [string, 'null']
+          description: The title of the tool, or null when the tool declares no title.
+        description:
+          type: [string, 'null']
+          description: The description of the tool, or null when no description is available.
+        annotations:
+          $ref: '#/components/schemas/McpToolAnnotations'
+        status:
+          $ref: '#/components/schemas/McpToolStatus'
+    McpToolAnnotations:
+      type: object
+      description: Additional properties describing an MCP tool to clients.
+      required:
+        - readOnlyHint
+        - destructiveHint
+        - idempotentHint
+        - openWorldHint
+      properties:
+        readOnlyHint:
+          type: [boolean, 'null']
+          description: Whether the tool does not modify its environment, or null when not declared.
+        destructiveHint:
+          type: [boolean, 'null']
+          description: Whether the tool may perform destructive updates, or null when not declared.
+        idempotentHint:
+          type: [boolean, 'null']
+          description: Whether calling the tool repeatedly with the same arguments has no additional effect, or null when not declared.
+        openWorldHint:
+          type: [boolean, 'null']
+          description: Whether the tool may interact with an open world of external entities, or null when not declared.
+    McpToolStatus:
+      type: string
+      description: The state of the given MCP tool.
+      enum:
+        - UP
+        - DISABLE

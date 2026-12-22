@@ -16,7 +16,8 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { apiFetch } from "@/api";
+import type { McpToolFeedResponse } from "@/models";
 
 export const getMCPTools = () => {
-    return apiFetch.get(`mcp/tools-feed`);
+    return apiFetch.get<McpToolFeedResponse>(`mcp/tools-feed`);
 };
