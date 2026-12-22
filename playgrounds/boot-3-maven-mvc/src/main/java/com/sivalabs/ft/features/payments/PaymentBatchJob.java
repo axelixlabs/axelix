@@ -16,6 +16,7 @@
 package com.sivalabs.ft.features.payments;
 
 import java.util.List;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Pageable;
@@ -39,6 +40,13 @@ public class PaymentBatchJob {
     PaymentBatchJob(PaymentRepository payments, PayGridClient payGrid) {
         this.payments = payments;
         this.payGrid = payGrid;
+    }
+
+    // Leave the lease held after the method returns so it can be inspected and released in Axelix.
+    @Scheduled(fixedRate = 60_000)
+    @SchedulerLock(name = "billing.reconcile", lockAtLeastFor = "PT50S")
+    public void reconcileInvoices() {
+        log.info("Reconciling invoices");
     }
 
     @Scheduled(cron = "${payments.batch.cron}")

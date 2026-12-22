@@ -1,6 +1,7 @@
 package com.axelixlabs.playground.greeting;
 
 import java.time.Duration;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cache.CacheManager;
@@ -41,8 +42,9 @@ public class GreetingScheduledTasks {
     }
 
     @Scheduled(fixedRate = 30_000)
+    @SchedulerLock(name = "greetings.stats")
     public void logGreetingsStats() {
-        log.info("Plain scheduled task executed");
+        log.info("Logging greetings statistics");
     }
 
     @Scheduled(fixedDelay = 45_000)

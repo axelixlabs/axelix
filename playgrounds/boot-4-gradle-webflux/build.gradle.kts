@@ -23,6 +23,8 @@ repositories {
 dependencies {
     implementation("com.axelixlabs:axelix-spring-boot-4-starter:1.5.0-SNAPSHOT")
     implementation("org.springframework.boot:spring-boot-starter-quartz")
+    implementation("net.javacrumbs.shedlock:shedlock-spring:7.10.1")
+    implementation("net.javacrumbs.shedlock:shedlock-provider-inmemory:7.10.1")
 
     implementation("org.springframework.boot:spring-boot-starter-webflux")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
