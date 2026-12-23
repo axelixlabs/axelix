@@ -1,0 +1,50 @@
+---
+title: AXLX-1101. Hibernate loads @OneToOne eagerly despite FetchType.LAZY
+description: "Why loading a list of entities can trigger extra queries for a one-to-one association you never read."
+---
+
+<ReleasedInNotice version="1.4.0" />
+
+[Entities Map](../../features/spring-framework/entities-map.mdx#detected-problems) reports **Ineffective lazy @OneToOne**
+when a mapping explicitly requests `FetchType.LAZY` but Hibernate still loads the association eagerly.
+If you omit `fetch` or specify `FetchType.EAGER`, the separate **EAGER fetching** check applies.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| JPA | Performance | 3 (Moderate) |
+
+Suppose you load a list of customers to display their names. Each customer can have one order, and the
+`Order` entity owns the relationship.
+
+```java
+// Customer
+@OneToOne(mappedBy = "billingCustomer", fetch = FetchType.LAZY)
+private Order order;
+
+// Order
+@OneToOne(fetch = FetchType.LAZY)
+private Customer billingCustomer;
+```
+
+The foreign key is in the orders table. From the customer row alone, Hibernate can't tell whether
+`Customer.order` should be `null`. It may query the orders table for each customer, even though the
+page only displays names. For 50 customers, that can mean one query for the list and 50 more for orders.
+
+Axelix checks Hibernate's mapping metadata, so it can flag `Customer.order` even before the query runs.
+If bytecode enhancement lets Hibernate defer loading the attribute, Axelix skips it.
+
+## What to change
+
+If you only navigate from an order to its customer, keep `Order.billingCustomer` and remove the inverse
+`Customer.order` mapping. If you need both directions, check whether you can enable Hibernate bytecode
+enhancement for lazy loading.
+
+After the change, load the customer list again and inspect the SQL. Verify that Hibernate no longer
+queries the orders table for each customer when you only read customer names.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Hibernate's guide to lazy one-to-one associations](https://docs.hibernate.org/orm/6.6/userguide/html_single/#associations-one-to-one-bidirectional-lazy)

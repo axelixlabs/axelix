@@ -1,5 +1,5 @@
 ---
-title: ORDINAL_ENUM. Enum values are stored by position
+title: AXLX-1107. Enum values are stored by position
 description: "How reordering Java enum constants can change the meaning of existing database rows."
 ---
 
@@ -9,9 +9,11 @@ description: "How reordering Java enum constants can change the meaning of exist
 when an attribute has `@Enumerated(EnumType.ORDINAL)` or simply `@Enumerated`.
 If the annotation is absent, Axelix skips the attribute.
 
-This JPA check identifies the affected attribute by name. It has no catalog ID, concern, or severity yet.
-
 ## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| JPA | Reliability | 3 (Moderate) |
 
 Suppose an order has a `status` attribute with this mapping.
 
@@ -33,4 +35,4 @@ the same status when the application reads them by name.
 
 ## See also
 
-- [What is a finding?](../what-is-a-finding.mdx)
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)

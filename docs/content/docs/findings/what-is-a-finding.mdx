@@ -74,9 +74,7 @@ Each example explains why the finding matters and includes a **What to change** 
 | Category | What to inspect | Example |
 |---|---|---|
 | Configuration | Effective property values | [AXLX-1005. Hibernate logs SQL parameter values](./configuration/axlx-1005.mdx) |
-| JPA | Entity mappings | [ORDINAL_ENUM. Enum values are stored by position](./jpa/ordinal-enum-mapping.mdx) |
+| JPA | One-to-one associations | [AXLX-1101. Hibernate loads @OneToOne eagerly despite FetchType.LAZY](./jpa/axlx-1101.mdx) |
+| JPA | Enum attributes | [AXLX-1107. Enum values are stored by position](./jpa/axlx-1107.mdx) |
 | Spring Boot | Spring behavior, such as task scheduling | [AXLX-1200. Cron job has no explicit time zone](./spring-boot/axlx-1200.mdx) |
 | Dependencies | Library maintenance status | [AXLX-1300. Dependency is discontinued](./dependencies/axlx-1300.mdx) |
-
-**Entities Map** reports JPA findings by check name and affected field. These checks have no catalog ID,
-concern, or severity yet.
