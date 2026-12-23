@@ -35,27 +35,23 @@ val jgitVersion = "6.10.1.202505221210-r"
 val junitBomVersion = "5.14.4"
 val assertjVersion = "3.27.7"
 val jsonUnitVersion = "4.1.1"
+val jacksonVersion = "2.18.2"
 dependencies {
     implementation("org.eclipse.jgit:org.eclipse.jgit:${jgitVersion}")
-    implementation("org.cyclonedx:cyclonedx-core-java:13.5.0")
 
     testImplementation(platform("org.junit:junit-bom:${junitBomVersion}"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("org.assertj:assertj-core:${assertjVersion}")
     testImplementation("net.javacrumbs.json-unit:json-unit-assertj:${jsonUnitVersion}")
+    // json-unit needs a JSON backend at runtime; the plugin used to get Jackson from cyclonedx-core-java.
+    testImplementation("com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}")
     testImplementation(gradleTestKit())
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 val currentJvmGradleVersions = listOf("9.5.1")
 val gradle810Versions = listOf("8.10.2")
-// The plugin itself supports Gradle 6.0+, but the functional tests can only run against 7.6+.
-// cyclonedx-core-java (used to generate the dependency SBOM) drags in a multi-release Jackson jar,
-// and GradleRunner.withPluginClasspath() injects the plugin classpath by re-jarring every entry -
-// something TestKit could not do for a multi-release jar until Gradle 7.6. Older Gradle versions
-// therefore fail at TestKit startup with "Failed to create Jar file ... jackson-core-*.jar", so
-// they are excluded from the matrix. This is a test-harness limitation only: real consumers on
-// Gradle 6.x resolve the published plugin normally and are unaffected.
+// The plugin supports Gradle 6.0+, but the test suite uses Java 17 or later.
 val legacyGradleVersions = listOf("7.6.4")
 
 // No single JVM can launch the whole supported Gradle range: Gradle 7.6 requires Java <= 19,

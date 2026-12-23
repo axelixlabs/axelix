@@ -26,6 +26,7 @@ import java.util.zip.ZipFile;
 
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.TaskOutcome;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -36,6 +37,7 @@ import static com.axelixlabs.axelix.gradle.plugin.sbom.DependencySbomGenerator.G
 import static com.axelixlabs.axelix.gradle.plugin.sbom.DependencySbomGenerator.SBOM_RESOURCE_PATH;
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Functional tests for {@link DependencySbomGenerator}, asserting a valid CycloneDX SBOM of the
@@ -75,6 +77,54 @@ class DependencySbomGeneratorFunctionalTest extends AbstractAxelixPluginFunction
         // then. the archive carries the very same document the generate task produced.
         assertThat(result.task(":bootJar").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
         assertThatJson(readFromJar()).isEqualTo(sbomOfTheSlf4jSimpleGraph("axelix-plugin-test", "2.0.9"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("gradleVersionsUnderTest")
+    void coexistsWithTheCycloneDxPluginOnTheSharedBuildscriptClasspath(String gradleVersion) throws IOException {
+        // given. org.cyclonedx.bom 3.4.1 resolves its own CycloneDX Core on the buildscript
+        // classpath. This is a coexistence check of the two plugins in one build (GH-2227); the
+        // classpath itself is guarded by shipsNoSbomLibraryOnThePluginClasspath, since TestKit
+        // injects the plugin under test as flat files and no version conflict is resolved here.
+        // The CycloneDX plugin itself does not run on Gradle 7.x.
+        assumeTrue(!gradleVersion.startsWith("7."), "org.cyclonedx.bom 3.4.1 requires Gradle 8+");
+        writeFile("settings.gradle", """
+                pluginManagement {
+                    repositories {
+                        gradlePluginPortal()
+                        mavenCentral()
+                    }
+                }
+                rootProject.name = 'axelix-plugin-test'
+                """);
+        writeFile("build.gradle.kts", """
+                plugins {
+                    java
+                    id("com.axelixlabs.axelix")
+                    id("org.cyclonedx.bom") version "3.4.1"
+                }
+                group = "com.example"
+                version = "1.2.3"
+                repositories { mavenCentral() }
+                dependencies { implementation("org.slf4j:slf4j-simple:2.0.9") }
+                """);
+
+        // when.
+        BuildResult result = createRunner(gradleVersion, GENERATE_TASK_NAME, "cyclonedxDirectBom", "--stacktrace")
+                .build();
+
+        // then. both plugins run in the same build.
+        assertThat(result.task(":" + GENERATE_TASK_NAME).getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        assertThat(result.task(":cyclonedxDirectBom").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        assertThatJson(readGenerated()).isEqualTo(sbomOfTheSlf4jSimpleGraph("axelix-plugin-test", "2.0.9"));
+    }
+
+    @Test
+    void shipsNoSbomLibraryOnThePluginClasspath() {
+        // Gradle shares one classpath between all build plugins, so an SBOM library shipped here
+        // would fight with another plugin's version of it - the root cause of GH-2227.
+        assertThat(DependencySbomGenerator.class.getClassLoader().getResource("org/cyclonedx/Version.class"))
+                .isNull();
     }
 
     @ParameterizedTest
@@ -487,8 +537,8 @@ class DependencySbomGeneratorFunctionalTest extends AbstractAxelixPluginFunction
                 createRunner(gradleVersion, GENERATE_TASK_NAME, "--stacktrace").build();
 
         // then. still a valid document: the application metadata is there, just no graph. Note
-        // that cyclonedx-core-java drops the empty components list entirely while keeping the
-        // empty dependencies one - Master's parser must accept the components key being absent.
+        // that the generator omits an empty components list entirely while keeping the empty
+        // dependencies array - Master's parser must accept the components key being absent.
         assertThat(result.task(":" + GENERATE_TASK_NAME).getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
         assertThatJson(readGenerated()).isEqualTo("""
                 {
