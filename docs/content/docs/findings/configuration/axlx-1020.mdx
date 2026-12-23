@@ -1,0 +1,53 @@
+---
+title: AXLX-1020. Hibernate updates the schema automatically
+description: "Why the same application build can leave different databases with different schemas."
+---
+
+Axelix flags `spring.jpa.hibernate.ddl-auto` when its effective value is `update`.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Reliability | 3 (Moderate) |
+
+With `update`, Hibernate compares the entity mappings with the current schema and applies changes at startup.
+For example, renaming a mapped column can result in a new column while existing values remain in the old one.
+
+A test against an empty database may pass even though a database with existing rows needs a data migration.
+
+## What to change
+
+Write an explicit migration for the schema and data changes. Apply it before startup, then let Hibernate check
+the resulting schema.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.jpa.hibernate.ddl-auto=validate
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+```
+
+  </Tab>
+</Tabs>
+
+Run the migration against a copy of the previous schema. For a rename, verify that existing records still
+return the expected values through the new mapping.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [AXLX-1001. Hibernate recreates the schema on startup](./axlx-1001.mdx)
+- [AXLX-1019. Hibernate drops the schema on shutdown](./axlx-1019.mdx)
+- [Spring Boot database initialization](https://docs.spring.io/spring-boot/how-to/data-initialization.html)

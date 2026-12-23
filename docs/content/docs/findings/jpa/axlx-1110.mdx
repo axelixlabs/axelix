@@ -1,0 +1,39 @@
+---
+title: AXLX-1110. A query fetches multiple collections in parallel
+description: "Why fetching two collections together can cost more than loading them separately."
+---
+
+<UpcomingReleaseNotice />
+
+Axelix checks Hibernate queries for `JOIN FETCH` clauses that load independent collections. A fetch join can
+also combine with an entity graph to create the second branch.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| JPA | Performance | 3 (Moderate) |
+
+This query fetches a customer's orders and tags at the same time.
+
+```java
+@Query("select c from Customer c join fetch c.orders join fetch c.tags")
+List<Customer> history();
+```
+
+For one customer with 12 orders and 5 tags, the database can return 60 rows. Hibernate still has to process
+those rows even when the caller receives a single customer object.
+
+## What to change
+
+Fetch one collection in the main query. Load the other for the same customer IDs in a separate query within the
+same persistence context. Preserve the original query's filtering, including whether customers with empty
+collections should appear.
+
+If only one fetch join appears in the query, check the method's `@EntityGraph` for the other collection.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [AXLX-1109. An entity graph fetches collections on separate branches](./axlx-1109.mdx)
+- [AXLX-1111. A query combines a collection fetch with pagination or a result limit](./axlx-1111.mdx)

@@ -1,0 +1,53 @@
+---
+title: AXLX-1007. Hibernate allows lazy loading outside transactions
+description: "Why reading a detached entity can silently open new Hibernate sessions."
+---
+
+Axelix flags `spring.jpa.properties.hibernate.enable_lazy_load_no_trans` when its effective value is `true`.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Performance | 3 (Moderate) |
+
+Suppose a transaction returns a list of orders and closes its session. A later loop reads each order's lazy
+`lines` collection. Hibernate can open a temporary session for each collection, so 50 orders can trigger 50
+extra queries.
+
+The reads also happen outside the original transaction and may see data that changed in the meantime.
+
+## What to change
+
+Load the associations the caller needs inside the original transaction. For example, fetch the order lines in
+the query that prepares the response. Then disable temporary sessions for lazy loads.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.jpa.properties.hibernate.enable_lazy_load_no_trans=false
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  jpa:
+    properties:
+      hibernate.enable_lazy_load_no_trans: false
+```
+
+  </Tab>
+</Tabs>
+
+Run the same request and inspect the SQL. If a detached access now fails, trace it back to the data the
+transaction should have returned.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [AXLX-1000. Open Session in View is enabled](./axlx-1000.mdx)
+- [AXLX-1105. toString() reads an association](../jpa/axlx-1105.mdx)

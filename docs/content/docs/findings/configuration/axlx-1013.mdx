@@ -1,0 +1,76 @@
+---
+title: AXLX-1013. HTTP codec logging can expose unmasked values
+description: "How detailed codec logging can copy form data or HTTP headers into application logs."
+---
+
+Axelix flags `spring.http.codecs.log-request-details` or the older `spring.codec.log-request-details` when its
+effective value is `true`. The setting allows reactive HTTP codecs to log request details.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Security | 4 (High) |
+
+At `DEBUG`, a codec can log the contents of a form. At `TRACE`, it can also log headers. A form submission can
+therefore leave a password in application logs, while a request header can expose a session cookie.
+
+These details can appear when someone temporarily raises the logging level, even if the application code never
+logs the request.
+
+## What to change
+
+Disable detailed codec logging for the Spring Boot version you use. Check the effective setting on each
+instance before raising a codec's logging level.
+
+### Spring Boot 3.5 and later
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.http.codecs.log-request-details=false
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  http:
+    codecs:
+      log-request-details: false
+```
+
+  </Tab>
+</Tabs>
+
+### Spring Boot 2 and Spring Boot 3.0 through 3.4
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.codec.log-request-details=false
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  codec:
+    log-request-details: false
+```
+
+  </Tab>
+</Tabs>
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [AXLX-1012. Spring MVC request logging can expose unmasked values](./axlx-1012.mdx)
+- [Spring WebFlux logging](https://docs.spring.io/spring-framework/reference/web/webflux/reactive-spring.html)
+- [Spring Boot 3.5 application properties](https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html)
+- [Spring Boot 3.4 application properties](https://docs.spring.io/spring-boot/3.4/appendix/application-properties/index.html)

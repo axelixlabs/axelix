@@ -1,0 +1,51 @@
+---
+title: AXLX-1006. Hibernate logs query result values
+description: "How data read from a database can reach logs even when the API omits it from the response."
+---
+
+Axelix flags `logging.level.org.hibernate.orm.jdbc.extract` when its effective value is `TRACE`.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Security | 4 (High) |
+
+Suppose Hibernate loads a customer record with an email address and a billing address. The endpoint returns
+only the customer's display name. At `TRACE`, Hibernate can still log the other values as it reads them from
+the JDBC result.
+
+Masking the HTTP response happens too late to protect values already written to application logs.
+
+## What to change
+
+Set the JDBC result logger to `INFO` in the effective configuration.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+logging.level.org.hibernate.orm.jdbc.extract=INFO
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+logging:
+  level:
+    org.hibernate.orm.jdbc.extract: INFO
+```
+
+  </Tab>
+</Tabs>
+
+Check the effective level in [Loggers](../../features/insights/loggers/loggers.mdx). If you need the SQL text,
+temporarily set `org.hibernate.SQL` to `DEBUG` and leave the result logger at `INFO`.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [AXLX-1005. Hibernate logs SQL parameter values](./axlx-1005.mdx)
+- [AXLX-1004. Hibernate prints SQL to the console](./axlx-1004.mdx)

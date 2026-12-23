@@ -1,0 +1,33 @@
+---
+title: AXLX-1102. The @ManyToMany association uses a List
+description: "Why removing a single link can rewrite the rest of a many-to-many collection."
+---
+
+[Entities Map](../../features/spring-framework/entities-map.mdx) reports **List for @ManyToMany** when an
+entity maps a `@ManyToMany` association as a `List`.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| JPA | Performance | 2 (Low) |
+
+Suppose a post has 20 tags. When you remove one tag, Hibernate may delete all 20 links for that post and insert
+the remaining 19 again. The extra writes affect the join table even though the tags themselves stay unchanged.
+
+## What to change
+
+If each tag should appear only once and its position carries no meaning, consider a `Set`.
+
+```java
+@ManyToMany
+private Set<Tag> tags = new HashSet<>();
+```
+
+Check that `Tag.equals()` and `Tag.hashCode()` stay consistent while the tag is in the set. Then inspect the
+SQL when you remove a tag. If order or duplicates matter, preserve those semantics when choosing a mapping.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [AXLX-1106. equals() or hashCode() reads an association](./axlx-1106.mdx)

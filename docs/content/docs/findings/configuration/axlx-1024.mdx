@@ -1,0 +1,54 @@
+---
+title: AXLX-1024. Hibernate batch fetching is disabled by default
+description: "How a loop over lazy associations can issue one extra query per parent."
+---
+
+<UpcomingReleaseNotice />
+
+Axelix flags `spring.jpa.properties.hibernate.default_batch_fetch_size` when its effective value is `0` or `1`.
+Neither value allows Hibernate to group multiple loads by default.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Performance | 2 (Low) |
+
+Suppose you load 40 orders and then read their lines inside a transaction. Without batch fetching, Hibernate
+can issue one query for the orders and another 40 for their collections. This is the N+1 query problem.
+
+An explicit batch size on an individual mapping can still change how Hibernate loads it.
+
+## What to change
+
+If several lazy associations are usually read together, try a batch size of `32` as a starting point.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.jpa.properties.hibernate.default_batch_fetch_size=32
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  jpa:
+    properties:
+      hibernate.default_batch_fetch_size: 32
+```
+
+  </Tab>
+</Tabs>
+
+Compare query counts for the same workload before and after the change. Check [Transaction
+Control](../../features/spring-framework/transaction-control.mdx#detected-problems) for repeated lazy loads. If
+the caller always needs the association, consider fetching it in the original query.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [AXLX-1100. The association uses eager fetching](../jpa/axlx-1100.mdx)

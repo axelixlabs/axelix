@@ -1,0 +1,44 @@
+---
+title: AXLX-1112. A derived delete method loads all matching entities
+description: "Why a delete method that returns only a count can still load thousands of entities."
+---
+
+<UpcomingReleaseNotice />
+
+Axelix checks derived Spring Data JPA delete methods such as `deleteByRegion` and `removeByName`. A method with
+an explicit modifying query follows a different execution path.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| JPA | Performance | 3 (Moderate) |
+
+This method returns the number of deleted customers.
+
+```java
+long deleteByRegion(String region);
+```
+
+Spring Data JPA loads the matching customers and removes them individually so that lifecycle callbacks can run.
+If a region has 50,000 customers, the persistence context can hold all 50,000 while the transaction runs.
+
+## What to change
+
+If you need per-entity callbacks or cascades, process bounded batches. If the deletion is independent of those
+behaviors, consider a bulk query inside a transaction.
+
+```java
+@Modifying
+@Query("delete from Customer c where c.region = :region")
+int deleteRegion(@Param("region") String region);
+```
+
+A bulk delete skips per-entity removal callbacks and can leave managed objects stale. Check foreign key
+constraints and avoid reusing affected entities in the same persistence context.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [AXLX-1103. A to-many association cascades removals](./axlx-1103.mdx)
+- [Spring Data JPA derived delete queries](https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html#jpa.modifying-queries.derived-delete)

@@ -1,0 +1,43 @@
+---
+title: AXLX-1100. The association uses eager fetching
+description: "Why a query for orders can also load customers that the caller never reads."
+---
+
+[Entities Map](../../features/spring-framework/entities-map.mdx) reports **EAGER fetching** when an association
+uses `FetchType.EAGER`. This includes `@ManyToOne` and `@OneToOne` mappings that omit `fetch`, because both
+default to eager fetching.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| JPA | Performance | 3 (Moderate) |
+
+Suppose an order list only displays order numbers and totals. With this mapping, Hibernate also loads each
+order's customer.
+
+```java
+@ManyToOne
+private Customer customer;
+```
+
+Hibernate can join the customer table or issue additional queries. Either way, it reads customer data the
+list never displays.
+
+## What to change
+
+If most callers only need the order, request lazy loading on the association.
+
+```java
+@ManyToOne(fetch = FetchType.LAZY)
+private Customer customer;
+```
+
+For an order details page that does need the customer, fetch it in that query with `join fetch o.customer`.
+Check the SQL for both pages to make sure the list avoids unnecessary loads.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [AXLX-1101. Hibernate loads @OneToOne eagerly despite FetchType.LAZY](./axlx-1101.mdx)
+- [Transaction Control](../../features/spring-framework/transaction-control.mdx#detected-problems)

@@ -1,0 +1,32 @@
+---
+title: AXLX-1302. Dependency is in maintenance mode
+description: "What limited maintenance means for future upgrades and new features."
+---
+
+In [Dependency Health](../../ui-guide/dashboard/dependency-health.mdx#finding-a-library), a library in
+maintenance mode belongs to a project whose maintainers have stopped developing new features. They may still
+release critical fixes.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Dependencies | Reliability | 1 (Informational) |
+
+A library can keep working in existing services while falling behind changes in the rest of the stack. For
+example, the Axelix catalog lists `com.netflix.hystrix:hystrix-core` in maintenance mode. A service built
+around it may need a different circuit breaker when its requirements change.
+
+## What to change
+
+No immediate change is required. Before adding a new dependency on the library, check the project's maintenance
+notice and the successor listed in **Dependency Health**.
+
+For Hystrix, Axelix lists `io.github.resilience4j:resilience4j-circuitbreaker`. If you plan a migration,
+compare timeout and fallback behavior in a test service before rolling it out.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [AXLX-1300. Dependency is discontinued](./axlx-1300.mdx)
+- [AXLX-1301. Dependency is dormant](./axlx-1301.mdx)

@@ -1,5 +1,19 @@
 {
     "title": "JPA",
     "defaultOpen": false,
-    "pages": ["axlx-1101", "axlx-1107"]
+    "pages": [
+        "axlx-1100",
+        "axlx-1101",
+        "axlx-1102",
+        "axlx-1103",
+        "axlx-1104",
+        "axlx-1105",
+        "axlx-1106",
+        "axlx-1107",
+        "axlx-1108",
+        "axlx-1109",
+        "axlx-1110",
+        "axlx-1111",
+        "axlx-1112"
+    ]
 }

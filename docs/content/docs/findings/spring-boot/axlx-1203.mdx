@@ -1,0 +1,31 @@
+---
+title: AXLX-1203. Open-source support has ended for this Spring Framework release line
+description: "How to check the Spring Framework version your application actually runs and restore community support."
+---
+
+In [Spring Portfolio](../../ui-guide/dashboard/spring-portfolio.mdx#applications-in-use), check the Spring
+Framework line separately from Spring Boot. An application can use a supported Spring Boot line while resolving
+an older Framework version through a dependency override.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Spring Boot | Security | 4 (High) |
+
+A security fix for a Spring Framework component may ship only on supported lines. For example, if the build
+pins an older Framework version, upgrading Spring Boot alone can leave that component unchanged.
+
+## What to change
+
+Check the resolved versions of Spring Framework modules such as `spring-core` and `spring-web`. If Spring Boot
+manages them, choose a supported Boot release that includes a supported Framework line.
+
+Review explicit version overrides and verify the resolved versions again after the build. If you manage Spring
+Framework directly, upgrade its modules together and test the application before deploying.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [AXLX-1202. Open-source support has ended for this Spring Boot release line](./axlx-1202.mdx)
+- [Spring support policy](https://spring.io/support-policy)

@@ -1,0 +1,76 @@
+---
+title: AXLX-1022. Clients can request internal error messages
+description: "Why a caller can request internal exception text even when the default response looks safe."
+---
+
+Axelix flags `spring.web.error.include-message` on Spring Boot 4 or `server.error.include-message` on Spring
+Boot 2 and 3 when the effective value is `on-param`. With this setting, a request parameter can cause Spring
+Boot to include the `message` field in its default error response.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Security | 3 (Moderate) |
+
+A normal error response may omit the exception message. With the optional detail enabled, a caller can receive
+a database error or a filesystem path. A test that checks only the ordinary response will miss this disclosure.
+
+## What to change
+
+Set the message policy to `never`. Provide a public message for expected failures when the client needs to know
+what to correct.
+
+Test the same failure with and without the optional detail. Verify that neither response contains the original
+exception text.
+
+### Spring Boot 4
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.web.error.include-message=never
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  web:
+    error:
+      include-message: never
+```
+
+  </Tab>
+</Tabs>
+
+### Spring Boot 2 and 3
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+server.error.include-message=never
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+server:
+  error:
+    include-message: never
+```
+
+  </Tab>
+</Tabs>
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [AXLX-1009. Error responses include internal messages](./axlx-1009.mdx)
+- [Spring Boot 4 application properties](https://docs.spring.io/spring-boot/4.0/appendix/application-properties/index.html)
+- [Spring Boot 3.5 application properties](https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html)

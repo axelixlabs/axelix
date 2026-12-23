@@ -1,0 +1,51 @@
+---
+title: AXLX-1004. Hibernate prints SQL to the console
+description: "Why Hibernate can keep printing SQL after you turn off the SQL logger."
+---
+
+Axelix flags `spring.jpa.show-sql` when its effective value is `true`.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Performance | 2 (Low) |
+
+Hibernate writes each statement directly to standard output. Your application's logger levels, formatting rules
+and filters do not control that output. If you also enable the SQL logger, the same statement can appear twice.
+
+On a busy service, each query adds console output even when nobody is investigating a database issue.
+
+## What to change
+
+Turn off direct console output in the property source that supplies the active value.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.jpa.show-sql=false
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  jpa:
+    show-sql: false
+```
+
+  </Tab>
+</Tabs>
+
+When you need to inspect statements, use [Loggers](../../features/insights/loggers/loggers.mdx) to set
+`org.hibernate.SQL` to `DEBUG` temporarily. Parameter values and query results have separate loggers, so check
+their levels independently.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [AXLX-1005. Hibernate logs SQL parameter values](./axlx-1005.mdx)
+- [AXLX-1006. Hibernate logs query result values](./axlx-1006.mdx)

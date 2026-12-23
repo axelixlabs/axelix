@@ -1,0 +1,52 @@
+---
+title: AXLX-1001. Hibernate recreates the schema on startup
+description: "Why restarting a service can erase the contents of existing tables."
+---
+
+Axelix flags `spring.jpa.hibernate.ddl-auto` when its effective value is `create`.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Reliability | 5 (Critical) |
+
+With `create`, Hibernate drops and recreates the tables it manages when the application starts. A deployment
+that changes only application code can therefore erase orders or customer records. A successful startup can
+leave you with an empty database.
+
+## What to change
+
+If the database contains data you need, check the active profile and database connection before the next
+restart. Use migrations to prepare the schema, then let Hibernate validate it at startup.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.jpa.hibernate.ddl-auto=validate
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+```
+
+  </Tab>
+</Tabs>
+
+With `validate`, a mismatch can prevent startup. Test the migrations and validation against a copy of the
+schema before deploying.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [AXLX-1019. Hibernate drops the schema on shutdown](./axlx-1019.mdx)
+- [AXLX-1020. Hibernate updates the schema automatically](./axlx-1020.mdx)
+- [Spring Boot database initialization](https://docs.spring.io/spring-boot/how-to/data-initialization.html)

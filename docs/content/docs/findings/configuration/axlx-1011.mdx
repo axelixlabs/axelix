@@ -1,0 +1,76 @@
+---
+title: AXLX-1011. Error responses include exception class names
+description: "How the class name of a thrown exception can reveal application internals."
+---
+
+Axelix flags `spring.web.error.include-exception` on Spring Boot 4 or `server.error.include-exception` on
+Spring Boot 2 and 3 when the effective value is `true`. Spring Boot can then include the `exception` field in
+its default error response when the information is available.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Security | 2 (Low) |
+
+A response can identify the exact exception type, including its Java package. For example, a failed payment can
+reveal which integration library handled it. Hiding stack traces leaves this separate field unaffected.
+
+## What to change
+
+Set the exception flag to `false`. Give clients a stable public error code if they need to distinguish failure
+types.
+
+Check that the default error response no longer contains `exception`, even when the underlying exception has a
+class name specific to your application.
+
+### Spring Boot 4
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.web.error.include-exception=false
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  web:
+    error:
+      include-exception: false
+```
+
+  </Tab>
+</Tabs>
+
+### Spring Boot 2 and 3
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+server.error.include-exception=false
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+server:
+  error:
+    include-exception: false
+```
+
+  </Tab>
+</Tabs>
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [AXLX-1008. Error responses include stack traces](./axlx-1008.mdx)
+- [Spring Boot 4 application properties](https://docs.spring.io/spring-boot/4.0/appendix/application-properties/index.html)
+- [Spring Boot 3.5 application properties](https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html)

@@ -1,0 +1,31 @@
+---
+title: AXLX-1201. Spring beans have a circular dependency
+description: "How to trace a dependency cycle and find the responsibilities that tie two beans together."
+---
+
+A circular dependency exists when a bean depends on itself through one or more injection points. For example,
+`OrderService` needs `PaymentService`, which in turn needs `OrderService`.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Spring Boot | Reliability | 3 (Moderate) |
+
+If both constructors require the other bean, Spring cannot create either one first. The application can fail
+during startup. Even when Spring can resolve a cycle, one bean may receive a reference to another before it
+finishes initializing.
+
+## What to change
+
+For a running application, follow **Dependencies** in
+[Beans](../../features/spring-framework/beans.mdx#bean-details-dropdown) until the chain returns to a bean
+you've already seen. If startup fails, use the dependency chain in the startup error.
+
+Suppose `PaymentService` calls `OrderService` only to calculate a total. Move that calculation into a separate
+bean that both services can use. Verify that the application starts and that the dependency chain no longer
+loops back.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)

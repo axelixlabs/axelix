@@ -1,0 +1,40 @@
+---
+title: AXLX-1104. The @OneToMany association is unidirectional
+description: "Why saving children can require extra writes when only the parent maps the relationship."
+---
+
+[Entities Map](../../features/spring-framework/entities-map.mdx) reports **Unidirectional @OneToMany** when a
+`@OneToMany` mapping has no `mappedBy` value. This includes mappings that specify a `@JoinColumn` on the
+collection.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| JPA | Performance | 2 (Low) |
+
+Suppose an order contains 50 lines. Hibernate may need a join table to link them to the order. With a join
+column on the collection, it can instead issue extra updates to set the order ID after inserting the lines.
+
+## What to change
+
+If the order line table has an order foreign key, let `OrderLine.order` own the relationship. Use the Java
+attribute name in `mappedBy`.
+
+```java
+// Order
+@OneToMany(mappedBy = "order")
+private List<OrderLine> lines = new ArrayList<>();
+
+// OrderLine
+@ManyToOne(fetch = FetchType.LAZY)
+private Order order;
+```
+
+When you add a line, set its `order` and add it to the order's `lines` collection. Check the generated SQL
+before changing an existing schema.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [AXLX-1100. The association uses eager fetching](./axlx-1100.mdx)

@@ -1,0 +1,56 @@
+---
+title: AXLX-1017. Actuator HTTP exposure includes all endpoints
+description: "Why exposing every available Actuator web endpoint can reveal more than a health check needs."
+---
+
+Axelix flags `management.endpoints.web.exposure.include` when its effective value is `*`. The check matches a
+wildcard value on its own. It skips a combined value such as `health,*`.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Security | 4 (High) |
+
+A wildcard includes all enabled web endpoints unless you explicitly exclude them. Depending on which endpoints
+are available, a caller with access could retrieve a heap dump or inspect configuration data.
+
+The wildcard also covers endpoints you enable later. Exposure makes an endpoint reachable over HTTP. Access
+rules still determine who can call it.
+
+## What to change
+
+List the endpoints your deployment uses. For example, if monitoring needs only health and application
+information, use this list.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+management.endpoints.web.exposure.include=health,info
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+```
+
+  </Tab>
+</Tabs>
+
+If your setup also uses dedicated Axelix endpoints, keep their IDs in the list. Verify monitoring and the
+affected Axelix features after changing it.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [AXLX-1015. The Actuator env endpoint shows unmasked values](./axlx-1015.mdx)
+- [AXLX-1016. The Actuator configprops endpoint shows unmasked values](./axlx-1016.mdx)
+- [Spring Boot Actuator endpoints](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html)

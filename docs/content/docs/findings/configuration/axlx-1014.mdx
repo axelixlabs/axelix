@@ -1,0 +1,47 @@
+---
+title: AXLX-1014. The server shuts down immediately
+description: "Why a caller can lose the response to a successful operation during a deployment."
+---
+
+Axelix flags `server.shutdown` when its effective value is `immediate`.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Reliability | 3 (Moderate) |
+
+Suppose a request creates an order just before the instance stops. The database commit succeeds, but the server
+shuts down before the client receives the confirmation. A retry can create a second order if the operation is
+not idempotent.
+
+## What to change
+
+Use graceful shutdown so the server gives requests already in progress time to finish.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+server.shutdown=graceful
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+server:
+  shutdown: graceful
+```
+
+  </Tab>
+</Tabs>
+
+Make sure the deployment platform allows enough time for shutdown. During a test rollout, start a slow request
+and confirm that it receives a response before the instance exits.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [Graceful shutdown in Spring Boot](https://docs.spring.io/spring-boot/reference/web/graceful-shutdown.html)

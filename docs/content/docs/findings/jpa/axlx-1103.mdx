@@ -1,0 +1,35 @@
+---
+title: AXLX-1103. A to-many association cascades removals
+description: "How deleting one entity can trigger a separate removal for every member of a collection."
+---
+
+[Entities Map](../../features/spring-framework/entities-map.mdx) reports **Cascade REMOVE or ALL** when a
+`@OneToMany` or `@ManyToMany` mapping uses `CascadeType.REMOVE` or `CascadeType.ALL`. The latter includes
+removal.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| JPA | Performance | 3 (Moderate) |
+
+Deleting an order can load every order line and remove each one individually. For a large order, one delete
+request can trigger hundreds of statements.
+
+Shared entities introduce a second risk. If deleting a post cascades to its tags, Hibernate can attempt to
+delete tags that other posts still reference.
+
+## What to change
+
+Decide whether removing the parent should delete the related records or only their links. For shared tags,
+remove the link and leave the tag intact. If you use `ALL`, list only the cascade operations the relationship
+needs.
+
+For children that belong exclusively to the parent, check whether you need per-entity callbacks before
+replacing cascaded removal with a bulk delete.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [AXLX-1102. The @ManyToMany association uses a List](./axlx-1102.mdx)
+- [AXLX-1112. A derived delete method loads all matching entities](./axlx-1112.mdx)

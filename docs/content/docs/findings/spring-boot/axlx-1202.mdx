@@ -1,0 +1,32 @@
+---
+title: AXLX-1202. Open-source support has ended for this Spring Boot release line
+description: "How to identify applications on a Spring Boot line that no longer receives community fixes."
+---
+
+In [Spring Portfolio](../../ui-guide/dashboard/spring-portfolio.mdx#applications-in-use), check the Spring Boot
+release line used by the application. A line groups patch releases with the same major and minor version, such
+as `3.5.x`. The support deadline applies to the whole line.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Spring Boot | Security | 4 (High) |
+
+Installing the last patch on a line gives you fixes published up to that release. If a vulnerability comes to
+light later, a fix may only reach newer lines. The finding concerns open-source support. Any commercial
+coverage depends on your support agreement.
+
+## What to change
+
+Choose a supported Spring Boot line compatible with your Java version. Upgrade to a current patch on that line
+and run the application's integration tests.
+
+After deployment, check the Spring Boot and Spring Framework versions in **Spring Portfolio**. Master records
+these versions daily, so the dashboard may still show the previous build until the next update.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [AXLX-1203. Open-source support has ended for this Spring Framework release line](./axlx-1203.mdx)
+- [Spring support policy](https://spring.io/support-policy)

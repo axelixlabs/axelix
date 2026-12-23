@@ -1,5 +1,31 @@
 {
     "title": "Configuration",
     "defaultOpen": false,
-    "pages": ["axlx-1005"]
+    "pages": [
+        "axlx-1000",
+        "axlx-1001",
+        "axlx-1002",
+        "axlx-1003",
+        "axlx-1004",
+        "axlx-1005",
+        "axlx-1006",
+        "axlx-1007",
+        "axlx-1008",
+        "axlx-1009",
+        "axlx-1010",
+        "axlx-1011",
+        "axlx-1012",
+        "axlx-1013",
+        "axlx-1014",
+        "axlx-1015",
+        "axlx-1016",
+        "axlx-1017",
+        "axlx-1018",
+        "axlx-1019",
+        "axlx-1020",
+        "axlx-1021",
+        "axlx-1022",
+        "axlx-1023",
+        "axlx-1024"
+    ]
 }

@@ -1,0 +1,40 @@
+---
+title: AXLX-1109. An entity graph fetches collections on separate branches
+description: "How fetching two independent collections can multiply the rows returned for each entity."
+---
+
+<UpcomingReleaseNotice />
+
+Axelix checks named entity graphs and the paths in `@EntityGraph`. It flags collections on separate branches,
+including branches that share part of a path.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| JPA | Performance | 3 (Moderate) |
+
+This graph requests both items and payments for each order.
+
+```java
+@EntityGraph(attributePaths = {"orders.items", "orders.payments"})
+List<Customer> findByRegion(String region);
+```
+
+If Hibernate joins both collections, one order with 10 items and 3 payments can produce 30 rows. The database
+sends the same order data for every combination.
+
+A path such as `orders.items` on its own forms a single chain. The second branch, `orders.payments`, creates
+the risk here.
+
+## What to change
+
+Keep the collection the caller needs first in the graph. If the caller also needs payments, fetch them
+separately for the selected orders in one query. Compare the number of rows read for a customer with several
+large orders.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [AXLX-1110. A query fetches multiple collections in parallel](./axlx-1110.mdx)
+- [AXLX-1111. A query combines a collection fetch with pagination or a result limit](./axlx-1111.mdx)

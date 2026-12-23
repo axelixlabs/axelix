@@ -1,0 +1,34 @@
+---
+title: AXLX-1301. Dependency is dormant
+description: "How to assess a library with a long gap between releases and no announced end of life."
+---
+
+In [Dependency Health](../../ui-guide/dashboard/dependency-health.mdx#finding-a-library), look for **Dormant**.
+Axelix uses this status when a project has gone a long time without a release and the maintainers have
+announced neither maintenance mode nor end of life.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Dependencies | Reliability | 2 (Low) |
+
+A stable library may work for years without a new release. The risk becomes clearer when a Java upgrade breaks
+compatibility and nobody responds to the issue.
+
+For example, the Axelix catalog lists `com.github.rholder:guava-retrying` as dormant. An application that
+relies on its retry behavior needs to know whether it will work after a runtime upgrade.
+
+## What to change
+
+Check the project's issue tracker and recent changes for signs of maintenance. Use the library details to
+identify affected applications and test them on the versions you plan to adopt.
+
+If the library blocks an upgrade, evaluate a maintained alternative. For a retry library, compare which
+failures it retries and how long it waits between attempts.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [AXLX-1300. Dependency is discontinued](./axlx-1300.mdx)
+- [AXLX-1302. Dependency is in maintenance mode](./axlx-1302.mdx)

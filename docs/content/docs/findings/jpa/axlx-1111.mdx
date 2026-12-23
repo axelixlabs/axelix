@@ -1,0 +1,44 @@
+---
+title: AXLX-1111. A query combines a collection fetch with pagination or a result limit
+description: "Why requesting a small page can still cause Hibernate to read every matching row."
+---
+
+<UpcomingReleaseNotice />
+
+Axelix flags repository methods that combine a collection fetch with a limit when Hibernate may paginate in
+memory. The limit can come from `Pageable`, a derived method such as `findFirstByRegion`, or the query itself.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| JPA | Performance | 3 (Moderate) |
+
+Consider a request for the first 20 customers with their orders.
+
+```java
+@EntityGraph(attributePaths = "orders")
+Page<Customer> findByRegion(String region, Pageable pageable);
+```
+
+A customer with several orders occupies several rows. Cutting the SQL result at 20 rows could leave a
+customer's orders incomplete. Hibernate may therefore read every matching row and select the page in memory.
+
+The Spring Boot 4 starter skips this finding with Hibernate 7.4 or later when the database dialect supports
+offsets in subqueries.
+
+## What to change
+
+Page the customer IDs first, using a stable sort with a unique tie-breaker. Then fetch the customers and their
+orders for just those IDs. Return them in the order of the first query.
+
+Run the paginated request and check [Transaction
+Control](../../features/spring-framework/transaction-control.mdx#detected-problems) for **In-memory
+pagination**. The repository check identifies the risk from the method definition. Transaction Control records
+the warning when Hibernate executes the query.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [AXLX-1109. An entity graph fetches collections on separate branches](./axlx-1109.mdx)
+- [AXLX-1110. A query fetches multiple collections in parallel](./axlx-1110.mdx)

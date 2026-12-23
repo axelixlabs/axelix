@@ -1,0 +1,77 @@
+---
+title: AXLX-1023. Clients can request binding errors
+description: "How optional validation details can expose rejected input in an HTTP response."
+---
+
+Axelix flags `spring.web.error.include-binding-errors` on Spring Boot 4 or
+`server.error.include-binding-errors` on Spring Boot 2 and 3 when the effective value is `on-param`. With this
+setting, a request parameter can cause Spring Boot to include the `errors` field in its default error response.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Security | 3 (Moderate) |
+
+A routine validation response can look harmless. When a caller requests more detail, the same response can
+reveal internal property names and the submitted values that failed validation. A client that records error
+bodies may then retain those values.
+
+## What to change
+
+Set the binding error policy to `never`. For forms that need validation feedback, return only the public fields
+and error codes the client needs.
+
+In a test, submit a distinctive dummy value that fails validation. Check that the value never appears in the
+response, even when the request asks for binding details.
+
+### Spring Boot 4
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.web.error.include-binding-errors=never
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  web:
+    error:
+      include-binding-errors: never
+```
+
+  </Tab>
+</Tabs>
+
+### Spring Boot 2 and 3
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+server.error.include-binding-errors=never
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+server:
+  error:
+    include-binding-errors: never
+```
+
+  </Tab>
+</Tabs>
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [AXLX-1010. Error responses include binding errors](./axlx-1010.mdx)
+- [Spring Boot 4 application properties](https://docs.spring.io/spring-boot/4.0/appendix/application-properties/index.html)
+- [Spring Boot 3.5 application properties](https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html)

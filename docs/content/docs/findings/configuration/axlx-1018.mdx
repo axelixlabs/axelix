@@ -1,0 +1,51 @@
+---
+title: AXLX-1018. The H2 Console is enabled
+description: "Why a development SQL console can put application data at risk outside a local environment."
+---
+
+Axelix flags `spring.h2.console.enabled` when its effective value is `true`.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Security | 4 (High) |
+
+When the H2 Console is available, a user who can reach it and sign in can run SQL with the database account's
+permissions. A write-capable account could change or delete records without going through application
+validation.
+
+Enabling the console alone does not establish that it is reachable from outside the service.
+
+## What to change
+
+Disable the console in shared environments. If you need it for local development, enable it only in the local
+profile.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.h2.console.enabled=false
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  h2:
+    console:
+      enabled: false
+```
+
+  </Tab>
+</Tabs>
+
+Verify the deployed profile and confirm the console is unavailable in the shared environment.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [H2 Console in Spring Boot](https://docs.spring.io/spring-boot/reference/data/sql.html)

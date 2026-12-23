@@ -1,0 +1,53 @@
+---
+title: AXLX-1000. Open Session in View is enabled
+description: "How rendering an HTTP response can trigger database queries after the service transaction ends."
+---
+
+Axelix flags `spring.jpa.open-in-view` when its effective value is `true`. The check also matches a reported
+property with a null value. A key missing from the property list gives Axelix no value to check.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Performance | 3 (Moderate) |
+
+Suppose a service returns 30 orders from a transaction. The JSON serializer then reads the lazy `lines`
+collection on each order. Because the persistence context is still open, Hibernate can issue 30 extra queries
+while writing the response.
+
+The service method may look fast in isolation while the caller waits for all those queries.
+
+## What to change
+
+Fetch the data the response needs inside the transaction. For example, return a projection with the order
+number and total if the caller only needs a summary. Then disable Open Session in View.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.jpa.open-in-view=false
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  jpa:
+    open-in-view: false
+```
+
+  </Tab>
+</Tabs>
+
+Exercise the endpoint after the change. If a `LazyInitializationException` appears, look for a field the
+serializer still tries to load after the transaction ends.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [AXLX-1007. Hibernate allows lazy loading outside transactions](./axlx-1007.mdx)
+- [AXLX-1100. The association uses eager fetching](../jpa/axlx-1100.mdx)

@@ -1,0 +1,54 @@
+---
+title: AXLX-1019. Hibernate drops the schema on shutdown
+description: "Why stopping a single instance can remove tables other instances still use."
+---
+
+Axelix flags `spring.jpa.hibernate.ddl-auto` when its effective value is `create-drop`.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Reliability | 5 (Critical) |
+
+Hibernate recreates the schema on startup and drops it again on shutdown. If two instances share a database,
+stopping the old instance during a rollout can remove tables the new instance already uses.
+
+## What to change
+
+If the running instance uses a database you need to preserve, plan for the shutdown action before stopping it.
+Changing a file for the next startup does not cancel the current instance's shutdown behavior. Confirm you have
+a recoverable backup.
+
+For subsequent starts, apply migrations separately and ask Hibernate to validate the resulting schema.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.jpa.hibernate.ddl-auto=validate
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+```
+
+  </Tab>
+</Tabs>
+
+Verify the startup and shutdown sequence against a disposable database containing representative records.
+Confirm that the records survive both steps.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [AXLX-1001. Hibernate recreates the schema on startup](./axlx-1001.mdx)
+- [AXLX-1020. Hibernate updates the schema automatically](./axlx-1020.mdx)
+- [Spring Boot database initialization](https://docs.spring.io/spring-boot/how-to/data-initialization.html)

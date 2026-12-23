@@ -1,0 +1,38 @@
+---
+title: AXLX-1108. An entity attribute uses a mutable date or time type
+description: "How a caller can change a persisted date or time by modifying an object it received from an entity."
+---
+
+<UpcomingReleaseNotice />
+
+[Entities Map](../../features/spring-framework/entities-map.mdx) reports **Legacy date or time type** for
+persistent attributes of type `java.util.Date`, `java.util.Calendar`, `java.sql.Date`, `java.sql.Time`, or
+`java.sql.Timestamp`.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| JPA | Reliability | 2 (Low) |
+
+If `getDueDate()` returns the entity's own `java.util.Date`, a caller can modify that date in place.
+
+```java
+Date dueDate = invoice.getDueDate();
+dueDate.setTime(newDueDateMillis);
+```
+
+The invoice now has a different due date even though the caller never invoked `setDueDate()`.
+
+## What to change
+
+Choose an immutable type that preserves the meaning of the value. For example, use `LocalDate` for an invoice
+due date, `LocalTime` for a daily opening time, or `Instant` for a point in time.
+
+Before migrating, read and write representative values against the existing database column. Check time zone
+conversions and fractional seconds where they matter.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [AXLX-1107. Enum values are stored by position](./axlx-1107.mdx)

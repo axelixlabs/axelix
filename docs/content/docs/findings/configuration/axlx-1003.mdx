@@ -1,0 +1,49 @@
+---
+title: AXLX-1003. Flyway's clean command is enabled
+description: "Why a database reset command is available to the application and what happens if it runs."
+---
+
+Axelix flags `spring.flyway.clean-disabled` when its effective value is `false`.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Reliability | 4 (High) |
+
+Setting `clean-disabled` to `false` permits Flyway's `clean` command. It does not run the command on startup.
+If a test reset routine calls `clean` against a shared database, Flyway can drop the objects in the configured
+schemas, including tables and their data.
+
+## What to change
+
+Disable cleaning in the configuration used by the application. Keep any reset workflow confined to a disposable
+database.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.flyway.clean-disabled=true
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  flyway:
+    clean-disabled: true
+```
+
+  </Tab>
+</Tabs>
+
+Check the active value in **Properties**. If a separate build plugin or command-line job runs Flyway, review
+its configuration independently.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [AXLX-1002. Liquibase drops database objects before migrations](./axlx-1002.mdx)

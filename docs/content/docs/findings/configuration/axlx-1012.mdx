@@ -1,0 +1,52 @@
+---
+title: AXLX-1012. Spring MVC request logging can expose unmasked values
+description: "How a temporary increase in Spring MVC logging can expose request parameters and headers."
+---
+
+Axelix flags `spring.mvc.log-request-details` when its effective value is `true`.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Security | 4 (High) |
+
+Suppose a login form submits a password as a request parameter. With detailed request logging enabled, Spring
+MVC can write the parameter to application logs at `DEBUG` or `TRACE`. Headers may also contain session cookies
+or authorization tokens.
+
+The risk can surface later when someone raises the logging level to investigate an unrelated request.
+
+## What to change
+
+Keep request details masked in Spring MVC. You can still change logger levels for troubleshooting.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.mvc.log-request-details=false
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  mvc:
+    log-request-details: false
+```
+
+  </Tab>
+</Tabs>
+
+Check the effective value on each affected instance. This setting controls Spring MVC logging. Review any
+application code that logs request details separately.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
+- [AXLX-1013. HTTP codec logging can expose unmasked values](./axlx-1013.mdx)
+- [Loggers](../../features/insights/loggers/loggers.mdx)
+- [Spring MVC logging](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet/logging.html)
