@@ -21,10 +21,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import org.gradle.testkit.runner.BuildResult;
+import org.gradle.testkit.runner.GradleRunner;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -81,16 +84,39 @@ class DependencySbomGeneratorFunctionalTest extends AbstractAxelixPluginFunction
 
     @ParameterizedTest
     @MethodSource("gradleVersionsUnderTest")
-    void coexistsWithTheCycloneDxPluginOnTheSharedBuildscriptClasspath(String gradleVersion) throws IOException {
-        // given. org.cyclonedx.bom 3.4.1 resolves its own CycloneDX Core on the buildscript
-        // classpath. This is a coexistence check of the two plugins in one build (GH-2227); the
-        // classpath itself is guarded by shipsNoSbomLibraryOnThePluginClasspath, since TestKit
-        // injects the plugin under test as flat files and no version conflict is resolved here.
+    void keepsTheCycloneDxPluginsResolvedCoreWhenAppliedNextToThePublishedPlugin(String gradleVersion)
+            throws IOException {
+        // given. The plugin must be resolved as a published module here: TestKit's injected file
+        // classpath does not take part in Gradle's version conflict resolution, which is exactly
+        // what broke :cyclonedxDirectBom in GH-2227.
         // The CycloneDX plugin itself does not run on Gradle 7.x.
         assumeTrue(!gradleVersion.startsWith("7."), "org.cyclonedx.bom 3.4.1 requires Gradle 8+");
+        String pluginVersion = System.getProperty("axelix.test.plugin.version");
+        assumeTrue(pluginVersion != null, "requires the plugin version published to mavenLocal");
+
+        writeCycloneDxProject(pluginVersion, true);
+
+        // when. the project with both plugins, and the same project with only CycloneDX as a control.
+        BuildResult withAxelix = runnerWithoutPluginClasspath(
+                        gradleVersion, GENERATE_TASK_NAME, "cyclonedxDirectBom", "buildEnvironment", "--stacktrace")
+                .build();
+        writeCycloneDxProject(pluginVersion, false);
+        BuildResult control = runnerWithoutPluginClasspath(gradleVersion, "buildEnvironment", "--stacktrace")
+                .build();
+
+        // then. both tasks run, and applying Axelix leaves CycloneDX Core at the version the
+        // CycloneDX plugin resolves on its own.
+        assertThat(withAxelix.task(":" + GENERATE_TASK_NAME).getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        assertThat(withAxelix.task(":cyclonedxDirectBom").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        assertThat(coreVersionOf(withAxelix.getOutput())).isEqualTo(coreVersionOf(control.getOutput()));
+        assertThatJson(readGenerated()).isEqualTo(sbomOfTheSlf4jSimpleGraph("axelix-plugin-test", "2.0.9"));
+    }
+
+    private void writeCycloneDxProject(String pluginVersion, boolean withAxelix) throws IOException {
         writeFile("settings.gradle", """
                 pluginManagement {
                     repositories {
+                        mavenLocal()
                         gradlePluginPortal()
                         mavenCentral()
                     }
@@ -100,23 +126,35 @@ class DependencySbomGeneratorFunctionalTest extends AbstractAxelixPluginFunction
         writeFile("build.gradle.kts", """
                 plugins {
                     java
-                    id("com.axelixlabs.axelix")
+                    %s
                     id("org.cyclonedx.bom") version "3.4.1"
                 }
                 group = "com.example"
                 version = "1.2.3"
                 repositories { mavenCentral() }
                 dependencies { implementation("org.slf4j:slf4j-simple:2.0.9") }
-                """);
+                """.formatted(
+                        withAxelix ? "id(\"com.axelixlabs.axelix\") version \"" + pluginVersion + "\"" : ""));
+    }
 
-        // when.
-        BuildResult result = createRunner(gradleVersion, GENERATE_TASK_NAME, "cyclonedxDirectBom", "--stacktrace")
-                .build();
+    private GradleRunner runnerWithoutPluginClasspath(String gradleVersion, String... arguments) {
+        return GradleRunner.create()
+                .withProjectDir(projectDir.toFile())
+                .withGradleVersion(gradleVersion)
+                .withArguments(arguments);
+    }
 
-        // then. both plugins run in the same build.
-        assertThat(result.task(":" + GENERATE_TASK_NAME).getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
-        assertThat(result.task(":cyclonedxDirectBom").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
-        assertThatJson(readGenerated()).isEqualTo(sbomOfTheSlf4jSimpleGraph("axelix-plugin-test", "2.0.9"));
+    /**
+     * The CycloneDX Core version selected on the buildscript classpath, taking the selected version
+     * of a {@code requested -> selected} conflict line when there is one.
+     */
+    private static String coreVersionOf(String buildOutput) {
+        Matcher matcher = Pattern.compile("org\\.cyclonedx:cyclonedx-core-java:([^\\s]+)(?:\\s*->\\s*([^\\s]+))?")
+                .matcher(buildOutput);
+        assertThat(matcher.find())
+                .as("CycloneDX Core on the buildscript classpath")
+                .isTrue();
+        return matcher.group(2) != null ? matcher.group(2) : matcher.group(1);
     }
 
     @Test
