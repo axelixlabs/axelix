@@ -18,10 +18,24 @@
 package com.axelixlabs.axelix.master.domain.findings;
 
 /**
- * The primary concern addressed by a finding.
+ * The primary concern addressed by a {@link AxelixFinding}.
+ *
+ * @author Mikhvail Polivakha
  */
 public enum Concern {
+
+    /**
+     * This finding undermines the security of the application to some degree.
+     */
     SECURITY,
+
+    /**
+     * This finding undermines the performance of the application to some degree.
+     */
     PERFORMANCE,
+
+    /**
+     * This finding may lead to bugs in the future.
+     */
     RELIABILITY
 }
