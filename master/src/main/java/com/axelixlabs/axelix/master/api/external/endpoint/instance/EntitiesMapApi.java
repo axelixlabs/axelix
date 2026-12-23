@@ -27,8 +27,10 @@ import com.axelixlabs.axelix.common.contract.metadata.JpaEntities;
 import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
 import com.axelixlabs.axelix.master.api.external.ApiPaths;
 import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
+import com.axelixlabs.axelix.master.api.external.response.EntitiesMapResponse;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
+import com.axelixlabs.axelix.master.service.convert.response.Converter;
 import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
 
 /**
@@ -38,19 +40,23 @@ import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationS
 public class EntitiesMapApi {
 
     private final DatabaseHistoricalApplicationSnapshotService historicalApplicationSnapshotService;
+    private final Converter<JpaEntities, EntitiesMapResponse> converter;
 
-    public EntitiesMapApi(DatabaseHistoricalApplicationSnapshotService historicalApplicationSnapshotService) {
+    public EntitiesMapApi(
+            DatabaseHistoricalApplicationSnapshotService historicalApplicationSnapshotService,
+            Converter<JpaEntities, EntitiesMapResponse> converter) {
         this.historicalApplicationSnapshotService = historicalApplicationSnapshotService;
+        this.converter = converter;
     }
 
     @GetMapping(path = ApiPaths.EntitiesMapApi.INSTANCE_ID, produces = MediaType.APPLICATION_JSON_VALUE)
-    public JpaEntities getEntitiesMap(@PathVariable("instanceId") String instanceId) {
+    public EntitiesMapResponse getEntitiesMap(@PathVariable("instanceId") String instanceId) {
         InstanceId id = InstanceId.of(instanceId);
 
         PersistenceInsights insights = Optional.ofNullable(
                         historicalApplicationSnapshotService.getLatestPersistenceInsights(id))
                 .orElseThrow(() -> new InstanceNotFoundException(id));
         JpaEntities entities = insights.getEntitiesMap();
-        return entities == null ? new JpaEntities() : entities;
+        return converter.convertNonNull(entities == null ? new JpaEntities() : entities);
     }
 }

@@ -33,6 +33,7 @@ import com.axelixlabs.axelix.common.contract.metadata.MappedEntity;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot;
 import com.axelixlabs.axelix.master.mcp.McpEndpoints;
+import com.axelixlabs.axelix.master.service.convert.response.EntitiesMapConverter;
 import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
 
 /**
@@ -47,11 +48,15 @@ public class EntitiesMcpServerTools {
 
     private final ObjectMapper objectMapper;
     private final DatabaseHistoricalApplicationSnapshotService applicationSnapshotService;
+    private final EntitiesMapConverter entitiesMapConverter;
 
     public EntitiesMcpServerTools(
-            ObjectMapper objectMapper, DatabaseHistoricalApplicationSnapshotService applicationSnapshotService) {
+            ObjectMapper objectMapper,
+            DatabaseHistoricalApplicationSnapshotService applicationSnapshotService,
+            EntitiesMapConverter entitiesMapConverter) {
         this.objectMapper = objectMapper;
         this.applicationSnapshotService = applicationSnapshotService;
+        this.entitiesMapConverter = entitiesMapConverter;
     }
 
     @McpTool(
@@ -61,7 +66,8 @@ public class EntitiesMcpServerTools {
             Get the entities profile of an application: the JPA entities Axelix detected in the app (their name and the
             table they map to) together with the mapping problems detected inside each of them, such as
             eager fetching, list-backed @ManyToMany, cascade REMOVE/ALL, unidirectional @OneToMany,
-            ordinal enum mappings and legacy date or time attributes.
+            ordinal enum mappings and legacy date or time attributes. Each finding identifies the affected
+            member and includes a stable ID, technology, recommended action, concern and rationale.
 
             The application is identified by its 'artifactId' (the A of the GAV coordinate of the service artifact),
             together with its 'groupId' (the G). You can typically find them in the build file of the
@@ -120,10 +126,11 @@ public class EntitiesMcpServerTools {
                 return "No entity named '%s' found in application '%s:%s'.".formatted(entityName, groupId, artifactId);
             }
 
-            return objectMapper.writeValueAsString(entity.get());
+            return objectMapper.writeValueAsString(entitiesMapConverter.convertEntity(entity.get()));
         }
 
         // The whole application is requested: return the profile of every mapped entity.
-        return objectMapper.writeValueAsString(entitiesMap.getEntities());
+        return objectMapper.writeValueAsString(
+                entitiesMapConverter.convertNonNull(entitiesMap).entities());
     }
 }

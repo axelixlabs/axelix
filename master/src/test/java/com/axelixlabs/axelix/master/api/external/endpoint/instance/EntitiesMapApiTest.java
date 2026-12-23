@@ -121,7 +121,33 @@ class EntitiesMapApiTest extends AbstractProtectedEndpointTest {
                       "association": {"entity": "Order", "field": "customer"},
                       "mapping": "@ManyToOne",
                       "problems": ["EAGER_FETCHING"]
-                    }]
+                    }],
+                    "findings": [
+                      {
+                        "findingId": "AXLX-1107",
+                        "technology": "JPA",
+                        "title": "Avoid ordinal enum mappings",
+                        "concern": "RELIABILITY",
+                        "rationale": "${json-unit.any-string}",
+                        "member": "status"
+                      },
+                      {
+                        "findingId": "AXLX-1108",
+                        "technology": "JPA",
+                        "title": "Replace legacy date and time types with java.time",
+                        "concern": "RELIABILITY",
+                        "rationale": "${json-unit.any-string}",
+                        "member": "createdAt"
+                      },
+                      {
+                        "findingId": "AXLX-1100",
+                        "technology": "JPA",
+                        "title": "Prefer lazy fetching for associations",
+                        "concern": "PERFORMANCE",
+                        "rationale": "${json-unit.any-string}",
+                        "member": "customer"
+                      }
+                    ]
                   }]
                 }
                 """);
