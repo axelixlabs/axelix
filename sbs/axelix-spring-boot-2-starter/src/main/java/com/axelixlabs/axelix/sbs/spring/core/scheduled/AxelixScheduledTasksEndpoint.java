@@ -18,9 +18,6 @@
 package com.axelixlabs.axelix.sbs.spring.core.scheduled;
 
 import java.sql.SQLException;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.actuate.endpoint.web.annotation.RestControllerEndpoint;
@@ -38,7 +35,6 @@ import com.axelixlabs.axelix.common.contract.scheduledtask.ScheduledTaskExecuteR
 import com.axelixlabs.axelix.common.contract.scheduledtask.ScheduledTaskIntervalModifyRequest;
 import com.axelixlabs.axelix.common.contract.scheduledtask.ServiceScheduledTasks;
 import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockReleaseRequest;
-import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockState;
 
 /**
  * Custom actuator endpoint that provides information about {@link Scheduled @Scheduled} tasks.
@@ -52,12 +48,12 @@ import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockState;
 public class AxelixScheduledTasksEndpoint {
 
     private final ScheduledTaskService taskService;
-    private final ScheduledTasksAssembler<ScheduledAnnotationRunnable> scheduledTasksAssembler;
+    private final ScheduledTasksAssembler scheduledTasksAssembler;
     private final ObjectProvider<ShedLockService> shedLock;
 
     public AxelixScheduledTasksEndpoint(
             ScheduledTaskService taskService,
-            ScheduledTasksAssembler<ScheduledAnnotationRunnable> scheduledTasksAssembler,
+            ScheduledTasksAssembler scheduledTasksAssembler,
             ObjectProvider<ShedLockService> shedLock) {
         this.taskService = taskService;
         this.scheduledTasksAssembler = scheduledTasksAssembler;
@@ -66,16 +62,7 @@ public class AxelixScheduledTasksEndpoint {
 
     @GetMapping
     public ServiceScheduledTasks getScheduledTasks() {
-        List<ScheduledAnnotationRunnable> tasks = taskService.getAll().stream()
-                .filter(ScheduledAnnotationRunnable::hasAnnotatedMethod)
-                .collect(Collectors.toList());
-        ShedLockService locks = shedLock.getIfAvailable();
-        Map<String, ShedLockState> locksByTaskId = locks == null
-                ? Map.of()
-                : locks.read(tasks.stream()
-                        .collect(Collectors.toMap(
-                                ScheduledAnnotationRunnable::getId, ScheduledAnnotationRunnable::schedulable)));
-        return scheduledTasksAssembler.assemble(tasks, locksByTaskId);
+        return scheduledTasksAssembler.assemble();
     }
 
     @PostMapping("/shedlock/release")

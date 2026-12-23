@@ -44,7 +44,6 @@ import com.axelixlabs.axelix.sbs.spring.core.scheduled.DefaultScheduledTasksAsse
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.IntervalBasedTaskRescheduler;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.JdbcShedLock;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.JdbcShedLockProviderAdapter;
-import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledAnnotationRunnable;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledTaskExecutionHistory;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledTaskService;
 import com.axelixlabs.axelix.sbs.spring.core.scheduled.ScheduledTasksAssembler;
@@ -105,7 +104,7 @@ public class ScheduledTaskManagementAutoConfiguration {
     @Bean
     public AxelixScheduledTasksEndpoint axelixScheduledTasksEndpoint(
             ScheduledTaskService service,
-            ScheduledTasksAssembler<ScheduledAnnotationRunnable> scheduledTasksAssembler,
+            ScheduledTasksAssembler scheduledTasksAssembler,
             ObjectProvider<ShedLockService> shedLock) {
         return new AxelixScheduledTasksEndpoint(service, scheduledTasksAssembler, shedLock);
     }
@@ -146,7 +145,8 @@ public class ScheduledTaskManagementAutoConfiguration {
     }
 
     @Bean
-    public ScheduledTasksAssembler<ScheduledAnnotationRunnable> scheduledTasksAssembler() {
-        return new DefaultScheduledTasksAssembler();
+    public ScheduledTasksAssembler scheduledTasksAssembler(
+            ScheduledTaskService taskService, ObjectProvider<ShedLockService> shedLock) {
+        return new DefaultScheduledTasksAssembler(taskService, shedLock);
     }
 }

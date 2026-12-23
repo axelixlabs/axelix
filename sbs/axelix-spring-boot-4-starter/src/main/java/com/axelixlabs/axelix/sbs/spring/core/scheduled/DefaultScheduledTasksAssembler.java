@@ -21,9 +21,11 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.config.CronTask;
 import org.springframework.scheduling.config.FixedDelayTask;
 import org.springframework.scheduling.config.FixedRateTask;
@@ -45,11 +47,28 @@ import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockState;
  * @author Mikhail Polivakha
  * @author Vyacheslav Yanin
  */
-public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler<ScheduledAnnotationRunnable> {
+public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler {
+
+    private final ScheduledTaskService taskService;
+    private final ObjectProvider<ShedLockService> shedLock;
+
+    public DefaultScheduledTasksAssembler(ScheduledTaskService taskService, ObjectProvider<ShedLockService> shedLock) {
+        this.taskService = taskService;
+        this.shedLock = shedLock;
+    }
 
     @Override
-    public ServiceScheduledTasks assemble(
-            List<ScheduledAnnotationRunnable> tasks, Map<String, ShedLockState> locksByTaskId) {
+    public ServiceScheduledTasks assemble() {
+        List<ScheduledAnnotationRunnable> tasks = taskService.getAll().stream()
+                .filter(ScheduledAnnotationRunnable::hasAnnotatedMethod)
+                .toList();
+        ShedLockService locks = shedLock.getIfAvailable();
+        Map<String, ShedLockState> locksByTaskId = locks == null
+                ? Map.of()
+                : locks.read(tasks.stream()
+                        .collect(Collectors.toMap(
+                                ScheduledAnnotationRunnable::getId, ScheduledAnnotationRunnable::schedulable)));
+
         List<ScheduledCronTask> cron = new ArrayList<>();
         List<ScheduledFixedDelayTask> fixedDelay = new ArrayList<>();
         List<ScheduledFixedRateTask> fixedRate = new ArrayList<>();
