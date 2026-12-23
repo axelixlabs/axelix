@@ -16,3 +16,19 @@ AXLX-1201:
     bean before it has finished initializing. A cycle that requires constructor injection at every
     step can prevent the application from starting. Extract the shared logic into a separate bean
     that both sides can depend on.
+
+AXLX-1202:
+  title: Upgrade to a Spring Boot release line with OSS support
+  concern: SECURITY
+  rationale: >-
+    Open-source support for this Spring Boot release line has ended. Newly discovered vulnerabilities
+    may go unpatched in community releases. Upgrade to the latest patch of a Spring Boot release line
+    that still receives open-source updates.
+
+AXLX-1203:
+  title: Upgrade to a Spring Framework release line with OSS support
+  concern: SECURITY
+  rationale: >-
+    Open-source support for this Spring Framework release line has ended. Newly discovered
+    vulnerabilities may go unpatched in community releases. If Spring Boot manages your Spring
+    Framework version, upgrade to a Spring Boot release that includes a supported Framework version.
