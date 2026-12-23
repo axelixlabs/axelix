@@ -264,6 +264,12 @@ components:
           x-axelix-introduced-in: 1.4.0
           items:
             $ref: '#/components/schemas/QuartzJobExecutionResult'
+        springBatchExecutionHistory:
+          type: array
+          description: The latest completed Spring Batch executions observed by this starter instance, up to 10 per job bean.
+          x-axelix-introduced-in: 1.5.0
+          items:
+            $ref: '#/components/schemas/BatchJobExecution'
     HotSpotInsights:
       x-axelix-produced-by: starter
       x-axelix-introduced-in: 1.3.0
@@ -771,3 +777,167 @@ components:
         - RECOVERY
         - RETRY
         - UNKNOWN
+    BatchJobExecution:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: object
+      description: A completed Spring Batch job execution observed by this starter instance. Local date-times have no time zone.
+      required:
+        - observationId
+        - beanName
+        - executionId
+        - jobInstanceId
+        - jobName
+        - status
+        - exitCode
+        - exitDescription
+        - createdAt
+        - stepExecutionCount
+        - steps
+      properties:
+        observationId:
+          description: A UUID assigned to this observation and retained across repeated snapshots.
+          x-axelix-introduced-in: 1.5.0
+          type: string
+        beanName:
+          description: Name of the Spring bean whose job execution was observed.
+          x-axelix-introduced-in: 1.5.0
+          type: string
+        executionId:
+          description: Batch execution id, unique only within its repository; resourceless ids may be reused.
+          x-axelix-introduced-in: 1.5.0
+          type: integer
+          format: int64
+        jobInstanceId:
+          description: Batch job instance id, scoped to its repository.
+          x-axelix-introduced-in: 1.5.0
+          type: integer
+          format: int64
+        jobName:
+          description: Executed job name.
+          x-axelix-introduced-in: 1.5.0
+          type: string
+        status:
+          description: Batch execution status at snapshot time.
+          x-axelix-introduced-in: 1.5.0
+          type: string
+        exitCode:
+          description: Batch exit code.
+          x-axelix-introduced-in: 1.5.0
+          type: string
+        exitDescription:
+          description: Exit description, truncated to 1000 characters.
+          x-axelix-introduced-in: 1.5.0
+          type: string
+        createdAt:
+          description: Creation time.
+          x-axelix-introduced-in: 1.5.0
+          type: string
+        startedAt:
+          description: Start time, when available.
+          x-axelix-introduced-in: 1.5.0
+          type: ['string', 'null']
+        endedAt:
+          description: End time, when available.
+          x-axelix-introduced-in: 1.5.0
+          type: ['string', 'null']
+        stepExecutionCount:
+          description: Total number of observed step executions before applying the limit.
+          x-axelix-introduced-in: 1.5.0
+          type: integer
+          format: int32
+        steps:
+          description: Up to 20 observed step executions, prioritizing failed executions when the list is truncated.
+          x-axelix-introduced-in: 1.5.0
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchStepExecution'
+    BatchStepExecution:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: object
+      description: A snapshot of a step execution.
+      required:
+        - executionId
+        - name
+        - status
+        - exitCode
+        - exitDescription
+        - readCount
+        - writeCount
+        - filterCount
+        - readSkipCount
+        - processSkipCount
+        - writeSkipCount
+        - commitCount
+        - rollbackCount
+      properties:
+        executionId:
+          description: Step execution id.
+          x-axelix-introduced-in: 1.5.0
+          type: integer
+          format: int64
+        name:
+          description: Step name.
+          x-axelix-introduced-in: 1.5.0
+          type: string
+        status:
+          description: Batch status.
+          x-axelix-introduced-in: 1.5.0
+          type: string
+        exitCode:
+          description: Exit code.
+          x-axelix-introduced-in: 1.5.0
+          type: string
+        exitDescription:
+          description: Exit description, truncated to 1000 characters.
+          x-axelix-introduced-in: 1.5.0
+          type: string
+        startedAt:
+          description: Start time.
+          x-axelix-introduced-in: 1.5.0
+          type: ['string', 'null']
+        endedAt:
+          description: End time.
+          x-axelix-introduced-in: 1.5.0
+          type: ['string', 'null']
+        readCount:
+          description: Spring Batch readCount counter.
+          x-axelix-introduced-in: 1.5.0
+          type: integer
+          format: int64
+        writeCount:
+          description: Spring Batch writeCount counter.
+          x-axelix-introduced-in: 1.5.0
+          type: integer
+          format: int64
+        filterCount:
+          description: Spring Batch filterCount counter.
+          x-axelix-introduced-in: 1.5.0
+          type: integer
+          format: int64
+        readSkipCount:
+          description: Spring Batch readSkipCount counter.
+          x-axelix-introduced-in: 1.5.0
+          type: integer
+          format: int64
+        processSkipCount:
+          description: Spring Batch processSkipCount counter.
+          x-axelix-introduced-in: 1.5.0
+          type: integer
+          format: int64
+        writeSkipCount:
+          description: Spring Batch writeSkipCount counter.
+          x-axelix-introduced-in: 1.5.0
+          type: integer
+          format: int64
+        commitCount:
+          description: Spring Batch commitCount counter.
+          x-axelix-introduced-in: 1.5.0
+          type: integer
+          format: int64
+        rollbackCount:
+          description: Spring Batch rollbackCount counter.
+          x-axelix-introduced-in: 1.5.0
+          type: integer
+          format: int64

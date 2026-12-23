@@ -49,6 +49,7 @@ public class MasterPingAssembler {
                         .heap(memoryMXBean.getHeapMemoryUsage().getUsed()))
                 .transactions(insightsInfoProvider.getTransactions())
                 .scheduledTaskExecutions(insightsInfoProvider.getScheduledTaskExecutions())
-                .quartzExecutionHistory(insightsInfoProvider.getQuartzExecutionHistory());
+                .quartzExecutionHistory(insightsInfoProvider.getQuartzExecutionHistory())
+                .springBatchExecutionHistory(insightsInfoProvider.getSpringBatchExecutionHistory());
     }
 }

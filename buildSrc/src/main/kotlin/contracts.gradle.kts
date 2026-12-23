@@ -80,6 +80,7 @@ val contractSources = fileTree("$rootDir/common/src/main/resources/contract") { 
                         "TransactionAggregatedProfile", "TransactionOrigin", "TransactionalKey", "ExecutionStats",
                         "CountedLazyLoadingTarget", "LazyLoadingTarget", "ExternalCallInsight", "TypeExternalCall",
                         "JpaEntities", "MappedEntity", "FlaggedAssociation", "Association", "AssociationProblem", "QuartzJobExecutionResult", "QuartzJobExecutionType",
+                        "BatchJobExecution", "BatchStepExecution",
                     ).associateWith { schema -> "$basePackage.metadata.$schema" }
                 })
             } else {

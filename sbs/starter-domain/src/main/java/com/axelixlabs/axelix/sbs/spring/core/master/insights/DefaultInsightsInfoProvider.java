@@ -25,6 +25,7 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 import com.axelixlabs.axelix.common.contract.gclog.GcLogStatus;
+import com.axelixlabs.axelix.common.contract.metadata.BatchJobExecution;
 import com.axelixlabs.axelix.common.contract.metadata.CountedLazyLoadingTarget;
 import com.axelixlabs.axelix.common.contract.metadata.ExecutionStats;
 import com.axelixlabs.axelix.common.contract.metadata.ExternalCallInsight;
@@ -41,6 +42,7 @@ import com.axelixlabs.axelix.common.contract.metadata.TransactionOrigin;
 import com.axelixlabs.axelix.common.contract.metadata.TransactionalKey;
 import com.axelixlabs.axelix.common.contract.metadata.TypeExternalCall;
 import com.axelixlabs.axelix.common.domain.insights.FeatureId;
+import com.axelixlabs.axelix.sbs.spring.core.batch.SpringBatchExecutionHistory;
 import com.axelixlabs.axelix.sbs.spring.core.gclog.GcLogException;
 import com.axelixlabs.axelix.sbs.spring.core.gclog.GcLogService;
 import com.axelixlabs.axelix.sbs.spring.core.master.OpenSessionInViewStateProvider;
@@ -86,6 +88,9 @@ public class DefaultInsightsInfoProvider implements InsightsInfoProvider {
     @Nullable
     private final QuartzExecutionHistory quartzExecutionHistory;
 
+    @Nullable
+    private final SpringBatchExecutionHistory springBatchExecutionHistory;
+
     /**
      * Creates a new DefaultInsightsInfoProvider.
      */
@@ -98,6 +103,28 @@ public class DefaultInsightsInfoProvider implements InsightsInfoProvider {
             JpaEntitiesProfileProvider entitiesMapProvider,
             @Nullable ScheduledTaskExecutionHistory scheduledTaskExecutionHistory,
             @Nullable QuartzExecutionHistory quartzExecutionHistory) {
+        this(
+                openSessionInViewStateProvider,
+                gcLogService,
+                vmOptionsAccessor,
+                transactionStatsCollector,
+                transactionAttributesRegistry,
+                entitiesMapProvider,
+                scheduledTaskExecutionHistory,
+                quartzExecutionHistory,
+                null);
+    }
+
+    public DefaultInsightsInfoProvider(
+            OpenSessionInViewStateProvider openSessionInViewStateProvider,
+            @Nullable GcLogService gcLogService,
+            VmOptionsAccessor vmOptionsAccessor,
+            TransactionStatsCollector transactionStatsCollector,
+            TransactionAttributesRegistry transactionAttributesRegistry,
+            JpaEntitiesProfileProvider entitiesMapProvider,
+            @Nullable ScheduledTaskExecutionHistory scheduledTaskExecutionHistory,
+            @Nullable QuartzExecutionHistory quartzExecutionHistory,
+            @Nullable SpringBatchExecutionHistory springBatchExecutionHistory) {
         this.openSessionInViewStateProvider = openSessionInViewStateProvider;
         this.gcLogService = gcLogService;
         this.vmOptionsAccessor = vmOptionsAccessor;
@@ -106,6 +133,7 @@ public class DefaultInsightsInfoProvider implements InsightsInfoProvider {
         this.entitiesMapProvider = entitiesMapProvider;
         this.scheduledTaskExecutionHistory = scheduledTaskExecutionHistory;
         this.quartzExecutionHistory = quartzExecutionHistory;
+        this.springBatchExecutionHistory = springBatchExecutionHistory;
     }
 
     @Override
@@ -122,7 +150,8 @@ public class DefaultInsightsInfoProvider implements InsightsInfoProvider {
                         .enabled(openSessionInViewStateProvider.isOpenSessionInViewEnabled())))
                 .persistenceInsights(assemblePersistenceInsights())
                 .scheduledTaskExecutions(getScheduledTaskExecutions())
-                .quartzExecutionHistory(getQuartzExecutionHistory());
+                .quartzExecutionHistory(getQuartzExecutionHistory())
+                .springBatchExecutionHistory(getSpringBatchExecutionHistory());
     }
 
     @Override
@@ -133,6 +162,11 @@ public class DefaultInsightsInfoProvider implements InsightsInfoProvider {
     @Override
     public List<QuartzJobExecutionResult> getQuartzExecutionHistory() {
         return quartzExecutionHistory != null ? quartzExecutionHistory.getExecutions() : List.of();
+    }
+
+    @Override
+    public List<BatchJobExecution> getSpringBatchExecutionHistory() {
+        return springBatchExecutionHistory != null ? springBatchExecutionHistory.getExecutions() : List.of();
     }
 
     @Override

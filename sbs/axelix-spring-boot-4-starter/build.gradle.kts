@@ -41,6 +41,7 @@ dependencies {
         exclude(group = "org.springframework")
     }
     compileOnly("org.quartz-scheduler:quartz")
+    compileOnly("org.springframework.batch:spring-batch-core")
 
     // processor
     annotationProcessor("org.springframework.boot:spring-boot-configuration-processor:${springBootVersion}")

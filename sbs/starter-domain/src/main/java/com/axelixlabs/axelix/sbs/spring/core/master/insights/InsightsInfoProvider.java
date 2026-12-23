@@ -19,6 +19,7 @@ package com.axelixlabs.axelix.sbs.spring.core.master.insights;
 
 import java.util.List;
 
+import com.axelixlabs.axelix.common.contract.metadata.BatchJobExecution;
 import com.axelixlabs.axelix.common.contract.metadata.Insights;
 import com.axelixlabs.axelix.common.contract.metadata.QuartzJobExecutionResult;
 import com.axelixlabs.axelix.common.contract.metadata.ScheduledTaskExecution;
@@ -52,4 +53,11 @@ public interface InsightsInfoProvider {
      * @return the latest completed Quartz job executions observed by this starter instance.
      */
     List<QuartzJobExecutionResult> getQuartzExecutionHistory();
+
+    /**
+     * Returns the completed Spring Batch executions kept by this starter instance.
+     */
+    default List<BatchJobExecution> getSpringBatchExecutionHistory() {
+        return List.of();
+    }
 }

@@ -93,7 +93,8 @@ public class DefaultHeartBeatMetadataAssembler implements HeartBeatMetadataAssem
                         .heap(memoryMXBean.getHeapMemoryUsage().getUsed()))
                 .transactions(insightsInfoProvider.getTransactions())
                 .scheduledTaskExecutions(insightsInfoProvider.getScheduledTaskExecutions())
-                .quartzExecutionHistory(insightsInfoProvider.getQuartzExecutionHistory());
+                .quartzExecutionHistory(insightsInfoProvider.getQuartzExecutionHistory())
+                .springBatchExecutionHistory(insightsInfoProvider.getSpringBatchExecutionHistory());
     }
 
     private String generateNamePostfix() {
