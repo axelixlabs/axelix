@@ -25,7 +25,7 @@ import org.springframework.batch.core.JobExecution;
 import org.springframework.batch.core.JobExecutionListener;
 
 /**
- * Records completed executions of a Spring Batch job bean.
+ * Tracks active and completed executions of a Spring Batch job bean.
  *
  * @author Nikita Kirillov
  */
@@ -36,15 +36,25 @@ final class AxelixSpringBatchJobExecutionListener implements JobExecutionListene
     private final String jobName;
     private final String beanName;
     private final SpringBatchExecutionHistory history;
+    private final AxelixSpringBatchService<JobExecution> batchService;
 
-    AxelixSpringBatchJobExecutionListener(SpringBatchExecutionHistory history, String beanName, String jobName) {
+    AxelixSpringBatchJobExecutionListener(
+            SpringBatchExecutionHistory history,
+            AxelixSpringBatchService<JobExecution> batchService,
+            String beanName,
+            String jobName) {
         this.history = history;
+        this.batchService = batchService;
         this.beanName = beanName;
         this.jobName = jobName;
     }
 
     @Override
-    public void beforeJob(@NonNull JobExecution execution) {}
+    public void beforeJob(@NonNull JobExecution execution) {
+        if (jobName.equals(execution.getJobInstance().getJobName())) {
+            batchService.started(beanName, execution);
+        }
+    }
 
     @Override
     public void afterJob(@NonNull JobExecution execution) {
@@ -52,6 +62,7 @@ final class AxelixSpringBatchJobExecutionListener implements JobExecutionListene
             return;
         }
         try {
+            batchService.finished(beanName, execution);
             history.record(SpringBatchExecutionMapper.toJobExecution(beanName, execution));
         } catch (RuntimeException e) {
             log.warn("Cannot record Spring Batch job execution {}", execution.getId(), e);
