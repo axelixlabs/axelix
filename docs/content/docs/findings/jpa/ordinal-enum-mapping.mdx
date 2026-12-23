@@ -1,0 +1,36 @@
+---
+title: ORDINAL_ENUM. Enum values are stored by position
+description: "How reordering Java enum constants can change the meaning of existing database rows."
+---
+
+<ReleasedInNotice version="1.4.0" />
+
+[Entities Map](../../features/spring-framework/entities-map.mdx#detected-problems) reports **Ordinal enum mapping**
+when an attribute has `@Enumerated(EnumType.ORDINAL)` or simply `@Enumerated`.
+If the annotation is absent, Axelix skips the attribute.
+
+This JPA check identifies the affected attribute by name. It has no catalog ID, concern, or severity yet.
+
+## Why it matters
+
+Suppose an order has a `status` attribute with this mapping.
+
+```java
+enum Status { CREATED, SHIPPED }
+
+@Enumerated(EnumType.ORDINAL)
+private Status status;
+```
+
+The database stores the position of each constant, starting at zero. A shipped order therefore stores `1`.
+If you insert `PAID` between `CREATED` and `SHIPPED`, the application reads that same row as `PAID`.
+
+## What to change
+
+Before switching to `@Enumerated(EnumType.STRING)`, plan a data migration using the original enum order.
+In this example, convert `0` to `CREATED` and `1` to `SHIPPED`. Then verify that existing orders still have
+the same status when the application reads them by name.
+
+## See also
+
+- [What is a finding?](../what-is-a-finding.mdx)

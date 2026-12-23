@@ -1,0 +1,32 @@
+---
+title: AXLX-1200. Cron job has no explicit time zone
+description: "Why the same cron expression can trigger a job at different times across deployments."
+---
+
+<UpcomingReleaseNotice />
+
+When a cron job has no explicit `zone`, Spring uses the scheduler's default time zone.
+In [Scheduled Tasks](../../features/spring-framework/scheduled-tasks.mdx), look for **No zone set in @Scheduled**
+under **Time zone**. This also applies when a placeholder in `zone` resolves to an empty string.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Spring Boot | Reliability | 2 (Low) |
+
+For example, `0 0 0 * * *` runs at midnight. If you move a job from a scheduler using UTC to one using
+`Asia/Tokyo`, it runs nine hours earlier.
+
+## What to change
+
+Set `zone` on `@Scheduled` to the time zone the job should follow.
+For example, this job runs at midnight UTC regardless of the scheduler's default.
+
+```java
+@Scheduled(cron = "0 0 0 * * *", zone = "UTC")
+```
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)

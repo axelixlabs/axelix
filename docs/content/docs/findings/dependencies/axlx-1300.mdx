@@ -1,0 +1,28 @@
+---
+title: AXLX-1300. Dependency is discontinued
+description: "Why even the latest version of a discontinued library can leave an application without security fixes."
+---
+
+In [Dependency Health](../../ui-guide/dashboard/dependency-health.mdx#finding-a-library), filter by **Discontinued**
+to find libraries whose maintainers plan no further releases.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Dependencies | Security | 4 (High) |
+
+Discontinued projects no longer receive security fixes. Because the status applies to the whole project,
+even the latest version can leave you exposed if someone discovers a vulnerability.
+
+## What to change
+
+1. Expand the library in **Dependency Health** to see which applications use it and which versions they resolve.
+2. Remove the dependency from applications that no longer need it.
+3. If an application still needs the library, migrate to a maintained alternative.
+   Check the library details for a successor or recommended replacement.
+   For example, Axelix lists `org.apache.logging.log4j:log4j-core` as the successor to `log4j:log4j`.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)

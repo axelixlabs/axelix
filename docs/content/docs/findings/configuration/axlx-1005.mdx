@@ -1,0 +1,63 @@
+---
+title: AXLX-1005. Hibernate logs SQL parameter values
+description: "How tokens and personal data can reach application logs even when SQL statements contain only placeholders."
+---
+
+Axelix flags `logging.level.org.hibernate.orm.jdbc.bind` when its effective value is `TRACE`.
+In [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values), look for **Dangerous value**
+on the active property. Axelix skips masked values and values that another property source overrides.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Security | 4 (High) |
+
+Consider a service that stores a password reset token. The SQL statement alone reveals no token value.
+
+```sql
+insert into password_reset (user_id, token) values (?, ?)
+```
+
+At `TRACE`, Hibernate can log both the user ID and the token as it binds them to the placeholders.
+Anyone who can read the application logs could see those values without access to the database.
+Even if the transaction rolls back, the log entries remain.
+
+## Why turning off console SQL doesn't stop parameter logging
+
+`spring.jpa.show-sql=true` sends SQL statements directly to standard output, bypassing the application's
+logging system. Changing logger levels or filters won't stop that output.
+
+Hibernate logs parameter values separately through `org.hibernate.orm.jdbc.bind`.
+Setting `spring.jpa.show-sql=false` stops the direct console output but leaves the parameter logger at its
+configured level.
+
+## What to change
+
+Set the parameter logger to `INFO` in the property source that supplies the active value.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+logging.level.org.hibernate.orm.jdbc.bind=INFO
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+logging:
+  level:
+    org.hibernate.orm.jdbc.bind: INFO
+```
+
+  </Tab>
+</Tabs>
+
+If you still need to inspect SQL statements, use [Loggers](../../features/insights/loggers/loggers.mdx)
+to set `org.hibernate.SQL` to `DEBUG` temporarily. Leave the parameter logger at `INFO`.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)

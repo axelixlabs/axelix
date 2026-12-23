@@ -1,0 +1,82 @@
+---
+title: What is a finding?
+description: "How to understand a problem Axelix detects and decide when to address it."
+---
+
+A **finding** describes a problem Axelix detects in your application and explains its potential impact.
+
+Suppose your service looks up a password reset token with a query that contains `where token = ?`.
+The SQL statement shows a placeholder, but at `TRACE` Hibernate can log the actual token it binds to `?`.
+Someone with access to those logs could use the token to reset the user's password before it expires.
+
+Axelix reports this risk as [AXLX-1005. Hibernate logs SQL parameter values](./configuration/axlx-1005.mdx)
+when the service sets Hibernate's SQL parameter logger to `TRACE`. Axelix detects the setting from the
+service's configuration without reading the logs or seeing the token.
+
+## Anatomy of an Axelix finding
+
+<UpcomingReleaseNotice />
+
+Each finding in the Axelix catalog has six parts. Here's how to read them using `AXLX-1005` as an example.
+
+### 1. ID
+
+The **ID** uniquely identifies a finding in the catalog. It starts with `AXLX-` followed by four digits
+and stays the same across services. If two services log SQL parameter values, Axelix reports `AXLX-1005` for both.
+Include the service name alongside the ID so your team knows where to investigate.
+
+### 2. Title
+
+The **title** states *what* is wrong. Here, **Hibernate logs SQL parameter values** tells you that
+the logs can contain the actual value behind the `?` placeholder.
+
+### 3. Rationale
+
+The **rationale** explains *why* the problem matters and what can go wrong. Hibernate logs the parameter
+before the database executes the statement. Even if the query fails or the transaction rolls back,
+the token can remain in the logs.
+
+### 4. Category
+
+The **category** tells you *where* to look. Although the example involves a database query, `AXLX-1005`
+belongs to **Configuration** because a logging property triggers it. The property to check is
+`logging.level.org.hibernate.orm.jdbc.bind`.
+
+### 5. Concern
+
+The **concern** tells you *what's at risk*. Each finding has one primary concern. For `AXLX-1005`,
+it's **Security** because someone who can read the logs could gain access to a user's account.
+
+| Concern | What could go wrong |
+|---|---|
+| Security | A service could expose sensitive data or depend on a library that no longer receives security fixes. |
+| Performance | A request could do unnecessary work, such as loading data it never uses. |
+| Reliability | A service could behave unexpectedly, for example when a scheduled job runs in a different time zone. |
+
+### 6. Severity
+
+The **severity** tells you *how urgently* to act. Axelix rates `AXLX-1005` **4 (High)**, so you should
+prioritize the fix. The score stays the same across applications. If several services report this finding,
+start with the ones that handle sensitive data such as password reset tokens.
+
+| Score | Severity | When to act |
+|---|---|---|
+| 1 | Informational | No action required. |
+| 2 | Low | Address it when convenient. |
+| 3 | Moderate | Plan a fix. |
+| 4 | High | Prioritize the fix. |
+| 5 | Critical | Act immediately. |
+
+## Examples by category
+
+Each example explains why the finding matters and includes a **What to change** section with steps to address it.
+
+| Category | What to inspect | Example |
+|---|---|---|
+| Configuration | Effective property values | [AXLX-1005. Hibernate logs SQL parameter values](./configuration/axlx-1005.mdx) |
+| JPA | Entity mappings | [ORDINAL_ENUM. Enum values are stored by position](./jpa/ordinal-enum-mapping.mdx) |
+| Spring Boot | Spring behavior, such as task scheduling | [AXLX-1200. Cron job has no explicit time zone](./spring-boot/axlx-1200.mdx) |
+| Dependencies | Library maintenance status | [AXLX-1300. Dependency is discontinued](./dependencies/axlx-1300.mdx) |
+
+**Entities Map** reports JPA findings by check name and affected field. These checks have no catalog ID,
+concern, or severity yet.

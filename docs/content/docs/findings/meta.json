@@ -1,0 +1,4 @@
+{
+    "title": "Findings",
+    "pages": ["what-is-a-finding", "configuration", "jpa", "spring-boot", "dependencies"]
+}

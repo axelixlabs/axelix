@@ -9,6 +9,8 @@ const config = {
     basePath: BASE_PATH,
     reactStrictMode: true,
     output: "standalone",
+    // Turbopack needs its own polling interval when Watchpack uses polling.
+    watchOptions: process.env.WATCHPACK_POLLING === "true" ? { pollIntervalMs: 1000 } : undefined,
     // `source` and `destination` are prefixed with `basePath` automatically.
     // Not permanent (308): if "1.x" ever becomes a real archived version again, this
     // redirect gets replaced by actual content, and a browser must not have cached it forever.
