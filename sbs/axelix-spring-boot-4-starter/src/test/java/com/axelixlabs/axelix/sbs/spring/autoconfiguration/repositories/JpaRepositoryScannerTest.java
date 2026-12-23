@@ -52,7 +52,14 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.data.repository.NoRepositoryBean;
 
+import com.axelixlabs.axelix.common.contract.metadata.JpaRepositoryCheck;
+import com.axelixlabs.axelix.common.contract.metadata.JpaRepositoryFinding;
+import com.axelixlabs.axelix.common.contract.metadata.JpaRepositoryProfile;
+import com.axelixlabs.axelix.sbs.spring.autoconfiguration.AxelixInfoPropertiesAutoConfiguration;
+import com.axelixlabs.axelix.sbs.spring.autoconfiguration.AxelixMasterProtocolAutoConfiguration;
 import com.axelixlabs.axelix.sbs.spring.autoconfiguration.JpaRepositoryInspectionAutoConfiguration;
+import com.axelixlabs.axelix.sbs.spring.autoconfiguration.LibraryInformationProviderAutoConfiguration;
+import com.axelixlabs.axelix.sbs.spring.core.master.BasicRegistrationMetadataAssembler;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.Finding;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.Finding.Check;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner;
@@ -77,6 +84,30 @@ class JpaRepositoryScannerTest {
 
     @Autowired
     private EntityManagerFactory factory;
+
+    @Test
+    void includesInspectedRepositoriesInRegistration(@Autowired BasicRegistrationMetadataAssembler assembler) {
+        // when.
+        List<JpaRepositoryProfile> repositories = assembler
+                .assemble()
+                .getInsights()
+                .getPersistenceInsights()
+                .getJpaRepositories()
+                .getRepositories();
+
+        // then.
+        assertThat(repositories)
+                .extracting(JpaRepositoryProfile::getRepositoryInterface)
+                .containsExactly(CustomerRepository.class.getName(), PurchaseRepository.class.getName());
+        assertThat(repositories.get(0).getMethods())
+                .filteredOn(method -> method.getName().equals("details"))
+                .singleElement()
+                .satisfies(method -> assertThat(method.getFindings())
+                        .extracting(JpaRepositoryFinding::getCheck)
+                        .containsExactly(
+                                JpaRepositoryCheck.PARALLEL_FETCH_JOINS,
+                                JpaRepositoryCheck.PAGINATION_WITH_COLLECTION_FETCH));
+    }
 
     @Test
     void discoversRepositoryInterfacesAndOverloadsWithoutExecutingSql() {
@@ -240,7 +271,10 @@ class JpaRepositoryScannerTest {
     @ImportAutoConfiguration({
         DataSourceAutoConfiguration.class,
         HibernateJpaAutoConfiguration.class,
-        JpaRepositoryInspectionAutoConfiguration.class
+        JpaRepositoryInspectionAutoConfiguration.class,
+        AxelixInfoPropertiesAutoConfiguration.class,
+        LibraryInformationProviderAutoConfiguration.class,
+        AxelixMasterProtocolAutoConfiguration.class
     })
     @EnableJpaRepositories(considerNestedRepositories = true)
     @EntityScan(basePackageClasses = Customer.class)

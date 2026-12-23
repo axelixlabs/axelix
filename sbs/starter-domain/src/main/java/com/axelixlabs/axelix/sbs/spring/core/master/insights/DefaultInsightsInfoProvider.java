@@ -47,6 +47,7 @@ import com.axelixlabs.axelix.sbs.spring.core.gclog.GcLogException;
 import com.axelixlabs.axelix.sbs.spring.core.gclog.GcLogService;
 import com.axelixlabs.axelix.sbs.spring.core.master.OpenSessionInViewStateProvider;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.MethodClassKey;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryProfileProvider;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.transaction.AggregatedExternalCall;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.transaction.PerformanceStats;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.transaction.TransactionAttributesRegistry;
@@ -83,6 +84,9 @@ public class DefaultInsightsInfoProvider implements InsightsInfoProvider {
     private final JpaEntitiesProfileProvider entitiesMapProvider;
 
     @Nullable
+    private final JpaRepositoryProfileProvider repositoriesProvider;
+
+    @Nullable
     private final ScheduledTaskExecutionHistory scheduledTaskExecutionHistory;
 
     @Nullable
@@ -101,6 +105,7 @@ public class DefaultInsightsInfoProvider implements InsightsInfoProvider {
             TransactionStatsCollector transactionStatsCollector,
             TransactionAttributesRegistry transactionAttributesRegistry,
             JpaEntitiesProfileProvider entitiesMapProvider,
+            @Nullable JpaRepositoryProfileProvider repositoriesProvider,
             @Nullable ScheduledTaskExecutionHistory scheduledTaskExecutionHistory,
             @Nullable QuartzExecutionHistory quartzExecutionHistory) {
         this(
@@ -131,6 +136,7 @@ public class DefaultInsightsInfoProvider implements InsightsInfoProvider {
         this.transactionStatsCollector = transactionStatsCollector;
         this.transactionAttributesRegistry = transactionAttributesRegistry;
         this.entitiesMapProvider = entitiesMapProvider;
+        this.repositoriesProvider = repositoriesProvider;
         this.scheduledTaskExecutionHistory = scheduledTaskExecutionHistory;
         this.quartzExecutionHistory = quartzExecutionHistory;
         this.springBatchExecutionHistory = springBatchExecutionHistory;
@@ -201,7 +207,10 @@ public class DefaultInsightsInfoProvider implements InsightsInfoProvider {
 
     private PersistenceInsights assemblePersistenceInsights() {
         JpaEntities jpaEntities = entitiesMapProvider.getEntities();
-        return new PersistenceInsights().transactions(getTransactions()).entitiesMap(jpaEntities);
+        return new PersistenceInsights()
+                .transactions(getTransactions())
+                .entitiesMap(jpaEntities)
+                .jpaRepositories(repositoriesProvider == null ? null : repositoriesProvider.getRepositories());
     }
 
     private static List<CountedLazyLoadingTarget> convertLazyLoadingTargets(
