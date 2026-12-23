@@ -98,6 +98,16 @@ class EntitiesMcpServerToolsTest extends AbstractMcpServerToolsTest {
                             "mapping": "@ManyToOne(fetch = FetchType.EAGER)",
                             "problems": ["EAGER_FETCHING"]
                           }
+                        ],
+                        "findings": [
+                          {
+                            "findingId": "AXLX-1100",
+                            "technology": "JPA",
+                            "title": "Prefer lazy fetching for associations",
+                            "concern": "PERFORMANCE",
+                            "rationale": "${json-unit.any-string}",
+                            "member": "items"
+                          }
                         ]
                       },
                       {
@@ -106,7 +116,25 @@ class EntitiesMcpServerToolsTest extends AbstractMcpServerToolsTest {
                         "associationsCount": 0,
                         "ordinalEnumAttributes": ["status"],
                         "legacyTemporalAttributes": ["createdAt"],
-                        "flaggedAssociations": []
+                        "flaggedAssociations": [],
+                        "findings": [
+                          {
+                            "findingId": "AXLX-1107",
+                            "technology": "JPA",
+                            "title": "Avoid ordinal enum mappings",
+                            "concern": "RELIABILITY",
+                            "rationale": "${json-unit.any-string}",
+                            "member": "status"
+                          },
+                          {
+                            "findingId": "AXLX-1108",
+                            "technology": "JPA",
+                            "title": "Replace legacy date and time types with java.time",
+                            "concern": "RELIABILITY",
+                            "rationale": "${json-unit.any-string}",
+                            "member": "createdAt"
+                          }
+                        ]
                       }
                     ]
                     """);
@@ -141,6 +169,16 @@ class EntitiesMcpServerToolsTest extends AbstractMcpServerToolsTest {
                           "association": { "entity": "Order", "field": "items" },
                           "mapping": "@ManyToOne(fetch = FetchType.EAGER)",
                           "problems": ["EAGER_FETCHING"]
+                        }
+                      ],
+                      "findings": [
+                        {
+                          "findingId": "AXLX-1100",
+                          "technology": "JPA",
+                          "title": "Prefer lazy fetching for associations",
+                          "concern": "PERFORMANCE",
+                          "rationale": "${json-unit.any-string}",
+                          "member": "items"
                         }
                       ]
                     }
@@ -182,7 +220,8 @@ class EntitiesMcpServerToolsTest extends AbstractMcpServerToolsTest {
                         "associationsCount": 0,
                         "ordinalEnumAttributes": [],
                         "legacyTemporalAttributes": [],
-                        "flaggedAssociations": []
+                        "flaggedAssociations": [],
+                        "findings": []
                       }
                     ]
                     """);

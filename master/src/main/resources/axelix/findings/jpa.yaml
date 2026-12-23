@@ -1,2 +1,68 @@
-# Finding IDs are shared across all technologies.
-{}
+# JPA findings start at AXLX-1100. Reserve AXLX-1000 through AXLX-1099 for configuration.
+
+AXLX-1100:
+  title: Prefer lazy fetching for associations
+  concern: PERFORMANCE
+  rationale: >-
+    Eager fetching loads the association even when the caller never uses it. This can add joins
+    or extra queries to every load. Fetch the association explicitly in queries that need it.
+
+AXLX-1101:
+  title: Fix ineffective lazy loading of one-to-one associations
+  concern: PERFORMANCE
+  rationale: >-
+    Hibernate can load the related entity immediately despite FetchType.LAZY, adding queries even
+    when the association is never used. Check whether the mapping allows a proxy or whether bytecode
+    enhancement can defer loading.
+
+AXLX-1102:
+  title: Use a Set for many-to-many associations
+  concern: PERFORMANCE
+  rationale: >-
+    When an element is removed from a List, Hibernate may delete all join rows for the owner and
+    insert the remaining rows again. A Set can avoid this work when order and duplicates are irrelevant.
+
+AXLX-1103:
+  title: Review cascading entity removals
+  concern: PERFORMANCE
+  rationale: >-
+    CascadeType.REMOVE and CascadeType.ALL can make Hibernate load and delete related entities one
+    at a time. Check whether each related entity should be removed with its parent and whether it
+    needs individual lifecycle callbacks.
+
+AXLX-1104:
+  title: Avoid unidirectional one-to-many associations
+  concern: PERFORMANCE
+  rationale: >-
+    A unidirectional one-to-many mapping can require a join table or extra updates to maintain the
+    relationship. Consider letting the child own the foreign key and using mappedBy on the parent.
+
+AXLX-1105:
+  title: Exclude associations from toString()
+  concern: PERFORMANCE
+  rationale: >-
+    Logging an entity can trigger lazy loading when toString() reads an association. This can issue
+    extra queries or fail after the persistence context closes. Include only basic fields in the output.
+
+AXLX-1106:
+  title: Exclude associations from equals() and hashCode()
+  concern: RELIABILITY
+  rationale: >-
+    Reading associations during comparisons can trigger lazy loading after the persistence context
+    closes. Changes to an association can also change the hash code of an entity already stored in a Set
+    or used as a Map key.
+
+AXLX-1107:
+  title: Avoid ordinal enum mappings
+  concern: RELIABILITY
+  rationale: >-
+    Ordinal mapping stores the position of each enum constant. Inserting or reordering constants can
+    silently change the meaning of existing rows. Plan a data migration before switching to EnumType.STRING.
+
+AXLX-1108:
+  title: Replace legacy date and time types with java.time
+  concern: RELIABILITY
+  rationale: >-
+    Legacy date and time types are mutable, so code holding a reference can change an entity's value
+    unexpectedly. Choose an immutable type that matches the stored value, such as LocalDate for a
+    calendar date, LocalTime for a time of day or Instant for a point in time.
