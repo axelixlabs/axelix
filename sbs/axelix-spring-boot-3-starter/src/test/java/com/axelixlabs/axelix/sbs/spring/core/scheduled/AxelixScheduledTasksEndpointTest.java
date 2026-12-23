@@ -677,14 +677,14 @@ class AxelixScheduledTasksEndpointTest {
         }
 
         @Bean
-        public ScheduledTasksAssembler serviceScheduledTasksAssembler(ScheduledTaskService service) {
-            return new DefaultScheduledTasksAssembler(service);
+        public ScheduledTasksAssembler<ScheduledAnnotationRunnable> serviceScheduledTasksAssembler() {
+            return new DefaultScheduledTasksAssembler();
         }
 
         @Bean
         public AxelixScheduledTasksEndpoint scheduledTasksEndpointExtension(
                 ScheduledTaskService service,
-                ScheduledTasksAssembler scheduledTasksAssembler,
+                ScheduledTasksAssembler<ScheduledAnnotationRunnable> scheduledTasksAssembler,
                 ObjectProvider<ShedLockService> shedLock) {
             return new AxelixScheduledTasksEndpoint(service, scheduledTasksAssembler, shedLock);
         }

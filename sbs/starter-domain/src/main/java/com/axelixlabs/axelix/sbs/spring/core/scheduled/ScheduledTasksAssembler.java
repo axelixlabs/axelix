@@ -17,19 +17,24 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.scheduled;
 
-import org.jspecify.annotations.Nullable;
+import java.util.List;
+import java.util.Map;
 
 import com.axelixlabs.axelix.common.contract.scheduledtask.ServiceScheduledTasks;
+import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockState;
 
 /**
  * Assembles detailed information about scheduled tasks.
  *
+ * @param <T> the scheduled task type of the starter.
  * @author Sergey Cherkasov
  */
-public interface ScheduledTasksAssembler {
+public interface ScheduledTasksAssembler<T> {
 
     /**
+     * @param tasks the annotated scheduled tasks.
+     * @param locksByTaskId lock states for tasks with a resolved ShedLock name.
      * @return assembled {@link ServiceScheduledTasks}.
      */
-    ServiceScheduledTasks assemble(@Nullable ShedLockService shedLock);
+    ServiceScheduledTasks assemble(List<T> tasks, Map<String, ShedLockState> locksByTaskId);
 }

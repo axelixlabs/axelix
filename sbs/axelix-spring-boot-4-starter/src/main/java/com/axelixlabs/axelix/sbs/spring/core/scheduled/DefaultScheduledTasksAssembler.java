@@ -21,7 +21,6 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 
@@ -46,31 +45,18 @@ import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockState;
  * @author Mikhail Polivakha
  * @author Vyacheslav Yanin
  */
-public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler {
-
-    private final ScheduledTaskService service;
-
-    public DefaultScheduledTasksAssembler(ScheduledTaskService service) {
-        this.service = service;
-    }
+public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler<ScheduledAnnotationRunnable> {
 
     @Override
-    public ServiceScheduledTasks assemble(@Nullable ShedLockService shedLock) {
+    public ServiceScheduledTasks assemble(
+            List<ScheduledAnnotationRunnable> tasks, Map<String, ShedLockState> locksByTaskId) {
         List<ScheduledCronTask> cron = new ArrayList<>();
         List<ScheduledFixedDelayTask> fixedDelay = new ArrayList<>();
         List<ScheduledFixedRateTask> fixedRate = new ArrayList<>();
         List<ScheduledCustomTask> custom = new ArrayList<>();
 
-        List<ScheduledAnnotationRunnable> tasks = service.getAll().stream()
-                .filter(ScheduledAnnotationRunnable::hasAnnotatedMethod)
-                .collect(Collectors.toList());
-        Map<String, ShedLockState> locks = shedLock == null
-                ? Map.of()
-                : shedLock.read(tasks.stream()
-                        .collect(Collectors.toMap(
-                                ScheduledAnnotationRunnable::getId, ScheduledAnnotationRunnable::schedulable)));
-        tasks.forEach(
-                task -> assembleScheduledTasks(task, locks.get(task.getId()), cron, fixedDelay, fixedRate, custom));
+        tasks.forEach(task ->
+                assembleScheduledTasks(task, locksByTaskId.get(task.getId()), cron, fixedDelay, fixedRate, custom));
 
         return new ServiceScheduledTasks()
                 .cron(cron)
