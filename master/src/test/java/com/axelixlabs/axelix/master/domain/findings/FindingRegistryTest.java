@@ -45,6 +45,7 @@ class FindingRegistryTest {
         // then.
         assertThat(findings).extracting(AxelixFinding::id).containsExactlyElementsOf(ids);
         assertThat(findings).allSatisfy(finding -> {
+            assertThat(finding.technology()).isEqualTo(Technology.CONFIGURATION);
             assertThat(finding.title()).isNotBlank();
             assertThat(finding.rationale()).isNotBlank();
         });

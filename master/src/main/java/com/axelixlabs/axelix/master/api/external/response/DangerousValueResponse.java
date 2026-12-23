@@ -23,12 +23,18 @@ import com.axelixlabs.axelix.master.domain.DangerousPropertyValue.DangerousValue
 import com.axelixlabs.axelix.master.domain.findings.AxelixFinding;
 import com.axelixlabs.axelix.master.domain.findings.Concern;
 import com.axelixlabs.axelix.master.domain.findings.FindingRegistry;
+import com.axelixlabs.axelix.master.domain.findings.Technology;
 
 /**
  * A finding and the recommended alternative for the matching property value.
  */
 public record DangerousValueResponse(
-        String findingId, String title, Concern concern, String rationale, String alternativeExample) {
+        String findingId,
+        Technology technology,
+        String title,
+        Concern concern,
+        String rationale,
+        String alternativeExample) {
 
     public static @Nullable DangerousValueResponse from(@Nullable DangerousValue value) {
         if (value == null) {
@@ -36,6 +42,11 @@ public record DangerousValueResponse(
         }
         AxelixFinding finding = FindingRegistry.getFinding(value.findingId());
         return new DangerousValueResponse(
-                finding.id().value(), finding.title(), finding.concern(), finding.rationale(), value.alternative());
+                finding.id().value(),
+                finding.technology(),
+                finding.title(),
+                finding.concern(),
+                finding.rationale(),
+                value.alternative());
     }
 }

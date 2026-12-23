@@ -110,6 +110,7 @@ public class ConfigPropsApiTest extends AbstractProtectedEndpointTest {
                   "value": "*",
                   "dangerousValue": {
                     "findingId": "AXLX-1017",
+                    "technology": "CONFIGURATION",
                     "title": "Limit HTTP exposure of Actuator endpoints",
                     "concern": "SECURITY",
                     "rationale": "Every actuator endpoint present on the classpath is exposed over HTTP, including the ones that dump the heap, the thread stacks, the environment and the configuration properties. The endpoints that are actually needed are better listed explicitly.",
