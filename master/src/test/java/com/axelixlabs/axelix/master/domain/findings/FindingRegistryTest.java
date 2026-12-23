@@ -35,7 +35,7 @@ class FindingRegistryTest {
 
     @ParameterizedTest // GH-2074
     @EnumSource(DangerousPropertyValue.class)
-    void resolvesEveryDangerousValueToAnActionableFinding(DangerousPropertyValue property) {
+    void resolvesEveryDangerousValueToAConfigurationFinding(DangerousPropertyValue property) {
         // given.
         List<FindingId> ids = property.getDangerousValues().stream()
                 .map(DangerousPropertyValue.DangerousValue::findingId)
@@ -74,7 +74,7 @@ class FindingRegistryTest {
                 Arguments.of(new FindingId("AXLX-1300"), "discontinued", Concern.SECURITY, Severity.HIGH),
                 Arguments.of(new FindingId("AXLX-1301"), "dormant", Concern.RELIABILITY, Severity.LOW),
                 Arguments.of(
-                        new FindingId("AXLX-1302"), "maintenance-mode", Concern.RELIABILITY, Severity.INFORMATIONAL));
+                        new FindingId("AXLX-1302"), "maintenance mode", Concern.RELIABILITY, Severity.INFORMATIONAL));
     }
 
     @Test

@@ -20,7 +20,7 @@ package com.axelixlabs.axelix.master.domain.findings;
 import java.util.Objects;
 
 /**
- * An actionable recommendation and the reason for it.
+ * The title describes the problem. The rationale explains why it matters and what can go wrong.
  */
 public record AxelixFinding(
         FindingId id, Category category, String title, Concern concern, Severity severity, String rationale) {

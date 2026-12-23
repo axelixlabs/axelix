@@ -62,7 +62,7 @@ class EnvironmentFeedConverterTest {
         DangerousValueResponse dangerousValue =
                 response.propertySources().getFirst().properties().getFirst().dangerousValue();
         assertThat(dangerousValue.findingId()).isEqualTo("AXLX-1000");
-        assertThat(dangerousValue.title()).isEqualTo("Disable Open Session in View");
+        assertThat(dangerousValue.title()).isEqualTo("Open Session in View is enabled");
         assertThat(dangerousValue.alternativeExample()).isEqualTo("false");
         assertThat(response.propertySources().get(1).properties().get(0).dangerousValue())
                 .isNull();

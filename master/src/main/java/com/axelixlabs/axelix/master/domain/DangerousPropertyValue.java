@@ -202,7 +202,7 @@ public enum DangerousPropertyValue {
     /**
      * @param value the value considered dangerous, matched without regard to case. May be {@code null}
      *              when null itself is dangerous.
-     * @param findingId the recommendation explaining this value
+     * @param findingId the finding that explains why this value is risky
      * @param alternative the alternative value to be used instead
      */
     public record DangerousValue(@Nullable String value, FindingId findingId, String alternative) {}

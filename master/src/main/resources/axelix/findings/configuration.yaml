@@ -1,25 +1,23 @@
 # Allocate new IDs sequentially. Keep published IDs stable and never reuse retired IDs.
 
 AXLX-1000:
-  title: Disable Open Session in View
+  title: Open Session in View is enabled
   concern: PERFORMANCE
   severity: 3
   rationale: >-
-    Open Session In View keeps the persistence context open for the whole duration of the request, which
-    hides the transaction boundaries, silently triggers lazy loading in the view layer and, as a
-    consequence, leads to the N+1 problem and to the database connections being held much longer than
-    necessary.
+    The persistence context stays open after the transaction ends. Rendering a response can then trigger
+    a separate query for each lazy association and keep database connections busy longer.
 
 AXLX-1001:
-  title: Disable automatic schema recreation
+  title: Hibernate recreates the schema on startup
   concern: RELIABILITY
   severity: 5
   rationale: >-
-    Hibernate recreates the whole schema on every startup, which means a guaranteed data loss. This is
-    acceptable for a throwaway local setup, but never for an environment whose data matters.
+    Hibernate drops existing tables before creating them again. Restarting the application can erase all
+    data in those tables.
 
 AXLX-1002:
-  title: Prevent Liquibase from dropping the schema
+  title: Liquibase drops database objects before migrations
   concern: RELIABILITY
   severity: 5
   rationale: >-
@@ -27,51 +25,47 @@ AXLX-1002:
     points to a production database, a restart can erase tables and their data.
 
 AXLX-1003:
-  title: Disable the Flyway clean command
+  title: Flyway's clean command is enabled
   concern: RELIABILITY
   severity: 4
   rationale: >-
-    This permits Flyway's clean operation to run against the configured schemas. An accidental clean against
-    production can delete tables and their data.
+    Running clean drops database objects in the configured schemas. An accidental run against production
+    can delete tables and their data.
 
 AXLX-1004:
-  title: Disable SQL output to the console
+  title: Hibernate prints SQL to the console
   concern: PERFORMANCE
   severity: 2
   rationale: >-
-    The generated SQL is printed straight to the standard output, bypassing the logging subsystem entirely,
-    so it can be neither formatted, nor filtered, nor correlated with anything else. Raising the
-    'org.hibernate.SQL' logger to DEBUG achieves the same goal without any of that.
+    Hibernate writes every SQL statement directly to standard output, even when SQL logging is off. This
+    adds work to every query and bypasses the application's log filters and formatting rules.
 
 AXLX-1005:
-  title: Disable trace logging of Hibernate bind parameters
+  title: Hibernate logs SQL parameter values
   concern: SECURITY
   severity: 4
   rationale: >-
-    Hibernate logs the values it binds to SQL parameters, including personal data or tokens. These values
-    can reach application logs even if the statement fails or the transaction rolls back. To inspect SQL
-    statements, use the org.hibernate.SQL logger at DEBUG.
+    Trace logging records the values Hibernate binds to SQL parameters. Personal data or tokens can
+    appear in application logs even if the statement fails or the transaction rolls back.
 
 AXLX-1006:
-  title: Disable trace logging of Hibernate query results
+  title: Hibernate logs query result values
   concern: SECURITY
   severity: 4
   rationale: >-
-    Hibernate logs values it reads from JDBC results, which can include sensitive stored data. Those values
-    can reach application logs even if they are never returned to the caller. To inspect SQL statements, use
-    the org.hibernate.SQL logger at DEBUG.
+    Trace logging records values that Hibernate reads from JDBC results. Sensitive data can appear in
+    application logs even when the caller never sees it.
 
 AXLX-1007:
-  title: Disable lazy loading outside transactions
+  title: Hibernate allows lazy loading outside transactions
   concern: PERFORMANCE
   severity: 3
   rationale: >-
-    Every lazy association accessed outside of a transaction is loaded in a separate short-lived session of
-    its own. This masks the missing transaction boundaries instead of exposing them, and turns a
-    LazyInitializationException into a swarm of unnoticed queries.
+    Hibernate can open a temporary session for each lazy association accessed after the original session
+    closes. A loop over many entities can silently trigger a separate query for each one.
 
 AXLX-1008:
-  title: Remove stack traces from error responses
+  title: Error responses include stack traces
   concern: SECURITY
   severity: 3
   rationale: >-
@@ -79,7 +73,7 @@ AXLX-1008:
     internal class and method names and which libraries the application uses.
 
 AXLX-1009:
-  title: Remove internal messages from error responses
+  title: Error responses include internal messages
   concern: SECURITY
   severity: 3
   rationale: >-
@@ -87,7 +81,7 @@ AXLX-1009:
     reveal file paths, SQL statements, or database details to callers.
 
 AXLX-1010:
-  title: Remove binding errors from error responses
+  title: Error responses include binding errors
   concern: SECURITY
   severity: 3
   rationale: >-
@@ -95,7 +89,7 @@ AXLX-1010:
     reveal internal field names and echo rejected input, including sensitive values.
 
 AXLX-1011:
-  title: Hide exception class names in error responses
+  title: Error responses include exception class names
   concern: SECURITY
   severity: 2
   rationale: >-
@@ -104,7 +98,7 @@ AXLX-1011:
     behind a failure.
 
 AXLX-1012:
-  title: Disable detailed request logging in Spring MVC
+  title: Spring MVC request logging can expose unmasked values
   concern: SECURITY
   severity: 4
   rationale: >-
@@ -112,7 +106,7 @@ AXLX-1012:
     can put sensitive form values, session cookies, or authorization tokens in application logs.
 
 AXLX-1013:
-  title: Disable detailed request logging in HTTP codecs
+  title: HTTP codec logging can expose unmasked values
   concern: SECURITY
   severity: 4
   rationale: >-
@@ -120,69 +114,64 @@ AXLX-1013:
     values, session cookies, or authorization tokens in application logs.
 
 AXLX-1014:
-  title: Enable graceful shutdown
+  title: The server shuts down immediately
   concern: RELIABILITY
   severity: 3
   rationale: >-
-    Immediate shutdown can interrupt in-flight HTTP requests during restarts and deployments. Graceful
-    shutdown gives active requests time to complete.
+    During a restart or deployment, the server can stop before it finishes processing active HTTP
+    requests. Clients may lose the response even if the application has already committed the change.
 
 AXLX-1015:
-  title: Mask values in the Actuator env endpoint
+  title: The Actuator env endpoint shows unmasked values
   concern: SECURITY
   severity: 4
   rationale: >-
-    The Actuator env endpoint can return environment values without masking them. Anyone with endpoint
-    access could see credentials or API tokens stored in environment properties. Use the Axelix UI or MCP
-    server to inspect environment properties and keep the standard Actuator env endpoint unexposed.
+    Anyone with access to the endpoint can read environment property values. These can include
+    credentials and API tokens.
 
 AXLX-1016:
-  title: Mask values in the Actuator configprops endpoint
+  title: The Actuator configprops endpoint shows unmasked values
   concern: SECURITY
   severity: 4
   rationale: >-
-    The Actuator configprops endpoint can return configuration values without masking them. Anyone with
-    endpoint access could see passwords or tokens bound to configuration beans. Use the Axelix UI or MCP
-    server to inspect configuration properties and keep the standard Actuator configprops endpoint
-    unexposed.
+    Anyone with access to the endpoint can read values bound to configuration beans. These can include
+    passwords and API tokens.
 
 AXLX-1017:
-  title: Limit HTTP exposure of Actuator endpoints
+  title: Actuator HTTP exposure includes all endpoints
   concern: SECURITY
   severity: 4
   rationale: >-
-    Every actuator endpoint present on the classpath is exposed over HTTP, including the ones that dump the
-    heap, the thread stacks, the environment and the configuration properties. The endpoints that are
-    actually needed are better listed explicitly.
+    The wildcard includes every enabled web endpoint unless explicitly excluded. Callers with access can
+    retrieve sensitive data such as heap dumps, environment properties, or configuration values.
 
 AXLX-1018:
-  title: Disable the H2 Console
+  title: The H2 Console is enabled
   concern: SECURITY
   severity: 4
   rationale: >-
-    This enables the H2 development console over HTTP. Anyone who can reach the console and sign in can run
-    SQL to read, change, or delete database data.
+    The console provides a SQL editor over HTTP. Anyone who can reach it and sign in can read,
+    change, or delete data with the permissions of the database account.
 
 AXLX-1019:
-  title: Disable automatic schema creation and removal
+  title: Hibernate drops the schema on shutdown
   concern: RELIABILITY
   severity: 5
   rationale: >-
-    Hibernate creates the schema on startup and drops it on shutdown, which means a guaranteed data loss.
-    This is acceptable for a throwaway local setup, but never for an environment whose data matters.
+    Hibernate recreates the schema at startup, erasing existing data. On shutdown it also drops the
+    tables that hold any data the application wrote during that run.
 
 AXLX-1020:
-  title: Disable automatic schema updates
+  title: Hibernate updates the schema automatically
   concern: RELIABILITY
   severity: 3
   rationale: >-
-    Hibernate alters the schema implicitly at runtime, based on whatever the entity mapping happens to be.
-    The resulting migration is neither reviewed nor reproducible, and Hibernate never drops or renames
-    anything, so the schema silently drifts away from the mapping. A dedicated migration tool, such as
-    Liquibase or Flyway, is the way to evolve a schema you care about.
+    Hibernate changes the schema at startup based on the current entity mappings and the existing
+    database structure. Databases with different histories can end up with different schemas for the same
+    application version.
 
 AXLX-1021:
-  title: Prevent clients from requesting stack traces
+  title: Clients can request stack traces in error responses
   concern: SECURITY
   severity: 3
   rationale: >-
@@ -190,7 +179,7 @@ AXLX-1021:
     class names and library details that help callers map the application.
 
 AXLX-1022:
-  title: Prevent clients from requesting internal error messages
+  title: Clients can request internal error messages
   concern: SECURITY
   severity: 3
   rationale: >-
@@ -198,7 +187,7 @@ AXLX-1022:
     can reveal file paths, SQL statements, or database details.
 
 AXLX-1023:
-  title: Prevent clients from requesting binding errors
+  title: Clients can request binding errors
   concern: SECURITY
   severity: 3
   rationale: >-
@@ -206,11 +195,10 @@ AXLX-1023:
     errors can reveal internal field names or echo sensitive input.
 
 AXLX-1024:
-  title: Enable Hibernate batch fetching
+  title: Hibernate batch fetching is disabled by default
   concern: PERFORMANCE
   severity: 2
   rationale: >-
-    A batch fetch size of 0 or 1 leaves Hibernate batch fetching disabled by default. Accessing lazy
-    associations in a loop can then trigger a separate query for each parent entity (the N+1 problem).
-    Try a batch size of 32 and measure query counts on a typical workload, or use @BatchSize on
-    selected entities or collections.
+    A batch fetch size of 0 or 1 prevents Hibernate from loading multiple associations together.
+    Accessing lazy associations in a loop can then trigger a separate query for each parent entity
+    (the N+1 problem).

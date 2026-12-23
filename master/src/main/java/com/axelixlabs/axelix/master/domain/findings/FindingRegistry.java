@@ -33,7 +33,7 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
 import org.springframework.core.io.ClassPathResource;
 
 /**
- * Built-in recommendations indexed by their stable finding IDs.
+ * Built-in findings indexed by their stable IDs.
  */
 public final class FindingRegistry {
 
