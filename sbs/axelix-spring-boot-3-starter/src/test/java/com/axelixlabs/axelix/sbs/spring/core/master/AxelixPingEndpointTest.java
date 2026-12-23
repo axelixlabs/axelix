@@ -57,6 +57,7 @@ class AxelixPingEndpointTest extends AbstractMasterSharedContextTest {
               },
               "transactions" : [ ],
               "scheduledTaskExecutions" : [ ],
+              "springBatchExecutionHistory" : [ ],
               "quartzExecutionHistory" : [ {
                 "executionId" : "quartz-execution-1",
                 "type" : "SCHEDULED",

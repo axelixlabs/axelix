@@ -163,6 +163,7 @@ class AxelixMetadataEndpointTest {
                         + "      \"entitiesMap\" : null\n"
                         + "    },\n"
                         + "    \"scheduledTaskExecutions\" : [ ],\n"
+                        + "    \"springBatchExecutionHistory\" : [ ],\n"
                         + "    \"quartzExecutionHistory\" : [ {\n"
                         + "      \"executionId\" : \"quartz-execution-1\",\n"
                         + "      \"type\" : \"SCHEDULED\",\n"

@@ -95,6 +95,7 @@ class AxelixMetadataEndpointTest extends AbstractMasterSharedContextTest {
                   "entitiesMap" : null
                 },
                 "scheduledTaskExecutions" : [ ],
+                "springBatchExecutionHistory" : [ ],
                 "quartzExecutionHistory" : [ {
                   "executionId" : "quartz-execution-1",
                 "type" : "SCHEDULED",
