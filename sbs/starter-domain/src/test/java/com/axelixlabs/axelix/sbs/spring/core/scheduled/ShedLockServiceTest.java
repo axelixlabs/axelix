@@ -43,15 +43,15 @@ class ShedLockServiceTest {
     private static final String ACQUIRED = "2026-01-01T10:00:00.123456Z";
     private static final String EXPIRY = "2026-01-01T10:30:00Z";
     private static final Runnable TASK = () -> {};
-
+    private static final Runnable PENDING = () -> {};
     private static final Map<String, Runnable> TASKS = Map.of("task", TASK);
 
-    private final JdbcDataSource source = new JdbcDataSource();
     private Connection connection;
     private ShedLockService locks;
 
     @BeforeEach
     void setUp() throws SQLException {
+        JdbcDataSource source = new JdbcDataSource();
         source.setURL("jdbc:h2:mem:" + UUID.randomUUID());
         connection = source.getConnection();
         try (var statement = connection.createStatement()) {
@@ -60,7 +60,8 @@ class ShedLockServiceTest {
         }
         JdbcShedLock store = new JdbcShedLock(
                 source, TimeZone.getTimeZone("UTC"), () -> NOW, "locks", "id", "holder", "acquired", "expires");
-        locks = new ShedLockService(task -> task == TASK ? Optional.of("billing.reconcile") : Optional.empty(), store);
+        Map<Runnable, String> names = Map.of(TASK, "billing.reconcile", PENDING, "pending");
+        locks = new ShedLockService(task -> Optional.ofNullable(names.get(task)), store);
     }
 
     @AfterEach
@@ -126,27 +127,35 @@ class ShedLockServiceTest {
         void readsSharedAndUnacquiredLocksAlongsideUnguardedTasks() throws SQLException {
             // given.
             insert(EXPIRY);
-            Runnable pending = () -> {};
-            Map<String, Runnable> tasks = Map.of("first", TASK, "second", TASK, "plain", () -> {}, "pending", pending);
-            JdbcShedLock store = new JdbcShedLock(
-                    source, TimeZone.getTimeZone("UTC"), () -> NOW, "locks", "id", "holder", "acquired", "expires");
-            ShedLockService service = new ShedLockService(
-                    task -> {
-                        if (task == pending) {
-                            return Optional.of("pending");
-                        }
-                        return task == TASK ? Optional.of("billing.reconcile") : Optional.empty();
-                    },
-                    store);
+            Map<String, Runnable> tasks = Map.of("first", TASK, "second", TASK, "plain", () -> {}, "pending", PENDING);
 
             // when.
-            var states = service.read(tasks);
+            var states = locks.read(tasks);
 
             // then.
             assertThat(states).containsOnlyKeys("first", "second", "pending");
             assertThat(states.get("first").getHeld()).isTrue();
             assertThat(states.get("second")).isEqualTo(states.get("first"));
             assertThat(states.get("pending").getHeld()).isFalse();
+        }
+
+        @Test
+        void unresolvedLockNameDoesNotHideOtherTasks() {
+            // given.
+            ShedLockService service = new ShedLockService(
+                    task -> {
+                        if (task == TASK) {
+                            throw new IllegalArgumentException();
+                        }
+                        return Optional.of("pending");
+                    },
+                    null);
+
+            // when.
+            var states = service.read(Map.of("unresolved", TASK, "pending", PENDING));
+
+            // then.
+            assertThat(states).containsOnlyKeys("pending");
         }
 
         @Test

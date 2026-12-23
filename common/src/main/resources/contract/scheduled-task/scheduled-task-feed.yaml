@@ -235,7 +235,7 @@ components:
           x-axelix-introduced-in: 1.5.0
         held:
           type: [boolean, 'null']
-          description: Whether the lease has yet to expire according to the provider clock. Unknown for unsupported providers.
+          description: Whether the lease has yet to expire according to the provider clock. Unknown when the provider cannot be inspected or the store is unavailable.
           x-axelix-introduced-in: 1.5.0
         lockedBy:
           type: [string, 'null']

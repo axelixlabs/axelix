@@ -47,7 +47,7 @@ public final class ShedLockService {
     public Map<String, ShedLockState> read(Map<String, Runnable> tasks) {
         Map<String, ShedLockState> byTask = new HashMap<>();
         Map<String, ShedLockState> byName = new HashMap<>();
-        tasks.forEach((id, task) -> lockName.apply(task).ifPresent(name -> {
+        tasks.forEach((id, task) -> resolveName(task).ifPresent(name -> {
             ShedLockState state = byName.computeIfAbsent(
                     name, key -> new ShedLockState().name(key).releaseSupported(store != null));
             byTask.put(id, state);
@@ -62,6 +62,15 @@ public final class ShedLockService {
             }
         }
         return byTask;
+    }
+
+    private Optional<String> resolveName(Runnable task) {
+        try {
+            return lockName.apply(task);
+        } catch (RuntimeException e) {
+            // A dynamic lock name may depend on context available only during execution.
+            return Optional.empty();
+        }
     }
 
     /**

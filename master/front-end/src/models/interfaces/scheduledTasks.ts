@@ -139,7 +139,7 @@ export interface IShedLockState {
     name: string;
     releaseSupported: boolean;
 
-    /** Unknown when the provider does not support inspection. */
+    /** Unknown when the provider or store cannot be inspected. */
     held?: boolean | null;
     lockedBy?: string | null;
     lockedAt?: string | null;
