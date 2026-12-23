@@ -33,6 +33,7 @@ public record DangerousValueResponse(
         Category category,
         String title,
         Concern concern,
+        int severity,
         String rationale,
         String alternativeExample) {
 
@@ -46,6 +47,7 @@ public record DangerousValueResponse(
                 finding.category(),
                 finding.title(),
                 finding.concern(),
+                finding.severity().getScore(),
                 finding.rationale(),
                 value.alternative());
     }

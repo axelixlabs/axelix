@@ -3,6 +3,7 @@
 AXLX-1200:
   title: Set an explicit time zone for @Scheduled cron jobs
   concern: RELIABILITY
+  severity: 2
   rationale: >-
     Without an explicit zone, Spring evaluates the cron expression in the scheduler's default time
     zone. If that default differs between deployments, the same job can run at different times.
@@ -11,6 +12,7 @@ AXLX-1200:
 AXLX-1201:
   title: Break circular dependencies between beans
   concern: RELIABILITY
+  severity: 3
   rationale: >-
     When beans depend on each other directly or through other beans, Spring may have to inject a
     bean before it has finished initializing. A cycle that requires constructor injection at every
@@ -20,6 +22,7 @@ AXLX-1201:
 AXLX-1202:
   title: Upgrade to a Spring Boot release line with OSS support
   concern: SECURITY
+  severity: 4
   rationale: >-
     Open-source support for this Spring Boot release line has ended. Newly discovered vulnerabilities
     may go unpatched in community releases. Upgrade to the latest patch of a Spring Boot release line
@@ -28,6 +31,7 @@ AXLX-1202:
 AXLX-1203:
   title: Upgrade to a Spring Framework release line with OSS support
   concern: SECURITY
+  severity: 4
   rationale: >-
     Open-source support for this Spring Framework release line has ended. Newly discovered
     vulnerabilities may go unpatched in community releases. If Spring Boot manages your Spring

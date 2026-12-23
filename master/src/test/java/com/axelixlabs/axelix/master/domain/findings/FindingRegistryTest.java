@@ -56,7 +56,7 @@ class FindingRegistryTest {
 
     @ParameterizedTest
     @MethodSource("dependencyFindings")
-    void resolvesDependencyFindings(FindingId id, String status, Concern concern) {
+    void resolvesDependencyFindings(FindingId id, String status, Concern concern, Severity severity) {
         // when.
         AxelixFinding finding = FindingRegistry.getFinding(id);
 
@@ -65,14 +65,16 @@ class FindingRegistryTest {
         assertThat(finding.category()).isEqualTo(Category.DEPENDENCIES);
         assertThat(finding.title()).contains(status);
         assertThat(finding.concern()).isEqualTo(concern);
+        assertThat(finding.severity()).isEqualTo(severity);
         assertThat(finding.rationale()).isNotBlank();
     }
 
     static Stream<Arguments> dependencyFindings() {
         return Stream.of(
-                Arguments.of(new FindingId("AXLX-1300"), "discontinued", Concern.SECURITY),
-                Arguments.of(new FindingId("AXLX-1301"), "dormant", Concern.RELIABILITY),
-                Arguments.of(new FindingId("AXLX-1302"), "maintenance-mode", Concern.RELIABILITY));
+                Arguments.of(new FindingId("AXLX-1300"), "discontinued", Concern.SECURITY, Severity.HIGH),
+                Arguments.of(new FindingId("AXLX-1301"), "dormant", Concern.RELIABILITY, Severity.LOW),
+                Arguments.of(
+                        new FindingId("AXLX-1302"), "maintenance-mode", Concern.RELIABILITY, Severity.INFORMATIONAL));
     }
 
     @Test
