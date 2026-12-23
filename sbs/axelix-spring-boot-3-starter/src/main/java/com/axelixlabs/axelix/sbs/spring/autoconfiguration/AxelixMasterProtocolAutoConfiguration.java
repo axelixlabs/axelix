@@ -34,6 +34,7 @@ import com.axelixlabs.axelix.common.domain.version.AxelixVersionDiscoverer;
 import com.axelixlabs.axelix.common.domain.version.CachingAxelixVersionDiscoverer;
 import com.axelixlabs.axelix.common.domain.version.PropertiesAxelixVersionDiscoverer;
 import com.axelixlabs.axelix.sbs.spring.autoconfiguration.annotations.AxelixAutoConfiguration;
+import com.axelixlabs.axelix.sbs.spring.core.batch.SpringBatchExecutionHistory;
 import com.axelixlabs.axelix.sbs.spring.core.gclog.GcLogService;
 import com.axelixlabs.axelix.sbs.spring.core.log.SLF4JLogger;
 import com.axelixlabs.axelix.sbs.spring.core.master.AxelixInfoProperties;
@@ -104,7 +105,8 @@ public class AxelixMasterProtocolAutoConfiguration {
             ObjectProvider<TransactionAttributesRegistry> transactionAttributesRegistryProvider,
             ObjectProvider<JpaEntitiesProfileProvider> entitiesMapProvider,
             ObjectProvider<ScheduledTaskExecutionHistory> scheduledTaskExecutionHistoryProvider,
-            ObjectProvider<QuartzExecutionHistory> quartzExecutionHistoryProvider) {
+            ObjectProvider<QuartzExecutionHistory> quartzExecutionHistoryProvider,
+            ObjectProvider<SpringBatchExecutionHistory> springBatchExecutionHistoryProvider) {
         return new DefaultInsightsInfoProvider(
                 openSessionInViewStateProvider,
                 gcLogServiceProvider.getIfAvailable(),
@@ -113,7 +115,8 @@ public class AxelixMasterProtocolAutoConfiguration {
                 transactionAttributesRegistryProvider.getIfAvailable(TransactionAttributesRegistry::new),
                 entitiesMapProvider.getIfAvailable(NoOpJpaEntitiesProfileProvider::new),
                 scheduledTaskExecutionHistoryProvider.getIfAvailable(),
-                quartzExecutionHistoryProvider.getIfAvailable());
+                quartzExecutionHistoryProvider.getIfAvailable(),
+                springBatchExecutionHistoryProvider.getIfAvailable());
     }
 
     @Bean

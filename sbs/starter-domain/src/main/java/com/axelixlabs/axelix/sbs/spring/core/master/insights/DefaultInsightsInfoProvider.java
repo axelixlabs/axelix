@@ -102,27 +102,6 @@ public class DefaultInsightsInfoProvider implements InsightsInfoProvider {
             TransactionAttributesRegistry transactionAttributesRegistry,
             JpaEntitiesProfileProvider entitiesMapProvider,
             @Nullable ScheduledTaskExecutionHistory scheduledTaskExecutionHistory,
-            @Nullable QuartzExecutionHistory quartzExecutionHistory) {
-        this(
-                openSessionInViewStateProvider,
-                gcLogService,
-                vmOptionsAccessor,
-                transactionStatsCollector,
-                transactionAttributesRegistry,
-                entitiesMapProvider,
-                scheduledTaskExecutionHistory,
-                quartzExecutionHistory,
-                null);
-    }
-
-    public DefaultInsightsInfoProvider(
-            OpenSessionInViewStateProvider openSessionInViewStateProvider,
-            @Nullable GcLogService gcLogService,
-            VmOptionsAccessor vmOptionsAccessor,
-            TransactionStatsCollector transactionStatsCollector,
-            TransactionAttributesRegistry transactionAttributesRegistry,
-            JpaEntitiesProfileProvider entitiesMapProvider,
-            @Nullable ScheduledTaskExecutionHistory scheduledTaskExecutionHistory,
             @Nullable QuartzExecutionHistory quartzExecutionHistory,
             @Nullable SpringBatchExecutionHistory springBatchExecutionHistory) {
         this.openSessionInViewStateProvider = openSessionInViewStateProvider;

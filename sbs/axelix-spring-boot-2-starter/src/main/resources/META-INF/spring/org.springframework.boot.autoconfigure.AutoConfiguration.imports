@@ -26,3 +26,4 @@ com.axelixlabs.axelix.sbs.spring.autoconfiguration.JpaRepositoryInspectionAutoCo
 com.axelixlabs.axelix.sbs.spring.autoconfiguration.ValidationListenerAutoConfiguration
 com.axelixlabs.axelix.sbs.spring.autoconfiguration.AxelixCoreNamingAutoConfiguration
 com.axelixlabs.axelix.sbs.spring.autoconfiguration.AxelixQuartzEndpointAutoConfiguration
+com.axelixlabs.axelix.sbs.spring.autoconfiguration.AxelixSpringBatchAutoConfiguration

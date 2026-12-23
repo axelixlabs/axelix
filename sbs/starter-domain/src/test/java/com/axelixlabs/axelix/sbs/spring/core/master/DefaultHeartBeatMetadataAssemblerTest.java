@@ -349,6 +349,7 @@ class DefaultHeartBeatMetadataAssemblerTest {
                 new TransactionAttributesRegistry(),
                 new NoOpJpaEntitiesProfileProvider(),
                 null,
+                null,
                 null);
     }
 
@@ -361,7 +362,8 @@ class DefaultHeartBeatMetadataAssemblerTest {
                 new TransactionAttributesRegistry(),
                 new NoOpJpaEntitiesProfileProvider(),
                 null,
-                history);
+                history,
+                null);
     }
 
     private DefaultBasicRegistrationMetadataAssembler metadataAssemblerWith(ClasspathDependencySbom sbom) {

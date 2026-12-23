@@ -77,6 +77,7 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
                 historyWith(first, second),
+                null,
                 null);
 
         // when.
@@ -98,7 +99,8 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
                 null,
-                quartzHistoryWith("scheduler", execution));
+                quartzHistoryWith("scheduler", execution),
+                null);
 
         // when.
         List<QuartzJobExecutionResult> executions = subject.getQuartzExecutionHistory();
@@ -119,7 +121,8 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
                 null,
-                quartzHistoryWith("scheduler", execution));
+                quartzHistoryWith("scheduler", execution),
+                null);
 
         // when.
         Insights insights = subject.getInsight();
@@ -140,6 +143,7 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
                 historyWith(execution),
+                null,
                 null);
 
         // when.
@@ -160,6 +164,7 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
                 emptyScheduledTaskExecutionHistory(),
+                null,
                 null);
 
         // when.
@@ -179,6 +184,7 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionStatsCollector(),
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
+                null,
                 null,
                 null);
 
@@ -201,6 +207,7 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
                 emptyScheduledTaskExecutionHistory(),
+                null,
                 null);
 
         // when.
@@ -226,6 +233,7 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
                 emptyScheduledTaskExecutionHistory(),
+                null,
                 null);
 
         // when.
@@ -247,6 +255,7 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
                 emptyScheduledTaskExecutionHistory(),
+                null,
                 null);
 
         // when.
@@ -267,6 +276,7 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
                 emptyScheduledTaskExecutionHistory(),
+                null,
                 null);
 
         // when.
@@ -288,6 +298,7 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
                 emptyScheduledTaskExecutionHistory(),
+                null,
                 null);
 
         // when.
@@ -309,6 +320,7 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
                 emptyScheduledTaskExecutionHistory(),
+                null,
                 null);
 
         // when.
@@ -330,6 +342,7 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
                 emptyScheduledTaskExecutionHistory(),
+                null,
                 null);
 
         // when.
@@ -351,6 +364,7 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
                 emptyScheduledTaskExecutionHistory(),
+                null,
                 null);
 
         // when.
@@ -371,6 +385,7 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
                 emptyScheduledTaskExecutionHistory(),
+                null,
                 null);
 
         // when.
@@ -391,6 +406,7 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
                 emptyScheduledTaskExecutionHistory(),
+                null,
                 null);
 
         // when.
@@ -419,6 +435,7 @@ class DefaultInsightsInfoProviderTest {
                 emptyTransactionAttributesRegistry(),
                 noOpJpaEntitiesProfileProvider(),
                 emptyScheduledTaskExecutionHistory(),
+                null,
                 null);
 
         // when.
@@ -457,6 +474,7 @@ class DefaultInsightsInfoProviderTest {
                 registry,
                 noOpJpaEntitiesProfileProvider(),
                 emptyScheduledTaskExecutionHistory(),
+                null,
                 null);
 
         // when.
