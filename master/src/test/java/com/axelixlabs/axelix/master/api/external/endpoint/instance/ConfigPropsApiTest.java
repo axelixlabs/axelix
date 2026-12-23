@@ -113,6 +113,7 @@ public class ConfigPropsApiTest extends AbstractProtectedEndpointTest {
                     "category": "CONFIGURATION",
                     "title": "Limit HTTP exposure of Actuator endpoints",
                     "concern": "SECURITY",
+                    "severity": 4,
                     "rationale": "Every actuator endpoint present on the classpath is exposed over HTTP, including the ones that dump the heap, the thread stacks, the environment and the configuration properties. The endpoints that are actually needed are better listed explicitly.",
                     "alternativeExample": "health,info"
                   }

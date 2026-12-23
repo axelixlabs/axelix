@@ -26,6 +26,8 @@ import java.util.Map;
 
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.MapperFeature;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
 import org.springframework.core.io.ClassPathResource;
@@ -54,6 +56,9 @@ public final class FindingRegistry {
     private static Map<FindingId, AxelixFinding> load() {
         YAMLMapper mapper = YAMLMapper.builder()
                 .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+                .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
+                .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
+                .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
                 .build();
         Map<FindingId, AxelixFinding> findings = new HashMap<>();
         for (Category category : Category.values()) {
@@ -63,11 +68,16 @@ public final class FindingRegistry {
                 definitions.forEach((key, definition) -> {
                     FindingId id = new FindingId(key);
                     AxelixFinding finding = new AxelixFinding(
-                            id, category, definition.title(), definition.concern(), definition.rationale());
+                            id,
+                            category,
+                            definition.title(),
+                            definition.concern(),
+                            Severity.fromScore(definition.severity()),
+                            definition.rationale());
                     AxelixFinding previous = findings.putIfAbsent(id, finding);
                     if (previous != null) {
-                        throw new IllegalStateException("Duplicate finding ID %s in %s and %s"
-                                .formatted(key, previous.category(), category));
+                        throw new IllegalStateException(
+                                "Duplicate finding ID %s in %s and %s".formatted(key, previous.category(), category));
                     }
                 });
             } catch (IOException e) {
@@ -77,5 +87,5 @@ public final class FindingRegistry {
         return Map.copyOf(findings);
     }
 
-    private record Definition(String title, Concern concern, String rationale) {}
+    private record Definition(String title, Concern concern, int severity, String rationale) {}
 }
