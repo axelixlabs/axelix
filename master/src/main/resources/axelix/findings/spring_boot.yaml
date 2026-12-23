@@ -1,0 +1,18 @@
+# Finding IDs are shared across all technologies.
+
+AXLX-1200:
+  title: Set an explicit time zone for @Scheduled cron jobs
+  concern: RELIABILITY
+  rationale: >-
+    Without an explicit zone, Spring evaluates the cron expression in the scheduler's default time
+    zone. If that default differs between deployments, the same job can run at different times.
+    Set the zone attribute on @Scheduled to the intended time zone, for example "UTC".
+
+AXLX-1201:
+  title: Break circular dependencies between beans
+  concern: RELIABILITY
+  rationale: >-
+    When beans depend on each other directly or through other beans, Spring may have to inject a
+    bean before it has finished initializing. A cycle that requires constructor injection at every
+    step can prevent the application from starting. Extract the shared logic into a separate bean
+    that both sides can depend on.

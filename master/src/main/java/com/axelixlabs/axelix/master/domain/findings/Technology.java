@@ -22,5 +22,6 @@ package com.axelixlabs.axelix.master.domain.findings;
  */
 public enum Technology {
     CONFIGURATION,
-    JPA
+    JPA,
+    SPRING_BOOT
 }
