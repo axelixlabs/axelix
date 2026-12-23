@@ -1,2 +1,109 @@
 # Finding IDs are shared across all categories.
-{}
+
+AXLX-1100:
+  title: The association uses eager fetching
+  concern: PERFORMANCE
+  severity: 3
+  rationale: >-
+    Hibernate loads the association whenever it loads the entity, even if the caller never reads it.
+    This can add joins or extra queries to every load.
+
+AXLX-1101:
+  title: Hibernate loads @OneToOne eagerly despite FetchType.LAZY
+  concern: PERFORMANCE
+  severity: 3
+  rationale: >-
+    Hibernate can load the related entity as soon as it loads the parent, even if the application
+    never reads the association. Loading a list of parents can trigger an extra query for each one.
+
+AXLX-1102:
+  title: The @ManyToMany association uses a List
+  concern: PERFORMANCE
+  severity: 2
+  rationale: >-
+    Removing one element can cause Hibernate to delete all join table rows for the owning entity
+    and insert the remaining rows again. The cost of a single removal grows with the collection.
+
+AXLX-1103:
+  title: A to-many association cascades removals
+  concern: PERFORMANCE
+  severity: 3
+  rationale: >-
+    CascadeType.REMOVE and CascadeType.ALL propagate deletion to related entities. Deleting one
+    parent can cause Hibernate to load a large collection and delete its members one at a time.
+
+AXLX-1104:
+  title: The @OneToMany association is unidirectional
+  concern: PERFORMANCE
+  severity: 2
+  rationale: >-
+    Without mappedBy, Hibernate may maintain a separate join table or issue extra updates to set
+    the foreign key on each child. Saving a collection can require many additional writes.
+
+AXLX-1105:
+  title: toString() reads an association
+  concern: PERFORMANCE
+  severity: 3
+  rationale: >-
+    Logging an entity can trigger extra queries when toString() reads a lazy association.
+    If the persistence context has already closed, the same call can throw a LazyInitializationException.
+
+AXLX-1106:
+  title: equals() or hashCode() reads an association
+  concern: RELIABILITY
+  severity: 3
+  rationale: >-
+    Comparing entities can trigger lazy loading after the persistence context has closed.
+    If changing an association changes the entity's hash code, a HashSet containing the entity
+    may no longer find it.
+
+AXLX-1107:
+  title: Enum values are stored by position
+  concern: RELIABILITY
+  severity: 3
+  rationale: >-
+    The database stores each enum constant's position. Inserting or reordering constants can cause
+    the application to read existing rows as a different value without reporting an error.
+
+AXLX-1108:
+  title: An entity attribute uses a mutable date or time type
+  concern: RELIABILITY
+  severity: 2
+  rationale: >-
+    Legacy types such as java.util.Date and java.util.Calendar are mutable. Code that holds a
+    reference to the same object can change the entity's value without calling its setter.
+
+AXLX-1109:
+  title: An entity graph fetches collections on separate branches
+  concern: PERFORMANCE
+  severity: 3
+  rationale: >-
+    If Hibernate joins both collections in one query, each element of one collection pairs with
+    every element of the other. An order with 10 items and 3 payments can produce 30 result rows.
+
+AXLX-1110:
+  title: A query fetches multiple collections in parallel
+  concern: PERFORMANCE
+  severity: 3
+  rationale: >-
+    A JOIN FETCH can combine with another fetch join or an entity graph to load independent
+    collections in one query. The database can return a row for every combination of elements,
+    increasing the amount of data Hibernate must read and process.
+
+AXLX-1111:
+  title: A query combines a collection fetch with pagination or a result limit
+  concern: PERFORMANCE
+  severity: 3
+  rationale: >-
+    A single entity can span several result rows. To avoid returning an incomplete collection,
+    Hibernate may read all matching rows and apply the limit in memory. Even a small page can
+    consume substantial memory and take a long time to load.
+
+AXLX-1112:
+  title: A derived delete method loads all matching entities
+  concern: PERFORMANCE
+  severity: 3
+  rationale: >-
+    Spring Data JPA loads the matching entities and removes them individually so that lifecycle
+    callbacks can run. A single method call can load thousands of entities into memory and issue
+    a separate delete for each one.
