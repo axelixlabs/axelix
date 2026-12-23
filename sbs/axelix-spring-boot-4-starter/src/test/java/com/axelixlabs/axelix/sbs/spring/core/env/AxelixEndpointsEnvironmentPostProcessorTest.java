@@ -57,6 +57,7 @@ class AxelixEndpointsEnvironmentPostProcessorTest {
             "axelix-ping",
             "axelix-quartz",
             "axelix-scheduled-tasks",
+            "axelix-spring-batch",
             "axelix-thread-dump");
 
     private AxelixEndpointsEnvironmentPostProcessor subject;
