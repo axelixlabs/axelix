@@ -24,6 +24,8 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.Map;
 import java.util.TimeZone;
 import java.util.function.Supplier;
 
@@ -60,39 +62,45 @@ public final class JdbcShedLock {
         this.dataSource = dataSource;
         this.timeZone = timeZone;
         this.clock = clock;
-        this.select = "SELECT " + lockedBy + ", " + lockedAt + ", " + lockUntil + ", CASE WHEN " + lockUntil
-                + " > %s THEN 1 ELSE 0 END FROM " + table
-                + " WHERE " + name + " = ?";
+        this.select = "SELECT " + name + ", " + lockedBy + ", " + lockedAt + ", " + lockUntil
+                + ", CASE WHEN " + lockUntil + " > %s THEN 1 ELSE 0 END FROM " + table
+                + " WHERE " + name + " IN (%s)";
         this.update =
                 "UPDATE " + table + " SET " + lockUntil + " = %s WHERE " + name + " = ? AND " + lockUntil + " > %s";
     }
 
-    ShedLockState read(String name) throws SQLException {
+    void populate(Map<String, ShedLockState> locks) throws SQLException {
         try (Connection connection = dataSource.getConnection()) {
             String product = clock == null ? connection.getMetaData().getDatabaseProductName() : null;
             String now = product == null ? "?" : databaseTime(product);
             Calendar calendar = calendar(product);
-            try (PreparedStatement query = connection.prepareStatement(String.format(select, now))) {
+            String placeholders = String.join(", ", Collections.nCopies(locks.size(), "?"));
+            try (PreparedStatement query = connection.prepareStatement(String.format(select, now, placeholders))) {
                 int index = 1;
                 if (clock != null) {
                     query.setTimestamp(index++, Timestamp.from(clock.get()), calendar);
                 }
-                query.setString(index, name);
-                ShedLockState state =
-                        new ShedLockState().name(name).releaseSupported(true).held(false);
-                try (ResultSet row = query.executeQuery()) {
-                    if (row.next()) {
-                        state.lockedBy(row.getString(1))
-                                .lockedAt(row.getTimestamp(2, calendar)
+                for (String name : locks.keySet()) {
+                    query.setString(index++, name);
+                }
+                try (ResultSet rows = query.executeQuery()) {
+                    while (rows.next()) {
+                        ShedLockState state = locks.get(rows.getString(1));
+                        if (state == null) {
+                            continue;
+                        }
+                        state.lockedBy(rows.getString(2))
+                                .lockedAt(rows.getTimestamp(3, calendar)
                                         .toInstant()
                                         .toString())
-                                .lockUntil(row.getTimestamp(3, calendar)
+                                .lockUntil(rows.getTimestamp(4, calendar)
                                         .toInstant()
                                         .toString())
-                                .held(row.getInt(4) == 1);
+                                .held(rows.getInt(5) == 1);
                     }
                 }
-                return state;
+                // A configured lock has no row until its first acquisition.
+                locks.values().stream().filter(state -> state.getHeld() == null).forEach(state -> state.held(false));
             }
         }
     }

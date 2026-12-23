@@ -18,7 +18,6 @@
 package com.axelixlabs.axelix.sbs.spring.core.scheduled;
 
 import java.sql.SQLException;
-import java.util.Optional;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.actuate.endpoint.web.annotation.RestControllerEndpoint;
@@ -36,7 +35,6 @@ import com.axelixlabs.axelix.common.contract.scheduledtask.ScheduledTaskExecuteR
 import com.axelixlabs.axelix.common.contract.scheduledtask.ScheduledTaskIntervalModifyRequest;
 import com.axelixlabs.axelix.common.contract.scheduledtask.ServiceScheduledTasks;
 import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockReleaseRequest;
-import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockState;
 
 /**
  * Custom actuator endpoint that provides information about {@link Scheduled @Scheduled} tasks.
@@ -65,21 +63,6 @@ public class AxelixScheduledTasksEndpoint {
     @GetMapping
     public ServiceScheduledTasks getScheduledTasks() {
         return scheduledTasksAssembler.assemble();
-    }
-
-    @GetMapping("/shedlock")
-    public ResponseEntity<ShedLockState> getShedLock(@RequestParam("taskId") String taskId) throws SQLException {
-        Optional<ScheduledAnnotationRunnable> task = taskService.find(taskId);
-        if (task.isEmpty()) {
-            return ResponseEntity.badRequest().build();
-        }
-        ShedLockService locks = shedLock.getIfAvailable();
-        if (locks == null) {
-            return ResponseEntity.noContent().build();
-        }
-        return locks.read(task.get().schedulable())
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PostMapping("/shedlock/release")

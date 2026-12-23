@@ -22,6 +22,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.Map;
 import java.util.Optional;
 import java.util.TimeZone;
 import java.util.UUID;
@@ -42,6 +43,8 @@ class ShedLockServiceTest {
     private static final String ACQUIRED = "2026-01-01T10:00:00.123456Z";
     private static final String EXPIRY = "2026-01-01T10:30:00Z";
     private static final Runnable TASK = () -> {};
+    private static final Runnable PENDING = () -> {};
+    private static final Map<String, Runnable> TASKS = Map.of("task", TASK);
 
     private Connection connection;
     private ShedLockService locks;
@@ -57,7 +60,8 @@ class ShedLockServiceTest {
         }
         JdbcShedLock store = new JdbcShedLock(
                 source, TimeZone.getTimeZone("UTC"), () -> NOW, "locks", "id", "holder", "acquired", "expires");
-        locks = new ShedLockService(task -> task == TASK ? Optional.of("billing.reconcile") : Optional.empty(), store);
+        Map<Runnable, String> names = Map.of(TASK, "billing.reconcile", PENDING, "pending");
+        locks = new ShedLockService(task -> Optional.ofNullable(names.get(task)), store);
     }
 
     @AfterEach
@@ -78,20 +82,22 @@ class ShedLockServiceTest {
     class Read {
 
         @Test
-        void unsupportedProviderLeavesLeaseStateUnknown() throws SQLException {
+        void unsupportedProviderLeavesLeaseStateUnknown() {
             // given.
             ShedLockService unsupported = new ShedLockService(task -> Optional.of("billing.reconcile"), null);
 
             // when.
-            Optional<ShedLockState> state = unsupported.read(TASK);
+            var states = unsupported.read(TASKS);
 
             // then.
-            assertThat(state)
-                    .contains(new ShedLockState().name("billing.reconcile").releaseSupported(false));
+            assertThat(states)
+                    .containsEntry(
+                            "task",
+                            new ShedLockState().name("billing.reconcile").releaseSupported(false));
         }
 
         @Test
-        void availableBeforeFirstAcquisition() throws SQLException {
+        void availableBeforeFirstAcquisition() {
             // given.
             ShedLockState expected = new ShedLockState()
                     .name("billing.reconcile")
@@ -99,10 +105,10 @@ class ShedLockServiceTest {
                     .held(false);
 
             // when.
-            Optional<ShedLockState> state = locks.read(TASK);
+            var states = locks.read(TASKS);
 
             // then.
-            assertThat(state).contains(expected);
+            assertThat(states).containsEntry("task", expected);
         }
 
         @Test
@@ -111,10 +117,60 @@ class ShedLockServiceTest {
             insert(EXPIRY);
 
             // when.
-            Optional<ShedLockState> state = locks.read(() -> {});
+            var states = locks.read(Map.of("plain", () -> {}));
 
             // then.
-            assertThat(state).isEmpty();
+            assertThat(states).isEmpty();
+        }
+
+        @Test
+        void readsSharedAndUnacquiredLocksAlongsideUnguardedTasks() throws SQLException {
+            // given.
+            insert(EXPIRY);
+            Map<String, Runnable> tasks = Map.of("first", TASK, "second", TASK, "plain", () -> {}, "pending", PENDING);
+
+            // when.
+            var states = locks.read(tasks);
+
+            // then.
+            assertThat(states).containsOnlyKeys("first", "second", "pending");
+            assertThat(states.get("first").getHeld()).isTrue();
+            assertThat(states.get("second")).isEqualTo(states.get("first"));
+            assertThat(states.get("pending").getHeld()).isFalse();
+        }
+
+        @Test
+        void unresolvedLockNameDoesNotHideOtherTasks() {
+            // given.
+            ShedLockService service = new ShedLockService(
+                    task -> {
+                        if (task == TASK) {
+                            throw new IllegalArgumentException();
+                        }
+                        return Optional.of("pending");
+                    },
+                    null);
+
+            // when.
+            var states = service.read(Map.of("unresolved", TASK, "pending", PENDING));
+
+            // then.
+            assertThat(states).containsOnlyKeys("pending");
+        }
+
+        @Test
+        void preservesTheLockNameWhenTheStoreIsUnavailable() throws SQLException {
+            // given.
+            try (var statement = connection.createStatement()) {
+                statement.execute("DROP TABLE locks");
+            }
+
+            // when.
+            var states = locks.read(TASKS);
+
+            // then.
+            assertThat(states.get("task").getName()).isEqualTo("billing.reconcile");
+            assertThat(states.get("task").getHeld()).isNull();
         }
 
         @Test
@@ -123,7 +179,7 @@ class ShedLockServiceTest {
             insert(NOW.toString());
 
             // when.
-            ShedLockState state = locks.read(TASK).orElseThrow();
+            ShedLockState state = locks.read(TASKS).get("task");
 
             // then.
             assertThat(state)
@@ -150,7 +206,7 @@ class ShedLockServiceTest {
 
             // then.
             assertThat(released).isFalse();
-            assertThat(locks.read(TASK).orElseThrow().getLockUntil()).isEqualTo(EXPIRY);
+            assertThat(locks.read(TASKS).get("task").getLockUntil()).isEqualTo(EXPIRY);
         }
 
         @Test
@@ -181,7 +237,7 @@ class ShedLockServiceTest {
         void releasesCurrentOwnerEvenWhenTheLeaseChangedSinceDisplay() throws SQLException {
             // given.
             insert(EXPIRY);
-            ShedLockState displayed = locks.read(TASK).orElseThrow();
+            ShedLockState displayed = locks.read(TASKS).get("task");
             try (var statement = connection.createStatement()) {
                 statement.executeUpdate(
                         "UPDATE locks SET holder = 'api-03', acquired = TIMESTAMP '2026-01-01 10:11:00', "
@@ -193,7 +249,7 @@ class ShedLockServiceTest {
 
             // then.
             assertThat(released).isTrue();
-            ShedLockState available = locks.read(TASK).orElseThrow();
+            ShedLockState available = locks.read(TASKS).get("task");
             assertThat(available.getHeld()).isFalse();
             assertThat(available.getLockedBy()).isEqualTo("api-03");
             assertThat(available.getLockedAt()).isEqualTo("2026-01-01T10:11:00Z");

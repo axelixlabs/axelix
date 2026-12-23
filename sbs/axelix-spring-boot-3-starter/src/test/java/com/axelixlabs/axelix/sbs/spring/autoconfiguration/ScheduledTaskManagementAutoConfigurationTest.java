@@ -847,8 +847,10 @@ class ScheduledTaskManagementAutoConfigurationTest {
                         .withBean(LockProvider.class, () -> provider)
                         .run(context -> {
                             AxelixScheduledTasksEndpoint endpoint = context.getBean(AxelixScheduledTasksEndpoint.class);
-                            String id = taskId(context);
-                            ShedLockState state = endpoint.getShedLock(id).getBody();
+                            ShedLockState state = endpoint.getScheduledTasks()
+                                    .getFixedRate()
+                                    .get(0)
+                                    .getShedLock();
                             ShedLockReleaseRequest request = new ShedLockReleaseRequest().name(state.getName());
 
                             // when.
@@ -860,7 +862,10 @@ class ScheduledTaskManagementAutoConfigurationTest {
                             assertThat(state.getName()).isEqualTo("lockedTask");
                             assertThat(state.getLockedBy()).isEqualTo("billing-api-02");
                             assertThat(result.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
-                            ShedLockState available = endpoint.getShedLock(id).getBody();
+                            ShedLockState available = endpoint.getScheduledTasks()
+                                    .getFixedRate()
+                                    .get(0)
+                                    .getShedLock();
                             assertThat(available.getReleaseSupported()).isTrue();
                             assertThat(available.getHeld()).isFalse();
                             assertThat(available.getLockedBy()).isEqualTo("billing-api-02");
@@ -901,7 +906,7 @@ class ScheduledTaskManagementAutoConfigurationTest {
                 var endpoint = context.getBean(AxelixScheduledTasksEndpoint.class);
 
                 // when.
-                var state = endpoint.getShedLock(taskId(context)).getBody();
+                var state = endpoint.getScheduledTasks().getFixedRate().get(0).getShedLock();
                 var release = endpoint.releaseShedLock(new ShedLockReleaseRequest().name("lockedTask"));
 
                 // then.
@@ -918,17 +923,15 @@ class ScheduledTaskManagementAutoConfigurationTest {
                     .withClassLoader(new FilteredClassLoader("net.javacrumbs.shedlock"))
                     .run(context -> {
                         var endpoint = context.getBean(AxelixScheduledTasksEndpoint.class);
-                        String id = context.getBean(ScheduledTaskService.class)
-                                .getAll()
-                                .iterator()
-                                .next()
-                                .getId();
 
                         // when.
-                        var response = endpoint.getShedLock(id);
+                        var tasks = endpoint.getScheduledTasks();
 
                         // then.
-                        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+                        assertThat(tasks.getFixedDelay())
+                                .singleElement()
+                                .satisfies(
+                                        task -> assertThat(task.getShedLock()).isNull());
                     });
         }
 
@@ -946,12 +949,10 @@ class ScheduledTaskManagementAutoConfigurationTest {
 
             runner.run(context -> {
                 // when.
-                var response =
-                        context.getBean(AxelixScheduledTasksEndpoint.class).getShedLock(taskId(context));
+                var tasks = context.getBean(AxelixScheduledTasksEndpoint.class).getScheduledTasks();
 
                 // then.
-                assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-                assertThat(response.getBody())
+                assertThat(tasks.getFixedRate().get(0).getShedLock())
                         .isEqualTo(new ShedLockState().name("lockedTask").releaseSupported(false));
                 assertThat(context.getBean(LockCounters.class).lockAttempts).hasValue(0);
             });

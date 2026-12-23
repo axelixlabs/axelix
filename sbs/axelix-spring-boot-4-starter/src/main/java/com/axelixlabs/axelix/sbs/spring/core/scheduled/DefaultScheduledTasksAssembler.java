@@ -20,7 +20,12 @@ package com.axelixlabs.axelix.sbs.spring.core.scheduled;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
+import org.jspecify.annotations.Nullable;
+
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.config.CronTask;
 import org.springframework.scheduling.config.FixedDelayTask;
 import org.springframework.scheduling.config.FixedRateTask;
@@ -33,6 +38,7 @@ import com.axelixlabs.axelix.common.contract.scheduledtask.ScheduledFixedDelayTa
 import com.axelixlabs.axelix.common.contract.scheduledtask.ScheduledFixedRateTask;
 import com.axelixlabs.axelix.common.contract.scheduledtask.ScheduledTaskRunnable;
 import com.axelixlabs.axelix.common.contract.scheduledtask.ServiceScheduledTasks;
+import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockState;
 
 /**
  * Default implementation of {@link ScheduledTasksAssembler}.
@@ -43,20 +49,33 @@ import com.axelixlabs.axelix.common.contract.scheduledtask.ServiceScheduledTasks
  */
 public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler {
 
-    private final ScheduledTaskService service;
+    private final ScheduledTaskService taskService;
+    private final ObjectProvider<ShedLockService> shedLock;
 
-    public DefaultScheduledTasksAssembler(ScheduledTaskService service) {
-        this.service = service;
+    public DefaultScheduledTasksAssembler(ScheduledTaskService taskService, ObjectProvider<ShedLockService> shedLock) {
+        this.taskService = taskService;
+        this.shedLock = shedLock;
     }
 
     @Override
     public ServiceScheduledTasks assemble() {
+        List<ScheduledAnnotationRunnable> tasks = taskService.getAll().stream()
+                .filter(ScheduledAnnotationRunnable::hasAnnotatedMethod)
+                .toList();
+        ShedLockService locks = shedLock.getIfAvailable();
+        Map<String, ShedLockState> locksByTaskId = locks == null
+                ? Map.of()
+                : locks.read(tasks.stream()
+                        .collect(Collectors.toMap(
+                                ScheduledAnnotationRunnable::getId, ScheduledAnnotationRunnable::schedulable)));
+
         List<ScheduledCronTask> cron = new ArrayList<>();
         List<ScheduledFixedDelayTask> fixedDelay = new ArrayList<>();
         List<ScheduledFixedRateTask> fixedRate = new ArrayList<>();
         List<ScheduledCustomTask> custom = new ArrayList<>();
 
-        service.getAll().forEach(task -> assembleScheduledTasks(task, cron, fixedDelay, fixedRate, custom));
+        tasks.forEach(task ->
+                assembleScheduledTasks(task, locksByTaskId.get(task.getId()), cron, fixedDelay, fixedRate, custom));
 
         return new ServiceScheduledTasks()
                 .cron(cron)
@@ -67,24 +86,22 @@ public class DefaultScheduledTasksAssembler implements ScheduledTasksAssembler {
 
     private void assembleScheduledTasks(
             ScheduledAnnotationRunnable runnable,
+            @Nullable ShedLockState lock,
             List<ScheduledCronTask> cron,
             List<ScheduledFixedDelayTask> fixedDelay,
             List<ScheduledFixedRateTask> fixedRate,
             List<ScheduledCustomTask> custom) {
 
         Task task = runnable.getTask();
-        if (!runnable.hasAnnotatedMethod()) {
-            return;
-        }
 
         if (task instanceof CronTask cronTask) {
-            cron.add(assembleCronTask(cronTask, runnable));
+            cron.add(assembleCronTask(cronTask, runnable).shedLock(lock));
         } else if (task instanceof FixedRateTask fixedRateTask) {
-            fixedRate.add(assembleFixedRateTask(fixedRateTask, runnable));
+            fixedRate.add(assembleFixedRateTask(fixedRateTask, runnable).shedLock(lock));
         } else if (task instanceof FixedDelayTask fixedDelayTask) {
-            fixedDelay.add(assembleFixedDelayMap(fixedDelayTask, runnable));
+            fixedDelay.add(assembleFixedDelayMap(fixedDelayTask, runnable).shedLock(lock));
         } else if (task instanceof TriggerTask customTriggerTask) {
-            custom.add(assembleCustomMap(customTriggerTask, runnable));
+            custom.add(assembleCustomMap(customTriggerTask, runnable).shedLock(lock));
         }
     }
 

@@ -323,6 +323,20 @@
         "noHistoryTitle": "Keine Ausführungsdaten für diese Aufgabe",
         "noHistoryDescription": "Für diese geplante Aufgabe hat Axelix keine Ausführungen erfasst. Sobald Ausführungen gemeldet werden, erscheinen sie hier zusammen mit ihrer Dauer und etwaigen Fehlern."
     },
+    "ShedLock": {
+        "held": "Belegt",
+        "available": "Frei",
+        "unknown": "Unbekannt",
+        "name": "Name der Sperre",
+        "lockedBy": "Gesperrt durch",
+        "lastLockedBy": "Zuletzt gesperrt durch",
+        "acquiredAt": "Erworben um",
+        "lockUntil": "Gesperrt bis",
+        "release": "Sperre aufheben",
+        "confirmRelease": "Sperre aufheben?",
+        "warning": "Die Sperre wird auch dann aufgehoben, wenn der Inhaber gewechselt hat. Eine andere Instanz kann sie sofort erwerben. Laufende Ausführungen werden nicht gestoppt.",
+        "unsupported": "Axelix kann mit diesem ShedLock-Anbieter keine Sperren aufheben. Dafür ist eine unterstützte JDBC-Konfiguration erforderlich."
+    },
     "EditTrigger": {
         "editTrigger": "Trigger bearbeiten",
         "editPreviewRuns": "Ausführung:",

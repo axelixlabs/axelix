@@ -21,6 +21,7 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
+import com.axelixlabs.axelix.common.contract.scheduledtask.ShedLockState;
 import com.axelixlabs.axelix.master.api.external.RequiredSince;
 
 /**
@@ -44,7 +45,8 @@ public record ScheduledTasksResponse(
             @RequiredSince("1.5.0") @Nullable Boolean timeZoneExplicit,
             boolean enabled,
             @Nullable Long nextExecutionTime,
-            @Nullable Double successRate) {}
+            @Nullable Double successRate,
+            @Nullable ShedLockState shedLock) {}
 
     /**
      * @param interval     the delay between the end of an execution and the start of the next one, in milliseconds.
@@ -58,7 +60,8 @@ public record ScheduledTasksResponse(
             long initialDelay,
             boolean enabled,
             @Nullable Long nextExecutionTime,
-            @Nullable Double successRate) {}
+            @Nullable Double successRate,
+            @Nullable ShedLockState shedLock) {}
 
     /**
      * @param interval     the interval between the starts of the consecutive executions, in milliseconds.
@@ -72,7 +75,8 @@ public record ScheduledTasksResponse(
             long initialDelay,
             boolean enabled,
             @Nullable Long nextExecutionTime,
-            @Nullable Double successRate) {}
+            @Nullable Double successRate,
+            @Nullable ShedLockState shedLock) {}
 
     public record CustomTask(
             String taskId,
@@ -81,5 +85,6 @@ public record ScheduledTasksResponse(
             String trigger,
             boolean enabled,
             @Nullable Long nextExecutionTime,
-            @Nullable Double successRate) {}
+            @Nullable Double successRate,
+            @Nullable ShedLockState shedLock) {}
 }

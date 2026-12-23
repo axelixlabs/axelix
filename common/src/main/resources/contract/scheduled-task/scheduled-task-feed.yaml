@@ -68,6 +68,12 @@ components:
           type: boolean
           description: Whether the cron annotation specifies a time zone after placeholder resolution.
           x-axelix-introduced-in: 1.5.0
+        shedLock:
+          description: The lock configured for this task, or null for an unguarded task.
+          x-axelix-introduced-in: 1.5.0
+          oneOf:
+            - $ref: '#/components/schemas/ShedLockState'
+            - type: 'null'
         nextExecutionTime:
           type: [integer, 'null']
           format: int64
@@ -102,6 +108,12 @@ components:
           format: int64
           description: The delay, in milliseconds, before the first execution.
           x-axelix-introduced-in: 1.2.0
+        shedLock:
+          description: The lock configured for this task, or null for an unguarded task.
+          x-axelix-introduced-in: 1.5.0
+          oneOf:
+            - $ref: '#/components/schemas/ShedLockState'
+            - type: 'null'
         nextExecutionTime:
           type: [integer, 'null']
           format: int64
@@ -136,6 +148,12 @@ components:
           format: int64
           description: The delay, in milliseconds, before the first execution.
           x-axelix-introduced-in: 1.2.0
+        shedLock:
+          description: The lock configured for this task, or null for an unguarded task.
+          x-axelix-introduced-in: 1.5.0
+          oneOf:
+            - $ref: '#/components/schemas/ShedLockState'
+            - type: 'null'
         nextExecutionTime:
           type: [integer, 'null']
           format: int64
@@ -163,6 +181,12 @@ components:
           type: string
           description: The string representation of the custom trigger that drives the task.
           x-axelix-introduced-in: 1.2.0
+        shedLock:
+          description: The lock configured for this task, or null for an unguarded task.
+          x-axelix-introduced-in: 1.5.0
+          oneOf:
+            - $ref: '#/components/schemas/ShedLockState'
+            - type: 'null'
         nextExecutionTime:
           type: [integer, 'null']
           format: int64
@@ -192,3 +216,36 @@ components:
           x-axelix-introduced-in: 1.3.0
           type: string
           description: Name of the scheduled method.
+    ShedLockState:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: object
+      description: The configured lock and its current or last lease when the provider supports inspection.
+      required:
+        - name
+        - releaseSupported
+      properties:
+        name:
+          type: string
+          description: The resolved name of the task's lock.
+          x-axelix-introduced-in: 1.5.0
+        releaseSupported:
+          type: boolean
+          description: Whether Axelix supports releasing locks with the configured provider. Enable release only for a held lock.
+          x-axelix-introduced-in: 1.5.0
+        held:
+          type: [boolean, 'null']
+          description: Whether the lease has yet to expire according to the provider clock. Unknown when the provider cannot be inspected or the store is unavailable.
+          x-axelix-introduced-in: 1.5.0
+        lockedBy:
+          type: [string, 'null']
+          description: Current or last owner, absent before the first acquisition or for unsupported providers.
+          x-axelix-introduced-in: 1.5.0
+        lockedAt:
+          type: [string, 'null']
+          description: Acquisition time as an ISO-8601 UTC instant, absent before the first acquisition or for unsupported providers.
+          x-axelix-introduced-in: 1.5.0
+        lockUntil:
+          type: [string, 'null']
+          description: Expiry as an ISO-8601 UTC instant, absent before the first acquisition or for unsupported providers.
+          x-axelix-introduced-in: 1.5.0

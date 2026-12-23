@@ -41,6 +41,16 @@ const ScheduledTasks = () => {
         loadScheduledTasks();
     }, []);
 
+    useEffect(() => {
+        const tasks = scheduledTasks.response;
+        if (!tasks || !getScheduledTaskItems(tasks).some(({ task }) => task.shedLock?.releaseSupported)) {
+            return;
+        }
+
+        const timer = window.setTimeout(loadScheduledTasks, 15000);
+        return () => clearTimeout(timer);
+    }, [scheduledTasks.response]);
+
     if (scheduledTasks.loading) {
         return <Loader />;
     }

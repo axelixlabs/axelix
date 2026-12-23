@@ -589,9 +589,6 @@ class AxelixScheduledTasksEndpointTest {
         assertThat(response).isNotNull().returns(HttpStatus.BAD_REQUEST, ResponseEntity::getStatusCode);
     }
 
-    @ProtectedEndpointTests(method = HttpMethod.GET, path = "/actuator/axelix-scheduled-tasks/shedlock?taskId=test")
-    void shedLockReadRequiresAuthentication() {}
-
     @ProtectedEndpointTests(method = HttpMethod.POST, path = "/actuator/axelix-scheduled-tasks/shedlock/release")
     void shedLockReleaseRequiresAuthentication() {}
 
@@ -680,8 +677,9 @@ class AxelixScheduledTasksEndpointTest {
         }
 
         @Bean
-        public ScheduledTasksAssembler serviceScheduledTasksAssembler(ScheduledTaskService service) {
-            return new DefaultScheduledTasksAssembler(service);
+        public ScheduledTasksAssembler serviceScheduledTasksAssembler(
+                ScheduledTaskService taskService, ObjectProvider<ShedLockService> shedLock) {
+            return new DefaultScheduledTasksAssembler(taskService, shedLock);
         }
 
         @Bean

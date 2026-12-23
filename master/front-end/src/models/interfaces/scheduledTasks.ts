@@ -24,6 +24,9 @@ export interface IScheduledTask {
     className: string;
     methodName: string;
 
+    /** Absent for unguarded tasks and older starters. */
+    shedLock?: IShedLockState | null;
+
     /**
      * Whether the given runnable is enabled or not
      */
@@ -130,6 +133,17 @@ export interface IScheduledTaskHistoryResponse {
      * The maximum number of executions on a page
      */
     size: number;
+}
+
+export interface IShedLockState {
+    name: string;
+    releaseSupported: boolean;
+
+    /** Unknown when the provider or store cannot be inspected. */
+    held?: boolean | null;
+    lockedBy?: string | null;
+    lockedAt?: string | null;
+    lockUntil?: string | null;
 }
 
 export interface IUpdateScheduledTasksStatusRequestData {

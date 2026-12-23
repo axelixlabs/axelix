@@ -145,7 +145,8 @@ public class ScheduledTaskManagementAutoConfiguration {
     }
 
     @Bean
-    public ScheduledTasksAssembler scheduledTasksAssembler(ScheduledTaskService service) {
-        return new DefaultScheduledTasksAssembler(service);
+    public ScheduledTasksAssembler scheduledTasksAssembler(
+            ScheduledTaskService taskService, ObjectProvider<ShedLockService> shedLock) {
+        return new DefaultScheduledTasksAssembler(taskService, shedLock);
     }
 }

@@ -24,6 +24,7 @@ import { fetchData } from "@/helpers";
 import { type IScheduledTaskHistoryResponse, StatefulRequest, type TScheduledTaskItem } from "@/models";
 import { getScheduledTaskHistory } from "@/services";
 
+import { ShedLockPanel } from "./ShedLockPanel";
 import { TaskExecutions } from "./TaskExecutions";
 import { TaskHeader } from "./TaskHeader";
 import styles from "./styles.module.css";
@@ -59,6 +60,7 @@ export const TaskDetail = ({ item, onChange }: IProps) => {
             className={`${styles.MainWrapper} ${history.response?.summary === null ? styles.MainWrapperStretched : ""}`}
         >
             <TaskHeader item={item} onChange={onChange} />
+            {item.task.shedLock && <ShedLockPanel lock={item.task.shedLock} onChange={onChange} />}
 
             <ExecutionHistoryOverview
                 summary={summary}

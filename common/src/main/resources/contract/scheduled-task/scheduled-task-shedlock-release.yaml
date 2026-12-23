@@ -1,0 +1,19 @@
+openapi: 3.1.0
+info:
+  title: scheduled-task-shedlock-release
+  version: ""
+  description: Releasing a scheduled task's ShedLock lease.
+components:
+  schemas:
+    ShedLockReleaseRequest:
+      x-axelix-produced-by: master
+      x-axelix-introduced-in: 1.5.0
+      type: object
+      description: Force release the currently active lock by name, regardless of which instance holds it.
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          description: Name of the lock to force release in the configured ShedLock table.
+          x-axelix-introduced-in: 1.5.0

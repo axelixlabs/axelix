@@ -381,14 +381,9 @@ public final class ApiPaths {
         public static final String EXECUTION_HISTORY = "/scheduled-tasks/{instanceId}/history";
 
         /**
-         * Endpoint returns the ShedLock state for the scheduled task identified by {@code taskId}.
-         */
-        public static final String SHEDLOCK = INSTANCE_ID + "/shedlock";
-
-        /**
          * Endpoint force-releases an active lock by name, regardless of which instance holds it.
          */
-        public static final String RELEASE_SHEDLOCK = SHEDLOCK + "/release";
+        public static final String RELEASE_SHEDLOCK = INSTANCE_ID + "/shedlock/release";
 
         /**
          * Endpoint allows enabling a scheduled task.
