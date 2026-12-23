@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import tools.jackson.core.StreamReadFeature;
@@ -51,21 +52,29 @@ public final class FindingRegistry {
     }
 
     private static Map<FindingId, AxelixFinding> load() {
-        try (InputStream source = new ClassPathResource("axelix-findings.yml").getInputStream()) {
-            YAMLMapper mapper = YAMLMapper.builder()
-                    .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
-                    .build();
-            Map<String, Definition> definitions = mapper.readValue(source, new TypeReference<>() {});
-            Map<FindingId, AxelixFinding> findings = new HashMap<>();
-            definitions.forEach((key, definition) -> {
-                FindingId id = new FindingId(key);
-                findings.put(
-                        id, new AxelixFinding(id, definition.title(), definition.concern(), definition.rationale()));
-            });
-            return Map.copyOf(findings);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Failed to load axelix-findings.yml", e);
+        YAMLMapper mapper = YAMLMapper.builder()
+                .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+                .build();
+        Map<FindingId, AxelixFinding> findings = new HashMap<>();
+        for (Technology technology : Technology.values()) {
+            String path = "axelix/findings/" + technology.name().toLowerCase(Locale.ROOT) + ".yaml";
+            try (InputStream source = new ClassPathResource(path).getInputStream()) {
+                Map<String, Definition> definitions = mapper.readValue(source, new TypeReference<>() {});
+                definitions.forEach((key, definition) -> {
+                    FindingId id = new FindingId(key);
+                    AxelixFinding finding = new AxelixFinding(
+                            id, technology, definition.title(), definition.concern(), definition.rationale());
+                    AxelixFinding previous = findings.putIfAbsent(id, finding);
+                    if (previous != null) {
+                        throw new IllegalStateException("Duplicate finding ID %s in %s and %s"
+                                .formatted(key, previous.technology(), technology));
+                    }
+                });
+            } catch (IOException e) {
+                throw new UncheckedIOException("Failed to load " + path, e);
+            }
         }
+        return Map.copyOf(findings);
     }
 
     private record Definition(String title, Concern concern, String rationale) {}
