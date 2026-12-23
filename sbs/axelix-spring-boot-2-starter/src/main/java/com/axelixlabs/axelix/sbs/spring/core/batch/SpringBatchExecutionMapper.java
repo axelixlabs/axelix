@@ -103,7 +103,7 @@ final class SpringBatchExecutionMapper {
                 .rollbackCount((long) step.getRollbackCount());
     }
 
-    private static @Nullable String format(@Nullable Date value) {
+    static @Nullable String format(@Nullable Date value) {
         return value == null ? null : toLocalDateTime(value).toString();
     }
 
