@@ -60,7 +60,7 @@ export const TaskDetail = ({ item, onChange }: IProps) => {
             className={`${styles.MainWrapper} ${history.response?.summary === null ? styles.MainWrapperStretched : ""}`}
         >
             <TaskHeader item={item} onChange={onChange} />
-            <ShedLockPanel taskId={item.task.taskId} />
+            {item.task.shedLock && <ShedLockPanel lock={item.task.shedLock} onChange={onChange} />}
 
             <ExecutionHistoryOverview
                 summary={summary}

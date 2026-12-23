@@ -50,15 +50,27 @@ describe("Scheduled task ShedLock", () => {
             siblingsCount: 0,
             features: ["scheduled-tasks"],
         });
-        cy.intercept("GET", "**/scheduled-tasks/worker", {
-            cron: [],
-            fixedDelay: [],
-            fixedRate: [
-                { ...task, taskId: "1", methodName: "reconcileInvoices" },
-                { ...task, taskId: "2", methodName: "logStats" },
-                { ...task, taskId: "3", methodName: "collectMetrics" },
-            ],
-        });
+        let held = true;
+        cy.intercept("POST", "**/scheduled-tasks/worker/shedlock/release", (request) => {
+            held = false;
+            request.reply({ statusCode: 204 });
+        }).as("release");
+        cy.intercept("GET", "**/scheduled-tasks/worker", (request) => {
+            request.reply({
+                cron: [],
+                fixedDelay: [],
+                fixedRate: [
+                    { ...task, taskId: "1", methodName: "reconcileInvoices", shedLock: { ...lock, held } },
+                    {
+                        ...task,
+                        taskId: "2",
+                        methodName: "logStats",
+                        shedLock: { name: "stats", releaseSupported: false },
+                    },
+                    { ...task, taskId: "3", methodName: "collectMetrics" },
+                ],
+            });
+        }).as("tasks");
         cy.intercept("GET", "**/scheduled-tasks/worker/history?*", {
             summary: null,
             executions: [],
@@ -67,15 +79,16 @@ describe("Scheduled task ShedLock", () => {
             size: 30,
             page: 0,
         });
-        cy.intercept("GET", "**/scheduled-tasks/worker/shedlock?taskId=1", lock);
     });
 
     it("confirms release by name and refreshes the lease", () => {
-        cy.intercept("POST", "**/scheduled-tasks/worker/shedlock/release", { statusCode: 204 }).as("release");
         visit("[scheduled-tasks:write]");
-        cy.contains("summary", "Held").should("be.visible");
-        cy.contains("details", "ShedLock").should("not.have.attr", "open");
-        cy.contains("summary", "ShedLock").click();
+        cy.contains("button", lock.name).should("have.attr", "aria-expanded", "false");
+        cy.contains("button", "Held").click();
+        cy.contains("dd", lock.lockedBy).should("be.visible");
+        cy.contains("button", lock.name).click();
+        cy.contains("dd", lock.lockedBy).should("not.be.visible");
+        cy.contains("button", lock.name).click();
         cy.contains("dd", lock.lockedBy).should("be.visible");
         cy.contains("time", "10:00:00 UTC").should("be.visible");
         cy.contains("button", "Release lock").click();
@@ -83,34 +96,32 @@ describe("Scheduled task ShedLock", () => {
         cy.contains("button", "Cancel").click();
         cy.get("@release.all").should("have.length", 0);
 
-        cy.intercept("GET", "**/scheduled-tasks/worker/shedlock?taskId=1", { ...lock, held: false });
         cy.contains("button", "Release lock").click();
         cy.get('[role="dialog"]').contains("button", "Release lock").click();
         cy.wait("@release").its("request.body").should("deep.equal", { name: lock.name });
-        cy.contains("summary", "Available").should("be.visible");
+        cy.contains("button", "Available").should("have.attr", "aria-expanded", "true");
         cy.contains("dt", "Last locked by").next().should("have.text", lock.lockedBy);
         cy.contains("button", "Release lock").should("not.exist");
     });
 
     it("distinguishes an unsupported provider from a task without a lock", () => {
-        cy.intercept("GET", "**/scheduled-tasks/worker/shedlock?taskId=2", { name: "stats", releaseSupported: false });
-        cy.intercept("GET", "**/scheduled-tasks/worker/shedlock?taskId=3", { statusCode: 204 }).as("noLock");
         visit("[scheduled-tasks:write]");
-        cy.contains("summary", "Held").should("be.visible");
+        cy.contains("button", "Held").should("be.visible");
         cy.contains("button", "logStats").click();
-        cy.contains("summary", "Unknown").click();
-        cy.contains("dd", "stats").should("be.visible");
+        cy.contains("button", "Unknown").click();
+        cy.contains("button", "stats").should("be.visible");
         cy.contains("button", "Release lock").should("be.disabled").parent().focus();
         cy.get('[role="tooltip"]').should("contain.text", "JDBC");
 
         cy.contains("button", "collectMetrics").click();
-        cy.wait("@noLock");
-        cy.contains("summary", "ShedLock").should("not.exist");
+        cy.contains("header", "collectMetrics").should("be.visible");
+        cy.contains("button", "ShedLock").should("not.exist");
+        cy.get("@tasks.all").should("have.length", 1);
     });
 
     it("disables release without scheduled task write access", () => {
         visit("[]");
-        cy.contains("summary", "Held").click();
+        cy.contains("button", "Held").click();
         cy.contains("button", "Release lock").should("be.disabled");
     });
 });

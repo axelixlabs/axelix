@@ -91,7 +91,15 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
               "timeZoneExplicit": false,
               "enabled": true,
               "nextExecutionTime": 1796742000000,
-              "successRate": null
+              "successRate": null,
+              "shedLock": {
+                "name": "billing.reconcile",
+                "lockedBy": "billing-api-02",
+                "lockedAt": "2026-12-22T10:00:00.123456Z",
+                "lockUntil": "2026-12-22T10:30:00Z",
+                "releaseSupported": true,
+                "held": true
+              }
             },
             {
               "taskId": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.cronTask",
@@ -102,7 +110,8 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
               "timeZoneExplicit": true,
               "enabled": true,
               "nextExecutionTime": null,
-              "successRate": null
+              "successRate": null,
+              "shedLock": null
             },
             {
               "taskId": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig.cronTask",
@@ -113,7 +122,8 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
               "timeZoneExplicit": null,
               "enabled": true,
               "nextExecutionTime": null,
-              "successRate": null
+              "successRate": null,
+              "shedLock": null
             }
           ],
           "fixedDelay": [
@@ -125,7 +135,8 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
               "initialDelay": 0,
               "enabled": true,
               "nextExecutionTime": null,
-              "successRate": null
+              "successRate": null,
+              "shedLock": null
             }
           ],
           "fixedRate": [
@@ -137,7 +148,15 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
               "initialDelay": 100,
               "enabled": false,
               "nextExecutionTime": null,
-              "successRate": null
+              "successRate": null,
+              "shedLock": {
+                "name": "billing.pending",
+                "releaseSupported": false,
+                "held": null,
+                "lockedBy": null,
+                "lockedAt": null,
+                "lockUntil": null
+              }
             }
           ],
           "custom": [
@@ -148,29 +167,10 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
               "trigger": "org.springframework.samples.petclinic.scheduled.SchedulerTestConfig$CustomTrigger@4323cbe0",
               "enabled": false,
               "nextExecutionTime": null,
-              "successRate": null
+              "successRate": null,
+              "shedLock": null
             }
           ]
-        }
-        """;
-
-    // language=json
-    private static final String LEASE = """
-        {
-          "name": "billing.reconcile",
-          "lockedBy": "billing-api-02",
-          "lockedAt": "2026-12-22T10:00:00.123456Z",
-          "lockUntil": "2026-12-22T10:30:00Z",
-          "releaseSupported": true,
-          "held": true
-        }
-        """;
-
-    // language=json
-    private static final String UNSUPPORTED = """
-        {
-          "name": "billing.reconcile",
-          "releaseSupported": false
         }
         """;
 
@@ -221,7 +221,15 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                   "expression": "*/2 * * * * *",
                   "timeZone": "Europe/Paris",
                   "timeZoneExplicit": false,
-                  "enabled": true
+                  "enabled": true,
+                  "shedLock": {
+                    "name": "billing.reconcile",
+                    "lockedBy": "billing-api-02",
+                    "lockedAt": "2026-12-22T10:00:00.123456Z",
+                    "lockUntil": "2026-12-22T10:30:00Z",
+                    "releaseSupported": true,
+                    "held": true
+                  }
                 },
                 {
                   "runnable": {
@@ -257,7 +265,11 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                   },
                   "initialDelay": 100,
                   "interval": 2000,
-                  "enabled": false
+                  "enabled": false,
+                  "shedLock": {
+                    "name": "billing.pending",
+                    "releaseSupported": false
+                  }
                 }
               ],
               "custom": [
@@ -292,14 +304,6 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
                             .addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE);
                 } else if (emptyResponsePaths.contains(path)) {
                     return new MockResponse();
-                } else if (path.equals(basePath + "/shedlock?taskId=Billing.run%23cron0")) {
-                    return new MockResponse().setBody(LEASE).addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE);
-                } else if (path.equals(basePath + "/shedlock?taskId=unsupported")) {
-                    return new MockResponse()
-                            .setBody(UNSUPPORTED)
-                            .addHeader("Content-Type", ACTUATOR_RESPONSE_CONTENT_TYPE);
-                } else if (path.equals(basePath + "/shedlock?taskId=unlocked")) {
-                    return new MockResponse().setResponseCode(204);
                 } else if (path.equals(basePath + "/shedlock/release")) {
                     releaseRequest = request;
                     return new MockResponse().setResponseCode(204);
@@ -878,43 +882,6 @@ public class ScheduledTasksApiTest extends AbstractProtectedEndpointTest {
         // then
         assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
         assertSuccessfulCallback(MasterWebEndpoints.SCHEDULED_TASK_MODIFY_INTERVAL, editor.getActor());
-    }
-
-    static Stream<Arguments> shedLockStates() {
-        return Stream.of(Arguments.of("Billing.run#cron0", LEASE), Arguments.of("unsupported", UNSUPPORTED));
-    }
-
-    @ParameterizedTest
-    @MethodSource("shedLockStates")
-    void viewerCanReadShedLockByTaskId(String taskId, String expected) {
-        // given.
-        var viewer = restClient.asViewer();
-
-        // when.
-        var response = viewer.get()
-                .uri("/api/external/scheduled-tasks/{instanceId}/shedlock?taskId={taskId}", activeInstanceId, taskId)
-                .exchange()
-                .returnResult(String.class);
-
-        // then.
-        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
-        assertThatJson(response.getResponseBody()).isEqualTo(expected);
-        assertSuccessfulCallback(MasterWebEndpoints.SCHEDULED_TASK_SHEDLOCK_READ, viewer.getActor());
-    }
-
-    @Test
-    void preservesNoContentForTasksWithoutShedLock() {
-        // given.
-        var viewer = restClient.asViewer();
-
-        // when.
-        var response = viewer.get()
-                .uri("/api/external/scheduled-tasks/{instanceId}/shedlock?taskId=unlocked", activeInstanceId)
-                .exchange()
-                .returnResult(Void.class);
-
-        // then.
-        assertThat(response.getStatus()).isEqualTo(HttpStatus.NO_CONTENT);
     }
 
     @Test

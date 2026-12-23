@@ -18,6 +18,8 @@
 package com.axelixlabs.axelix.sbs.spring.core.scheduled;
 
 import java.sql.SQLException;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -39,17 +41,27 @@ public final class ShedLockService {
     }
 
     /**
-     * @return empty for an unguarded task, or the lock name and available provider details.
+     * Resolve the lock names once per task and read each shared lease only once.
+     * Tasks without a lock are absent from the result.
      */
-    public Optional<ShedLockState> read(Runnable task) throws SQLException {
-        Optional<String> name = lockName.apply(task);
-        if (name.isEmpty()) {
-            return Optional.empty();
+    public Map<String, ShedLockState> read(Map<String, Runnable> tasks) {
+        Map<String, ShedLockState> byTask = new HashMap<>();
+        Map<String, ShedLockState> byName = new HashMap<>();
+        tasks.forEach((id, task) -> lockName.apply(task).ifPresent(name -> {
+            ShedLockState state = byName.computeIfAbsent(
+                    name, key -> new ShedLockState().name(key).releaseSupported(store != null));
+            byTask.put(id, state);
+        }));
+
+        if (store != null && !byName.isEmpty()) {
+            try {
+                store.populate(byName);
+            } catch (SQLException e) {
+                // A failed inspection must not hide the scheduled tasks or imply that a lock is free.
+                byName.values().forEach(state -> state.held(null));
+            }
         }
-        if (store == null) {
-            return Optional.of(new ShedLockState().name(name.get()).releaseSupported(false));
-        }
-        return Optional.of(store.read(name.get()));
+        return byTask;
     }
 
     /**

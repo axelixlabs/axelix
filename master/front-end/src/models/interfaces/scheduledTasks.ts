@@ -24,6 +24,9 @@ export interface IScheduledTask {
     className: string;
     methodName: string;
 
+    /** Absent for unguarded tasks and older starters. */
+    shedLock?: IShedLockState | null;
+
     /**
      * Whether the given runnable is enabled or not
      */

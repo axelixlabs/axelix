@@ -112,7 +112,8 @@ public class DefaultScheduledTasksService implements ScheduledTasksService {
                                 task.getTimeZoneExplicit(),
                                 task.getEnabled(),
                                 task.getNextExecutionTime(),
-                                successRates.get(task.getRunnable().getTarget())))
+                                successRates.get(task.getRunnable().getTarget()),
+                                task.getShedLock()))
                         .toList(),
                 tasks.getFixedDelay().stream()
                         .map(task -> new ScheduledTasksResponse.FixedDelayTask(
@@ -123,7 +124,8 @@ public class DefaultScheduledTasksService implements ScheduledTasksService {
                                 task.getInitialDelay(),
                                 task.getEnabled(),
                                 task.getNextExecutionTime(),
-                                successRates.get(task.getRunnable().getTarget())))
+                                successRates.get(task.getRunnable().getTarget()),
+                                task.getShedLock()))
                         .toList(),
                 tasks.getFixedRate().stream()
                         .map(task -> new ScheduledTasksResponse.FixedRateTask(
@@ -134,7 +136,8 @@ public class DefaultScheduledTasksService implements ScheduledTasksService {
                                 task.getInitialDelay(),
                                 task.getEnabled(),
                                 task.getNextExecutionTime(),
-                                successRates.get(task.getRunnable().getTarget())))
+                                successRates.get(task.getRunnable().getTarget()),
+                                task.getShedLock()))
                         .toList(),
                 tasks.getCustom().stream()
                         .map(task -> new ScheduledTasksResponse.CustomTask(
@@ -144,7 +147,8 @@ public class DefaultScheduledTasksService implements ScheduledTasksService {
                                 task.getTrigger(),
                                 task.getEnabled(),
                                 task.getNextExecutionTime(),
-                                successRates.get(task.getRunnable().getTarget())))
+                                successRates.get(task.getRunnable().getTarget()),
+                                task.getShedLock()))
                         .toList());
     }
 

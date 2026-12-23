@@ -26,13 +26,18 @@ interface IProps {
 }
 
 const LockTime = ({ value }: { value?: string | null }) => {
+    const { i18n } = useTranslation();
     if (!value) {
         return "—";
     }
 
+    const date = new Date(value);
     return (
-        <time dateTime={value} title={value}>
-            {new Date(value).toISOString().slice(11, 19)} UTC
+        <time dateTime={value}>
+            {date.toISOString().slice(11, 19)} UTC
+            <span className={styles.Date}>
+                {date.toLocaleDateString(i18n.language, { dateStyle: "medium", timeZone: "UTC" })}
+            </span>
         </time>
     );
 };
@@ -40,12 +45,12 @@ const LockTime = ({ value }: { value?: string | null }) => {
 export const LockDetails = ({ lock }: IProps) => {
     const { t } = useTranslation();
 
+    if (!lock.releaseSupported) {
+        return <p className={styles.Unsupported}>{t("ShedLock.unsupported")}</p>;
+    }
+
     return (
         <dl className={styles.Fields}>
-            <div>
-                <dt>{t("ShedLock.name")}</dt>
-                <dd>{lock.name}</dd>
-            </div>
             <div>
                 <dt>{lock.held === false ? t("ShedLock.lastLockedBy") : t("ShedLock.lockedBy")}</dt>
                 <dd>{lock.lockedBy ?? "—"}</dd>

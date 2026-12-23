@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.scheduled;
 
+import org.jspecify.annotations.Nullable;
+
 import com.axelixlabs.axelix.common.contract.scheduledtask.ServiceScheduledTasks;
 
 /**
@@ -29,5 +31,5 @@ public interface ScheduledTasksAssembler {
     /**
      * @return assembled {@link ServiceScheduledTasks}.
      */
-    ServiceScheduledTasks assemble();
+    ServiceScheduledTasks assemble(@Nullable ShedLockService shedLock);
 }

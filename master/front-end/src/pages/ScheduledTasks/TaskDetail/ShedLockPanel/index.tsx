@@ -15,76 +15,56 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { RightOutlined } from "@ant-design/icons";
+import { DownOutlined, LockOutlined, UnlockOutlined } from "@ant-design/icons";
 
-import { useEffect, useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
 
 import type { IShedLockState } from "@/models";
-import { getScheduledTaskShedLock } from "@/services";
-
-import shared from "../../shared.module.css";
 
 import { LockDetails } from "./LockDetails";
 import { ReleaseButton } from "./ReleaseButton";
 import styles from "./styles.module.css";
 
 interface IProps {
-    taskId: string;
+    lock: IShedLockState;
+    onChange: () => Promise<void>;
 }
 
-export const ShedLockPanel = ({ taskId }: IProps) => {
-    const { instanceId } = useParams();
+export const ShedLockPanel = ({ lock, onChange }: IProps) => {
     const { t } = useTranslation();
-    const [lock, setLock] = useState<IShedLockState | null>(null);
-    const [releasing, setReleasing] = useState(false);
-
-    useEffect(() => {
-        if (releasing) {
-            return;
-        }
-
-        let active = true;
-        let timer: number;
-        const refresh = async () => {
-            const state = await getScheduledTaskShedLock(instanceId!, taskId).catch(() => null);
-            if (active) {
-                setLock(state);
-                if (state?.releaseSupported) {
-                    timer = window.setTimeout(refresh, 15000);
-                }
-            }
-        };
-
-        refresh();
-        return () => {
-            active = false;
-            clearTimeout(timer);
-        };
-    }, [instanceId, taskId, releasing]);
-
-    if (!lock) {
-        return null;
-    }
-
-    const status = lock.held === false ? t("ShedLock.available") : t("ShedLock.unknown");
+    const [expanded, setExpanded] = useState(false);
+    const detailsId = useId();
+    const status = lock.held ? "held" : lock.held === false ? "available" : "unknown";
 
     return (
-        <details className={styles.Panel}>
-            <summary className={styles.Summary}>
-                <RightOutlined aria-hidden="true" className={styles.Arrow} />
-                ShedLock
-                <span className={`${shared.TypeBadge} ${lock.held ? styles.Held : styles.Neutral}`}>
-                    {lock.held ? t("ShedLock.held") : status}
+        <div className={styles.Panel}>
+            <button
+                type="button"
+                className={styles.Summary}
+                aria-expanded={expanded}
+                aria-controls={detailsId}
+                onClick={() => setExpanded(!expanded)}
+            >
+                {lock.held === false ? <UnlockOutlined /> : <LockOutlined />}
+                <span>ShedLock</span>
+                <span className={styles.Name} title={lock.name}>
+                    <span className={styles.HiddenLabel}>{t("ShedLock.name")}</span>
+                    {lock.name}
                 </span>
-            </summary>
-            <div className={styles.Body}>
-                <LockDetails lock={lock} />
-                {lock.held !== false && (
-                    <ReleaseButton lock={lock} releasing={releasing} onReleasingChange={setReleasing} />
-                )}
+                <span className={styles.Status} data-status={status}>
+                    {t(`ShedLock.${status}`)}
+                </span>
+                <DownOutlined className={styles.Arrow} />
+            </button>
+            <div className={styles.Collapse} id={detailsId} inert={!expanded}>
+                <div className={styles.Content}>
+                    <div className={styles.Body}>
+                        <LockDetails lock={lock} />
+                        {lock.held !== false && <ReleaseButton lock={lock} onChange={onChange} />}
+                    </div>
+                </div>
             </div>
-        </details>
+        </div>
     );
 };

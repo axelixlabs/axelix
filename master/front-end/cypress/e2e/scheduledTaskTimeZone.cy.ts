@@ -34,7 +34,6 @@ describe("Scheduled task time zone", () => {
             fixedDelay: [{ ...task, taskId: "5", methodName: "poll", interval: 1000, initialDelay: 0 }],
             fixedRate: [],
         });
-        cy.intercept("GET", "**/scheduled-tasks/worker/shedlock?*", { statusCode: 204 });
         cy.intercept("GET", "**/scheduled-tasks/worker/history?*", {
             summary: null,
             executions: [],

@@ -15,6 +15,8 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
+import { UnlockOutlined } from "@ant-design/icons";
+
 import { Button, Modal, Tooltip } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,44 +31,55 @@ import styles from "../styles.module.css";
 
 interface IProps {
     lock: IShedLockState;
-    releasing: boolean;
-    onReleasingChange: (releasing: boolean) => void;
+    onChange: () => Promise<void>;
 }
 
-export const ReleaseButton = ({ lock, releasing, onReleasingChange }: IProps) => {
+export const ReleaseButton = ({ lock, onChange }: IProps) => {
     const { t } = useTranslation();
     const { instanceId } = useParams();
     const canModify = useAuthority(EAuthorities.SCHEDULED_TASKS_MODIFY);
+    const [releasing, setReleasing] = useState(false);
     const [confirming, setConfirming] = useState(false);
 
     const label = `${t("ShedLock.release")}…`;
-    const supported = lock.releaseSupported && lock.held;
-    if (!supported || !canModify) {
-        const reason = !supported ? t("ShedLock.unsupported") : t("notEnoughAuthorities");
+    if (!lock.releaseSupported || !canModify || !lock.held) {
+        const reason = !lock.releaseSupported
+            ? t("ShedLock.unsupported")
+            : !canModify
+              ? t("notEnoughAuthorities")
+              : t("ShedLock.unknown");
         return (
             <Tooltip title={reason} trigger={["hover", "focus"]}>
                 <span tabIndex={0}>
-                    <Button disabled>{label}</Button>
+                    <Button disabled icon={<UnlockOutlined />}>
+                        {label}
+                    </Button>
                 </span>
             </Tooltip>
         );
     }
 
     const release = async () => {
-        onReleasingChange(true);
+        setReleasing(true);
         try {
             await releaseShedLock(instanceId!, lock.name);
         } catch {
             // The API interceptor reports the error. Refresh even if the lease already expired.
         } finally {
             setConfirming(false);
-            onReleasingChange(false);
+            await onChange();
+            setReleasing(false);
         }
     };
 
     return (
         <>
-            <Button onClick={() => setConfirming(true)} className={styles.Release}>
+            <Button
+                icon={<UnlockOutlined />}
+                loading={releasing}
+                onClick={() => setConfirming(true)}
+                className={styles.Release}
+            >
                 {label}
             </Button>
             <Modal
