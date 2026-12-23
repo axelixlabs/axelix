@@ -1,0 +1,24 @@
+# Finding IDs are shared across all categories.
+
+AXLX-1300:
+  title: Replace discontinued dependencies
+  concern: SECURITY
+  rationale: >-
+    The maintainers have discontinued this project and plan no further releases, including security
+    fixes. Remove the dependency if it is unused or migrate to a maintained alternative.
+
+AXLX-1301:
+  title: Review dormant dependencies
+  concern: RELIABILITY
+  rationale: >-
+    This project has gone a long time without a release, and its maintainers have announced neither
+    maintenance mode nor end of life. Check whether they still respond to bug reports and whether
+    the library works with the versions of Java and other libraries you plan to use.
+
+AXLX-1302:
+  title: Plan migration from maintenance-mode dependencies
+  concern: RELIABILITY
+  rationale: >-
+    The maintainers only release critical fixes. Future upgrades to Java or other libraries may
+    require changes the project will no longer make. Check for a recommended successor before
+    building new features on this dependency.

@@ -18,10 +18,13 @@
 package com.axelixlabs.axelix.master.domain.findings;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import com.axelixlabs.axelix.master.domain.DangerousPropertyValue;
 
@@ -45,10 +48,31 @@ class FindingRegistryTest {
         // then.
         assertThat(findings).extracting(AxelixFinding::id).containsExactlyElementsOf(ids);
         assertThat(findings).allSatisfy(finding -> {
-            assertThat(finding.technology()).isEqualTo(Technology.CONFIGURATION);
+            assertThat(finding.category()).isEqualTo(Category.CONFIGURATION);
             assertThat(finding.title()).isNotBlank();
             assertThat(finding.rationale()).isNotBlank();
         });
+    }
+
+    @ParameterizedTest
+    @MethodSource("dependencyFindings")
+    void resolvesDependencyFindings(FindingId id, String status, Concern concern) {
+        // when.
+        AxelixFinding finding = FindingRegistry.getFinding(id);
+
+        // then.
+        assertThat(finding.id()).isEqualTo(id);
+        assertThat(finding.category()).isEqualTo(Category.DEPENDENCIES);
+        assertThat(finding.title()).contains(status);
+        assertThat(finding.concern()).isEqualTo(concern);
+        assertThat(finding.rationale()).isNotBlank();
+    }
+
+    static Stream<Arguments> dependencyFindings() {
+        return Stream.of(
+                Arguments.of(new FindingId("AXLX-1300"), "discontinued", Concern.SECURITY),
+                Arguments.of(new FindingId("AXLX-1301"), "dormant", Concern.RELIABILITY),
+                Arguments.of(new FindingId("AXLX-1302"), "maintenance-mode", Concern.RELIABILITY));
     }
 
     @Test

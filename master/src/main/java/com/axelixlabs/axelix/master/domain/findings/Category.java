@@ -18,10 +18,11 @@
 package com.axelixlabs.axelix.master.domain.findings;
 
 /**
- * Each technology has a catalog in {@code axelix/findings/<lowercase-name>.yaml}.
+ * Each category has a catalog in {@code axelix/findings/<lowercase-name>.yaml}.
  */
-public enum Technology {
+public enum Category {
     CONFIGURATION,
     JPA,
-    SPRING_BOOT
+    SPRING_BOOT,
+    DEPENDENCIES
 }

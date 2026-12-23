@@ -56,18 +56,18 @@ public final class FindingRegistry {
                 .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                 .build();
         Map<FindingId, AxelixFinding> findings = new HashMap<>();
-        for (Technology technology : Technology.values()) {
-            String path = "axelix/findings/" + technology.name().toLowerCase(Locale.ROOT) + ".yaml";
+        for (Category category : Category.values()) {
+            String path = "axelix/findings/" + category.name().toLowerCase(Locale.ROOT) + ".yaml";
             try (InputStream source = new ClassPathResource(path).getInputStream()) {
                 Map<String, Definition> definitions = mapper.readValue(source, new TypeReference<>() {});
                 definitions.forEach((key, definition) -> {
                     FindingId id = new FindingId(key);
                     AxelixFinding finding = new AxelixFinding(
-                            id, technology, definition.title(), definition.concern(), definition.rationale());
+                            id, category, definition.title(), definition.concern(), definition.rationale());
                     AxelixFinding previous = findings.putIfAbsent(id, finding);
                     if (previous != null) {
                         throw new IllegalStateException("Duplicate finding ID %s in %s and %s"
-                                .formatted(key, previous.technology(), technology));
+                                .formatted(key, previous.category(), category));
                     }
                 });
             } catch (IOException e) {

@@ -115,7 +115,7 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
                   "injectionPoints": null,
                   "dangerousValue": {
                     "findingId": "AXLX-1000",
-                    "technology": "CONFIGURATION",
+                    "category": "CONFIGURATION",
                     "title": "Disable Open Session in View",
                     "concern": "PERFORMANCE",
                     "rationale": "Open Session In View keeps the persistence context open for the whole duration of the request, which hides the transaction boundaries, silently triggers lazy loading in the view layer and, as a consequence, leads to the N+1 problem and to the database connections being held much longer than necessary.",

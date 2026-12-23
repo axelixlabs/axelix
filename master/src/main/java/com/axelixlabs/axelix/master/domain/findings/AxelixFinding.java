@@ -22,11 +22,11 @@ import java.util.Objects;
 /**
  * An actionable recommendation and the reason for it.
  */
-public record AxelixFinding(FindingId id, Technology technology, String title, Concern concern, String rationale) {
+public record AxelixFinding(FindingId id, Category category, String title, Concern concern, String rationale) {
 
     public AxelixFinding {
         Objects.requireNonNull(id);
-        Objects.requireNonNull(technology);
+        Objects.requireNonNull(category);
         Objects.requireNonNull(title);
         Objects.requireNonNull(concern);
         Objects.requireNonNull(rationale);
