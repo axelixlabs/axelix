@@ -1,0 +1,84 @@
+---
+title: "Axelix 1.5 Will Learn to Manage ShedLock Locks for Spring @Scheduled"
+date: 2026-12-23
+authors: ["Mikhail Polivakha"]
+tags: ["Spring Boot", "Scheduled", "ShedLock"]
+heroImagePath: /posts/shedlock-support-in-axelix/preview.png
+description: "In Axelix 1.5 we are adding ShedLock support. Right from the UI, you will be able to see who holds the lock for your @Scheduled method and, if necessary, release it manually."
+---
+
+![The billing.reconcile lock and the reconcileInvoices execution history in Axelix 1.5](/posts/shedlock-support-in-axelix/shedlock-ui.png)
+
+Hi everyone! In [Axelix](https://github.com/axelixlabs/axelix) 1.5 we are adding ShedLock support. Right from the UI, you will be able to see who holds the lock for your `@Scheduled` method and, if necessary, release it manually.
+
+In 1.3 we [added execution history](https://axelix.io/docs/features/spring-framework/scheduled-tasks) for `@Scheduled`. Now it's fairly easy to answer the question _"So on which of the five replicas did our morning payment reconciliation fail?"_
+
+But here's a slightly more interesting question. **Why is it that the reconciliation should run every minute, but hasn't run even once in the last half hour?**
+
+Suppose you have a method like this in your service.
+
+```java
+@Scheduled(fixedRate = 60_000)
+@SchedulerLock(name = "billing.reconcile", lockAtMostFor = "1h")
+public void reconcileInvoices() {
+    // Reconciling payments
+}
+```
+
+The service runs in five replicas. Naturally, we don't really want to reconcile the same payments on all five at the same time. That's why we put `@SchedulerLock` on the method.
+
+At 10 a.m. one of the replicas took the lock, started the reconciliation, and promptly died. Kubernetes brought up a new one. We have five healthy replicas again. At 10:01 the scheduler fires on each of them. How many times will the `reconcileInvoices()` method be executed?
+
+Zero, of course.
+
+The thing is, our replica didn't have time to release the lock. And someone (it's unclear who) had set `lockAtMostFor` to an hour, just in case. While the lock is held, ShedLock [skips the next run](https://github.com/lukas-krecan/ShedLock#behavior). And so on, every minute until 11 a.m.
+
+In the current reality, the engineer already suspects what the matter might be and, most likely, at this point has already gone to look at what's in the `shedlock` table.
+
+Well, still, if there is something there, you can simply delete the lock record, and mission complete. But here, as always, there are a number of nuances.
+
+### 1. Physical access to the DB
+
+If you've worked in Enterprises, you know that physical access to the DB is substantially restricted, and the closer the given environment is to production, the more so. You can often end up in a situation where you may simply have no access. That's the first point.
+
+### 2. Poking around in the DB by hand
+
+If you're an experienced engineer, then surely at the words
+
+> "Get into the DB and tinker with something there by hand"
+
+your hair will stand on end, and you'll reach for the Colt hanging on your belt to shoot off the initiator's hand.
+
+The thing is, manual edits in the DB are simply the basis of a huge share of incidents (oops, wrong table, oops, wrong environment, etc.). This is [backed up by a multitude of studies](https://www.digiparser.com/statistics/manual-data-entry-error-rate), and I'm sure you know about it. It is for this very reason that even Ops teams that have access to the DB are limited in what they can do in it, and try not to go in there unnecessarily (including by directive).
+
+### 3. Who did this?
+
+In general, any kind of change in a system can lead to incidents or some sort of problems. Often an integral part of the post-mortems after such stories is the procedure of "tracking down who's responsible". In other words, questions arise:
+
+- So who did this?
+- Why do they even have access there?
+
+And so on.
+
+In fairness, on the whole, it is _possible_ to set this up in the DB too, but in practice it's quite laborious and (in my experience) far from everyone bothers with it.
+
+<details>
+<summary>An honest notice about Audit</summary>
+
+_This feature (event auditing) is the only one from this article that is in Axelix Enterprise. Everything else is available in OSS._
+
+</details>
+
+In Axelix 1.5, it will be enough to open **Scheduled Tasks** and select `reconcileInvoices`. Right there, above the execution history, you'll see whether the `billing.reconcile` lock is held. If it is, then which instance took it, at what time, and until when it will be in effect.
+
+You'll be able to take the same question to your AI agent via MCP. _"Who is holding the lock for reconcileInvoices, and how much longer do we have to wait?"_ And if it is held, you'll be able to ask the agent to release it.
+
+Finally, I'll highlight one more important point. **Releasing the lock does not stop a method that is already running.** If the first replica is still reconciling payments, you risk starting another reconciliation on the second one. And that is most likely exactly what you and I were trying to protect ourselves from when we put `@SchedulerLock` on the method.
+
+P.S.: In connection with the paragraph above, there was also an idea to make it possible to extend the lock, also in the UI and via MCP, if our `@Scheduled` suddenly runs much longer than usual (for reasons not yet clear). But for now this is at the discussion stage.
+
+By the way, which `LockProvider` do you use in production? And have you ever had to release locks by hand?
+
+Your feedback matters to us, really! Many people write directly to us in [GitHub issues](https://github.com/axelixlabs/axelix/issues). You can share any idea or feedback there.
+
+Thank you!
