@@ -25,7 +25,7 @@ import com.axelixlabs.axelix.sbs.spring.core.batch.AxelixSpringBatchJobBeanPostP
 import com.axelixlabs.axelix.sbs.spring.core.batch.SpringBatchExecutionHistory;
 
 /**
- * Enables collection of Spring Batch execution history when Batch is on the classpath.
+ * Auto-configuration for Axelix Spring Batch support.
  *
  * @author Nikita Kirillov
  */

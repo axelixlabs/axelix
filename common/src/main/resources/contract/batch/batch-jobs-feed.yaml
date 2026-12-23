@@ -1,0 +1,158 @@
+openapi: 3.1.0
+info:
+  title: batch-jobs-feed
+  version: ""
+  description: Spring Batch job beans and active executions in the local application instance.
+components:
+  schemas:
+    InstanceSpringBatchJobs:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: object
+      description: Spring Batch jobs and their active executions in this application instance.
+      required:
+        - jobs
+        - executions
+      properties:
+        jobs:
+          type: array
+          description: Job beans initialized by Spring in this application context.
+          x-axelix-introduced-in: 1.5.0
+          items:
+            $ref: '#/components/schemas/BatchJob'
+        executions:
+          type: array
+          description: Active job executions observed by this starter instance.
+          x-axelix-introduced-in: 1.5.0
+          items:
+            $ref: '#/components/schemas/BatchJobCurrentExecution'
+    BatchJob:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: object
+      description: An initialized Spring Batch job bean.
+      required:
+        - beanName
+        - name
+        - type
+        - restartable
+        - listenerAttached
+        - steps
+      properties:
+        beanName:
+          type: string
+          description: Name of the Spring bean.
+          x-axelix-introduced-in: 1.5.0
+        name:
+          type: string
+          description: Name declared by the job.
+          x-axelix-introduced-in: 1.5.0
+        type:
+          description: The Spring Batch implementation category of the job.
+          x-axelix-introduced-in: 1.5.0
+          $ref: '#/components/schemas/BatchJobType'
+        restartable:
+          type: boolean
+          description: Whether the job allows restart.
+          x-axelix-introduced-in: 1.5.0
+        listenerAttached:
+          type: boolean
+          description: Whether the starter can observe this job's executions.
+          x-axelix-introduced-in: 1.5.0
+        steps:
+          type: [array, 'null']
+          description: Step definitions, or null if the job lacks a step locator or a step scope is inactive.
+          x-axelix-introduced-in: 1.5.0
+          items:
+            $ref: '#/components/schemas/BatchStep'
+    BatchJobType:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: string
+      description: SimpleJob, FlowJob, or another Spring Batch job implementation.
+      enum:
+        - SIMPLE
+        - FLOW
+        - OTHER
+    BatchStep:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: object
+      description: A Spring Batch step definition.
+      required:
+        - name
+        - type
+      properties:
+        name:
+          type: string
+          description: Name of the step within the job.
+          x-axelix-introduced-in: 1.5.0
+        type:
+          description: The Spring Batch implementation category of the step.
+          x-axelix-introduced-in: 1.5.0
+          $ref: '#/components/schemas/BatchStepType'
+        allowStartIfComplete:
+          type: [boolean, 'null']
+          description: Whether a completed step may run again on restart. Null when the setting cannot be read.
+          x-axelix-introduced-in: 1.5.0
+        startLimit:
+          type: [string, 'null']
+          description: Maximum starts per job instance as a decimal string, or "unlimited" for the default maximum. Null when the setting cannot be read.
+          x-axelix-introduced-in: 1.5.0
+    BatchStepType:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: string
+      description: The category of the Spring Batch step implementation.
+      enum:
+        - TASKLET
+        - CHUNK
+        - FLOW
+        - PARTITION
+        - JOB
+        - OTHER
+    BatchJobCurrentExecution:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: object
+      description: An active execution of a Spring Batch job bean.
+      required:
+        - beanName
+        - jobName
+        - executionId
+        - jobInstanceId
+        - status
+        - runningStepNames
+      properties:
+        beanName:
+          type: string
+          description: Name of the Spring bean that executed the job.
+          x-axelix-introduced-in: 1.5.0
+        jobName:
+          type: string
+          description: Name of the executed job.
+          x-axelix-introduced-in: 1.5.0
+        executionId:
+          type: integer
+          format: int64
+          description: Execution ID assigned by Spring Batch.
+          x-axelix-introduced-in: 1.5.0
+        jobInstanceId:
+          type: integer
+          format: int64
+          description: Job instance ID assigned by Spring Batch.
+          x-axelix-introduced-in: 1.5.0
+        status:
+          type: string
+          description: Current Spring Batch execution status.
+          x-axelix-introduced-in: 1.5.0
+        startedAt:
+          type: [string, 'null']
+          description: Local start time of the job execution.
+          x-axelix-introduced-in: 1.5.0
+        runningStepNames:
+          type: array
+          description: Names of the step executions that have started and are still active.
+          x-axelix-introduced-in: 1.5.0
+          items:
+            type: string
