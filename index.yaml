@@ -10,6 +10,37 @@ entries:
           url: https://github.com/axelixlabs/axelix
       artifacthub.io/prerelease: "false"
     apiVersion: v2
+    appVersion: 1.4.2
+    created: "2026-12-24T16:37:32.319205497Z"
+    description: Helm chart for deploying Axelix Master to Kubernetes
+    digest: 7e7f613a1084ba6b078ff1914fc000f9886c9a393df3e9a021d8f4145d772ec3
+    home: https://axelix.io
+    icon: https://raw.githubusercontent.com/axelixlabs/axelix/master/charts/axelix/logo.svg
+    keywords:
+    - monitoring
+    - java
+    - spring-boot
+    maintainers:
+    - email: hello@axelix.io
+      name: Axelix Team
+      url: https://github.com/axelixlabs
+    name: axelix
+    sources:
+    - https://github.com/axelixlabs/axelix
+    - https://github.com/axelixlabs/axelix/tree/master/charts/axelix
+    type: application
+    urls:
+    - https://github.com/axelixlabs/axelix/releases/download/v1.4.2/axelix-1.4.2.tgz
+    version: 1.4.2
+  - annotations:
+      artifacthub.io/license: MIT
+      artifacthub.io/links: |
+        - name: Charts Source
+          url: https://github.com/axelixlabs/axelix/tree/master/charts/axelix
+        - name: Upstream Project
+          url: https://github.com/axelixlabs/axelix
+      artifacthub.io/prerelease: "false"
+    apiVersion: v2
     appVersion: 1.4.1
     created: "2026-12-21T12:55:40.315829272Z"
     description: Helm chart for deploying Axelix Master to Kubernetes
@@ -487,4 +518,4 @@ entries:
     urls:
     - https://github.com/axelixlabs/axelix/releases/download/v1.0.0-M1/axelix-1.0.0-m1.tgz
     version: 1.0.0-m1
-generated: "2026-12-21T12:55:40.31395323Z"
+generated: "2026-12-24T16:37:32.317716075Z"
