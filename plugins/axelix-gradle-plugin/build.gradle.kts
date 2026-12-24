@@ -8,7 +8,7 @@ repositories {
     mavenCentral()
 }
 
-// The plugin targets Java 11 at minimum so it can run inside legacy Gradle (5.x) daemons.
+// The plugin must run in Gradle 6.x daemons on Java 11.
 tasks.compileJava {
     options.release = 11
 }
@@ -49,13 +49,13 @@ dependencies {
 
 val currentJvmGradleVersions = listOf("9.5.1")
 val gradle810Versions = listOf("8.10.2")
-// The plugin itself supports Gradle 5.0+, but the functional tests can only run against 7.6+.
+// The plugin itself supports Gradle 6.0+, but the functional tests can only run against 7.6+.
 // cyclonedx-core-java (used to generate the dependency SBOM) drags in a multi-release Jackson jar,
 // and GradleRunner.withPluginClasspath() injects the plugin classpath by re-jarring every entry -
 // something TestKit could not do for a multi-release jar until Gradle 7.6. Older Gradle versions
 // therefore fail at TestKit startup with "Failed to create Jar file ... jackson-core-*.jar", so
 // they are excluded from the matrix. This is a test-harness limitation only: real consumers on
-// Gradle 5.x/6.x resolve the published plugin normally and are unaffected.
+// Gradle 6.x resolve the published plugin normally and are unaffected.
 val legacyGradleVersions = listOf("7.6.4")
 
 // No single JVM can launch the whole supported Gradle range: Gradle 7.6 requires Java <= 19,

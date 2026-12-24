@@ -24,7 +24,7 @@ import org.gradle.api.GradleException;
 import org.gradle.api.Task;
 
 /**
- * Configuration-cache compatibility helpers that keep the plugin loadable on Gradle 5.
+ * Opts tasks out of the configuration cache on Gradle 7.4 and later.
  *
  * @author Mikhail Polivakha
  */

@@ -40,7 +40,6 @@ import org.gradle.api.GradleException;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
 
-import com.axelixlabs.axelix.gradle.plugin.BuildDirAccessor;
 import com.axelixlabs.axelix.gradle.plugin.ConfigurationCacheSupport;
 import com.axelixlabs.axelix.gradle.plugin.GeneratedResourcesPackager;
 import com.axelixlabs.axelix.gradle.plugin.SpringTestProfilerDetector;
@@ -67,7 +66,11 @@ public final class ProjectInfoGenerator {
     private ProjectInfoGenerator() {}
 
     public static void configure(final Project project) {
-        File generatedDir = new File(BuildDirAccessor.buildDir(project), "generated/axelix-info");
+        File generatedDir = project.getLayout()
+                .getBuildDirectory()
+                .dir("generated/axelix-info")
+                .get()
+                .getAsFile();
 
         Task generateTask = project.getTasks().create(GENERATE_TASK_NAME);
         generateTask.setGroup("build");

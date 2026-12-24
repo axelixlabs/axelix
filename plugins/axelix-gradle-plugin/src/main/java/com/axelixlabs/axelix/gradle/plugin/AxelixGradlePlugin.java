@@ -26,9 +26,8 @@ import com.axelixlabs.axelix.gradle.plugin.sbom.DependencySbomGenerator;
 /**
  * Axelix Gradle plugin entry point.
  *
- * <p>Compatible with Gradle 5.0 through 9.x. Only APIs present in BOTH Gradle 5.0 and 9.x may be
- * used here: no lazy {@code Provider}/{@code Property}
- * wiring, no sourceSets/conventions access ({@code JavaPluginConvention} was removed in Gradle 9,
+ * <p>Compatible with Gradle 6.0 through 9.x. Avoid accessing source sets through the Java plugin
+ * ({@code JavaPluginConvention} was removed in Gradle 9,
  * {@code JavaPluginExtension.getSourceSets()} was only added in 7.1).
  *
  * @author Artemiy Degtyarev

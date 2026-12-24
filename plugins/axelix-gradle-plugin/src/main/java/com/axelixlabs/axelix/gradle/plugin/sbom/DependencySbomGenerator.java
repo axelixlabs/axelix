@@ -49,8 +49,6 @@ import org.gradle.api.artifacts.result.ResolvedComponentResult;
 import org.gradle.api.artifacts.result.ResolvedDependencyResult;
 import org.jspecify.annotations.Nullable;
 
-import com.axelixlabs.axelix.gradle.plugin.AxelixGradlePlugin;
-import com.axelixlabs.axelix.gradle.plugin.BuildDirAccessor;
 import com.axelixlabs.axelix.gradle.plugin.ConfigurationCacheSupport;
 import com.axelixlabs.axelix.gradle.plugin.GeneratedResourcesPackager;
 import com.axelixlabs.axelix.gradle.plugin.properties.ProjectInfoGenerator;
@@ -65,8 +63,6 @@ import com.axelixlabs.axelix.gradle.plugin.properties.ProjectInfoGenerator;
  * application actually depends on and along which path each was pulled in. The graph edges
  * ({@code dependsOn}) are what let Master reconstruct that resolution path.
  *
- * <p>Only APIs present in both Gradle 5.0 and 9.x are used here, matching {@link AxelixGradlePlugin}.
- *
  * @author Mikhail Polivakha
  */
 public final class DependencySbomGenerator {
@@ -77,21 +73,7 @@ public final class DependencySbomGenerator {
 
     private static final String RUNTIME_CLASSPATH = "runtimeClasspath";
 
-    // DependencyResult.isConstraint() only appeared after Gradle 5.0. Probing the running Gradle's
-    // API once lets the generator skip constraint edges where it can and stay loadable on 5.0, which
-    // predates both the method and the separate constraint edges it would have filtered.
-    private static final boolean CONSTRAINT_API_AVAILABLE = isConstraintApiAvailable();
-
     private DependencySbomGenerator() {}
-
-    private static boolean isConstraintApiAvailable() {
-        try {
-            DependencyResult.class.getMethod("isConstraint");
-            return true;
-        } catch (NoSuchMethodException e) {
-            return false;
-        }
-    }
 
     public static void configure(final Project project) {
         Configuration runtimeClasspath = project.getConfigurations().findByName(RUNTIME_CLASSPATH);
@@ -101,7 +83,11 @@ public final class DependencySbomGenerator {
             return;
         }
 
-        File generatedDir = new File(BuildDirAccessor.buildDir(project), "generated/axelix-sbom");
+        File generatedDir = project.getLayout()
+                .getBuildDirectory()
+                .dir("generated/axelix-sbom")
+                .get()
+                .getAsFile();
 
         Task generateTask = project.getTasks().create(GENERATE_TASK_NAME);
         generateTask.setGroup("build");
@@ -213,9 +199,8 @@ public final class DependencySbomGenerator {
         // libraries and are deliberately excluded here.
         for (DependencyResult dependency : node.getDependencies()) {
             // A constraint (e.g. from a platform/BOM) pins a version without pulling the artifact in
-            // on its own, so it is not a real edge in the shipped graph. isConstraint() is declared
-            // on DependencyResult, but only on Gradle versions after 5.0, hence the guard.
-            if (CONSTRAINT_API_AVAILABLE && dependency.isConstraint()) {
+            // on its own, so it is not a real edge in the shipped graph.
+            if (dependency.isConstraint()) {
                 continue;
             }
             if (!(dependency instanceof ResolvedDependencyResult)) {
