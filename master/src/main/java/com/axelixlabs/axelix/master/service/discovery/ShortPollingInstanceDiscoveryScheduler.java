@@ -32,10 +32,13 @@ import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.master.domain.MemoryUsage;
 import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
 import com.axelixlabs.axelix.master.domain.ScheduledTaskExecutionResult;
+import com.axelixlabs.axelix.master.domain.SpringBatchExecutionResult;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
+import com.axelixlabs.axelix.master.service.batch.SpringBatchExecutionHistoryService;
 import com.axelixlabs.axelix.master.service.convert.QuartzExecutionResultConverter;
 import com.axelixlabs.axelix.master.service.convert.ScheduledTaskExecutionResultConverter;
+import com.axelixlabs.axelix.master.service.convert.SpringBatchExecutionResultConverter;
 import com.axelixlabs.axelix.master.service.discovery.DiscoveredInstanceProfile.Refresh;
 import com.axelixlabs.axelix.master.service.discovery.DiscoveredInstanceProfile.Registration;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyAnalysisService;
@@ -65,6 +68,8 @@ public class ShortPollingInstanceDiscoveryScheduler {
     private final ScheduledTaskExecutionHistoryService scheduledTaskExecutionHistoryService;
     private final QuartzExecutionResultConverter quartzExecutionResultConverter;
     private final QuartzExecutionHistoryService quartzExecutionHistoryService;
+    private final SpringBatchExecutionResultConverter springBatchExecutionResultConverter;
+    private final SpringBatchExecutionHistoryService springBatchExecutionHistoryService;
     private final DependencyAnalysisService dependencyAnalysisService;
 
     public ShortPollingInstanceDiscoveryScheduler(
@@ -76,6 +81,8 @@ public class ShortPollingInstanceDiscoveryScheduler {
             ScheduledTaskExecutionHistoryService scheduledTaskExecutionHistoryService,
             QuartzExecutionResultConverter quartzExecutionResultConverter,
             QuartzExecutionHistoryService quartzExecutionHistoryService,
+            SpringBatchExecutionResultConverter springBatchExecutionResultConverter,
+            SpringBatchExecutionHistoryService springBatchExecutionHistoryService,
             DependencyAnalysisService dependencyAnalysisService) {
 
         this.instancesDiscoverer = instancesDiscoverer;
@@ -86,6 +93,8 @@ public class ShortPollingInstanceDiscoveryScheduler {
         this.scheduledTaskExecutionHistoryService = scheduledTaskExecutionHistoryService;
         this.quartzExecutionResultConverter = quartzExecutionResultConverter;
         this.quartzExecutionHistoryService = quartzExecutionHistoryService;
+        this.springBatchExecutionResultConverter = springBatchExecutionResultConverter;
+        this.springBatchExecutionHistoryService = springBatchExecutionHistoryService;
         this.dependencyAnalysisService = dependencyAnalysisService;
     }
 
@@ -123,6 +132,11 @@ public class ShortPollingInstanceDiscoveryScheduler {
                         refreshes.stream().map(quartzExecutionResultConverter::convert))
                 .toList();
 
+        List<List<SpringBatchExecutionResult>> springBatchExecutionResultsOfInstances = Stream.concat(
+                        registrations.stream().map(springBatchExecutionResultConverter::convert),
+                        refreshes.stream().map(springBatchExecutionResultConverter::convert))
+                .toList();
+
         List<InstanceId> discoveredNow = Stream.concat(
                         registrations.stream().map(Registration::instance),
                         refreshes.stream().map(Refresh::instance))
@@ -133,6 +147,7 @@ public class ShortPollingInstanceDiscoveryScheduler {
             databaseHistoricalApplicationSnapshotService.reloadCurrentStateBulk(collectiveMetadata);
             scheduledTaskExecutionResultsOfInstances.forEach(scheduledTaskExecutionHistoryService::append);
             quartzExecutionResultsOfInstances.forEach(quartzExecutionHistoryService::append);
+            springBatchExecutionResultsOfInstances.forEach(springBatchExecutionHistoryService::appendHistory);
             instanceRegistry.truncateAllExcept(discoveredNow);
             processRegistrations(registrations);
             processRefreshes(refreshes);

@@ -35,8 +35,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.axelixlabs.axelix.common.contract.masterping.MasterPing;
 import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.master.service.InstanceFactory;
+import com.axelixlabs.axelix.master.service.batch.SpringBatchExecutionHistoryService;
 import com.axelixlabs.axelix.master.service.convert.QuartzExecutionResultConverter;
 import com.axelixlabs.axelix.master.service.convert.ScheduledTaskExecutionResultConverter;
+import com.axelixlabs.axelix.master.service.convert.SpringBatchExecutionResultConverter;
 import com.axelixlabs.axelix.master.service.discovery.CompatibilityDetectionStrategy;
 import com.axelixlabs.axelix.master.service.discovery.InstancesDiscoverer;
 import com.axelixlabs.axelix.master.service.discovery.ShortPollingInstanceDiscoveryScheduler;
@@ -69,6 +71,8 @@ public class DiscoveryAutoConfiguration {
             ScheduledTaskExecutionHistoryService scheduledTaskExecutionHistoryService,
             QuartzExecutionResultConverter quartzExecutionResultConverter,
             QuartzExecutionHistoryService quartzExecutionHistoryService,
+            SpringBatchExecutionResultConverter springBatchExecutionResultConverter,
+            SpringBatchExecutionHistoryService springBatchExecutionHistoryService,
             DependencyAnalysisService dependencyAnalysisService) {
         return new ShortPollingInstanceDiscoveryScheduler(
                 instancesDiscoverer,
@@ -79,6 +83,8 @@ public class DiscoveryAutoConfiguration {
                 scheduledTaskExecutionHistoryService,
                 quartzExecutionResultConverter,
                 quartzExecutionHistoryService,
+                springBatchExecutionResultConverter,
+                springBatchExecutionHistoryService,
                 dependencyAnalysisService);
     }
 

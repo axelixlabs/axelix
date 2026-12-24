@@ -18,6 +18,7 @@
 package com.axelixlabs.axelix.master.service.registration;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
@@ -29,11 +30,14 @@ import com.axelixlabs.axelix.common.contract.metadata.BasicRegistrationMetadata;
 import com.axelixlabs.axelix.master.domain.MemoryUsage;
 import com.axelixlabs.axelix.master.domain.QuartzExecutionResult;
 import com.axelixlabs.axelix.master.domain.ScheduledTaskExecutionResult;
+import com.axelixlabs.axelix.master.domain.SpringBatchExecutionResult;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.InstanceFactory;
+import com.axelixlabs.axelix.master.service.batch.SpringBatchExecutionHistoryService;
 import com.axelixlabs.axelix.master.service.convert.QuartzExecutionResultConverter;
 import com.axelixlabs.axelix.master.service.convert.ScheduledTaskExecutionResultConverter;
+import com.axelixlabs.axelix.master.service.convert.SpringBatchExecutionResultConverter;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyAnalysisService;
 import com.axelixlabs.axelix.master.service.quartz.QuartzExecutionHistoryService;
 import com.axelixlabs.axelix.master.service.scheduled.ScheduledTaskExecutionHistoryService;
@@ -51,31 +55,37 @@ public class DefaultInstanceSelfRegistrationService implements InstanceSelfRegis
     private final InstanceFactory instanceFactory;
     private final ScheduledTaskExecutionResultConverter scheduledTaskExecutionResultConverter;
     private final QuartzExecutionResultConverter quartzExecutionResultConverter;
+    private final SpringBatchExecutionResultConverter springBatchExecutionResultConverter;
     private final TransactionTemplate transactionTemplate;
     private final InstanceRegistry instanceRegistry;
     private final DatabaseHistoricalApplicationSnapshotService databaseHistoricalApplicationSnapshotService;
     private final ScheduledTaskExecutionHistoryService scheduledTaskExecutionHistoryService;
     private final QuartzExecutionHistoryService quartzExecutionHistoryService;
+    private final SpringBatchExecutionHistoryService springBatchExecutionHistoryService;
     private final DependencyAnalysisService dependencyAnalysisService;
 
     public DefaultInstanceSelfRegistrationService(
             InstanceFactory instanceFactory,
             ScheduledTaskExecutionResultConverter scheduledTaskExecutionResultConverter,
             QuartzExecutionResultConverter quartzExecutionResultConverter,
+            SpringBatchExecutionResultConverter springBatchExecutionResultConverter,
             TransactionTemplate transactionTemplate,
             InstanceRegistry instanceRegistry,
             DatabaseHistoricalApplicationSnapshotService databaseHistoricalApplicationSnapshotService,
             ScheduledTaskExecutionHistoryService scheduledTaskExecutionHistoryService,
             QuartzExecutionHistoryService quartzExecutionHistoryService,
+            SpringBatchExecutionHistoryService springBatchExecutionHistoryService,
             DependencyAnalysisService dependencyAnalysisService) {
         this.instanceFactory = instanceFactory;
         this.scheduledTaskExecutionResultConverter = scheduledTaskExecutionResultConverter;
         this.quartzExecutionResultConverter = quartzExecutionResultConverter;
+        this.springBatchExecutionResultConverter = springBatchExecutionResultConverter;
         this.transactionTemplate = transactionTemplate;
         this.instanceRegistry = instanceRegistry;
         this.databaseHistoricalApplicationSnapshotService = databaseHistoricalApplicationSnapshotService;
         this.scheduledTaskExecutionHistoryService = scheduledTaskExecutionHistoryService;
         this.quartzExecutionHistoryService = quartzExecutionHistoryService;
+        this.springBatchExecutionHistoryService = springBatchExecutionHistoryService;
         this.dependencyAnalysisService = dependencyAnalysisService;
     }
 
@@ -94,12 +104,15 @@ public class DefaultInstanceSelfRegistrationService implements InstanceSelfRegis
         Set<ScheduledTaskExecutionResult> scheduledTaskExecutionResults =
                 scheduledTaskExecutionResultConverter.convert(request);
         Set<QuartzExecutionResult> quartzExecutionResults = quartzExecutionResultConverter.convert(request);
+        List<SpringBatchExecutionResult> springBatchExecutionResults = springBatchExecutionResultConverter.convert(
+                instance, metadata.getInsights().getSpringBatchExecutionHistory());
 
         transactionTemplate.executeWithoutResult(_ -> {
             instanceRegistry.register(instance);
             databaseHistoricalApplicationSnapshotService.reloadCurrentState(metadata);
             scheduledTaskExecutionHistoryService.append(scheduledTaskExecutionResults);
             quartzExecutionHistoryService.append(quartzExecutionResults);
+            springBatchExecutionHistoryService.appendHistory(springBatchExecutionResults);
             if (metadata.getSbom() != null) {
                 dependencyAnalysisService.store(instance, metadata.getSbom());
             }
@@ -114,6 +127,8 @@ public class DefaultInstanceSelfRegistrationService implements InstanceSelfRegis
                 scheduledTaskExecutionResultConverter.convert(instance, heartBeatMetadataV2);
         Set<QuartzExecutionResult> quartzExecutionResults =
                 quartzExecutionResultConverter.convert(instance, heartBeatMetadataV2);
+        List<SpringBatchExecutionResult> springBatchExecutionResults = springBatchExecutionResultConverter.convert(
+                instance, heartBeatMetadataV2.getSpringBatchExecutionHistory());
 
         transactionTemplate.executeWithoutResult(_ -> {
             instanceRegistry.refreshFromHeartbeat(
@@ -124,6 +139,7 @@ public class DefaultInstanceSelfRegistrationService implements InstanceSelfRegis
                     instance.applicationId(), heartBeatMetadataV2.getTransactions());
             scheduledTaskExecutionHistoryService.append(scheduledTaskExecutionResults);
             quartzExecutionHistoryService.append(quartzExecutionResults);
+            springBatchExecutionHistoryService.appendHistory(springBatchExecutionResults);
         });
     }
 }
