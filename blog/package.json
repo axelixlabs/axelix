@@ -41,6 +41,9 @@
     "vitest": "^4.1.12"
   },
   "overrides": {
-    "css-what@6": "8.1.0"
+    "css-what@6": "8.1.0",
+    "css-select@5": {
+      "domutils": "4.1.0"
+    }
   }
 }
