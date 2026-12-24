@@ -1,0 +1,111 @@
+/*
+ * Copyright (C) 2025-2026 Axelix Labs
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program; if not, write to the Free Software Foundation,
+ * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+ */
+import { Pagination } from "antd";
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+
+import type { IExecutionHistoryRecord } from "@/models";
+
+import { Accordion } from "../Accordion";
+import { EmptyHandler } from "../EmptyHandler";
+
+import styles from "./styles.module.css";
+
+interface IProps<T extends IExecutionHistoryRecord> {
+    executions: T[];
+    page: number;
+    onPageChange: (page: number) => void;
+    columns: string[];
+    gridClassName: string;
+    renderCells: (execution: T) => ReactNode;
+    renderDetails?: (execution: T) => ReactNode;
+}
+
+const PAGE_SIZE = 7;
+
+export const ExecutionsTable = <T extends IExecutionHistoryRecord>({
+    executions,
+    page,
+    onPageChange,
+    columns,
+    gridClassName,
+    renderCells,
+    renderDetails,
+}: IProps<T>) => {
+    const { t } = useTranslation();
+
+    const currentPage = Math.min(page, Math.max(1, Math.ceil(executions.length / PAGE_SIZE)));
+    const firstIndex = (currentPage - 1) * PAGE_SIZE;
+    const pageExecutions = executions.slice(firstIndex, firstIndex + PAGE_SIZE);
+
+    return (
+        <>
+            <div className={`${styles.ColumnHeader} ${gridClassName} ${renderDetails ? styles.WithArrow : ""}`}>
+                {columns.map((column) => (
+                    <span key={column}>{column}</span>
+                ))}
+            </div>
+            <div className={styles.Rows}>
+                <EmptyHandler isEmpty={executions.length === 0}>
+                    {pageExecutions.map((execution, index) => {
+                        const key = `${firstIndex + index}-${execution.startedAt}`;
+                        const rowClassName = `${styles.Row} ${gridClassName}`;
+                        const resultClassName = execution.success ? "" : styles.RowFailed;
+
+                        return renderDetails ? (
+                            <Accordion
+                                key={key}
+                                wrapperStyles={`${styles.ExpandableRow} ${resultClassName}`}
+                                headerStyles={`${rowClassName} ${styles.ExpandableHeader}`}
+                                contentStyles={`${styles.Details} ${styles.WithArrow}`}
+                                header={renderCells(execution)}
+                            >
+                                {renderDetails(execution)}
+                            </Accordion>
+                        ) : (
+                            <div key={key} className={`${rowClassName} ${resultClassName}`}>
+                                {renderCells(execution)}
+                            </div>
+                        );
+                    })}
+                </EmptyHandler>
+            </div>
+            <div className={styles.Footer}>
+                <span>
+                    {executions.length > 0
+                        ? t("ExecutionHistory.executionsShown", {
+                              from: firstIndex + 1,
+                              to: firstIndex + pageExecutions.length,
+                              total: executions.length,
+                          })
+                        : t("ExecutionHistory.executionsShownEmpty")}
+                </span>
+                <Pagination
+                    className={styles.Pagination}
+                    size="small"
+                    current={currentPage}
+                    pageSize={PAGE_SIZE}
+                    total={executions.length}
+                    showSizeChanger={false}
+                    hideOnSinglePage
+                    onChange={onPageChange}
+                />
+            </div>
+        </>
+    );
+};

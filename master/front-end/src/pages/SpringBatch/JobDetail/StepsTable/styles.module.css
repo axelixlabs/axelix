@@ -1,0 +1,86 @@
+.MainWrapper {
+    overflow-x: auto;
+    border-top: 1px solid var(--axelix-grey-200);
+}
+
+.Table {
+    width: 100%;
+    min-width: 44rem;
+    border-collapse: collapse;
+}
+
+.Table th {
+    padding: var(--axelix-space-3) 10px;
+    background-color: var(--axelix-grey-50);
+    font-size: var(--axelix-font-size-caption);
+    font-weight: var(--axelix-font-weight-semibold);
+    letter-spacing: 0.06em;
+    text-align: start;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--axelix-grey-600);
+}
+
+.Table td {
+    padding: 11px 10px;
+    border-top: 1px solid var(--axelix-grey-100);
+    vertical-align: middle;
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-900);
+}
+
+.Table th:first-child,
+.Table td:first-child {
+    padding-inline-start: var(--axelix-space-5);
+}
+
+.Table th:last-child,
+.Table td:last-child {
+    padding-inline-end: var(--axelix-space-5);
+}
+
+.NameColumn {
+    width: 46%;
+}
+
+.TypeColumn {
+    width: 14%;
+}
+
+.StartLimitColumn {
+    width: 16%;
+}
+
+.Table .StepName {
+    overflow-wrap: anywhere;
+    font-family: var(--axelix-font-family-code);
+    font-size: var(--axelix-font-size-body);
+    font-weight: var(--axelix-font-weight-semibold);
+}
+
+.Code.Code {
+    font-family: var(--axelix-font-family-code);
+    color: var(--axelix-grey-900);
+}
+
+.Chip.Chip {
+    margin-inline-end: 0;
+    padding: 0 6px;
+    font-size: var(--axelix-font-size-caption);
+    line-height: var(--axelix-line-height-normal);
+}
+
+.ShowMore {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: var(--axelix-space-1) var(--axelix-space-5) var(--axelix-space-3) auto;
+    padding: var(--axelix-space-1) 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--axelix-font-size-caption);
+    font-weight: var(--axelix-font-weight-medium);
+    color: var(--axelix-green-700);
+    cursor: pointer;
+}

@@ -19,7 +19,7 @@ import { Select } from "antd";
 import { useTranslation } from "react-i18next";
 
 import { StyledTag } from "@/components";
-import { formatQuartzExecutionTime, getSimpleClassName } from "@/helpers";
+import { formatDateTime, getSimpleClassName } from "@/helpers";
 import type { IQuartzScheduler } from "@/models";
 
 import { BooleanTag } from "../../BooleanTag";
@@ -52,9 +52,7 @@ export const SchedulerSection = ({ schedulers, selectedScheduler, onSchedulerCha
         { label: t("Quartz.shutDown"), value: <BooleanTag value={selectedScheduler.shutdown} /> },
         {
             label: t("Quartz.startedAtLabel"),
-            value: selectedScheduler.startedAt
-                ? formatQuartzExecutionTime(selectedScheduler.startedAt, i18n.language)
-                : "—",
+            value: selectedScheduler.startedAt ? formatDateTime(selectedScheduler.startedAt, i18n.language) : "—",
         },
         {
             label: t("Quartz.jobsExecuted"),

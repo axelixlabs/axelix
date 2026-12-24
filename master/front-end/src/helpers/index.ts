@@ -21,6 +21,7 @@ export * from "./dashboard/dashboardDependencies";
 export * from "./instanceSiderMenu";
 export * from "./scheduledTasks";
 export * from "./quartz";
+export * from "./springBatch";
 export * from "./transactional";
 export * from "./dependencies";
 export * from "./entitiesMap";

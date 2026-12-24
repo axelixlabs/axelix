@@ -16,6 +16,9 @@
 }
 
 .ResultFailed {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-weight: var(--axelix-font-weight-semibold);
     color: var(--axelix-red-700);
 }

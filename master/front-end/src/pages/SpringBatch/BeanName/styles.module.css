@@ -1,0 +1,9 @@
+.ShortName {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    font-family: var(--axelix-font-family-code);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

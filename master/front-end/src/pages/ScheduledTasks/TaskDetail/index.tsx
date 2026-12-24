@@ -40,9 +40,12 @@ export const TaskDetail = ({ item, onChange }: IProps) => {
 
     const [history, setHistory] = useState(StatefulRequest.loading<IScheduledTaskHistoryResponse>());
 
+    const loadHistory = (): Promise<void> =>
+        fetchData(setHistory, () => getScheduledTaskHistory(instanceId!, item.task.taskId));
+
     // TODO: Refresh the history while the page is open, new executions only appear after reselecting the task
     useEffect(() => {
-        fetchData(setHistory, () => getScheduledTaskHistory(instanceId!, item.task.taskId));
+        loadHistory();
     }, []);
 
     if (history.loading) {
@@ -72,7 +75,11 @@ export const TaskDetail = ({ item, onChange }: IProps) => {
             {summary ? (
                 <>
                     <FailuresByType failures={failuresByErrorType} />
-                    <TaskExecutions executions={executions} />
+                    <TaskExecutions
+                        taskId={item.task.taskId}
+                        executions={executions}
+                        onHistoryDeleted={() => Promise.all([loadHistory(), onChange()])}
+                    />
                 </>
             ) : (
                 <EmptyExecutionHistory

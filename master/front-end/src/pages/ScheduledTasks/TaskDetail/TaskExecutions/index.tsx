@@ -18,22 +18,30 @@
 import { Pagination } from "antd";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useParams } from "react-router";
 
-import { EmptyHandler, ExecutionsHeader, type TExecutionResultFilter } from "@/components";
-import type { IScheduledTaskExecutionRecord } from "@/models";
+import { DeleteHistoryFooter, EmptyHandler, ExecutionsHeader, type TExecutionResultFilter } from "@/components";
+import { useAuthority } from "@/hooks";
+import { EAuthorities, type IScheduledTaskExecutionRecord } from "@/models";
+import { deleteScheduledTaskHistory } from "@/services";
 
 import { ExecutionRow } from "./ExecutionRow";
 import styles from "./styles.module.css";
 
 interface IProps {
+    taskId: string;
     executions: IScheduledTaskExecutionRecord[];
+    onHistoryDeleted: () => Promise<unknown>;
 }
 
 const BOTTOM_SPACING = 24;
 const sumHeights = (sum: number, height: number): number => sum + height;
 
-export const TaskExecutions = ({ executions }: IProps) => {
+export const TaskExecutions = ({ taskId, executions, onHistoryDeleted }: IProps) => {
+    const scheduledTasksAccess = useAuthority(EAuthorities.SCHEDULED_TASKS_MODIFY);
+
     const { t } = useTranslation();
+    const { instanceId } = useParams();
 
     const [filter, setFilter] = useState<TExecutionResultFilter>("all");
     const [page, setPage] = useState(1);
@@ -99,8 +107,8 @@ export const TaskExecutions = ({ executions }: IProps) => {
 
             <div className={`${styles.ColumnHeader} ${styles.Grid}`}>
                 <span>{t("ExecutionHistory.started")}</span>
+                <span>{t("ExecutionHistory.duration")}</span>
                 <span>{t("ExecutionHistory.instance")}</span>
-                <span className={styles.Duration}>{t("ExecutionHistory.duration")}</span>
                 <span>{t("ExecutionHistory.result")}</span>
             </div>
 
@@ -117,25 +125,32 @@ export const TaskExecutions = ({ executions }: IProps) => {
                 </EmptyHandler>
             </div>
 
-            <div ref={footerRef} className={styles.Footer}>
-                <span>
-                    {visibleExecutions.length > 0
-                        ? t("ExecutionHistory.executionsShown", {
-                              from: firstIndex + 1,
-                              to: firstIndex + pageExecutions.length,
-                              total: visibleExecutions.length,
-                          })
-                        : t("ExecutionHistory.executionsShownEmpty")}
-                </span>
-                <Pagination
-                    className={styles.Pagination}
-                    size="small"
-                    current={currentPage}
-                    pageSize={pageSize}
-                    total={visibleExecutions.length}
-                    showSizeChanger={false}
-                    hideOnSinglePage
-                    onChange={setPage}
+            <div ref={footerRef}>
+                <div className={styles.Footer}>
+                    <span>
+                        {visibleExecutions.length > 0
+                            ? t("ExecutionHistory.executionsShown", {
+                                  from: firstIndex + 1,
+                                  to: firstIndex + pageExecutions.length,
+                                  total: visibleExecutions.length,
+                              })
+                            : t("ExecutionHistory.executionsShownEmpty")}
+                    </span>
+                    <Pagination
+                        className={styles.Pagination}
+                        size="small"
+                        current={currentPage}
+                        pageSize={pageSize}
+                        total={visibleExecutions.length}
+                        showSizeChanger={false}
+                        hideOnSinglePage
+                        onChange={setPage}
+                    />
+                </div>
+                <DeleteHistoryFooter
+                    disabled={!scheduledTasksAccess}
+                    onDelete={() => deleteScheduledTaskHistory(instanceId!, taskId)}
+                    onDeleted={onHistoryDeleted}
                 />
             </div>
         </div>

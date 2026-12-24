@@ -21,13 +21,13 @@ import { useTranslation } from "react-i18next";
 import {
     HEALTHY_SUCCESS_RATE,
     SelectableListItem,
+    StyledBadge,
     type TSelectableListItemStatus,
     getSuccessRateClass,
 } from "@/components";
 import { getPausedTriggersCount, getSimpleClassName, isQuartzJobFullyPaused } from "@/helpers";
 import type { IQuartzJob, IQuartzJobExecution } from "@/models";
 
-import shared from "../../shared.module.css";
 import styles from "../styles.module.css";
 
 import { RunningDuration } from "./RunningDuration";
@@ -82,11 +82,11 @@ export const JobListItem = ({ job, execution, selected, onSelect }: IProps) => {
                             {successRate === null ? "—" : `${successRate}%`}
                         </span>
                         {pausedCount > 0 && (
-                            <span className={shared.Badge}>
+                            <StyledBadge>
                                 {isFullyPaused
                                     ? t("Quartz.paused")
                                     : t("Quartz.partiallyPaused", { paused: pausedCount, total: job.triggers.length })}
-                            </span>
+                            </StyledBadge>
                         )}
                     </span>
                 )

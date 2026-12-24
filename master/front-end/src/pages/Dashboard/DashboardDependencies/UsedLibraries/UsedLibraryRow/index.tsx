@@ -35,6 +35,7 @@ interface IProps {
 export const UsedLibraryRow = ({ usedLibrary }: IProps) => {
     const { t } = useTranslation();
 
+    // TODO: Rewrite the expandable row on top of the shared Accordion component
     const [open, setOpen] = useState<boolean>(false);
 
     const { library, status, succession, ecosystem, applicationCount, share } = usedLibrary;

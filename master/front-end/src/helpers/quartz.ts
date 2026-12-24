@@ -151,12 +151,3 @@ export const formatQuartzFireTime = (fireTime: string | undefined, language: str
         minute: "2-digit",
     }).format(new Date(fireTime));
 };
-
-export const formatQuartzExecutionTime = (time: string, language: string): string =>
-    new Intl.DateTimeFormat(language, {
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-    }).format(new Date(time));

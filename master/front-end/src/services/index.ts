@@ -21,6 +21,7 @@ export * from "./dashboard/javaPortfolio";
 export * from "./dashboard/dashboardDependencies";
 export * from "./scheduledTasks";
 export * from "./quartz";
+export * from "./springBatch";
 export * from "./transactional";
 export * from "./entitiesMap";
 export * from "./dependencies";
