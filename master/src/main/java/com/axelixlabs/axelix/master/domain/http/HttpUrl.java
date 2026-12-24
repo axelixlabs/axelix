@@ -57,8 +57,9 @@ public final class HttpUrl {
     }
 
     /**
-     * Expand the given url, meaning, replace all variables in the path with given values
-     * and add {@link QueryParameter query parameters}.
+     * Expand the URL by encoding and substituting path variables and appending query parameters.
+     *
+     * @throws IllegalArgumentException if a path variable value is a dot segment
      */
     public String expand(Map<String, String> pathVariableValues, List<QueryParameter<?>> queryParameters) {
         StringBuilder result = new StringBuilder(originalUrl);
@@ -70,7 +71,9 @@ public final class HttpUrl {
             PathVariable pathVariable = reversed.get(i);
             String variableValue = pathVariableValues.get(pathVariable.name());
             if (variableValue != null) {
-                result.replace(pathVariable.starts(), pathVariable.ends(), variableValue);
+                validatePathVariable(variableValue);
+                result.replace(
+                        pathVariable.starts(), pathVariable.ends(), QueryParameter.encodeUrlComponent(variableValue));
             } else if (i == 0) {
                 // omitting the last path variable if not present. -1 to account for leading slash ('/')
                 result.replace(pathVariable.starts() - 1, pathVariable.ends(), "");
@@ -79,6 +82,13 @@ public final class HttpUrl {
 
         String queryString = QueryStringRenderer.renderQueryString(queryParameters);
         return result.append(queryString).toString();
+    }
+
+    private static void validatePathVariable(String value) {
+        // URL encoding preserves dots, so reject segments that can change the normalized path.
+        if (value.equals(".") || value.equals("..")) {
+            throw new IllegalArgumentException("Path variable must not be a dot segment");
+        }
     }
 
     /**

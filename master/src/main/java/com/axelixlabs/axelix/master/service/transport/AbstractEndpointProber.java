@@ -106,11 +106,17 @@ public abstract class AbstractEndpointProber<O> implements EndpointProber<O> {
         }
     }
 
+    @SuppressWarnings("NullAway")
     private HttpRequest buildHttpRequest(
             ActuatorEndpoint endpoint, HttpPayload httpPayload, String baseOrActuatorUrl, String token) {
 
-        String url = baseOrActuatorUrl
-                + endpoint.path().expand(httpPayload.pathVariableValues(), httpPayload.queryParameters());
+        String expandedPath;
+        try {
+            expandedPath = endpoint.path().expand(httpPayload.pathVariableValues(), httpPayload.queryParameters());
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException(e.getMessage());
+        }
+        String url = baseOrActuatorUrl + expandedPath;
 
         BodyPublisher bodyPublisher =
                 httpPayload.hasBody() ? BodyPublishers.ofByteArray(httpPayload.requestBody()) : BodyPublishers.noBody();
