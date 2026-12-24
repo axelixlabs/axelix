@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+            http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="1.5-001-mysql-create-spring-batch-execution-results" author="Axelix Team">
+    <createTable tableName="spring_batch_execution_results">
+      <column name="observation_id" type="VARCHAR(36)">
+        <constraints nullable="false" primaryKey="true" primaryKeyName="pk_spring_batch_execution_results"/>
+      </column>
+      <column name="group_id" type="VARCHAR(255)"><constraints nullable="false"/></column>
+      <column name="artifact_id" type="VARCHAR(255)"><constraints nullable="false"/></column>
+      <column name="instance_id" type="VARCHAR(768)"><constraints nullable="false"/></column>
+      <column name="instance_name" type="VARCHAR(1000)"><constraints nullable="false"/></column>
+      <column name="bean_name" type="TEXT"><constraints nullable="false"/></column>
+      <column name="job_name" type="TEXT"><constraints nullable="false"/></column>
+      <column name="created_at" type="VARCHAR(32)"><constraints nullable="false"/></column>
+      <column name="received_at_millis" type="BIGINT"><constraints nullable="false"/></column>
+      <column name="execution_id" type="BIGINT"><constraints nullable="false"/></column>
+      <column name="job_instance_id" type="BIGINT"><constraints nullable="false"/></column>
+      <column name="status" type="TEXT"><constraints nullable="false"/></column>
+      <column name="exit_code" type="TEXT"><constraints nullable="false"/></column>
+      <column name="exit_description" type="TEXT"><constraints nullable="false"/></column>
+      <column name="started_at" type="VARCHAR(32)"/>
+      <column name="ended_at" type="VARCHAR(32)"/>
+      <column name="step_execution_count" type="INT"><constraints nullable="false"/></column>
+    </createTable>
+    <createIndex tableName="spring_batch_execution_results" indexName="idx_spring_batch_execution_results_received">
+      <column name="received_at_millis"/>
+    </createIndex>
+
+    <createTable tableName="spring_batch_step_execution_results">
+      <column name="observation_id" type="VARCHAR(36)">
+        <constraints nullable="false" primaryKey="true" primaryKeyName="pk_spring_batch_step_execution_results"
+                     foreignKeyName="fk_spring_batch_step_execution_results_job"
+                     references="spring_batch_execution_results(observation_id)" deleteCascade="true"/>
+      </column>
+      <column name="step_index" type="INT">
+        <constraints nullable="false" primaryKey="true" primaryKeyName="pk_spring_batch_step_execution_results"/>
+      </column>
+      <column name="execution_id" type="BIGINT"><constraints nullable="false"/></column>
+      <column name="step_name" type="TEXT"><constraints nullable="false"/></column>
+      <column name="status" type="TEXT"><constraints nullable="false"/></column>
+      <column name="exit_code" type="TEXT"><constraints nullable="false"/></column>
+      <column name="exit_description" type="TEXT"><constraints nullable="false"/></column>
+      <column name="started_at" type="VARCHAR(32)"/>
+      <column name="ended_at" type="VARCHAR(32)"/>
+      <column name="read_count" type="BIGINT"><constraints nullable="false"/></column>
+      <column name="write_count" type="BIGINT"><constraints nullable="false"/></column>
+      <column name="filter_count" type="BIGINT"><constraints nullable="false"/></column>
+      <column name="read_skip_count" type="BIGINT"><constraints nullable="false"/></column>
+      <column name="process_skip_count" type="BIGINT"><constraints nullable="false"/></column>
+      <column name="write_skip_count" type="BIGINT"><constraints nullable="false"/></column>
+      <column name="commit_count" type="BIGINT"><constraints nullable="false"/></column>
+      <column name="rollback_count" type="BIGINT"><constraints nullable="false"/></column>
+    </createTable>
+    <modifySql dbms="mysql">
+      <replace replace="bean_name TEXT" with="bean_name TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin"/>
+      <replace replace="job_name TEXT" with="job_name TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin"/>
+    </modifySql>
+  </changeSet>
+</databaseChangeLog>
