@@ -19,10 +19,14 @@ package com.axelixlabs.axelix.master.service.batch;
 
 import java.util.List;
 
+import com.axelixlabs.axelix.master.api.external.response.springbatch.SpringBatchExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.domain.SpringBatchExecutionResult;
+import com.axelixlabs.axelix.master.domain.instance.InstanceId;
+import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
+import com.axelixlabs.axelix.master.service.transport.BadRequestException;
 
 /**
- * Provides Spring-Batch jobs of managed instances with their execution statistics and history.
+ * Provides Spring Batch job execution statistics and history for managed instances.
  *
  * @author Nikita Kirillov
  */
@@ -34,4 +38,20 @@ public interface SpringBatchExecutionHistoryService {
      * @param executions the executions reported by managed instances.
      */
     void appendHistory(List<SpringBatchExecutionResult> executions);
+
+    /**
+     * Returns a page of executions and statistics for the requested job across the application's instances.
+     *
+     * @param instanceId an instance of the application whose job history is requested.
+     * @param beanName the name of the Spring bean that defines the job.
+     * @param jobName the Spring Batch job name.
+     * @param page the zero-based page number.
+     * @param size the maximum number of executions on a page.
+     * @return the requested page of job executions, most recent first, with statistics across the full history.
+     * @throws InstanceNotFoundException if the instance is unknown.
+     * @throws BadRequestException if the page is negative or the size is less than 1.
+     */
+    SpringBatchExecutionHistoryResponse findHistory(
+            InstanceId instanceId, String beanName, String jobName, int page, int size)
+            throws InstanceNotFoundException, BadRequestException;
 }

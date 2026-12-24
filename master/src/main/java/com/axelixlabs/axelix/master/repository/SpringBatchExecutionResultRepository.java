@@ -18,6 +18,7 @@
 package com.axelixlabs.axelix.master.repository;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 
 import org.springframework.data.jdbc.repository.query.Modifying;
@@ -41,6 +42,21 @@ public interface SpringBatchExecutionResultRepository extends ListCrudRepository
      */
     @Query("SELECT observation_id FROM spring_batch_execution_results WHERE observation_id IN (:ids)")
     Set<String> findStoredIds(Collection<String> ids);
+
+    /**
+     * @return the observation IDs of the job's executions, ordered from the most recent to the oldest.
+     */
+    @Query("""
+        SELECT observation_id FROM spring_batch_execution_results
+        WHERE group_id = :groupId AND artifact_id = :artifactId
+          AND bean_name = :beanName AND job_name = :jobName
+        ORDER BY created_at DESC, received_at_millis DESC, observation_id DESC
+        """)
+    List<String> findHistoryIds(
+            @Param("groupId") String groupId,
+            @Param("artifactId") String artifactId,
+            @Param("beanName") String beanName,
+            @Param("jobName") String jobName);
 
     /**
      * @return the number of job executions received before the threshold that were deleted.

@@ -368,6 +368,14 @@ public final class ApiPaths {
         public static final String VALIDATE_CRON_EXPRESSION = "/quartz/{instanceId}/validateCronExpression";
     }
 
+    public static final class SpringBatchApi {
+
+        /**
+         * Endpoint to retrieve Spring Batch job execution history.
+         */
+        public static final String EXECUTION_HISTORY = "/spring-batch/{instanceId}/history";
+    }
+
     public static final class ScheduledTasksApi {
 
         /**
