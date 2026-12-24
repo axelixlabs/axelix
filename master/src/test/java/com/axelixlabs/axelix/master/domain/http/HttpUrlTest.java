@@ -18,6 +18,7 @@
 package com.axelixlabs.axelix.master.domain.http;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -26,10 +27,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.axelixlabs.axelix.common.domain.http.QueryParameter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.params.provider.Arguments.of;
 
 /**
@@ -49,6 +52,17 @@ class HttpUrlTest {
         String expand = httpUrl.expand(valuesMap, Arrays.stream(queryParameters).collect(Collectors.toList()));
 
         assertThat(expand).isEqualTo(eventualUrl);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {".", ".."})
+    void rejectsDotSegmentAsPathVariable(String value) {
+        // given.
+        HttpUrl url = new HttpUrl("/reports/{name}");
+
+        // when / then.
+        assertThatThrownBy(() -> url.expand(Map.of("name", value), List.of()))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     static Stream<Arguments> args() {
@@ -78,6 +92,16 @@ class HttpUrlTest {
                     new SingleValueQueryParameter("action", "end of minor")
                 }),
                 of("/health/data", "/health/data", Map.of(), new QueryParameter[] {}),
+                of(
+                        "/reports/{name}",
+                        "/reports/monthly%20summary",
+                        Map.of("name", "monthly summary"),
+                        new QueryParameter[] {}),
+                of(
+                        "/reports/{name}",
+                        "/reports/Sales%2FNorth%20%231",
+                        Map.of("name", "Sales/North #1"),
+                        new QueryParameter[] {}),
                 of("/{cache.name}", "/my-cache", Map.of("cache.name", "my-cache"), new QueryParameter[] {}),
                 of(
                         "/{cacheManager}/{cacheName}/clear",
