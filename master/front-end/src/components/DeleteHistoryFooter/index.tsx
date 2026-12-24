@@ -24,19 +24,18 @@ import { useTranslation } from "react-i18next";
 
 import { NoRequiredAuthorityTooltip } from "@/components";
 import { extractErrorCode } from "@/helpers";
-import { useAuthority, useConfirmableAction } from "@/hooks";
-import { EAuthorities, type IErrorResponse, StatelessRequest } from "@/models";
+import { useConfirmableAction } from "@/hooks";
+import { type IErrorResponse, StatelessRequest } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
+    disabled?: boolean;
     onDelete: () => Promise<unknown>;
     onDeleted: () => Promise<unknown>;
 }
 
-export const HistoryFooter = ({ onDelete, onDeleted }: IProps) => {
-    const quartzAccess = useAuthority(EAuthorities.QUARTZ_MODIFY);
-
+export const DeleteHistoryFooter = ({ disabled = false, onDelete, onDeleted }: IProps) => {
     const { t } = useTranslation();
     const { message } = App.useApp();
     const confirmAction = useConfirmableAction();
@@ -45,14 +44,14 @@ export const HistoryFooter = ({ onDelete, onDeleted }: IProps) => {
 
     const deleteHistory = (): void => {
         confirmAction({
-            title: t("Quartz.deleteHistoryTitle"),
-            content: t("Quartz.deleteHistoryDescription"),
+            title: t("ExecutionHistory.deleteHistoryTitle"),
+            content: t("ExecutionHistory.deleteHistoryDescription"),
             onOk() {
                 setDeleteRequest(StatelessRequest.loading());
 
                 onDelete()
                     .then(() => {
-                        message.success(t("Quartz.historyDeleted"));
+                        message.success(t("ExecutionHistory.historyDeleted"));
 
                         return onDeleted();
                     })
@@ -66,17 +65,17 @@ export const HistoryFooter = ({ onDelete, onDeleted }: IProps) => {
 
     return (
         <div className={styles.Footer}>
-            <NoRequiredAuthorityTooltip disabled={!quartzAccess}>
+            <NoRequiredAuthorityTooltip disabled={disabled}>
                 <Button
                     type="text"
                     size="small"
                     danger
                     icon={<DeleteOutlined />}
                     loading={deleteRequest.loading}
-                    disabled={!quartzAccess}
+                    disabled={disabled}
                     onClick={deleteHistory}
                 >
-                    {t("Quartz.deleteHistory")}
+                    {t("ExecutionHistory.deleteHistory")}
                 </Button>
             </NoRequiredAuthorityTooltip>
         </div>

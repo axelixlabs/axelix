@@ -19,12 +19,19 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
-import { EmptyExecutionHistory, EmptyHandler, ExecutionHistoryOverview, FailuresByType, Loader } from "@/components";
+import {
+    DeleteHistoryFooter,
+    EmptyExecutionHistory,
+    EmptyHandler,
+    ExecutionHistoryOverview,
+    FailuresByType,
+    Loader,
+} from "@/components";
 import { fetchData } from "@/helpers";
-import { type IQuartzJob, type IQuartzJobHistoryResponseBody, StatefulRequest } from "@/models";
+import { useAuthority } from "@/hooks";
+import { EAuthorities, type IQuartzJob, type IQuartzJobHistoryResponseBody, StatefulRequest } from "@/models";
 import { deleteQuartzJobHistory, getQuartzJobHistory } from "@/services";
 
-import { HistoryFooter } from "./HistoryFooter";
 import { JobExecutions } from "./JobExecutions";
 
 const DURATION_CHART_RUNS = 30;
@@ -39,6 +46,7 @@ interface IProps {
 export const JobHistory = ({ schedulerName, job, enabled, onChange }: IProps) => {
     const { t } = useTranslation();
     const { instanceId } = useParams();
+    const quartzAccess = useAuthority(EAuthorities.QUARTZ_MODIFY);
 
     const [history, setHistory] = useState(StatefulRequest.loading<IQuartzJobHistoryResponseBody>());
 
@@ -72,7 +80,8 @@ export const JobHistory = ({ schedulerName, job, enabled, onChange }: IProps) =>
                 <>
                     <FailuresByType failures={failuresByErrorType} />
                     <JobExecutions executions={executions} />
-                    <HistoryFooter
+                    <DeleteHistoryFooter
+                        disabled={!quartzAccess}
                         onDelete={() => deleteQuartzJobHistory(instanceId!, schedulerName, job)}
                         onDeleted={() => Promise.all([loadHistory(), onChange?.()])}
                     />

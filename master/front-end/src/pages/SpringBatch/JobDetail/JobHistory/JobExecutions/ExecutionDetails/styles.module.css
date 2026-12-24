@@ -1,0 +1,33 @@
+.MainWrapper {
+    padding: 0 var(--axelix-space-4) var(--axelix-space-4);
+    background-color: var(--axelix-white);
+    border: 1px solid var(--axelix-grey-200);
+    border-radius: var(--axelix-border-radius-large);
+}
+
+.TabBody {
+    min-height: calc(6lh + 5 * var(--axelix-space-3));
+    font-size: var(--axelix-font-size-caption);
+    line-height: var(--axelix-line-height-normal);
+}
+
+.Steps {
+    display: flex;
+    align-items: center;
+    gap: var(--axelix-space-3);
+}
+
+.StepsBar {
+    width: 140px;
+}
+
+.Secondary {
+    font-weight: var(--axelix-font-weight-regular);
+    color: var(--axelix-grey-500);
+}
+
+.ParameterName {
+    font-family: var(--axelix-font-family-code);
+    letter-spacing: normal;
+    text-transform: none;
+}

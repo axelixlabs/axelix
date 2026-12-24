@@ -1,0 +1,29 @@
+.MainWrapper {
+    display: flex;
+    flex-direction: column;
+}
+
+.Grid {
+    grid-template-columns: 170px 110px minmax(0, 1fr) minmax(0, 1.5fr);
+}
+
+.Mono {
+    font-family: var(--axelix-font-family-code);
+    overflow-wrap: anywhere;
+}
+
+.Muted {
+    color: var(--axelix-grey-500);
+}
+
+.Times {
+    display: flex;
+    flex-direction: column;
+    white-space: nowrap;
+    line-height: var(--axelix-line-height-normal);
+}
+
+.ExitCode {
+    display: block;
+    color: var(--axelix-orange-700);
+}

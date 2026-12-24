@@ -34,6 +34,7 @@ import {
     MetricsIcon,
     QuartzIcon,
     ScheduledTasksIcon,
+    SpringBatchIcon,
     SpringIcon,
     ThreadDumpIcon,
     TransactionIcon,
@@ -127,6 +128,11 @@ export const getInstanceItems = (
             icon: <QuartzIcon />,
             label: t("Sider.quartz"),
             feature: EInstanceFeature.QUARTZ,
+        },
+        {
+            path: `${basePath}/spring-batch`,
+            icon: <SpringBatchIcon />,
+            label: t("Sider.springBatch"),
         },
         {
             path: `${basePath}/caches`,
