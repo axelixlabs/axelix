@@ -22,7 +22,7 @@ val prometheusMetricsVersion = "1.7.0"
 // Explicitly specified versions for security reasons (i.e. using some specific patch versions)
 val postgresqlVersion = "42.7.13"
 val nettyVersion = "4.2.17.Final"
-val tomcatVersion = "11.0.25"
+val tomcatVersion = "11.0.30"
 val vertxVersion = "4.5.31"
 val httpcore5Version = "5.4.3"
 val httpclient5Version = "5.6.3"
