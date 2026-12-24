@@ -1,13 +1,19 @@
 .MainWrapper {
-    max-width: 400px;
-    width: 100%;
-    padding: 32px;
+    position: relative;
+    flex: 0 1 var(--login-card-width);
+    align-self: center;
+    min-width: 0;
+    padding: 48px clamp(20px, 3vw, 32px);
     background-color: var(--axelix-white);
-    border-radius: 16px;
-    box-shadow: var(--axelix-box-shadow-bold);
+    border-radius: 12px;
+    box-shadow:
+        0 0 0 1px var(--axelix-grey-200),
+        0 1px 2px rgb(8 15 12 / 8%),
+        0 32px 64px -28px rgb(8 15 12 / 28%);
 }
 
 .LoginTitle {
+    margin-bottom: 32px;
+    letter-spacing: -0.02em;
     text-align: center;
-    margin-bottom: 30px;
 }

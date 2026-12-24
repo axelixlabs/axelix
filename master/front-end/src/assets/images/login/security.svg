@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 830" fill="none">
+    <defs>
+        <clipPath id="login-security-outside">
+            <path clip-rule="evenodd" d="M-500 -500 H2000 V1500 H-500 Z M520.0 215.0 L900.0 405.0 L660.0 525.0 L280.0 335.0 Z" />
+        </clipPath>
+        <clipPath id="login-security-inside">
+            <path d="M520.0 215.0 L900.0 405.0 L660.0 525.0 L280.0 335.0 Z" />
+        </clipPath>
+    </defs>
+    <path d="M280.0 335.0 L660.0 525.0 L660.0 553.0 L280.0 363.0 Z" fill="#2e90fa" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M660.0 525.0 L900.0 405.0 L900.0 433.0 L660.0 553.0 Z" fill="#1570ef" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M520.0 215.0 L900.0 405.0 L660.0 525.0 L280.0 335.0 Z" fill="#53b1fd" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M647.0 278.5 L407.0 398.5 M773.0 341.5 L533.0 461.5" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.5" />
+    <g clip-path="url(#login-security-outside)">
+        <path d="M325.0 337.5 V169.5" stroke="#0aab52" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" />
+        <path d="M855.0 402.5 V234.5" stroke="#0aab52" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" />
+        <path d="M545.0 447.5 V279.5" stroke="#0aab52" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" />
+        <path d="M435.0 392.5 V224.5" stroke="#0aab52" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" />
+        <path d="M755.0 452.5 V284.5" stroke="#0aab52" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" />
+        <path d="M655.0 502.5 V334.5" stroke="#0aab52" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" />
+    </g>
+    <g clip-path="url(#login-security-inside)" opacity="0.55">
+        <path d="M325.0 337.5 V169.5" stroke="#ffffff" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" />
+        <path d="M855.0 402.5 V234.5" stroke="#ffffff" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" />
+        <path d="M545.0 447.5 V279.5" stroke="#ffffff" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" />
+        <path d="M435.0 392.5 V224.5" stroke="#ffffff" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" />
+        <path d="M755.0 452.5 V284.5" stroke="#ffffff" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" />
+        <path d="M655.0 502.5 V334.5" stroke="#ffffff" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" />
+    </g>
+    <g transform="matrix(1 .5 -1 .5 409.0 333.5) scale(2.5) translate(-12 -12)" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+    </g>
+    <text transform="matrix(1 .5 -1 .5 536.0 397.0)" text-anchor="middle" y="13" fill="#ffffff" font-size="36" font-weight="400">JWT</text>
+    <text transform="matrix(1 .5 -1 .5 663.0 460.5)" text-anchor="middle" y="13" fill="#ffffff" font-size="36" font-weight="400">RBAC</text>
+    <text transform="matrix(1 .5 0 1 304.0 367.5)" fill="#ffffff" font-size="18" font-weight="400" letter-spacing="0.2">Security</text>
+</svg>

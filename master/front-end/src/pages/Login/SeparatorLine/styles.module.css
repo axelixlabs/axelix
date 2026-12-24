@@ -1,15 +1,16 @@
 .MainWrapper {
     display: flex;
     align-items: center;
-    margin-top: 16px;
+    margin-block: 24px;
+    color: var(--axelix-grey-500);
 }
 
 .Or {
-    padding-inline: 10px;
+    padding-inline: 14px;
 }
 
 .Line {
     flex: 1;
     height: 1px;
-    background-color: var(--axelix-grey-300);
+    background-color: var(--axelix-grey-200);
 }
