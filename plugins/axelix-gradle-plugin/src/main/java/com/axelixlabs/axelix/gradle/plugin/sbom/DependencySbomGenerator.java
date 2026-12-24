@@ -17,12 +17,12 @@
  */
 package com.axelixlabs.axelix.gradle.plugin.sbom;
 
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -33,7 +33,6 @@ import java.util.Set;
 
 import org.gradle.api.GradleException;
 import org.gradle.api.Project;
-import org.gradle.api.Task;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
@@ -41,6 +40,7 @@ import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.artifacts.result.DependencyResult;
 import org.gradle.api.artifacts.result.ResolvedComponentResult;
 import org.gradle.api.artifacts.result.ResolvedDependencyResult;
+import org.gradle.workers.WorkerExecutor;
 import org.jspecify.annotations.Nullable;
 
 import com.axelixlabs.axelix.gradle.plugin.ConfigurationCacheSupport;
@@ -57,6 +57,9 @@ import com.axelixlabs.axelix.gradle.plugin.properties.ProjectInfoGenerator;
  * application actually depends on and along which path each was pulled in. The graph edges
  * ({@code dependsOn}) are what let Master reconstruct that resolution path.
  *
+ * <p>The CycloneDX generator is resolved and executed in a classloader-isolated worker so it never
+ * shares a classpath with other build plugins (see GH-2227).
+ *
  * @author Mikhail Polivakha
  */
 public final class DependencySbomGenerator {
@@ -66,6 +69,10 @@ public final class DependencySbomGenerator {
     public static final String SBOM_RESOURCE_PATH = "META-INF/axelix/dependencies.cdx.json";
 
     private static final String RUNTIME_CLASSPATH = "runtimeClasspath";
+
+    private static final String GENERATOR_CLASSPATH = "axelixSbomGenerator";
+
+    private static final String CYCLONEDX_CORE = "org.cyclonedx:cyclonedx-core-java:13.5.0";
 
     private DependencySbomGenerator() {}
 
@@ -77,13 +84,15 @@ public final class DependencySbomGenerator {
             return;
         }
 
-        File generatedDir = project.getLayout()
-                .getBuildDirectory()
-                .dir("generated/axelix-sbom")
-                .get()
-                .getAsFile();
+        Configuration generatorClasspath = project.getConfigurations().create(GENERATOR_CLASSPATH);
+        generatorClasspath.setCanBeConsumed(false);
+        generatorClasspath.setCanBeResolved(true);
+        project.getDependencies().add(GENERATOR_CLASSPATH, CYCLONEDX_CORE);
 
-        Task generateTask = project.getTasks().create(GENERATE_TASK_NAME);
+        File generatedDir = generatedDir(project);
+
+        GenerateDependencySbomTask generateTask =
+                project.getTasks().create(GENERATE_TASK_NAME, GenerateDependencySbomTask.class);
         generateTask.setGroup("build");
         generateTask.setDescription(
                 "Generates META-INF/axelix/dependencies.cdx.json - a CycloneDX SBOM of the runtime dependency graph.");
@@ -95,13 +104,21 @@ public final class DependencySbomGenerator {
         // added, removed or its resolved version changes. Resolution is deferred to input
         // snapshotting (execution time), so this does not resolve the graph at configuration time.
         generateTask.getInputs().files(runtimeClasspath).withPropertyName(RUNTIME_CLASSPATH);
+        generateTask.getInputs().files(generatorClasspath).withPropertyName(GENERATOR_CLASSPATH);
         generateTask.getOutputs().dir(generatedDir);
-        generateTask.doLast(task -> writeSbom(project, generatedDir));
 
         GeneratedResourcesPackager.packageIntoArchives(project, generateTask, generatedDir);
     }
 
-    private static void writeSbom(Project project, File generatedDir) {
+    static File generatedDir(Project project) {
+        return project.getLayout()
+                .getBuildDirectory()
+                .dir("generated/axelix-sbom")
+                .get()
+                .getAsFile();
+    }
+
+    static void writeSbom(Project project, WorkerExecutor workerExecutor, File generatedDir) {
         Configuration runtimeClasspath = project.getConfigurations().getByName(RUNTIME_CLASSPATH);
         ResolvedComponentResult root =
                 runtimeClasspath.getIncoming().getResolutionResult().getRoot();
@@ -115,7 +132,55 @@ public final class DependencySbomGenerator {
             addEdges(library, edges);
         }
 
-        writeToFile(generatedDir, serialize(root, libraries.values(), edges));
+        String graphData = encodeGraph(root, libraries.values(), edges);
+        Configuration generatorClasspath = project.getConfigurations().getByName(GENERATOR_CLASSPATH);
+        File target = new File(generatedDir, SBOM_RESOURCE_PATH);
+        workerExecutor
+                .classLoaderIsolation(spec -> spec.getClasspath().from(generatorClasspath))
+                .submit(GenerateSbomWorkAction.class, parameters -> {
+                    parameters.getGraphData().set(graphData);
+                    parameters.getOutputFile().set(target.getAbsolutePath());
+                });
+    }
+
+    private static String encodeGraph(
+            ResolvedComponentResult root,
+            Collection<ResolvedComponentResult> libraries,
+            Map<String, Set<String>> edges) {
+        try {
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            DataOutputStream out = new DataOutputStream(buffer);
+            writeCoordinates(out, Coordinates.of(root));
+            out.writeInt(libraries.size());
+            for (ResolvedComponentResult library : libraries) {
+                writeCoordinates(out, Coordinates.of(library));
+            }
+            out.writeInt(edges.size());
+            for (Map.Entry<String, Set<String>> edge : edges.entrySet()) {
+                out.writeUTF(edge.getKey());
+                out.writeInt(edge.getValue().size());
+                for (String target : edge.getValue()) {
+                    out.writeUTF(target);
+                }
+            }
+            out.flush();
+            return Base64.getEncoder().encodeToString(buffer.toByteArray());
+        } catch (IOException e) {
+            throw new GradleException("Failed to encode the Axelix dependency graph", e);
+        }
+    }
+
+    private static void writeCoordinates(DataOutputStream out, Coordinates coordinates) throws IOException {
+        writeNullable(out, coordinates.group);
+        out.writeUTF(coordinates.name);
+        writeNullable(out, coordinates.version);
+    }
+
+    private static void writeNullable(DataOutputStream out, @Nullable String value) throws IOException {
+        out.writeBoolean(value != null);
+        if (value != null) {
+            out.writeUTF(value);
+        }
     }
 
     /**
@@ -212,112 +277,6 @@ public final class DependencySbomGenerator {
     }
 
     /**
-     * Serializes the collected graph as a CycloneDX 1.6 JSON document: a metadata component for the
-     * application, a flat list of library components, and the {@code dependsOn} edges.
-     *
-     * <p>The document is written directly instead of through cyclonedx-core-java: the plugin must not
-     * ship an SBOM library, because Gradle puts every build plugin on one shared classpath and a
-     * second CycloneDX version there breaks whichever plugin loses the version conflict (see GH-2227).
-     */
-    private static String serialize(
-            ResolvedComponentResult root,
-            Collection<ResolvedComponentResult> libraries,
-            Map<String, Set<String>> edges) {
-
-        StringBuilder json = new StringBuilder(1024);
-        json.append("{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.6\",\"version\":1,");
-        json.append("\"metadata\":{\"timestamp\":")
-                .append(quote(Instant.now().toString()))
-                .append(",\"component\":")
-                .append(componentOf(root, "application"))
-                .append('}');
-
-        if (!libraries.isEmpty()) {
-            json.append(",\"components\":[");
-            boolean first = true;
-            for (ResolvedComponentResult library : libraries) {
-                if (!first) {
-                    json.append(',');
-                }
-                first = false;
-                json.append(componentOf(library, "library"));
-            }
-            json.append(']');
-        }
-
-        json.append(",\"dependencies\":[");
-        boolean firstEdge = true;
-        for (Map.Entry<String, Set<String>> edge : edges.entrySet()) {
-            if (!firstEdge) {
-                json.append(',');
-            }
-            firstEdge = false;
-            json.append("{\"ref\":").append(quote(edge.getKey())).append(",\"dependsOn\":[");
-            boolean firstTarget = true;
-            for (String target : edge.getValue()) {
-                if (!firstTarget) {
-                    json.append(',');
-                }
-                firstTarget = false;
-                json.append(quote(target));
-            }
-            json.append("]}");
-        }
-        json.append("]}");
-        return json.toString();
-    }
-
-    private static String componentOf(ResolvedComponentResult component, String type) {
-        Coordinates coordinates = Coordinates.of(component);
-        String reference = coordinates.reference();
-
-        StringBuilder json = new StringBuilder(128);
-        json.append("{\"type\":").append(quote(type));
-        json.append(",\"bom-ref\":").append(quote(reference));
-        if (coordinates.group != null) {
-            json.append(",\"group\":").append(quote(coordinates.group));
-        }
-        json.append(",\"name\":").append(quote(coordinates.name));
-        if (coordinates.version != null) {
-            json.append(",\"version\":").append(quote(coordinates.version));
-        }
-        json.append(",\"purl\":").append(quote(reference)).append('}');
-        return json.toString();
-    }
-
-    /** Escapes a value as a JSON string literal. */
-    private static String quote(String value) {
-        StringBuilder quoted = new StringBuilder(value.length() + 2).append('"');
-        for (int i = 0; i < value.length(); i++) {
-            char c = value.charAt(i);
-            switch (c) {
-                case '"':
-                    quoted.append("\\\"");
-                    break;
-                case '\\':
-                    quoted.append("\\\\");
-                    break;
-                case '\n':
-                    quoted.append("\\n");
-                    break;
-                case '\r':
-                    quoted.append("\\r");
-                    break;
-                case '\t':
-                    quoted.append("\\t");
-                    break;
-                default:
-                    if (c < 0x20) {
-                        quoted.append(String.format("\\u%04x", (int) c));
-                    } else {
-                        quoted.append(c);
-                    }
-            }
-        }
-        return quoted.append('"').toString();
-    }
-
-    /**
      * The Maven coordinates of a resolved component. Libraries take them from the module identifier
      * (always complete); the root application falls back to its project coordinates, which Gradle
      * populates even when unset (an unset version resolves to {@code unspecified}), or to the
@@ -357,19 +316,6 @@ public final class DependencySbomGenerator {
                 return name;
             }
             return "pkg:maven/" + group + "/" + name + "@" + version + "?type=jar";
-        }
-    }
-
-    private static void writeToFile(File generatedDir, String json) {
-        File target = new File(generatedDir, SBOM_RESOURCE_PATH);
-        File parent = target.getParentFile();
-        if (!parent.isDirectory() && !parent.mkdirs()) {
-            throw new GradleException("Cannot create directory " + parent);
-        }
-        try {
-            Files.write(target.toPath(), json.getBytes(StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            throw new GradleException("Failed to write the Axelix dependency SBOM to " + target, e);
         }
     }
 }

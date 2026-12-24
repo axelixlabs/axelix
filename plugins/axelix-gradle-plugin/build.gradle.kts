@@ -36,8 +36,12 @@ val junitBomVersion = "5.14.4"
 val assertjVersion = "3.27.7"
 val jsonUnitVersion = "4.1.1"
 val jacksonVersion = "2.18.2"
+val cyclonedxVersion = "13.5.0"
 dependencies {
     implementation("org.eclipse.jgit:org.eclipse.jgit:${jgitVersion}")
+    // Compile-time only: at runtime CycloneDX is resolved into the isolated SBOM worker classpath
+    // (see DependencySbomGenerator) so it stays off the shared plugin classpath (GH-2227).
+    compileOnly("org.cyclonedx:cyclonedx-core-java:${cyclonedxVersion}")
 
     testImplementation(platform("org.junit:junit-bom:${junitBomVersion}"))
     testImplementation("org.junit.jupiter:junit-jupiter")
