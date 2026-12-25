@@ -41,7 +41,10 @@ export * from "./interfaces/caches";
 export * from "./interfaces/beans";
 export * from "./interfaces/users";
 export * from "./interfaces/auth";
-export * from "./interfaces/mcp";
+export * from "./generated/mcp/mcp-tool";
+export * from "./generated/mcp/mcp-tool-annotations";
+export * from "./generated/mcp/mcp-tool-feed-response";
+export * from "./generated/mcp/mcp-tool-status";
 export * from "./interfaces/gc";
 
 export * from "./types/dependencies";
@@ -70,4 +73,3 @@ export * from "./enums/caches";
 export * from "./enums/quartz";
 export * from "./enums/beans";
 export * from "./enums/users";
-export * from "./enums/mcp";

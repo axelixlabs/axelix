@@ -20,7 +20,7 @@ import { Fragment } from "react";
 
 import { BurgerIcon } from "@/assets";
 import { StyledTag } from "@/components";
-import { type IMCPAnnotation } from "@/models";
+import { type McpToolAnnotations } from "@/models";
 
 import styles from "./styles.module.css";
 
@@ -28,7 +28,7 @@ interface IProps {
     /**
      * MCP tool annotations
      */
-    annotations: IMCPAnnotation;
+    annotations: McpToolAnnotations;
 }
 
 export const MCPCardFooter = ({ annotations }: IProps) => {
@@ -41,7 +41,7 @@ export const MCPCardFooter = ({ annotations }: IProps) => {
         { label: "Open-world", value: openWorldHint },
     ];
 
-    const getTagClass = (value: boolean): string => {
+    const getTagClass = (value: boolean | null): string => {
         return value ? styles.GreenTag : styles.OrangeTag;
     };
 

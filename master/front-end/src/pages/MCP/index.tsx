@@ -20,7 +20,7 @@ import { useEffect, useState } from "react";
 import { EmptyHandler, Loader, PageSearch } from "@/components";
 import { fetchData } from "@/helpers";
 import { filterMCPTools } from "@/helpers";
-import { type IMCPToolsResponseBody, StatefulRequest } from "@/models";
+import { type McpToolFeedResponse, StatefulRequest } from "@/models";
 import { getMCPTools } from "@/services";
 
 import { MCPCard } from "./MCPCard";
@@ -28,7 +28,7 @@ import styles from "./styles.module.css";
 
 const MCP = () => {
     const [search, setSearch] = useState<string>("");
-    const [mcpToolsData, setMcpToolsData] = useState(StatefulRequest.loading<IMCPToolsResponseBody>());
+    const [mcpToolsData, setMcpToolsData] = useState(StatefulRequest.loading<McpToolFeedResponse>());
 
     useEffect(() => {
         fetchData(setMcpToolsData, () => getMCPTools());
@@ -53,8 +53,8 @@ const MCP = () => {
 
             <EmptyHandler isEmpty={effectiveMCPTools.length === 0}>
                 <div className={styles.CardsWrapper}>
-                    {effectiveMCPTools.map((mcpTool) => (
-                        <MCPCard mcpTool={mcpTool} key={mcpTool.title} />
+                    {effectiveMCPTools.map((mcpTool, index) => (
+                        <MCPCard mcpTool={mcpTool} key={mcpTool.title ?? index} />
                     ))}
                 </div>
             </EmptyHandler>

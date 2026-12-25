@@ -22,11 +22,15 @@ import java.util.Optional;
 
 import io.modelcontextprotocol.server.McpSyncServer;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
-import com.axelixlabs.axelix.master.api.external.response.McpToolFeedResponse;
+import com.axelixlabs.axelix.master.api.external.response.mcp.McpTool;
+import com.axelixlabs.axelix.master.api.external.response.mcp.McpToolAnnotations;
+import com.axelixlabs.axelix.master.api.external.response.mcp.McpToolFeedResponse;
+import com.axelixlabs.axelix.master.api.external.response.mcp.McpToolStatus;
 
 /**
  * Default implementation of {@link McpToolsService}.
@@ -45,32 +49,32 @@ public class DefaultMcpToolsService implements McpToolsService {
 
     public McpToolFeedResponse getMcpToolsFeed() {
 
-        List<McpToolFeedResponse.Tool> mcpTools =
+        List<McpTool> mcpTools =
                 mcpSyncServer.listTools().stream().map(this::createTool).toList();
 
-        return new McpToolFeedResponse(mcpTools);
+        return new McpToolFeedResponse().tools(mcpTools);
     }
 
-    private McpToolFeedResponse.Tool createTool(McpSchema.Tool mcpTool) {
+    private McpTool createTool(McpSchema.Tool mcpTool) {
 
-        return new McpToolFeedResponse.Tool(
-                mcpTool.title(),
-                getDescription(mcpTool),
-                createAnnotations(mcpTool.annotations()),
-                McpToolFeedResponse.ToolStatus.UP);
+        return new McpTool()
+                .title(mcpTool.title())
+                .description(getDescription(mcpTool))
+                .annotations(createAnnotations(mcpTool.annotations()))
+                .status(McpToolStatus.UP);
     }
 
-    private static String getDescription(McpSchema.Tool mcpTool) {
+    private static @Nullable String getDescription(McpSchema.Tool mcpTool) {
         return Optional.ofNullable(mcpTool.annotations())
                 .map(McpSchema.ToolAnnotations::title)
                 .orElse(mcpTool.description());
     }
 
-    private McpToolFeedResponse.ToolAnnotations createAnnotations(McpSchema.ToolAnnotations annotations) {
-        return new McpToolFeedResponse.ToolAnnotations(
-                annotations.readOnlyHint(),
-                annotations.destructiveHint(),
-                annotations.idempotentHint(),
-                annotations.openWorldHint());
+    private McpToolAnnotations createAnnotations(McpSchema.ToolAnnotations annotations) {
+        return new McpToolAnnotations()
+                .readOnlyHint(annotations.readOnlyHint())
+                .destructiveHint(annotations.destructiveHint())
+                .idempotentHint(annotations.idempotentHint())
+                .openWorldHint(annotations.openWorldHint());
     }
 }
