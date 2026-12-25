@@ -15,11 +15,10 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { Pagination } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { EmptyHandler, ExecutionsHeader, MultiSelectFilter, type TExecutionResultFilter } from "@/components";
+import { ExecutionsHeader, ExecutionsTable, MultiSelectFilter, type TExecutionResultFilter } from "@/components";
 import { EQuartzLaunchType, type IQuartzJobExecutionRecord } from "@/models";
 
 import { ExecutionCells } from "./ExecutionCells";
@@ -28,8 +27,6 @@ import styles from "./styles.module.css";
 interface IProps {
     executions: IQuartzJobExecutionRecord[];
 }
-
-const PAGE_SIZE = 7;
 
 const getTriggerKey = ({ type: launchType, triggerGroup, triggerName }: IQuartzJobExecutionRecord): string =>
     launchType === EQuartzLaunchType.MANUAL ? EQuartzLaunchType.MANUAL : JSON.stringify([triggerGroup, triggerName]);
@@ -65,9 +62,6 @@ export const JobExecutions = ({ executions }: IProps) => {
 
     const failedExecutions = filteredExecutions.filter((execution) => !execution.success);
     const visibleExecutions = filter === "failed" ? failedExecutions : filteredExecutions;
-    const currentPage = Math.min(page, Math.max(1, Math.ceil(visibleExecutions.length / PAGE_SIZE)));
-    const firstIndex = (currentPage - 1) * PAGE_SIZE;
-    const pageExecutions = visibleExecutions.slice(firstIndex, firstIndex + PAGE_SIZE);
 
     return (
         <div className={styles.MainWrapper}>
@@ -109,47 +103,21 @@ export const JobExecutions = ({ executions }: IProps) => {
                     </>
                 }
             />
-            <div className={`${styles.ColumnHeader} ${styles.Grid}`}>
-                <span>{t("Quartz.startedFinished")}</span>
-                <span>{t("ExecutionHistory.duration")}</span>
-                <span>{t("Quartz.type")}</span>
-                <span>{t("Quartz.trigger")}</span>
-                <span>{t("ExecutionHistory.instance")}</span>
-                <span>{t("ExecutionHistory.result")}</span>
-            </div>
-            <div className={styles.Rows}>
-                <EmptyHandler isEmpty={visibleExecutions.length === 0}>
-                    {pageExecutions.map((execution) => (
-                        <div
-                            key={executions.indexOf(execution)}
-                            className={`${styles.Row} ${styles.Grid} ${execution.success ? "" : styles.RowFailed}`}
-                        >
-                            <ExecutionCells execution={execution} />
-                        </div>
-                    ))}
-                </EmptyHandler>
-            </div>
-            <div className={styles.Footer}>
-                <span>
-                    {visibleExecutions.length > 0
-                        ? t("ExecutionHistory.executionsShown", {
-                              from: firstIndex + 1,
-                              to: firstIndex + pageExecutions.length,
-                              total: visibleExecutions.length,
-                          })
-                        : t("ExecutionHistory.executionsShownEmpty")}
-                </span>
-                <Pagination
-                    className={styles.Pagination}
-                    size="small"
-                    current={currentPage}
-                    pageSize={PAGE_SIZE}
-                    total={visibleExecutions.length}
-                    showSizeChanger={false}
-                    hideOnSinglePage
-                    onChange={setPage}
-                />
-            </div>
+            <ExecutionsTable
+                executions={visibleExecutions}
+                page={page}
+                onPageChange={setPage}
+                columns={[
+                    t("ExecutionHistory.startedFinished"),
+                    t("ExecutionHistory.duration"),
+                    t("Quartz.type"),
+                    t("Quartz.trigger"),
+                    t("ExecutionHistory.instance"),
+                    t("ExecutionHistory.result"),
+                ]}
+                gridClassName={styles.Grid}
+                renderCells={(execution) => <ExecutionCells execution={execution} />}
+            />
         </div>
     );
 };

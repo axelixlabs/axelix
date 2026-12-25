@@ -31,6 +31,10 @@ export const getScheduledTaskHistory = (instanceId: string, taskId: string) => {
     return apiFetch.get(`scheduled-tasks/${instanceId}/history`, { params: { taskId: taskId } });
 };
 
+export const deleteScheduledTaskHistory = (instanceId: string, taskId: string) => {
+    return apiFetch.delete(`scheduled-tasks/${instanceId}/history`, { params: { taskId: taskId } });
+};
+
 export const releaseShedLock = (instanceId: string, name: string) => {
     return apiFetch.post(`scheduled-tasks/${instanceId}/shedlock/release`, { name });
 };

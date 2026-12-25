@@ -1,0 +1,30 @@
+.Fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--axelix-space-3);
+    margin: 0;
+}
+
+.Field {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr);
+    column-gap: var(--axelix-space-4);
+    align-items: center;
+}
+
+.Label {
+    color: var(--axelix-grey-500);
+    overflow-wrap: anywhere;
+}
+
+.Value {
+    margin: 0;
+    font-family: var(--axelix-font-family-code);
+    font-weight: var(--axelix-font-weight-semibold);
+    color: var(--axelix-grey-900);
+    overflow-wrap: anywhere;
+}
+
+.Highlighted {
+    color: var(--axelix-orange-700);
+}

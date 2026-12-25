@@ -15,12 +15,12 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
+import { RunningExecutionBanners } from "@/components";
 import { isQuartzJobFullyPaused } from "@/helpers";
 import type { IQuartzJob, IQuartzJobExecution } from "@/models";
 
 import { JobHeader } from "./JobHeader";
 import { JobHistory } from "./JobHistory";
-import { RunningExecution } from "./RunningExecution";
 import { TriggersTable } from "./TriggersTable";
 import styles from "./styles.module.css";
 
@@ -36,9 +36,13 @@ export const JobDetail = ({ schedulerName, job, clustered, executions, onChange 
     return (
         <div className={styles.MainWrapper}>
             <JobHeader schedulerName={schedulerName} job={job} clustered={clustered} onChange={onChange} />
-            {executions.map((execution) => (
-                <RunningExecution key={execution.executionId} execution={execution} />
-            ))}
+            <RunningExecutionBanners
+                executions={executions.map(({ executionId, triggerName, startedAt }) => ({
+                    id: executionId,
+                    tag: triggerName,
+                    startedAt: startedAt,
+                }))}
+            />
             <TriggersTable schedulerName={schedulerName} triggers={job.triggers} onChange={onChange} />
             <JobHistory
                 schedulerName={schedulerName}

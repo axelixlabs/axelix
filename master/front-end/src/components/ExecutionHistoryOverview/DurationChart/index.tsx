@@ -29,6 +29,8 @@ interface IProps {
     durationHint: string;
 }
 
+const EDGE_BARS_COUNT = 3;
+
 const getBarHeight = (durationMillis: number, maxDurationMillis: number): number =>
     maxDurationMillis > 0 ? 4 + Math.round(90 * Math.sqrt(durationMillis / maxDurationMillis)) : 4;
 
@@ -67,9 +69,12 @@ export const DurationChart = ({ executions, durationHint }: IProps) => {
             </div>
 
             <div className={styles.Bars}>
-                {runs.map((run) => (
+                {runs.map((run, index) => (
                     <HintTooltip
                         key={`${run.startedAt}-${run.instanceId}`}
+                        placement={
+                            runs.length > EDGE_BARS_COUNT && index >= runs.length - EDGE_BARS_COUNT ? "topRight" : "top"
+                        }
                         onDarkSurface
                         content={
                             <ExecutionBarHint run={run} launchType={run.type && t(`Quartz.launchType.${run.type}`)} />

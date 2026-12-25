@@ -1,0 +1,33 @@
+.Table {
+    border: 1px solid var(--axelix-grey-200);
+    border-radius: var(--axelix-border-radius-large);
+    overflow-x: auto;
+}
+
+.Row {
+    display: grid;
+    grid-template-columns: minmax(110px, 1.2fr) 140px minmax(110px, 1.2fr) 110px 32px;
+    column-gap: var(--axelix-space-3);
+    align-items: center;
+    width: fit-content;
+    min-width: 100%;
+    padding: var(--axelix-space-2) var(--axelix-space-3);
+}
+
+.Row + .Row {
+    border-top: 1px solid var(--axelix-grey-100);
+}
+
+.HeaderRow {
+    color: var(--axelix-grey-700);
+    background-color: var(--axelix-grey-50);
+}
+
+.Mono {
+    font-family: var(--axelix-font-family-code);
+}
+
+.AddButton {
+    margin-top: var(--axelix-space-1);
+    padding-inline: 0;
+}
