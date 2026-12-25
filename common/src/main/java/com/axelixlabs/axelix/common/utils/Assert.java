@@ -26,11 +26,18 @@ import org.jspecify.annotations.Nullable;
  *
  * @author Mikhail Polivakha
  * @author Sergey Cherkasov
+ * @author Nikita Kirillov
  */
 public class Assert {
 
     public static void notNull(@Nullable Object object, String message) {
         if (object == null) {
+            throw new IllegalArgumentException(message);
+        }
+    }
+
+    public static void hasLength(@Nullable String text, String message) {
+        if (text == null || text.isEmpty()) {
             throw new IllegalArgumentException(message);
         }
     }
