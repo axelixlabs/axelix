@@ -745,7 +745,7 @@ components:
       x-axelix-produced-by: starter
       x-axelix-introduced-in: 1.5.0
       type: object
-      description: A completed Spring Batch job execution observed by this starter instance. Local date-times have no time zone.
+      description: A completed Spring Batch job execution.
       required:
         - observationId
         - beanName
@@ -760,58 +760,59 @@ components:
         - steps
       properties:
         observationId:
-          description: A UUID assigned to this observation and retained across repeated snapshots.
+          description: UUID identifying this observation, stable across reports.
           x-axelix-introduced-in: 1.5.0
           type: string
         beanName:
-          description: Name of the Spring bean whose job execution was observed.
+          description: Spring bean name of the job.
           x-axelix-introduced-in: 1.5.0
           type: string
         executionId:
-          description: Batch execution id, unique only within its repository; resourceless ids may be reused.
+          description: Execution ID, scoped to the batch repository.
           x-axelix-introduced-in: 1.5.0
           type: integer
           format: int64
         jobInstanceId:
-          description: Batch job instance id, scoped to its repository.
+          description: Job instance ID, scoped to the batch repository.
           x-axelix-introduced-in: 1.5.0
           type: integer
           format: int64
         jobName:
-          description: Executed job name.
+          description: Job name.
           x-axelix-introduced-in: 1.5.0
           type: string
         status:
-          description: Batch execution status at snapshot time.
+          description: Job execution status.
           x-axelix-introduced-in: 1.5.0
           type: string
         exitCode:
-          description: Batch exit code.
+          description: Exit code.
           x-axelix-introduced-in: 1.5.0
           type: string
         exitDescription:
-          description: Exit description, truncated to 1000 characters.
+          description: Exit description, up to 1000 characters.
           x-axelix-introduced-in: 1.5.0
           type: string
         createdAt:
-          description: Creation time.
+          description: Job creation time.
           x-axelix-introduced-in: 1.5.0
           type: string
         startedAt:
-          description: Start time, when available.
+          description: Start time in UTC, or a local date-time without a time zone.
           x-axelix-introduced-in: 1.5.0
           type: ['string', 'null']
-        endedAt:
-          description: End time, when available.
+        durationMillis:
+          description: Execution duration in milliseconds.
           x-axelix-introduced-in: 1.5.0
-          type: ['string', 'null']
+          type: ['integer', 'null']
+          format: int64
         stepExecutionCount:
-          description: Total number of observed step executions before applying the limit.
+          description: Total number of step executions.
           x-axelix-introduced-in: 1.5.0
           type: integer
           format: int32
         steps:
-          description: Up to 20 observed step executions, prioritizing failed executions when the list is truncated.
+          description: Up to 20 step executions; failed steps are prioritized.
           x-axelix-introduced-in: 1.5.0
           type: array
           items:
@@ -820,7 +821,7 @@ components:
       x-axelix-produced-by: starter
       x-axelix-introduced-in: 1.5.0
       type: object
-      description: A snapshot of a step execution.
+      description: A Spring Batch step execution.
       required:
         - executionId
         - name
@@ -846,7 +847,7 @@ components:
           x-axelix-introduced-in: 1.5.0
           type: string
         status:
-          description: Batch status.
+          description: Step execution status.
           x-axelix-introduced-in: 1.5.0
           type: string
         exitCode:
@@ -854,54 +855,54 @@ components:
           x-axelix-introduced-in: 1.5.0
           type: string
         exitDescription:
-          description: Exit description, truncated to 1000 characters.
+          description: Exit description, up to 1000 characters.
           x-axelix-introduced-in: 1.5.0
           type: string
         startedAt:
-          description: Start time.
+          description: Step start time.
           x-axelix-introduced-in: 1.5.0
           type: ['string', 'null']
         endedAt:
-          description: End time.
+          description: Step end time.
           x-axelix-introduced-in: 1.5.0
           type: ['string', 'null']
         readCount:
-          description: Spring Batch readCount counter.
+          description: Number of items read.
           x-axelix-introduced-in: 1.5.0
           type: integer
           format: int64
         writeCount:
-          description: Spring Batch writeCount counter.
+          description: Number of items written.
           x-axelix-introduced-in: 1.5.0
           type: integer
           format: int64
         filterCount:
-          description: Spring Batch filterCount counter.
+          description: Number of items filtered out.
           x-axelix-introduced-in: 1.5.0
           type: integer
           format: int64
         readSkipCount:
-          description: Spring Batch readSkipCount counter.
+          description: Number of items skipped while reading.
           x-axelix-introduced-in: 1.5.0
           type: integer
           format: int64
         processSkipCount:
-          description: Spring Batch processSkipCount counter.
+          description: Number of items skipped while processing.
           x-axelix-introduced-in: 1.5.0
           type: integer
           format: int64
         writeSkipCount:
-          description: Spring Batch writeSkipCount counter.
+          description: Number of items skipped while writing.
           x-axelix-introduced-in: 1.5.0
           type: integer
           format: int64
         commitCount:
-          description: Spring Batch commitCount counter.
+          description: Number of committed transactions.
           x-axelix-introduced-in: 1.5.0
           type: integer
           format: int64
         rollbackCount:
-          description: Spring Batch rollbackCount counter.
+          description: Number of rolled-back transactions.
           x-axelix-introduced-in: 1.5.0
           type: integer
           format: int64

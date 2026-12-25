@@ -39,7 +39,7 @@ public interface AxelixSpringBatchService<E> {
     void started(String beanName, E execution);
 
     /**
-     * Stops tracking the execution object previously supplied to {@link #started}.
+     * Stops tracking the execution object previously supplied to {@link #started} and records its history.
      */
     void finished(String beanName, E execution);
 

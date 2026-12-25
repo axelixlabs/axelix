@@ -211,6 +211,10 @@ public final class MasterWebEndpoints {
             ApiPaths.ScheduledTasksApi.VALIDATE_CRON_EXPRESSION,
             null);
 
+    // Spring Batch
+    public static final MasterWebEndpoint SPRING_BATCH_EXECUTION_HISTORY_READ = register(
+            "spring-batch:read-execution-history", HttpMethod.GET, ApiPaths.SpringBatchApi.EXECUTION_HISTORY, null);
+
     // Garbage collector
     public static final MasterWebEndpoint GC_LOG_READ_FILE =
             register("gc-log:read-file", HttpMethod.GET, ApiPaths.GcLogFileApi.INSTANCE_ID, null);

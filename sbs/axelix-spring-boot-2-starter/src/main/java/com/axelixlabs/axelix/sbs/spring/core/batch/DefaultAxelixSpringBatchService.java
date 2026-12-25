@@ -17,13 +17,18 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.batch;
 
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.JobExecution;
@@ -40,7 +45,15 @@ import com.axelixlabs.axelix.common.contract.batch.InstanceSpringBatchJobs;
  */
 public final class DefaultAxelixSpringBatchService implements AxelixSpringBatchService<JobExecution> {
 
-    private final Map<String, TrackedJob> jobs = new ConcurrentHashMap<>();
+    private static final Logger log = LoggerFactory.getLogger(DefaultAxelixSpringBatchService.class);
+
+    private final Map<String, TrackedJob> jobs;
+    private final SpringBatchExecutionHistory history;
+
+    public DefaultAxelixSpringBatchService(SpringBatchExecutionHistory batchExecutionHistory) {
+        this.jobs = new ConcurrentHashMap<>();
+        this.history = batchExecutionHistory;
+    }
 
     @Override
     public void register(BatchJob definition) {
@@ -54,7 +67,7 @@ public final class DefaultAxelixSpringBatchService implements AxelixSpringBatchS
     public void started(String beanName, JobExecution execution) {
         TrackedJob job = jobs.get(beanName);
         if (job != null) {
-            job.runningExecutions.add(new RunningExecution(execution));
+            job.runningExecutions.add(new RunningExecution(Instant.now(), System.nanoTime(), execution));
         }
     }
 
@@ -62,8 +75,20 @@ public final class DefaultAxelixSpringBatchService implements AxelixSpringBatchS
     public void finished(String beanName, JobExecution execution) {
         TrackedJob job = jobs.get(beanName);
         if (job != null) {
-            job.runningExecutions.remove(new RunningExecution(execution));
+            RunningExecution running = job.runningExecutions.stream()
+                    .filter(candidate -> candidate.execution == execution)
+                    .findFirst()
+                    .orElse(null);
+            if (running != null && job.runningExecutions.remove(running)) {
+                long durationMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - running.startedAtNanos);
+                history.record(SpringBatchExecutionMapper.toJobExecution(
+                        beanName, execution, running.startedAt, durationMillis));
+                return;
+            }
         }
+
+        log.warn("No start time was captured for Spring Batch job execution {}", execution.getId());
+        history.record(SpringBatchExecutionMapper.toJobExecution(beanName, execution, null, null));
     }
 
     @Override
@@ -81,9 +106,6 @@ public final class DefaultAxelixSpringBatchService implements AxelixSpringBatchS
 
     private static Stream<BatchJobCurrentExecution> describeRunningExecutions(TrackedJob job) {
         Set<RunningExecution> runningExecutions = job.runningExecutions;
-        // Batch sets the end time before invoking afterJob.
-        runningExecutions.removeIf(running -> running.execution.getEndTime() != null && !running.execution.isRunning());
-
         String beanName = job.definition.getBeanName();
         return runningExecutions.stream()
                 .map(running -> running.execution)
@@ -128,9 +150,13 @@ public final class DefaultAxelixSpringBatchService implements AxelixSpringBatchS
     // Execution IDs can be reused by Spring Batch repositories.
     private static final class RunningExecution {
 
+        private final Instant startedAt;
+        private final long startedAtNanos;
         private final JobExecution execution;
 
-        private RunningExecution(JobExecution execution) {
+        private RunningExecution(Instant startedAt, long startedAtNanos, JobExecution execution) {
+            this.startedAt = startedAt;
+            this.startedAtNanos = startedAtNanos;
             this.execution = execution;
         }
 

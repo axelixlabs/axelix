@@ -17,7 +17,10 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.batch;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
 import java.util.Collection;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -41,10 +44,13 @@ final class SpringBatchExecutionMapper {
 
     private static final int MAX_STEP_EXECUTIONS = 20;
     private static final int MAX_EXIT_DESCRIPTION_LENGTH = 1000;
+    private static final DateTimeFormatter UTC_INSTANT_FORMATTER =
+            new DateTimeFormatterBuilder().appendInstant(9).toFormatter();
 
     private SpringBatchExecutionMapper() {}
 
-    static BatchJobExecution toJobExecution(String beanName, JobExecution execution) {
+    static BatchJobExecution toJobExecution(
+            String beanName, JobExecution execution, @Nullable Instant startedAt, @Nullable Long durationMillis) {
         Collection<StepExecution> steps = execution.getStepExecutions();
         return new BatchJobExecution()
                 .observationId(UUID.randomUUID().toString())
@@ -56,8 +62,8 @@ final class SpringBatchExecutionMapper {
                 .exitCode(execution.getExitStatus().getExitCode())
                 .exitDescription(truncate(execution.getExitStatus().getExitDescription()))
                 .createdAt(execution.getCreateTime().toString())
-                .startedAt(format(execution.getStartTime()))
-                .endedAt(format(execution.getEndTime()))
+                .startedAt(startedAt == null ? format(execution.getStartTime()) : format(startedAt))
+                .durationMillis(durationMillis)
                 .stepExecutionCount(steps.size())
                 .steps(selectSteps(steps)
                         .map(SpringBatchExecutionMapper::toStepExecution)
@@ -101,6 +107,10 @@ final class SpringBatchExecutionMapper {
 
     private static @Nullable String format(@Nullable LocalDateTime value) {
         return value == null ? null : value.toString();
+    }
+
+    private static String format(Instant value) {
+        return UTC_INSTANT_FORMATTER.format(value);
     }
 
     private static String truncate(String value) {

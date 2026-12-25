@@ -77,7 +77,7 @@ public class SpringBatchExecutionResultConverter {
                 execution.getExitDescription(),
                 execution.getCreatedAt(),
                 execution.getStartedAt(),
-                execution.getEndedAt(),
+                execution.getDurationMillis(),
                 receivedAtMillis,
                 execution.getStepExecutionCount(),
                 execution.getSteps().stream()

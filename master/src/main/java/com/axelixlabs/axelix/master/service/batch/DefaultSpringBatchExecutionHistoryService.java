@@ -17,14 +17,29 @@
  */
 package com.axelixlabs.axelix.master.service.batch;
 
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.stereotype.Service;
 
+import com.axelixlabs.axelix.master.api.external.response.springbatch.SpringBatchExecutionHistoryResponse;
+import com.axelixlabs.axelix.master.api.external.response.springbatch.SpringBatchExecutionHistoryResponse.JobExecution;
+import com.axelixlabs.axelix.master.api.external.response.springbatch.SpringBatchExecutionHistoryResponse.Step;
+import com.axelixlabs.axelix.master.api.external.response.springbatch.SpringBatchExecutionHistoryResponse.Summary;
 import com.axelixlabs.axelix.master.domain.SpringBatchExecutionResult;
+import com.axelixlabs.axelix.master.domain.SpringBatchExecutionResult.StepExecution;
+import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.repository.SpringBatchExecutionResultRepository;
+import com.axelixlabs.axelix.master.service.state.InstanceRegistry;
+import com.axelixlabs.axelix.master.service.transport.BadRequestException;
 
 /**
  * Default implementation of {@link SpringBatchExecutionHistoryService}.
@@ -34,9 +49,14 @@ import com.axelixlabs.axelix.master.repository.SpringBatchExecutionResultReposit
 @Service
 public class DefaultSpringBatchExecutionHistoryService implements SpringBatchExecutionHistoryService {
 
+    private static final double P95 = 0.95;
+
+    private final InstanceRegistry instanceRegistry;
     private final SpringBatchExecutionResultRepository executionResultRepository;
 
-    public DefaultSpringBatchExecutionHistoryService(SpringBatchExecutionResultRepository executionResultRepository) {
+    public DefaultSpringBatchExecutionHistoryService(
+            SpringBatchExecutionResultRepository executionResultRepository, InstanceRegistry instanceRegistry) {
+        this.instanceRegistry = instanceRegistry;
         this.executionResultRepository = executionResultRepository;
     }
 
@@ -53,5 +73,115 @@ public class DefaultSpringBatchExecutionHistoryService implements SpringBatchExe
         executionResultRepository.saveAll(executions.stream()
                 .filter(execution -> seenIds.add(execution.observationId()))
                 .toList());
+    }
+
+    @Override
+    public SpringBatchExecutionHistoryResponse findHistory(
+            InstanceId instanceId, String beanName, String jobName, int page, int size) {
+        if (page < 0 || size < 1) {
+            throw new BadRequestException("The page must be at least 0 and the size at least 1");
+        }
+
+        var instance = instanceRegistry.getOrThrow(instanceId);
+
+        List<String> observationIds = executionResultRepository.findHistoryIds(
+                instance.applicationId().groupId(), instance.applicationId().artifactId(), beanName, jobName);
+
+        Map<String, SpringBatchExecutionResult> executionsById =
+                executionResultRepository.findAllById(observationIds).stream()
+                        .collect(Collectors.toMap(SpringBatchExecutionResult::observationId, Function.identity()));
+
+        List<SpringBatchExecutionResult> executions = observationIds.stream()
+                .map(executionsById::get)
+                .filter(Objects::nonNull)
+                .toList();
+
+        int from = (int) Math.min((long) page * size, executions.size());
+        int to = (int) Math.min((long) from + size, executions.size());
+
+        return new SpringBatchExecutionHistoryResponse(
+                summary(executions),
+                executions.subList(from, to).stream()
+                        .map(DefaultSpringBatchExecutionHistoryService::execution)
+                        .toList(),
+                executions.size(),
+                page,
+                size);
+    }
+
+    private static @Nullable Summary summary(List<SpringBatchExecutionResult> executions) {
+        if (executions.isEmpty()) {
+            return null;
+        }
+
+        long failedRuns = executions.stream()
+                .filter(execution -> !"COMPLETED".equals(execution.status()))
+                .count();
+        long[] sortedDurationsMillis = executions.stream()
+                .map(SpringBatchExecutionResult::durationMillis)
+                .filter(Objects::nonNull)
+                .mapToLong(Long::longValue)
+                .sorted()
+                .toArray();
+
+        int middleIndex = sortedDurationsMillis.length / 2;
+        double medianDurationMillis = sortedDurationsMillis.length == 0
+                ? 0
+                : sortedDurationsMillis.length % 2 == 0
+                        ? sortedDurationsMillis[middleIndex - 1] / 2.0 + sortedDurationsMillis[middleIndex] / 2.0
+                        : sortedDurationsMillis[middleIndex];
+
+        SpringBatchExecutionResult lastExecution = executions.getFirst();
+        return new Summary(
+                lastExecution.startedAt() == null ? lastExecution.createdAt() : lastExecution.startedAt(),
+                executions.size(),
+                failedRuns,
+                (executions.size() - failedRuns) * 100.0 / executions.size(),
+                Math.round(Arrays.stream(sortedDurationsMillis).average().orElse(0)),
+                medianDurationMillis,
+                sortedDurationsMillis.length == 0
+                        ? 0
+                        : sortedDurationsMillis[(int) Math.ceil(P95 * sortedDurationsMillis.length) - 1],
+                sortedDurationsMillis.length == 0 ? 0 : sortedDurationsMillis[sortedDurationsMillis.length - 1]);
+    }
+
+    private static JobExecution execution(SpringBatchExecutionResult execution) {
+        return new JobExecution(
+                execution.observationId(),
+                execution.beanName(),
+                execution.jobName(),
+                execution.instanceId(),
+                execution.instanceName(),
+                execution.executionId(),
+                execution.jobInstanceId(),
+                execution.status(),
+                execution.exitCode(),
+                execution.exitDescription(),
+                execution.createdAt(),
+                execution.startedAt(),
+                execution.durationMillis(),
+                execution.stepExecutionCount(),
+                execution.steps().stream()
+                        .map(DefaultSpringBatchExecutionHistoryService::step)
+                        .toList());
+    }
+
+    private static Step step(StepExecution step) {
+        return new Step(
+                step.executionId(),
+                step.name(),
+                step.status(),
+                step.exitCode(),
+                step.exitDescription(),
+                step.startedAt(),
+                step.endedAt(),
+                step.readCount(),
+                step.writeCount(),
+                step.filterCount(),
+                step.readSkipCount(),
+                step.processSkipCount(),
+                step.writeSkipCount(),
+                step.commitCount(),
+                step.rollbackCount());
     }
 }

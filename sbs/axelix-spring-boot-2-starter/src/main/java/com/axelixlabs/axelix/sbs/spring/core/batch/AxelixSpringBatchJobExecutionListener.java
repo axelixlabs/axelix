@@ -35,15 +35,10 @@ final class AxelixSpringBatchJobExecutionListener implements JobExecutionListene
 
     private final String jobName;
     private final String beanName;
-    private final SpringBatchExecutionHistory history;
     private final AxelixSpringBatchService<JobExecution> batchService;
 
     AxelixSpringBatchJobExecutionListener(
-            SpringBatchExecutionHistory history,
-            AxelixSpringBatchService<JobExecution> batchService,
-            String beanName,
-            String jobName) {
-        this.history = history;
+            AxelixSpringBatchService<JobExecution> batchService, String beanName, String jobName) {
         this.batchService = batchService;
         this.beanName = beanName;
         this.jobName = jobName;
@@ -63,7 +58,6 @@ final class AxelixSpringBatchJobExecutionListener implements JobExecutionListene
         }
         try {
             batchService.finished(beanName, execution);
-            history.record(SpringBatchExecutionMapper.toJobExecution(beanName, execution));
         } catch (RuntimeException e) {
             log.warn("Cannot record Spring Batch job execution {}", execution.getId(), e);
         }

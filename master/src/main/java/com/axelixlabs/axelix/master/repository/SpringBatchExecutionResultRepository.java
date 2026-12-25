@@ -18,6 +18,7 @@
 package com.axelixlabs.axelix.master.repository;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 
 import org.springframework.data.jdbc.repository.query.Modifying;
@@ -43,6 +44,23 @@ public interface SpringBatchExecutionResultRepository extends ListCrudRepository
     Set<String> findStoredIds(Collection<String> ids);
 
     /**
+     * @return the observation IDs of the job's executions, ordered from the most recent to the oldest. New reports
+     *     contain UTC start timestamps; legacy timestamps without a time zone retain their original ordering.
+     */
+    @Query("""
+        SELECT observation_id FROM spring_batch_execution_results
+        WHERE group_id = :groupId AND artifact_id = :artifactId
+          AND bean_name = :beanName AND job_name = :jobName
+        ORDER BY COALESCE(started_at, created_at) DESC,
+                 received_at_millis DESC, observation_id DESC
+        """)
+    List<String> findHistoryIds(
+            @Param("groupId") String groupId,
+            @Param("artifactId") String artifactId,
+            @Param("beanName") String beanName,
+            @Param("jobName") String jobName);
+
+    /**
      * @return the number of job executions received before the threshold that were deleted.
      */
     @Modifying
@@ -62,7 +80,8 @@ public interface SpringBatchExecutionResultRepository extends ListCrudRepository
                 SELECT observation_id,
                        ROW_NUMBER() OVER (
                            PARTITION BY group_id, artifact_id, bean_name, job_name
-                           ORDER BY created_at DESC, received_at_millis DESC, observation_id DESC
+                           ORDER BY COALESCE(started_at, created_at) DESC,
+                                    received_at_millis DESC, observation_id DESC
                        ) AS position
                 FROM spring_batch_execution_results
             ) ranked
