@@ -27,6 +27,7 @@ const COMPANIES = [
     { name: "OFX", logo: "ofx.com.png", size: [1551, 629], bounds: [0, 0, 1551, 629] },
     { name: "Productboard", logo: "productboard.com.png", size: [560, 300], bounds: [0, 111, 560, 74] },
     { name: "Bloomberg", logo: "bloomberg.com.png", size: [3840, 2160], bounds: [16, 727, 3808, 705] },
+    { name: "Twitter", logo: "twitter.com.svg", size: [248, 204], bounds: [1, 2, 246, 200] },
     { name: "Miro", logo: "miro.com.png", size: [1024, 576], bounds: [37, 113, 950, 350] },
     { name: "Wiz", logo: "wiz.io.png", size: [1418, 681], bounds: [0, 0, 1418, 681] },
 ];
