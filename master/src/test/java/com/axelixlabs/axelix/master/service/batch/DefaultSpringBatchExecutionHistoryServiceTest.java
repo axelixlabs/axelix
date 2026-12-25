@@ -193,7 +193,7 @@ class DefaultSpringBatchExecutionHistoryServiceTest {
                         "2026-09-27T10:00:00",
                         "COMPLETED",
                         "2026-09-27T10:00:00",
-                        "2026-09-27T10:00:00.010",
+                        10L,
                         List.of()),
                 execution(
                         "medium",
@@ -205,7 +205,7 @@ class DefaultSpringBatchExecutionHistoryServiceTest {
                         "2026-09-27T10:00:01",
                         "FAILED",
                         "2026-09-27T10:00:01",
-                        "2026-09-27T10:00:01.100",
+                        100L,
                         List.of()),
                 execution(
                         "long",
@@ -217,7 +217,7 @@ class DefaultSpringBatchExecutionHistoryServiceTest {
                         "2026-09-27T10:00:02",
                         "COMPLETED",
                         "2026-09-27T10:00:02",
-                        "2026-09-27T10:00:02.200",
+                        200L,
                         List.of()),
                 execution(
                         "not-started",
@@ -275,6 +275,69 @@ class DefaultSpringBatchExecutionHistoryServiceTest {
         assertThat(response.executions())
                 .extracting(JobExecution::observationId)
                 .containsExactly("old");
+    }
+
+    @Test
+    void findHistory_shouldOrderByUtcStartTimestampAcrossReplicas() {
+        // given.
+        repository.saveAll(List.of(
+                execution(
+                        "utc-replica",
+                        GROUP_ID,
+                        ARTIFACT_ID,
+                        "replica-utc",
+                        BEAN_NAME,
+                        JOB_NAME,
+                        "2026-09-27T10:00:00",
+                        "COMPLETED",
+                        "2026-09-27T10:00:00Z",
+                        1_000L,
+                        List.of()),
+                execution(
+                        "new-york-replica",
+                        GROUP_ID,
+                        ARTIFACT_ID,
+                        "replica-new-york",
+                        BEAN_NAME,
+                        JOB_NAME,
+                        "2026-09-27T06:01:00",
+                        "COMPLETED",
+                        "2026-09-27T10:01:00Z",
+                        1_000L,
+                        List.of())));
+
+        // when.
+        SpringBatchExecutionHistoryResponse response =
+                subject.findHistory(InstanceId.of(INSTANCE_ID), BEAN_NAME, JOB_NAME, 0, 1);
+
+        // then.
+        assertThat(response.executions())
+                .extracting(JobExecution::observationId)
+                .containsExactly("new-york-replica");
+    }
+
+    @Test
+    void findHistory_shouldUseMonotonicDurationAcrossDaylightSavingTransition() {
+        // given.
+        repository.save(execution(
+                "dst-overlap",
+                GROUP_ID,
+                ARTIFACT_ID,
+                "replica-1",
+                BEAN_NAME,
+                JOB_NAME,
+                "2026-11-01T01:59:00",
+                "COMPLETED",
+                "2026-11-01T01:59:00",
+                120_000L,
+                List.of()));
+
+        // when.
+        SpringBatchExecutionHistoryResponse response =
+                subject.findHistory(InstanceId.of(INSTANCE_ID), BEAN_NAME, JOB_NAME, 0, 1);
+
+        // then.
+        assertThat(response.summary().averageDurationMillis()).isEqualTo(120_000L);
     }
 
     @Test
@@ -347,7 +410,32 @@ class DefaultSpringBatchExecutionHistoryServiceTest {
             String createdAt,
             String status,
             @Nullable String startedAt,
-            @Nullable String endedAt,
+            List<StepExecution> steps) {
+        return execution(
+                observationId,
+                groupId,
+                artifactId,
+                instanceId,
+                beanName,
+                jobName,
+                createdAt,
+                status,
+                startedAt,
+                null,
+                steps);
+    }
+
+    private static SpringBatchExecutionResult execution(
+            String observationId,
+            String groupId,
+            String artifactId,
+            String instanceId,
+            String beanName,
+            String jobName,
+            String createdAt,
+            String status,
+            @Nullable String startedAt,
+            @Nullable Long durationMillis,
             List<StepExecution> steps) {
         return new SpringBatchExecutionResult(
                 observationId,
@@ -364,7 +452,7 @@ class DefaultSpringBatchExecutionHistoryServiceTest {
                 "",
                 createdAt,
                 startedAt,
-                endedAt,
+                durationMillis,
                 1L,
                 steps.size(),
                 steps);

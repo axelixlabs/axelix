@@ -44,14 +44,15 @@ public class AxelixSpringBatchAutoConfiguration {
     }
 
     @Bean
-    static AxelixSpringBatchService<JobExecution> axelixSpringBatchService() {
-        return new DefaultAxelixSpringBatchService();
+    static AxelixSpringBatchService<JobExecution> axelixSpringBatchService(
+            SpringBatchExecutionHistory springBatchExecutionHistory) {
+        return new DefaultAxelixSpringBatchService(springBatchExecutionHistory);
     }
 
     @Bean
     static AxelixSpringBatchJobBeanPostProcessor axelixSpringBatchJobBeanPostProcessor(
-            SpringBatchExecutionHistory history, AxelixSpringBatchService<JobExecution> batchService) {
-        return new AxelixSpringBatchJobBeanPostProcessor(history, batchService);
+            AxelixSpringBatchService<JobExecution> axelixSpringBatchService) {
+        return new AxelixSpringBatchJobBeanPostProcessor(axelixSpringBatchService);
     }
 
     @Bean

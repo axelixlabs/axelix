@@ -54,7 +54,6 @@ class SpringBatchExecutionResultConverterTest {
                 .exitDescription("")
                 .createdAt("2026-09-27T10:00:00")
                 .startedAt("2026-09-27T10:00:01")
-                .endedAt("2026-09-27T10:00:02")
                 .stepExecutionCount(1)
                 .steps(List.of(new BatchStepExecution()
                         .executionId(43L)
@@ -92,7 +91,6 @@ class SpringBatchExecutionResultConverterTest {
             assertThat(result.exitDescription()).isEmpty();
             assertThat(result.createdAt()).isEqualTo("2026-09-27T10:00:00");
             assertThat(result.startedAt()).isEqualTo("2026-09-27T10:00:01");
-            assertThat(result.endedAt()).isEqualTo("2026-09-27T10:00:02");
             assertThat(result.stepExecutionCount()).isEqualTo(1);
             assertThat(result.steps())
                     .containsExactly(new StepExecution(

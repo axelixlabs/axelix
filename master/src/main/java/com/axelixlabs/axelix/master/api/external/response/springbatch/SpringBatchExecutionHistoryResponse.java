@@ -37,7 +37,8 @@ public record SpringBatchExecutionHistoryResponse(
 
     /**
      * Statistics calculated across the full job history, not only the requested page.
-     * Duration metrics use only executions with both start and end timestamps and are zero when none have both.
+     * Duration metrics use only executions with a monotonic-clock duration; legacy executions without one are
+     * excluded, and metrics are zero when no durations are available.
      *
      * @param lastRunAt              the start of the most recent job execution, or its creation time if it did not
      *                                start.
@@ -73,8 +74,8 @@ public record SpringBatchExecutionHistoryResponse(
      * @param exitCode           the execution exit code.
      * @param exitDescription    the execution exit description.
      * @param createdAt          the timestamp when Spring Batch created the execution.
-     * @param startedAt          the timestamp when the execution started, or {@code null} if it did not start.
-     * @param endedAt            the timestamp when the execution ended, or {@code null} if it has not ended.
+     * @param startedAt          the UTC start instant for new reports, or a legacy local timestamp.
+     * @param durationMillis     the elapsed duration measured with a monotonic clock, or {@code null} for legacy data.
      * @param stepExecutionCount the number of steps in the execution.
      * @param steps              the recorded step executions.
      */
@@ -91,7 +92,7 @@ public record SpringBatchExecutionHistoryResponse(
             String exitDescription,
             String createdAt,
             @Nullable String startedAt,
-            @Nullable String endedAt,
+            @Nullable Long durationMillis,
             int stepExecutionCount,
             List<Step> steps) {}
 

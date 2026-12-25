@@ -25,7 +25,7 @@
       <column name="exit_code" type="TEXT"><constraints nullable="false"/></column>
       <column name="exit_description" type="TEXT"><constraints nullable="false"/></column>
       <column name="started_at" type="VARCHAR(32)"/>
-      <column name="ended_at" type="VARCHAR(32)"/>
+      <column name="duration_millis" type="BIGINT"/>
       <column name="step_execution_count" type="INT"><constraints nullable="false"/></column>
     </createTable>
     <createIndex tableName="spring_batch_execution_results" indexName="idx_spring_batch_execution_results_received">

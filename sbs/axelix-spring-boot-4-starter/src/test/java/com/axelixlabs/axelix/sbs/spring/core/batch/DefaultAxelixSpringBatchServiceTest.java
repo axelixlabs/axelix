@@ -49,7 +49,8 @@ class DefaultAxelixSpringBatchServiceTest {
     private static final String JOB_NAME = "dailyImport";
     private static final LocalDateTime STARTED_AT = LocalDateTime.of(2026, 12, 23, 12, 30);
 
-    private final AxelixSpringBatchService<JobExecution> service = new DefaultAxelixSpringBatchService();
+    private final SpringBatchExecutionHistory history = new SpringBatchExecutionHistory();
+    private final AxelixSpringBatchService<JobExecution> service = new DefaultAxelixSpringBatchService(history);
 
     @Nested
     class JobDefinitions {
@@ -151,6 +152,22 @@ class DefaultAxelixSpringBatchServiceTest {
             assertThat(service.getBatchJobs().getExecutions())
                     .extracting(BatchJobCurrentExecution::getJobInstanceId)
                     .containsExactly(20L);
+            assertThat(history.getExecutions()).hasSize(1);
+        }
+
+        @Test
+        void shouldRecordExecutionWhenNoTimingWasTracked() {
+            // given.
+            service.register(definition());
+
+            // when.
+            service.finished(BEAN_NAME, execution(1L, 10L));
+
+            // then.
+            assertThat(history.getExecutions()).singleElement().satisfies(saved -> {
+                assertThat(saved.getStartedAt()).isEqualTo(STARTED_AT.toString());
+                assertThat(saved.getDurationMillis()).isNull();
+            });
         }
 
         @Test

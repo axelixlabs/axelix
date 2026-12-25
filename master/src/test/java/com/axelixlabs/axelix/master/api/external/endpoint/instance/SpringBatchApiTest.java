@@ -109,7 +109,7 @@ class SpringBatchApiTest extends AbstractProtectedEndpointTest {
             assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
             SpringBatchExecutionHistoryResponse body = response.getResponseBody();
             assertThat(body.summary())
-                    .isEqualTo(new Summary("2026-09-27T10:01:00", 2, 0, 100.0, 60_000, 60_000.0, 60_000, 60_000));
+                    .isEqualTo(new Summary("2026-09-27T10:01:00Z", 2, 0, 100.0, 60_000, 60_000.0, 60_000, 60_000));
             assertThat(body.totalExecutions()).isEqualTo(2);
             assertThat(body.page()).isZero();
             assertThat(body.size()).isOne();
@@ -117,6 +117,8 @@ class SpringBatchApiTest extends AbstractProtectedEndpointTest {
                 assertThat(execution.observationId()).isEqualTo("newer");
                 assertThat(execution.instanceId()).isEqualTo("replica-2");
                 assertThat(execution.createdAt()).isEqualTo("2026-09-27T10:01:00");
+                assertThat(execution.startedAt()).isEqualTo("2026-09-27T10:01:00Z");
+                assertThat(execution.durationMillis()).isEqualTo(60_000L);
                 assertThat(execution.steps()).hasSize(1);
                 assertThat(execution.steps().getFirst().name()).isEqualTo("read");
                 assertThat(execution.steps().getFirst().readCount()).isEqualTo(7L);
@@ -207,8 +209,8 @@ class SpringBatchApiTest extends AbstractProtectedEndpointTest {
                 "COMPLETED",
                 "",
                 createdAt,
-                "2026-09-27T10:01:00",
-                "2026-09-27T10:02:00",
+                createdAt + "Z",
+                60_000L,
                 1L,
                 steps.size(),
                 steps);

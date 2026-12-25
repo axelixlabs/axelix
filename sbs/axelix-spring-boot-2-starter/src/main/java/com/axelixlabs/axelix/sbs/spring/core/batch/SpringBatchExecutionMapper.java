@@ -48,7 +48,8 @@ final class SpringBatchExecutionMapper {
 
     private SpringBatchExecutionMapper() {}
 
-    static BatchJobExecution toJobExecution(String beanName, JobExecution execution) {
+    static BatchJobExecution toJobExecution(
+            String beanName, JobExecution execution, @Nullable Instant startedAt, @Nullable Long durationMillis) {
         Collection<StepExecution> steps = execution.getStepExecutions();
         return new BatchJobExecution()
                 .observationId(UUID.randomUUID().toString())
@@ -60,8 +61,8 @@ final class SpringBatchExecutionMapper {
                 .exitCode(execution.getExitStatus().getExitCode())
                 .exitDescription(truncate(execution.getExitStatus().getExitDescription()))
                 .createdAt(toLocalDateTime(execution.getCreateTime()).toString())
-                .startedAt(format(execution.getStartTime()))
-                .endedAt(format(execution.getEndTime()))
+                .startedAt(startedAt == null ? format(execution.getStartTime()) : startedAt.toString())
+                .durationMillis(durationMillis)
                 .stepExecutionCount(steps.size())
                 .steps(selectSteps(steps)
                         .map(SpringBatchExecutionMapper::toStepExecution)

@@ -45,13 +45,13 @@ class AxelixSpringBatchJobBeanPostProcessorTest {
     @Test
     void shouldRegisterJobWhenStepRequiresAnActiveJobScope() {
         // given.
-        SpringBatchExecutionHistory history = new SpringBatchExecutionHistory();
-        DefaultAxelixSpringBatchService service = new DefaultAxelixSpringBatchService();
+        DefaultAxelixSpringBatchService service =
+                new DefaultAxelixSpringBatchService(new SpringBatchExecutionHistory());
         ApplicationContextRunner contextRunner = new ApplicationContextRunner()
                 .withUserConfiguration(ScopeConfiguration.class, ScopedStepConfiguration.class)
                 .withBean(
                         AxelixSpringBatchJobBeanPostProcessor.class,
-                        () -> new AxelixSpringBatchJobBeanPostProcessor(history, service));
+                        () -> new AxelixSpringBatchJobBeanPostProcessor(service));
 
         // when.
         contextRunner.run(context -> {

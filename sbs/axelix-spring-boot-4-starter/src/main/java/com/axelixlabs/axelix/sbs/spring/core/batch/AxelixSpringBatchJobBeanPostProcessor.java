@@ -54,12 +54,9 @@ import com.axelixlabs.axelix.common.contract.batch.BatchStepType;
  */
 public final class AxelixSpringBatchJobBeanPostProcessor implements BeanPostProcessor {
 
-    private final SpringBatchExecutionHistory history;
     private final AxelixSpringBatchService<JobExecution> batchService;
 
-    public AxelixSpringBatchJobBeanPostProcessor(
-            SpringBatchExecutionHistory history, AxelixSpringBatchService<JobExecution> batchService) {
-        this.history = history;
+    public AxelixSpringBatchJobBeanPostProcessor(AxelixSpringBatchService<JobExecution> batchService) {
         this.batchService = batchService;
     }
 
@@ -86,7 +83,7 @@ public final class AxelixSpringBatchJobBeanPostProcessor implements BeanPostProc
 
             if (standardJob != null) {
                 standardJob.registerJobExecutionListener(
-                        new AxelixSpringBatchJobExecutionListener(history, batchService, beanName, jobName));
+                        new AxelixSpringBatchJobExecutionListener(batchService, beanName, jobName));
             }
         }
 

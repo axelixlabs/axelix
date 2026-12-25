@@ -17,8 +17,6 @@
  */
 package com.axelixlabs.axelix.master.service.batch;
 
-import java.time.Duration;
-import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -120,8 +118,9 @@ public class DefaultSpringBatchExecutionHistoryService implements SpringBatchExe
                 .filter(execution -> !"COMPLETED".equals(execution.status()))
                 .count();
         long[] sortedDurationsMillis = executions.stream()
-                .filter(execution -> execution.startedAt() != null && execution.endedAt() != null)
-                .mapToLong(DefaultSpringBatchExecutionHistoryService::durationMillis)
+                .map(SpringBatchExecutionResult::durationMillis)
+                .filter(Objects::nonNull)
+                .mapToLong(Long::longValue)
                 .sorted()
                 .toArray();
 
@@ -146,13 +145,6 @@ public class DefaultSpringBatchExecutionHistoryService implements SpringBatchExe
                 sortedDurationsMillis.length == 0 ? 0 : sortedDurationsMillis[sortedDurationsMillis.length - 1]);
     }
 
-    private static long durationMillis(SpringBatchExecutionResult execution) {
-        return Duration.between(
-                        LocalDateTime.parse(Objects.requireNonNull(execution.startedAt())),
-                        LocalDateTime.parse(Objects.requireNonNull(execution.endedAt())))
-                .toMillis();
-    }
-
     private static JobExecution execution(SpringBatchExecutionResult execution) {
         return new JobExecution(
                 execution.observationId(),
@@ -167,7 +159,7 @@ public class DefaultSpringBatchExecutionHistoryService implements SpringBatchExe
                 execution.exitDescription(),
                 execution.createdAt(),
                 execution.startedAt(),
-                execution.endedAt(),
+                execution.durationMillis(),
                 execution.stepExecutionCount(),
                 execution.steps().stream()
                         .map(DefaultSpringBatchExecutionHistoryService::step)

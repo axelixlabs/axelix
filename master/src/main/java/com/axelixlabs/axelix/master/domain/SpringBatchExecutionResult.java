@@ -48,7 +48,7 @@ public record SpringBatchExecutionResult(
         @Column("exit_description") String exitDescription,
         @Column("created_at") String createdAt,
         @Column("started_at") @Nullable String startedAt,
-        @Column("ended_at") @Nullable String endedAt,
+        @Column("duration_millis") @Nullable Long durationMillis,
         @Column("received_at_millis") long receivedAtMillis,
         @Column("step_execution_count") int stepExecutionCount,
 
