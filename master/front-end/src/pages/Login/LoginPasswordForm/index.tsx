@@ -31,6 +31,8 @@ export const LoginPasswordForm = () => {
     const { t } = useTranslation();
 
     const [loginData, setLoginData] = useState(StatelessRequest.inactive());
+    // Outlives the retry request, otherwise the alert would blink and the form would jump on every attempt
+    const [invalidCredentials, setInvalidCredentials] = useState(false);
 
     const authenticate = (values: ILoginSubmitRequestData): void => {
         const { username, password } = values;
@@ -45,16 +47,19 @@ export const LoginPasswordForm = () => {
         login(loginResponseBody)
             .then(() => {
                 setLoginData(StatelessRequest.success());
+                setInvalidCredentials(false);
                 window.location.href = "/";
             })
             .catch((error: AxiosError<IErrorResponse>) => {
-                setLoginData(StatelessRequest.error(extractErrorCode(error?.response?.data)));
+                const errorCode = extractErrorCode(error?.response?.data);
+                setLoginData(StatelessRequest.error(errorCode));
+                setInvalidCredentials(errorCode === EIgnoredErrors.INVALID_CREDENTIALS);
             });
     };
 
     return (
         <>
-            <Form layout="vertical" onFinish={authenticate} autoComplete="off">
+            <Form layout="vertical" onFinish={authenticate} autoComplete="off" className={styles.MainWrapper}>
                 <Form.Item
                     key="username"
                     label={t("username")}
@@ -62,7 +67,7 @@ export const LoginPasswordForm = () => {
                     required={false}
                     rules={[{ required: true, message: t("Authentication.loginPasswordForm.enterUsername") }]}
                 >
-                    <Input />
+                    <Input className={styles.Input} />
                 </Form.Item>
                 <Form.Item
                     key="password"
@@ -71,10 +76,18 @@ export const LoginPasswordForm = () => {
                     required={false}
                     rules={[{ required: true, message: t("Authentication.loginPasswordForm.enterPassword") }]}
                 >
-                    <Input.Password />
+                    <Input.Password className={styles.Input} />
                 </Form.Item>
-                {loginData.error === EIgnoredErrors.INVALID_CREDENTIALS && (
-                    <AppAlert title={t(`Error.codes.${loginData.error}`)} type="error" />
+                {invalidCredentials && (
+                    <div className={styles.AlertWrapper}>
+                        <div className={styles.AlertContent}>
+                            <AppAlert
+                                title={t(`Error.codes.${EIgnoredErrors.INVALID_CREDENTIALS}`)}
+                                type="error"
+                                className={styles.Alert}
+                            />
+                        </div>
+                    </div>
                 )}
                 <Button type="primary" htmlType="submit" loading={loginData.loading} className={styles.SubmitButton}>
                     {t("Authentication.loginPasswordForm.loginButtonText")}

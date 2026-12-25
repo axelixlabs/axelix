@@ -76,4 +76,14 @@ export { default as JavaPortfolioIcon } from "../assets/icons/javaPortfolio.svg?
 export { default as PersistenceIcon } from "../assets/icons/persistence.svg?react";
 export { default as DependencyHealthIcon } from "../assets/icons/dependencyHealth.svg?react";
 
-export { default as LoginLeftImage } from "../assets/images/loginLeftImage.png";
+export { default as LoginGrid } from "../assets/images/login/grid.svg?react";
+export { default as LoginServices } from "../assets/images/login/services.svg?react";
+export { default as LoginServiceHighlight } from "../assets/images/login/serviceHighlight.svg?react";
+export { default as LoginSecurity } from "../assets/images/login/security.svg?react";
+export { default as LoginMaster } from "../assets/images/login/master.svg?react";
+export { default as LoginTileBatch } from "../assets/images/login/tileBatch.svg?react";
+export { default as LoginTileCaches } from "../assets/images/login/tileCaches.svg?react";
+export { default as LoginTileEnvironment } from "../assets/images/login/tileEnvironment.svg?react";
+export { default as LoginTileLoggers } from "../assets/images/login/tileLoggers.svg?react";
+export { default as LoginTileQuartz } from "../assets/images/login/tileQuartz.svg?react";
+export { default as LoginTileScheduledTasks } from "../assets/images/login/tileScheduledTasks.svg?react";

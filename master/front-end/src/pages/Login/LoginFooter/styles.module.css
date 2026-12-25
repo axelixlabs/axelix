@@ -1,14 +1,18 @@
 .MainWrapper {
+    position: relative;
+    align-self: flex-end;
     display: flex;
-    align-items: center;
-    gap: 8px;
+    justify-content: center;
+    gap: 28px;
+    width: 100%;
+    max-width: var(--login-card-width);
+    margin-right: var(--login-card-offset);
+    font-weight: var(--axelix-font-weight-semibold);
 }
 
-.Version {
-    color: var(--axelix-grey-500);
-    font-weight: 500;
-}
-
-.Divider {
-    color: var(--axelix-grey-500);
+/* The card is centered when there is no room for the illustration next to it */
+@media (width <= 900px) {
+    .MainWrapper {
+        align-self: center;
+    }
 }
