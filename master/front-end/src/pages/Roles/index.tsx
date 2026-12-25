@@ -21,32 +21,27 @@ import { useTranslation } from "react-i18next";
 
 import { EmptyHandler, Loader, StyledTag } from "@/components";
 import { fetchData } from "@/helpers";
-import { ERoles, type IRoleUsersCount, StatefulRequest } from "@/models";
-import { getRoleUserCounts } from "@/services";
+import { type IRoleProfile, StatefulRequest } from "@/models";
+import { getRolesFeed } from "@/services";
 import { ENTERPRISE_URL } from "@/utils";
 
 import styles from "./styles.module.css";
 
-// Most privileged first, matching the Roles & permissions screen
-const BUILTIN_ROLES = [ERoles.ADMIN, ERoles.EDITOR, ERoles.VIEWER];
-
 const Roles = () => {
     const { t } = useTranslation();
-    const [countsData, setCountsData] = useState(StatefulRequest.loading<IRoleUsersCount[]>());
+    const [rolesData, setRolesData] = useState(StatefulRequest.loading<IRoleProfile[]>());
 
     useEffect(() => {
-        fetchData(setCountsData, () => getRoleUserCounts());
+        fetchData(setRolesData, getRolesFeed);
     }, []);
 
-    if (countsData.loading) {
+    if (rolesData.loading) {
         return <Loader />;
     }
 
-    if (countsData.error) {
+    if (rolesData.error) {
         return <EmptyHandler isEmpty />;
     }
-
-    const countsByRole = new Map(countsData.response!.map((entry) => [entry.role, entry.usersCount]));
 
     return (
         <>
@@ -56,18 +51,15 @@ const Roles = () => {
             </div>
 
             <section className={styles.Roles}>
-                {BUILTIN_ROLES.map((role) => (
-                    <div key={role} className={styles.Row}>
+                {rolesData.response!.map((role) => (
+                    <div key={role.id} className={styles.Row}>
                         <div>
-                            <StyledTag>{role}</StyledTag>
+                            <StyledTag className={styles.RoleName}>{role.name}</StyledTag>
                             <div className={styles.Count}>
-                                {t("Users.Create.usersCount", { count: countsByRole.get(role) ?? 0 })}
+                                {t("Users.Create.usersCount", { count: role.membersCount })}
                             </div>
                         </div>
-                        <div>
-                            <div className={styles.Description}>{t(`Roles.Builtin.${role}.description`)}</div>
-                            <p className={`TextUltraSmall ${styles.Grants}`}>{t(`Roles.Builtin.${role}.grants`)}</p>
-                        </div>
+                        <div className={styles.Description}>{role.description}</div>
                     </div>
                 ))}
             </section>

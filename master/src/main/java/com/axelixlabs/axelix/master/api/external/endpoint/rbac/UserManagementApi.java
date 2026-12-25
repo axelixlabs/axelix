@@ -66,7 +66,7 @@ public class UserManagementApi {
                     request.lastName(),
                     request.email(),
                     request.password(),
-                    request.roles());
+                    request.roleIds());
             return ResponseEntity.status(HttpStatus.CREATED).build();
 
         } catch (UserInvalidValueException

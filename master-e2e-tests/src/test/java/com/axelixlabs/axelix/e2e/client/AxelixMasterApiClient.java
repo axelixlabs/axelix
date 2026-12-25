@@ -79,12 +79,25 @@ public class AxelixMasterApiClient {
     }
 
     public void registerLocalUser(String username, @Nullable String email, String password, String role) {
+        List<Map<String, Object>> roles = requestSpec()
+                .get(EXTERNAL_API_BASE_PATH + "/roles/feed")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getList("$");
+        String roleId = roles.stream()
+                .filter(entry -> role.equals(entry.get("name")))
+                .map(entry -> (String) entry.get("id"))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Role '" + role + "' was not found"));
+
         // Using a Map instead of text blocks because the email can be null.
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("username", username);
         body.put("email", email);
         body.put("password", password);
-        body.put("roles", List.of(role));
+        body.put("roleIds", List.of(roleId));
 
         requestSpec()
                 .body(body)

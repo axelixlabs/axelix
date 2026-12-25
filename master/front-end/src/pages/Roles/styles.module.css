@@ -37,9 +37,10 @@
     line-height: var(--axelix-line-height-tight);
 }
 
-.Grants {
-    margin-top: var(--axelix-space-1);
-    color: var(--axelix-grey-500);
+.RoleName.RoleName {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .Upsell {

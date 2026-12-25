@@ -51,6 +51,7 @@ import com.axelixlabs.axelix.master.domain.iam.UserStatus;
 import com.axelixlabs.axelix.master.exception.auth.OAuth2AuthenticationException;
 import com.axelixlabs.axelix.master.exception.auth.OidcMetadataUnavailableException;
 import com.axelixlabs.axelix.master.exception.auth.OidcTokenExchangeException;
+import com.axelixlabs.axelix.master.repository.RoleRepository;
 import com.axelixlabs.axelix.master.repository.UserRepository;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.auth.jwt.UserJwtDecoderService;
@@ -113,6 +114,9 @@ class OAuth2CallbackControllerTest extends AbstractProtectedEndpointTest {
 
     @Autowired
     private UserJwtDecoderService userJwtDecoderService;
+
+    @Autowired
+    private RoleRepository roleRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -329,7 +333,13 @@ class OAuth2CallbackControllerTest extends AbstractProtectedEndpointTest {
     void shouldReturn400WhenOidcUserConflictsWithExistingLocalAccount() {
         // given.
         String username = "test-user";
-        userService.createLocal(username, null, null, null, "test-password", Set.of("ADMIN"));
+        userService.createLocal(
+                username,
+                null,
+                null,
+                null,
+                "test-password",
+                Set.of(roleRepository.findIdByName(TestRoles.ADMIN.name()).orElseThrow()));
 
         // and.
         String userInfoJson = "someJson";

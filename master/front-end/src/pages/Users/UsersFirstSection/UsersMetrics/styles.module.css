@@ -1,6 +1,6 @@
 .MainWrapper {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     border: 1px solid var(--axelix-grey-200);
     border-radius: var(--axelix-border-radius-large);
     margin-bottom: var(--axelix-space-5);

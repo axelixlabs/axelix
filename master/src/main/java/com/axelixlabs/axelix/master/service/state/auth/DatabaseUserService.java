@@ -85,12 +85,10 @@ public class DatabaseUserService implements UserService {
             @Nullable String lastName,
             @Nullable String email,
             String password,
-            Set<String> roles)
+            Set<String> roleIds)
             throws UserRoleNotFoundException, UserInvalidValueException {
 
-        if (CollectionUtils.isEmpty(roles)) {
-            throw new UserInvalidValueException(null);
-        }
+        List<String> requestedRoleIds = requireNonBlankIds(roleIds);
 
         UserEntity userEntity = new UserEntity(
                 UUID.randomUUID().toString(),
@@ -115,7 +113,7 @@ public class DatabaseUserService implements UserService {
         }
 
         jdbcAggregateTemplate.insert(userEntity);
-        grantRoles(userEntity.id(), roles);
+        grantRolesByIds(userEntity.id(), requestedRoleIds);
     }
 
     @Override
@@ -276,7 +274,11 @@ public class DatabaseUserService implements UserService {
                 lastLoginAt);
 
         userRepository.deleteUserRolesMappings(id);
-        int rowsAffected = userRepository.bulkAttachRolesByIds(id, requestedRoleIds);
+        grantRolesByIds(id, requestedRoleIds);
+    }
+
+    private void grantRolesByIds(String userId, List<String> requestedRoleIds) {
+        int rowsAffected = userRepository.bulkAttachRolesByIds(userId, requestedRoleIds);
         if (rowsAffected != requestedRoleIds.size()) {
             throw new UserRoleNotFoundException(requestedRoleIds);
         }
