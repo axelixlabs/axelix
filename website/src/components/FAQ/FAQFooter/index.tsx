@@ -29,7 +29,7 @@ export const FAQFooter = () => {
                 </p>
             </div>
             <a href="mailto:hello@axelix.io" className={styles.Email}>
-                hello@axelix.io <span className={styles.Arrow}>→</span>
+                hello@axelix.io
             </a>
         </div>
     );

@@ -16,6 +16,7 @@
         content: "";
         position: absolute;
         inset: 0;
+        pointer-events: none;
         background-image:
             linear-gradient(color-mix(in srgb, var(--axelix-green-500) 6%, transparent) 1px, transparent 1px),
             linear-gradient(90deg, color-mix(in srgb, var(--axelix-green-500) 6%, transparent) 1px, transparent 1px);
@@ -69,7 +70,6 @@
 .Email {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
     font-size: 15px;
     font-weight: 500;
     color: #fff;
@@ -77,24 +77,14 @@
     border-radius: 10px;
     background-color: var(--axelix-ink);
     border: 1px solid var(--axelix-ink);
-    transition: background-color 0.3s, transform 0.3s;
+    transition: background-color 0.3s;
     white-space: nowrap;
 
     &:hover {
         background-color: #2a322b;
-        transform: translateY(-1px);
     }
 
     @media (width <=720px) {
         justify-self: start;
     }
-}
-
-.Arrow {
-    color: var(--axelix-green-400);
-    transition: transform 0.3s;
-}
-
-.Email:hover .Arrow {
-    transform: translateX(3px);
 }

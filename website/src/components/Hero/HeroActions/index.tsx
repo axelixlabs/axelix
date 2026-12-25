@@ -24,7 +24,7 @@ export const HeroActions = () => {
     return (
         <div className={styles.ActionsWrapper}>
             <a href="#install" className={`${styles.ActionButton} ${styles.GreenButton}`}>
-                Get started free <span className={styles.Arrow}>→</span>
+                Get started free
             </a>
             <a href={ENTERPRISE_HREF} className={styles.ActionButton}>
                 <SparklesIcon width="16" height="16" />

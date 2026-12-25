@@ -34,7 +34,7 @@ export const EditionsBanner = () => {
                 </div>
                 <div className={styles.Actions}>
                     <Link href={`${ENTERPRISE_HREF}#editions`} className={styles.PrimaryButton}>
-                        Compare editions →
+                        Compare editions
                     </Link>
                     <a href={GET_STARTED_HREF} className={styles.SecondaryButton}>
                         Get started free

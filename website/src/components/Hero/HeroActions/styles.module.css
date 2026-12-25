@@ -37,14 +37,6 @@
     }
 }
 
-.Arrow {
-    transition: transform 0.3s;
-}
-
-.ActionButton:hover .Arrow {
-    transform: translateX(3px);
-}
-
 .Badge {
     display: inline-flex;
     align-items: center;
