@@ -120,10 +120,10 @@ class SpringBatchExecutionResultRepositoryTest {
         Instance second = TestInstanceFactory.create("replica-2", "group", "app");
         Instance otherApp = TestInstanceFactory.create("replica-3", "group", "other-app");
         BatchJobExecution oldRun = execution("importJob", "2026-09-27T10:01:00")
-                .startedAt("2026-09-27T10:00:00Z")
+                .startedAt("2026-09-27T10:00:00.100000000Z")
                 .addStepsItem(step("read"));
         BatchJobExecution newRun = execution("importJob", "2026-09-27T10:00:00")
-                .startedAt("2026-09-27T10:01:00Z")
+                .startedAt("2026-09-27T10:00:00.100001000Z")
                 .addStepsItem(step("read"));
         BatchJobExecution otherJobRun = execution("ImportJob", "2026-09-27T10:00:00");
         BatchJobExecution otherAppRun = execution("importJob", "2026-09-27T10:00:00");

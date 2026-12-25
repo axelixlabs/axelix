@@ -317,6 +317,45 @@ class DefaultSpringBatchExecutionHistoryServiceTest {
     }
 
     @Test
+    void findHistory_shouldOrderFractionalUtcStartTimesChronologically() {
+        // given.
+        repository.saveAll(List.of(
+                execution(
+                        "slightly-older",
+                        GROUP_ID,
+                        ARTIFACT_ID,
+                        "replica-1",
+                        BEAN_NAME,
+                        JOB_NAME,
+                        "2026-09-27T10:01:00",
+                        "COMPLETED",
+                        "2026-09-27T10:00:00.100000000Z",
+                        1_000L,
+                        List.of()),
+                execution(
+                        "slightly-newer",
+                        GROUP_ID,
+                        ARTIFACT_ID,
+                        "replica-2",
+                        BEAN_NAME,
+                        JOB_NAME,
+                        "2026-09-27T10:00:00",
+                        "COMPLETED",
+                        "2026-09-27T10:00:00.100001000Z",
+                        1_000L,
+                        List.of())));
+
+        // when.
+        SpringBatchExecutionHistoryResponse response =
+                subject.findHistory(InstanceId.of(INSTANCE_ID), BEAN_NAME, JOB_NAME, 0, 1);
+
+        // then.
+        assertThat(response.executions())
+                .extracting(JobExecution::observationId)
+                .containsExactly("slightly-newer");
+    }
+
+    @Test
     void findHistory_shouldUseMonotonicDurationAcrossDaylightSavingTransition() {
         // given.
         repository.save(execution(

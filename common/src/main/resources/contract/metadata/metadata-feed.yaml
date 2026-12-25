@@ -798,7 +798,7 @@ components:
           x-axelix-introduced-in: 1.5.0
           type: string
         startedAt:
-          description: UTC start time, when available.
+          description: Start time in UTC, or a local date-time without a time zone.
           x-axelix-introduced-in: 1.5.0
           type: ['string', 'null']
         durationMillis:

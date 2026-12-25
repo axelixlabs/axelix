@@ -156,6 +156,23 @@ class DefaultAxelixSpringBatchServiceTest {
         }
 
         @Test
+        void shouldRecordTrackedExecutionWithFixedWidthUtcStartTime() {
+            // given.
+            service.register(definition());
+            JobExecution execution = execution(1L, 10L);
+            service.started(BEAN_NAME, execution);
+
+            // when.
+            service.finished(BEAN_NAME, execution);
+
+            // then.
+            assertThat(history.getExecutions()).singleElement().satisfies(saved -> {
+                assertThat(saved.getStartedAt()).matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{9}Z");
+                assertThat(saved.getDurationMillis()).isNotNull();
+            });
+        }
+
+        @Test
         void shouldRecordExecutionWhenNoTimingWasTracked() {
             // given.
             service.register(definition());
