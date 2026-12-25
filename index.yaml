@@ -11,7 +11,7 @@ entries:
       artifacthub.io/prerelease: "false"
     apiVersion: v2
     appVersion: 1.4.2
-    created: "2026-12-24T16:37:32.320205497Z"
+    created: "2026-12-24T16:37:32.321205497Z"
     description: Helm chart for deploying Axelix Master to Kubernetes
     digest: 7e7f613a1084ba6b078ff1914fc000f9886c9a393df3e9a021d8f4145d772ec3
     home: https://axelix.io
