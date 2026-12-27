@@ -51,8 +51,6 @@ class NodeJsBuildPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val extension = project.extensions.create<NodeJsBuildPluginExtension>(AXELIX_DSL_CONFIG)
         val installDependencies = project.tasks.register<Exec>("installConsoleDependencies") {
-            dependsOn(":master:generateTypescriptModels")
-            environment("AXELIX_MODELS_GENERATED", "true")
             workingDir(extension.sourceDir)
             commandLine("npm", "ci")
         }

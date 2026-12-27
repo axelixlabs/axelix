@@ -17,8 +17,5 @@
  */
 import { execSync } from "node:child_process";
 
-// Standalone npm installs pack the console before Gradle has generated the models.
-if (!process.env.AXELIX_MODELS_GENERATED) {
-    const gradlew = process.platform === "win32" ? "gradlew.bat" : "./gradlew";
-    execSync(`${gradlew} :master:generateTypescriptModels`, { cwd: "../..", stdio: "inherit" });
-}
+const gradlew = process.platform === "win32" ? "gradlew.bat" : "./gradlew";
+execSync(`${gradlew} :master:generateTypescriptModels`, { cwd: "../..", stdio: "inherit" });
