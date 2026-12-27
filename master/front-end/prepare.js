@@ -15,7 +15,7 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-export enum EMCPToolStatus {
-    UP = "UP",
-    DISABLE = "DISABLE",
-}
+import { execSync } from "node:child_process";
+
+const gradlew = process.platform === "win32" ? "gradlew.bat" : "./gradlew";
+execSync(`${gradlew} :master:generateTypescriptModels`, { cwd: "../..", stdio: "inherit" });

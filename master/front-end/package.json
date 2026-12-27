@@ -4,6 +4,7 @@
     "version": "0.0.0",
     "type": "module",
     "scripts": {
+        "prepare": "node prepare.js",
         "build": "tsc -b",
         "lint": "eslint .",
         "lint-css": "stylelint \"src/**/*.css\"",
@@ -33,6 +34,7 @@
     },
     "files": [
         "src",
+        "dist/generated",
         "cypress",
         "cypress.config.ts",
         "vite.config.js",

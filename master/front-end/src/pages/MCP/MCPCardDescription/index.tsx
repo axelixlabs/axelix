@@ -24,7 +24,7 @@ interface IProps {
     /**
      * MCP tool description
      */
-    description: string;
+    description: string | null;
 }
 
 export const MCPCardDescription = ({ description }: IProps) => {
@@ -44,7 +44,7 @@ export const MCPCardDescription = ({ description }: IProps) => {
 
     return (
         <div className={styles.DescriptionWrapper}>
-            <Tooltip title={isEllipsis ? description : undefined}>
+            <Tooltip title={isEllipsis ? (description ?? undefined) : undefined}>
                 <div ref={descriptionRef} className={`TextSmall ${styles.Description}`}>
                     {description}
                 </div>

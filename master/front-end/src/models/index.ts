@@ -41,7 +41,6 @@ export * from "./interfaces/caches";
 export * from "./interfaces/beans";
 export * from "./interfaces/users";
 export * from "./interfaces/auth";
-export * from "./interfaces/mcp";
 export * from "./interfaces/gc";
 
 export * from "./types/dependencies";
@@ -70,4 +69,9 @@ export * from "./enums/caches";
 export * from "./enums/quartz";
 export * from "./enums/beans";
 export * from "./enums/users";
-export * from "./enums/mcp";
+
+// Auto-generated OpenAPI models
+export * from "../../dist/generated/mcp-tools-feed/models/mcp-tool";
+export * from "../../dist/generated/mcp-tools-feed/models/mcp-tool-annotations";
+export * from "../../dist/generated/mcp-tools-feed/models/mcp-tool-feed-response";
+export * from "../../dist/generated/mcp-tools-feed/models/mcp-tool-status";
