@@ -28,7 +28,7 @@ public abstract class GenerateSbomWorkAction implements WorkAction<GenerateSbomW
 
     public interface Parameters extends WorkParameters {
 
-        Property<String> getGraphData();
+        Property<SbomGraph> getGraph();
 
         Property<String> getOutputFile();
     }
@@ -36,7 +36,7 @@ public abstract class GenerateSbomWorkAction implements WorkAction<GenerateSbomW
     @Override
     public void execute() {
         CycloneDxSbomWriter.write(
-                getParameters().getGraphData().get(),
+                getParameters().getGraph().get(),
                 getParameters().getOutputFile().get());
     }
 }

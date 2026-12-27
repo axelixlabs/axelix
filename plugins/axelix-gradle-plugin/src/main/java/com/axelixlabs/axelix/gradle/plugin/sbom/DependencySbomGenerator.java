@@ -17,13 +17,8 @@
  */
 package com.axelixlabs.axelix.gradle.plugin.sbom;
 
-import java.io.ByteArrayOutputStream;
-import java.io.DataOutputStream;
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Base64;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -31,7 +26,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.gradle.api.GradleException;
 import org.gradle.api.Project;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
@@ -42,11 +36,11 @@ import org.gradle.api.artifacts.result.ResolvedComponentResult;
 import org.gradle.api.artifacts.result.ResolvedDependencyResult;
 import org.gradle.api.file.FileCollection;
 import org.gradle.workers.WorkerExecutor;
-import org.jspecify.annotations.Nullable;
 
 import com.axelixlabs.axelix.gradle.plugin.ConfigurationCacheSupport;
 import com.axelixlabs.axelix.gradle.plugin.GeneratedResourcesPackager;
 import com.axelixlabs.axelix.gradle.plugin.properties.ProjectInfoGenerator;
+import com.axelixlabs.axelix.gradle.plugin.sbom.SbomGraph.Coordinates;
 
 /**
  * Generates a CycloneDX SBOM of the project's runtime dependency graph and packages it into the
@@ -127,60 +121,22 @@ public final class DependencySbomGenerator {
         Map<ComponentIdentifier, ResolvedComponentResult> libraries = new LinkedHashMap<>();
         collectLibraries(root, libraries, new HashSet<>());
 
+        List<Coordinates> components = new ArrayList<>(libraries.size());
         Map<String, Set<String>> edges = new LinkedHashMap<>();
         addEdges(root, edges);
         for (ResolvedComponentResult library : libraries.values()) {
+            components.add(coordinatesOf(library));
             addEdges(library, edges);
         }
 
-        String graphData = encodeGraph(root, libraries.values(), edges);
+        SbomGraph graph = new SbomGraph(coordinatesOf(root), components, edges);
         File target = new File(generatedDir(project), SBOM_RESOURCE_PATH);
         workerExecutor
                 .classLoaderIsolation(spec -> spec.getClasspath().from(generatorClasspath))
                 .submit(GenerateSbomWorkAction.class, parameters -> {
-                    parameters.getGraphData().set(graphData);
+                    parameters.getGraph().set(graph);
                     parameters.getOutputFile().set(target.getAbsolutePath());
                 });
-    }
-
-    private static String encodeGraph(
-            ResolvedComponentResult root,
-            Collection<ResolvedComponentResult> libraries,
-            Map<String, Set<String>> edges) {
-        try {
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            DataOutputStream out = new DataOutputStream(buffer);
-            writeCoordinates(out, Coordinates.of(root));
-            out.writeInt(libraries.size());
-            for (ResolvedComponentResult library : libraries) {
-                writeCoordinates(out, Coordinates.of(library));
-            }
-            out.writeInt(edges.size());
-            for (Map.Entry<String, Set<String>> edge : edges.entrySet()) {
-                out.writeUTF(edge.getKey());
-                out.writeInt(edge.getValue().size());
-                for (String target : edge.getValue()) {
-                    out.writeUTF(target);
-                }
-            }
-            out.flush();
-            return Base64.getEncoder().encodeToString(buffer.toByteArray());
-        } catch (IOException e) {
-            throw new GradleException("Failed to encode the Axelix dependency graph", e);
-        }
-    }
-
-    private static void writeCoordinates(DataOutputStream out, Coordinates coordinates) throws IOException {
-        writeNullable(out, coordinates.group);
-        out.writeUTF(coordinates.name);
-        writeNullable(out, coordinates.version);
-    }
-
-    private static void writeNullable(DataOutputStream out, @Nullable String value) throws IOException {
-        out.writeBoolean(value != null);
-        if (value != null) {
-            out.writeUTF(value);
-        }
     }
 
     /**
@@ -225,7 +181,7 @@ public final class DependencySbomGenerator {
             collectNearestLibraries(child, targets, visited);
         }
         if (!targets.isEmpty()) {
-            edges.put(referenceOf(from), targets);
+            edges.put(coordinatesOf(from).reference(), targets);
         }
     }
 
@@ -237,7 +193,7 @@ public final class DependencySbomGenerator {
         }
         // direct outgoing edge to other component
         if (node.getId() instanceof ModuleComponentIdentifier) {
-            targets.add(referenceOf(node));
+            targets.add(coordinatesOf(node).reference());
             return;
         }
         // A "project" component on the path, e.g. something like that
@@ -272,50 +228,22 @@ public final class DependencySbomGenerator {
         return children;
     }
 
-    private static String referenceOf(ResolvedComponentResult component) {
-        return Coordinates.of(component).reference();
-    }
-
     /**
      * The Maven coordinates of a resolved component. Libraries take them from the module identifier
      * (always complete); the root application falls back to its project coordinates, which Gradle
      * populates even when unset (an unset version resolves to {@code unspecified}), or to the
      * identifier's display name in the rare case none are available.
      */
-    private static final class Coordinates {
-
-        private final @Nullable String group;
-        private final String name;
-        private final @Nullable String version;
-
-        private Coordinates(@Nullable String group, String name, @Nullable String version) {
-            this.group = group;
-            this.name = name;
-            this.version = version;
+    private static Coordinates coordinatesOf(ResolvedComponentResult component) {
+        ComponentIdentifier id = component.getId();
+        if (id instanceof ModuleComponentIdentifier) {
+            ModuleComponentIdentifier module = (ModuleComponentIdentifier) id;
+            return new Coordinates(module.getGroup(), module.getModule(), module.getVersion());
         }
-
-        static Coordinates of(ResolvedComponentResult component) {
-            ComponentIdentifier id = component.getId();
-            if (id instanceof ModuleComponentIdentifier) {
-                ModuleComponentIdentifier module = (ModuleComponentIdentifier) id;
-                return new Coordinates(module.getGroup(), module.getModule(), module.getVersion());
-            }
-            ModuleVersionIdentifier moduleVersion = component.getModuleVersion();
-            if (moduleVersion == null) {
-                return new Coordinates(null, id.getDisplayName(), null);
-            }
-            return new Coordinates(moduleVersion.getGroup(), moduleVersion.getName(), moduleVersion.getVersion());
+        ModuleVersionIdentifier moduleVersion = component.getModuleVersion();
+        if (moduleVersion == null) {
+            return new Coordinates(null, id.getDisplayName(), null);
         }
-
-        /**
-         * The package URL Master parses back into coordinates, so the {@code group/name@version}
-         * form must be exact.
-         */
-        String reference() {
-            if (group == null || version == null) {
-                return name;
-            }
-            return "pkg:maven/" + group + "/" + name + "@" + version + "?type=jar";
-        }
+        return new Coordinates(moduleVersion.getGroup(), moduleVersion.getName(), moduleVersion.getVersion());
     }
 }
