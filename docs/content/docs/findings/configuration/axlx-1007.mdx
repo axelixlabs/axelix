@@ -1,26 +1,66 @@
 ---
 title: AXLX-1007. Hibernate allows lazy loading outside transactions
-description: "Why reading a detached entity can silently open new Hibernate sessions."
+description: "How a loop outside the data access layer can silently issue one query per record."
 ---
 
-Axelix flags `spring.jpa.properties.hibernate.enable_lazy_load_no_trans` when its effective value is `true`.
+Axelix flags `spring.jpa.properties.hibernate.enable_lazy_load_no_trans` when its effective value is
+`true`.
 
 ## Why it matters
+
+**TL;DR** This setting hides significant performance and architectural problems under the rug. Absolute no-go in the long run.
 
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Performance | 3 (Moderate) |
 
-Suppose a transaction returns a list of orders and closes its session. A later loop reads each order's lazy
-`lines` collection. Hibernate can open a temporary session for each collection, so 50 orders can trigger 50
-extra queries.
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
 
-The reads also happen outside the original transaction and may see data that changed in the meantime.
+```properties
+spring.jpa.properties.hibernate.enable_lazy_load_no_trans=true
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  jpa:
+    properties:
+      hibernate.enable_lazy_load_no_trans: true
+```
+
+  </Tab>
+</Tabs>
+
+A nightly export uses an order repository to load 50 orders in one query. The service transaction ends
+and the Hibernate session closes. The CSV writer then loops over the orders and reads each order's
+uninitialized `lines` collection.
+
+Normally, that first read would throw `LazyInitializationException`, revealing that the service handed
+the writer incomplete data. With this setting enabled, Hibernate can run a separate `SELECT` for each
+order. The writer now decides when to fetch data even though it never calls the repository.
+
+The CSV looks correct and the repository query is fast. The 50 extra round trips happen during formatting,
+so monitoring only the repository misses the slowdown.
 
 ## What to change
 
-Load the associations the caller needs inside the original transaction. For example, fetch the order lines in
-the query that prepares the response. Then disable temporary sessions for lazy loads.
+Fetch the lines in the repository query. For example, use a fetch join for the orders in this export.
+
+```java
+@Query("""
+    select distinct o from PurchaseOrder o
+    left join fetch o.lines
+    where o.id in :orderIds
+    """)
+List<PurchaseOrder> findForExport(@Param("orderIds") Collection<Long> orderIds);
+```
+
+Build the export rows inside the service transaction and pass those rows to the CSV writer. Before
+disabling lazy loading on detached entities, fix any other jobs or request handlers that rely on it.
+They share this setting and could otherwise throw `LazyInitializationException`.
 
 <Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
   <Tab value="application.properties">
@@ -42,12 +82,11 @@ spring:
   </Tab>
 </Tabs>
 
-Run the same request and inspect the SQL. If a detached access now fails, trace it back to the data the
-transaction should have returned.
+The join loads orders and lines in one query, including orders with no lines. Formatting the rows
+requires no database access.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [AXLX-1000. Open Session in View is enabled](./axlx-1000.mdx)
 - [AXLX-1105. toString() reads an association](../jpa/axlx-1105.mdx)
