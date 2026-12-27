@@ -20,7 +20,7 @@ package contract
 import org.gradle.api.provider.Property
 
 /**
- * Configuration of the 'contracts' convention plugin
+ * Configuration of the 'master-starter-contracts' convention plugin
  *
  * @author Mikhail Polivakha
  */

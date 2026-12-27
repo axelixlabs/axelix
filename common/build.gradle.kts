@@ -2,7 +2,7 @@ import net.ltgt.gradle.errorprone.errorprone
 
 plugins {
     id("shared")
-    id("contracts")
+    id("master-starter-contracts")
     id("java-test-fixtures")
 }
 

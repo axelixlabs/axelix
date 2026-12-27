@@ -16,7 +16,7 @@ dependencies {
     // tag, see contract/ReleaseBaseline.kt
     implementation("org.eclipse.jgit:org.eclipse.jgit:7.1.0.202411261347-r")
 
-    // Applied by the 'contracts' convention plugin, see contracts.gradle.kts
+    // Applied by the 'master-starter-contracts' convention plugin, see master-starter-contracts.gradle.kts
     implementation("org.openapitools:openapi-generator-gradle-plugin:7.25.0")
     implementation("org.openapitools:openapi-generator:7.25.0")
 
