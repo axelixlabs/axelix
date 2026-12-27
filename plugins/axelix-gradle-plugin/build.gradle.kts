@@ -111,14 +111,28 @@ tasks.check {
     dependsOn(tasks.test, gradle810Test)
 }
 
-// GH-2227's regression test has to resolve the plugin as a published module: a TestKit-injected
-// file classpath does not take part in Gradle's version conflict resolution. mavenLocal is the
-// local publication path this repo already uses for its playgrounds - a custom repository would
-// require the production signing keys on every test run.
+// GH-2227 needs published metadata for Gradle's version conflict resolution.
+val testRepository = layout.buildDirectory.dir("test-repository").get().asFile
+publishing.repositories.maven {
+    name = "functionalTest"
+    url = testRepository.toURI()
+}
+
+// Start with an empty repository so earlier snapshots cannot affect this build.
+val cleanTestRepository = tasks.register<Delete>("cleanTestRepository") {
+    delete(testRepository)
+}
+tasks.withType<PublishToMavenRepository>().configureEach {
+    if (name.endsWith("ToFunctionalTestRepository")) {
+        dependsOn(cleanTestRepository)
+    }
+}
+
 tasks.withType<Test>().configureEach {
     // legacyGradleTest runs on Gradle 7.x, where the CycloneDX plugin itself does not run.
     if (name != "legacyGradleTest") {
-        dependsOn("publishToMavenLocal")
+        dependsOn("publishAllPublicationsToFunctionalTestRepository")
+        environment("AXELIX_TEST_PLUGIN_REPOSITORY", testRepository)
         systemProperty("axelix.test.plugin.version", version.toString())
     }
 }

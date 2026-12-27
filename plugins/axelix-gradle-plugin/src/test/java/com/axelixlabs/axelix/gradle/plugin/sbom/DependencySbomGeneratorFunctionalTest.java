@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
@@ -114,8 +115,7 @@ class DependencySbomGeneratorFunctionalTest extends AbstractAxelixPluginFunction
         // what broke :cyclonedxDirectBom in GH-2227.
         // The CycloneDX plugin itself does not run on Gradle 7.x.
         assumeTrue(!gradleVersion.startsWith("7."), "org.cyclonedx.bom 3.4.1 requires Gradle 8+");
-        String pluginVersion = System.getProperty("axelix.test.plugin.version");
-        assumeTrue(pluginVersion != null, "requires the plugin version published to mavenLocal");
+        String pluginVersion = Objects.requireNonNull(System.getProperty("axelix.test.plugin.version"));
 
         writeCycloneDxProject(pluginVersion, true);
 
@@ -139,7 +139,15 @@ class DependencySbomGeneratorFunctionalTest extends AbstractAxelixPluginFunction
         writeFile("settings.gradle", """
                 pluginManagement {
                     repositories {
-                        mavenLocal()
+                        exclusiveContent {
+                            forRepository {
+                                maven { url = uri(System.getenv('AXELIX_TEST_PLUGIN_REPOSITORY')) }
+                            }
+                            filter {
+                                includeGroup('com.axelixlabs.axelix')
+                                includeGroup('com.axelixlabs')
+                            }
+                        }
                         gradlePluginPortal()
                         mavenCentral()
                     }
