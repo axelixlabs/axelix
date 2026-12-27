@@ -321,6 +321,7 @@ configure(publishableModules) {
     }
 
     gradle.taskGraph.whenReady {
+        // Gradle plugin tests publish to a local test repository and should run without release signing keys.
         signing.isRequired = allTasks.any {
             it is PublishToMavenRepository &&
                 !(it.repository.name == "functionalTest" && it.repository.url.scheme == "file")
