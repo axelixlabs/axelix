@@ -7,14 +7,18 @@ Axelix flags `spring.jpa.show-sql` when its effective value is `true`.
 
 ## Why it matters
 
+**TL;DR** Hibernate writes SQL directly to standard output, bypassing the application's logging system.
+
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Performance | 2 (Low) |
 
-Hibernate writes each statement directly to standard output. Your application's logger levels, formatting rules
-and filters do not control that output. If you also enable the SQL logger, the same statement can appear twice.
+After investigating a slow checkout, you turn off the `org.hibernate.SQL` logger. The next order still
+prints SQL in the container console. Every query still costs a console write, and the application's
+log filters and formatting rules have no effect on those lines.
 
-On a busy service, each query adds console output even when nobody is investigating a database issue.
+A collector that reads container stdout can still pick up those lines. A collector that only reads the
+application logger's file misses them. If you also enable the SQL logger, the same statement can appear twice.
 
 ## What to change
 
@@ -39,13 +43,11 @@ spring:
   </Tab>
 </Tabs>
 
-When you need to inspect statements, use [Loggers](../../features/insights/loggers/loggers.mdx) to set
-`org.hibernate.SQL` to `DEBUG` temporarily. Parameter values and query results have separate loggers, so check
-their levels independently.
+To inspect statements temporarily, set `org.hibernate.SQL` to `DEBUG` and restore its previous level
+afterward. Parameter values and query results have separate loggers.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [AXLX-1005. Hibernate logs SQL parameter values](./axlx-1005.mdx)
 - [AXLX-1006. Hibernate logs query result values](./axlx-1006.mdx)
