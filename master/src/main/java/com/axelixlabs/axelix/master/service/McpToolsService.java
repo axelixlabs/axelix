@@ -17,7 +17,7 @@
  */
 package com.axelixlabs.axelix.master.service;
 
-import com.axelixlabs.axelix.master.api.external.response.mcp.McpToolFeedResponse;
+import com.axelixlabs.axelix.master.api.external.contract.response.McpToolFeedResponse;
 
 /**
  * Service that collects information about all MCP tools configured within the master service.

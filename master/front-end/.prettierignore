@@ -1,6 +1,5 @@
 node_modules
 dist
-src/models/generated
 *.log
 *.lock
 *.yaml

@@ -152,6 +152,6 @@ tasks.named<JavaCompile>("compileJava") {
     options.errorprone {
         option(
             "NullAway:UnannotatedSubPackages",
-            "com.axelixlabs.axelix.master.api.external.response.mcp(\\..*)?")
+            "com.axelixlabs.axelix.master.api.external.contract(\\..*)?")
     }
 }

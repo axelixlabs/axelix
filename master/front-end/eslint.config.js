@@ -32,7 +32,7 @@ import tseslint from "typescript-eslint";
 
 export default [
     {
-        ignores: ["dist", "node_modules", "src/models/generated"],
+        ignores: ["dist", "node_modules"],
     },
     {
         plugins: {
