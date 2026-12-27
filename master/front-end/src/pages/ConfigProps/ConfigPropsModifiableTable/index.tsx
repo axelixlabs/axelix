@@ -15,6 +15,8 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
+import { useTranslation } from "react-i18next";
+
 import { Accordion, Copy, EmptyHandler, RiskChip } from "@/components";
 import { normalizeHtmlElementId } from "@/helpers";
 import { EPropertyTriageTag, type IConfigPropsProperty } from "@/models";
@@ -39,6 +41,8 @@ interface IProps {
 }
 
 export const ConfigPropsModifiableTable = ({ headerName, prefix, properties }: IProps) => {
+    const { t } = useTranslation();
+
     return (
         <>
             <div id={normalizeHtmlElementId(headerName)}>
@@ -65,14 +69,19 @@ export const ConfigPropsModifiableTable = ({ headerName, prefix, properties }: I
                                             <RiskChip
                                                 risk={{
                                                     kind: EPropertyTriageTag.DANGEROUS,
-                                                    reason: dangerousValue.rationale,
-                                                    hint: dangerousValue.alternativeExample ?? null,
+                                                    finding: dangerousValue,
                                                 }}
                                             />
                                         )}
                                     </div>
                                     <div className={`RowChunk ${styles.ValueChunk}`}>
                                         <div>{value || "null"}</div>
+                                        {dangerousValue?.alternativeExample && (
+                                            <span className={styles.Recommendation}>
+                                                {t("Environments.recommended")}{" "}
+                                                <code>{dangerousValue.alternativeExample}</code>
+                                            </span>
+                                        )}
                                     </div>
                                 </div>
                             ))}

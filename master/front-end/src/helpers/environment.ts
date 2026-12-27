@@ -22,6 +22,7 @@ import {
     type IDeprecation,
     type IEnvProperty,
     type IEnvironmentPropertySource,
+    type IFinding,
     type IInjectionPoint,
     type IPropertyOccurrence,
     type TPrecedenceIndex,
@@ -40,21 +41,8 @@ export type TPropertyRiskKind =
     EPropertyTriageTag.DANGEROUS | EPropertyTriageTag.DEPRECATED_ERROR | EPropertyTriageTag.DEPRECATED_WARNING;
 
 export interface IPropertyRisk {
-    /**
-     * The kind of risk, which selects the chip's colour and label.
-     */
     kind: TPropertyRiskKind;
-
-    /**
-     * Why the property is flagged (the deprecation message or the dangerous-value rationale).
-     */
-    reason: string;
-
-    /**
-     * The actionable suggestion, when any: the replacement property for a deprecation, or a safer
-     * value for a dangerous one.
-     */
-    hint: string | null;
+    finding: IFinding;
 }
 
 /**
@@ -67,8 +55,7 @@ export const deprecationTriageTag = (deprecation: IDeprecation): TPropertyRiskKi
 };
 
 /**
- * The risks a property carries, most severe first: a dangerous value outranks a deprecation. A
- * property can carry both at once, so this returns a list rather than a single risk.
+ * Keep the dangerous value chip first when the same property also has a deprecation finding.
  */
 export const propertyRisks = (property: IEnvProperty): IPropertyRisk[] => {
     const risks: IPropertyRisk[] = [];
@@ -76,16 +63,14 @@ export const propertyRisks = (property: IEnvProperty): IPropertyRisk[] => {
     if (property.dangerousValue) {
         risks.push({
             kind: EPropertyTriageTag.DANGEROUS,
-            reason: property.dangerousValue.rationale,
-            hint: property.dangerousValue.alternativeExample ?? null,
+            finding: property.dangerousValue,
         });
     }
 
-    if (property.deprecation) {
+    if (property.deprecation?.finding) {
         risks.push({
             kind: deprecationTriageTag(property.deprecation),
-            reason: property.deprecation.message,
-            hint: property.deprecation.replacedBy ?? null,
+            finding: property.deprecation.finding,
         });
     }
 
@@ -97,7 +82,7 @@ export const propertyRisks = (property: IEnvProperty): IPropertyRisk[] => {
  * "N flagged" counter in a source's header.
  */
 export const isFlaggedProperty = (property: IEnvProperty): boolean => {
-    return !!property.deprecation || !!property.dangerousValue;
+    return !!property.deprecation?.finding || !!property.dangerousValue;
 };
 
 const hasTriageTag = (property: IEnvProperty, triageTag: EPropertyTriageTag): boolean => {
@@ -105,9 +90,8 @@ const hasTriageTag = (property: IEnvProperty, triageTag: EPropertyTriageTag): bo
         case EPropertyTriageTag.DANGEROUS:
             return !!property.dangerousValue;
         case EPropertyTriageTag.DEPRECATED_ERROR:
-            return !!property.deprecation && deprecationTriageTag(property.deprecation) === triageTag;
         case EPropertyTriageTag.DEPRECATED_WARNING:
-            return !!property.deprecation && deprecationTriageTag(property.deprecation) === triageTag;
+            return !!property.deprecation?.finding && deprecationTriageTag(property.deprecation) === triageTag;
         case EPropertyTriageTag.SUPPRESSED:
             return !property.isPrimary;
     }

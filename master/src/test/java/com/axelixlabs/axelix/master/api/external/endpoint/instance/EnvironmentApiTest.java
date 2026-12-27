@@ -144,7 +144,15 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
                   "deprecation": {
                       "message": "Deprecated in favor of logging.file.path property.",
                       "level": "ERROR",
-                      "replacedBy": "logging.file.path"
+                      "replacedBy": "logging.file.path",
+                      "finding": {
+                        "findingId": "AXLX-1026",
+                        "category": "CONFIGURATION",
+                        "title": "A configuration property is no longer supported",
+                        "concern": "RELIABILITY",
+                        "severity": 4,
+                        "rationale": "The library no longer binds this property. The application may start successfully but use a default value instead of the configured value."
+                      }
                   },
                   "injectionPoints": null
                 }

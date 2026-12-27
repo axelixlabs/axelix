@@ -31,6 +31,7 @@ export { EmptyHandler } from "./EmptyHandler";
 export { InfoTooltip } from "./InfoTooltip";
 export { ExecutionHistoryOverview } from "./ExecutionHistoryOverview";
 export { ExecutionBarHint } from "./ExecutionBarHint";
+export { FindingTooltip } from "./FindingTooltip";
 export { HintTooltip } from "./HintTooltip";
 export { PageSearch } from "./PageSearch";
 export { StyledLink } from "./StyledLink";

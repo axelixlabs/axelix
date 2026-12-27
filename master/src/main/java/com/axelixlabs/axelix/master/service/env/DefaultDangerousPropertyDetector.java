@@ -23,12 +23,14 @@ import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
+import com.axelixlabs.axelix.common.contract.env.Deprecation;
 import com.axelixlabs.axelix.common.contract.env.EnvironmentFeed;
 import com.axelixlabs.axelix.common.contract.env.Property;
 import com.axelixlabs.axelix.common.contract.env.PropertySource;
 import com.axelixlabs.axelix.common.utils.PropertyNameNormalizer;
 import com.axelixlabs.axelix.master.domain.DangerousPropertyValue;
 import com.axelixlabs.axelix.master.domain.DangerousPropertyValue.DangerousValue;
+import com.axelixlabs.axelix.master.domain.findings.FindingId;
 
 /**
  * Default {@link DangerousPropertyDetector}.
@@ -38,6 +40,9 @@ import com.axelixlabs.axelix.master.domain.DangerousPropertyValue.DangerousValue
 @Service
 public class DefaultDangerousPropertyDetector implements DangerousPropertyDetector {
 
+    private static final FindingId DEPRECATED_PROPERTY = new FindingId("AXLX-1025");
+    private static final FindingId UNSUPPORTED_PROPERTY = new FindingId("AXLX-1026");
+
     private final PropertyNameNormalizer propertyNameNormalizer;
 
     public DefaultDangerousPropertyDetector(PropertyNameNormalizer propertyNameNormalizer) {
@@ -45,7 +50,7 @@ public class DefaultDangerousPropertyDetector implements DangerousPropertyDetect
     }
 
     @Override
-    public Map<Property, DangerousValue> detect(EnvironmentFeed feed) {
+    public Map<Property, PropertyFindings> detect(EnvironmentFeed feed) {
         Map<String, Property> effectiveProperties = new HashMap<>();
 
         for (PropertySource propertySource : feed.getPropertySources()) {
@@ -54,16 +59,25 @@ public class DefaultDangerousPropertyDetector implements DangerousPropertyDetect
             }
         }
 
-        Map<Property, DangerousValue> dangerousProperties = new IdentityHashMap<>();
+        Map<Property, PropertyFindings> findings = new IdentityHashMap<>();
 
         effectiveProperties.forEach((normalizedName, property) -> {
             DangerousValue dangerousProperty = DangerousPropertyValue.resolve(normalizedName, property.getValue());
 
-            if (dangerousProperty != null) {
-                dangerousProperties.put(property, dangerousProperty);
+            Deprecation deprecation = property.getDeprecation();
+            FindingId deprecationId = null;
+            if (deprecation != null) {
+                deprecationId = switch (deprecation.getLevel()) {
+                    case WARNING -> DEPRECATED_PROPERTY;
+                    case ERROR -> UNSUPPORTED_PROPERTY;
+                };
+            }
+
+            if (dangerousProperty != null || deprecationId != null) {
+                findings.put(property, new PropertyFindings(dangerousProperty, deprecationId));
             }
         });
 
-        return dangerousProperties;
+        return findings;
     }
 }

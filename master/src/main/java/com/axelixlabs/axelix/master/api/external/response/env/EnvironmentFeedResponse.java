@@ -25,6 +25,7 @@ import org.jspecify.annotations.Nullable;
 import com.axelixlabs.axelix.common.contract.env.DeprecationLevel;
 import com.axelixlabs.axelix.common.contract.env.InjectionType;
 import com.axelixlabs.axelix.master.api.external.response.DangerousValueResponse;
+import com.axelixlabs.axelix.master.api.external.response.FindingResponse;
 
 /**
  * The environment properties of a service.
@@ -83,13 +84,17 @@ public record EnvironmentFeedResponse(
      * @param message The deprecation message.
      * @param level The deprecation severity.
      * @param replacedBy The replacement property, if any.
+     * @param finding The finding for the effective occurrence, absent on overridden properties.
      *
      * @author Sergey Cherkasov
      */
     public record Deprecation(
             String message,
             DeprecationLevel level,
-            @Nullable String replacedBy) {}
+            @Nullable String replacedBy,
+
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable
+            FindingResponse finding) {}
 
     /**
      * A point where a property is injected.

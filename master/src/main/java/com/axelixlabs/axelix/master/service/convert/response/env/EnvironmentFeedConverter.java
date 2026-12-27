@@ -32,20 +32,24 @@ import com.axelixlabs.axelix.common.contract.env.InjectionPoint;
 import com.axelixlabs.axelix.common.contract.env.Property;
 import com.axelixlabs.axelix.common.contract.env.PropertySource;
 import com.axelixlabs.axelix.master.api.external.response.DangerousValueResponse;
+import com.axelixlabs.axelix.master.api.external.response.FindingResponse;
 import com.axelixlabs.axelix.master.api.external.response.env.EnvironmentFeedResponse;
-import com.axelixlabs.axelix.master.domain.DangerousPropertyValue.DangerousValue;
+import com.axelixlabs.axelix.master.domain.findings.FindingId;
 import com.axelixlabs.axelix.master.service.convert.response.Converter;
 import com.axelixlabs.axelix.master.service.env.DangerousPropertyDetector;
+import com.axelixlabs.axelix.master.service.env.DangerousPropertyDetector.PropertyFindings;
 import com.axelixlabs.axelix.master.service.transport.PropertySanitizer;
 
 /**
- * The {@link Converter} from {@link EnvironmentFeed} to {@link EnvironmentFeedResponse}. The dangerous values are
+ * The {@link Converter} from {@link EnvironmentFeed} to {@link EnvironmentFeedResponse}. The findings are
  * resolved by {@link DangerousPropertyDetector}.
  *
  * @author Sergey Cherkasov
  */
 @Service
 public class EnvironmentFeedConverter implements Converter<EnvironmentFeed, EnvironmentFeedResponse> {
+
+    private static final PropertyFindings NO_FINDINGS = new PropertyFindings(null, null);
 
     private final DangerousPropertyDetector dangerousPropertyDetector;
     private final PropertySanitizer propertySanitizer;
@@ -59,21 +63,22 @@ public class EnvironmentFeedConverter implements Converter<EnvironmentFeed, Envi
     @Override
     public @NonNull EnvironmentFeedResponse convertNonNull(@NonNull EnvironmentFeed source) {
         propertySanitizer.sanitize(source);
-        Map<Property, DangerousValue> dangerousProperties = dangerousPropertyDetector.detect(source);
+        Map<Property, PropertyFindings> findings = dangerousPropertyDetector.detect(source);
         List<EnvironmentFeedResponse.PropertySource> propertySources = new ArrayList<>();
 
         for (PropertySource propertySource : source.getPropertySources()) {
             List<EnvironmentFeedResponse.Property> properties = new ArrayList<>();
 
             for (Property property : propertySource.getProperties()) {
+                PropertyFindings detected = findings.getOrDefault(property, NO_FINDINGS);
                 properties.add(new EnvironmentFeedResponse.Property(
                         property.getName(),
                         property.getValue(),
                         property.getConfigPropsBeanName(),
                         property.getDescription(),
-                        convertDeprecation(property.getDeprecation()),
+                        convertDeprecation(property.getDeprecation(), detected.deprecationId()),
                         convertInjectionPoints(property.getInjectionPoints()),
-                        DangerousValueResponse.from(dangerousProperties.get(property))));
+                        DangerousValueResponse.from(detected.dangerousValue())));
             }
 
             propertySources.add(new EnvironmentFeedResponse.PropertySource(
@@ -83,11 +88,15 @@ public class EnvironmentFeedConverter implements Converter<EnvironmentFeed, Envi
         return new EnvironmentFeedResponse(source.getActiveProfiles(), source.getDefaultProfiles(), propertySources);
     }
 
-    private EnvironmentFeedResponse.@Nullable Deprecation convertDeprecation(@Nullable Deprecation deprecation) {
+    private EnvironmentFeedResponse.@Nullable Deprecation convertDeprecation(
+            @Nullable Deprecation deprecation, @Nullable FindingId findingId) {
         return deprecation == null
                 ? null
                 : new EnvironmentFeedResponse.Deprecation(
-                        deprecation.getMessage(), deprecation.getLevel(), deprecation.getReplacedBy());
+                        deprecation.getMessage(),
+                        deprecation.getLevel(),
+                        deprecation.getReplacedBy(),
+                        findingId == null ? null : FindingResponse.from(findingId));
     }
 
     private @Nullable List<EnvironmentFeedResponse.InjectionPoint> convertInjectionPoints(

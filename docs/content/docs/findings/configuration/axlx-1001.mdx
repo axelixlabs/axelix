@@ -7,18 +7,43 @@ Axelix flags `spring.jpa.hibernate.ddl-auto` when its effective value is `create
 
 ## Why it matters
 
+**TL;DR** Restarting the service can erase every row in the tables Hibernate recreates.
+
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Reliability | 5 (Critical) |
 
-With `create`, Hibernate drops and recreates the tables it manages when the application starts. A deployment
-that changes only application code can therefore erase orders or customer records. A successful startup can
-leave you with an empty database.
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.jpa.hibernate.ddl-auto=create
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: create
+```
+
+  </Tab>
+</Tabs>
+
+A checkout service uses a persistent database. Orders placed after deployment appear in order history. On
+the next restart, Hibernate drops its mapped tables and creates empty replacements, even if the mappings
+haven't changed.
+
+The health check passes and checkout accepts new orders, but returning customers see an empty order
+history.
 
 ## What to change
 
-If the database contains data you need, check the active profile and database connection before the next
-restart. Use migrations to prepare the schema, then let Hibernate validate it at startup.
+Before restarting, confirm which database the service uses and back up the data. Apply any required schema
+changes through migrations. Set Hibernate to validate the migrated schema in the active configuration.
 
 <Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
   <Tab value="application.properties">
@@ -40,13 +65,12 @@ spring:
   </Tab>
 </Tabs>
 
-With `validate`, a mismatch can prevent startup. Test the migrations and validation against a copy of the
-schema before deploying.
+`validate` checks the mappings at startup without recreating tables. A mismatch can block startup, and
+changing the setting cannot recover lost rows.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [AXLX-1019. Hibernate drops the schema on shutdown](./axlx-1019.mdx)
 - [AXLX-1020. Hibernate updates the schema automatically](./axlx-1020.mdx)
 - [Spring Boot database initialization](https://docs.spring.io/spring-boot/how-to/data-initialization.html)
