@@ -27,10 +27,10 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
-import com.axelixlabs.axelix.master.api.external.response.mcp.McpTool;
-import com.axelixlabs.axelix.master.api.external.response.mcp.McpToolAnnotations;
-import com.axelixlabs.axelix.master.api.external.response.mcp.McpToolFeedResponse;
-import com.axelixlabs.axelix.master.api.external.response.mcp.McpToolStatus;
+import com.axelixlabs.axelix.master.api.external.contract.response.McpTool;
+import com.axelixlabs.axelix.master.api.external.contract.response.McpToolAnnotations;
+import com.axelixlabs.axelix.master.api.external.contract.response.McpToolFeedResponse;
+import com.axelixlabs.axelix.master.api.external.contract.response.McpToolStatus;
 
 /**
  * Default implementation of {@link McpToolsService}.

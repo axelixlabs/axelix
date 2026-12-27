@@ -23,10 +23,10 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-import com.axelixlabs.axelix.master.api.external.response.mcp.McpTool;
-import com.axelixlabs.axelix.master.api.external.response.mcp.McpToolAnnotations;
-import com.axelixlabs.axelix.master.api.external.response.mcp.McpToolFeedResponse;
-import com.axelixlabs.axelix.master.api.external.response.mcp.McpToolStatus;
+import com.axelixlabs.axelix.master.api.external.contract.response.McpTool;
+import com.axelixlabs.axelix.master.api.external.contract.response.McpToolAnnotations;
+import com.axelixlabs.axelix.master.api.external.contract.response.McpToolFeedResponse;
+import com.axelixlabs.axelix.master.api.external.contract.response.McpToolStatus;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
