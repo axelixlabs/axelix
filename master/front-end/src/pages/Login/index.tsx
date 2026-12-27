@@ -15,34 +15,27 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { LoginLeftImage, LogoIcon } from "@/assets";
+import { LogoIcon } from "@/assets";
 import { LanguageSwitcher } from "@/components";
 
 import { LoginContent } from "./LoginContent";
 import { LoginFooter } from "./LoginFooter";
+import { LoginScene } from "./LoginScene";
 import styles from "./styles.module.css";
 
 const Login = () => {
     return (
         <>
             <div className={styles.MainWrapper}>
-                <div className={styles.LeftImageWrapper}>
-                    <img
-                        fetchPriority="high"
-                        src={LoginLeftImage}
-                        alt="Login left image"
-                        className={styles.LeftImage}
-                    />
+                <div className={styles.Header}>
+                    <LogoIcon className={styles.Logo} />
+                    <LanguageSwitcher />
                 </div>
-
-                <div className={styles.ContentWrapper}>
-                    <div className={styles.ContentHeaderWrapper}>
-                        <LogoIcon className={styles.Logo} />
-                        <LanguageSwitcher />
-                    </div>
+                <div className={styles.Body}>
+                    <LoginScene />
                     <LoginContent />
-                    <LoginFooter />
                 </div>
+                <LoginFooter />
             </div>
         </>
     );

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 830" fill="none">
+    <g transform="translate(0 -72)">
+        <path d="M280.0 227.0 L660.0 417.0 L660.0 445.0 L280.0 255.0 Z" fill="#008743" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round" />
+        <path d="M660.0 417.0 L900.0 297.0 L900.0 325.0 L660.0 445.0 Z" fill="#006a35" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round" />
+        <path d="M520.0 107.0 L900.0 297.0 L660.0 417.0 L280.0 227.0 Z" fill="#0aab52" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round" />
+        <g transform="matrix(0.212 0.106 -0.212 0.106 520.0 227.0) scale(17.559) translate(-24.67 -24.75)">
+            <ellipse fill="#ffffff" cx="24.67" cy="24.75" rx="23.92" ry="24" />
+            <path fill="none" stroke="#0AAB52" stroke-width="1.700" d="M12.98,3.81C20.89,6.98,34,14.06,42.46,29.88c1.19,2.23,2.2,4.46,3.05,6.65" />
+            <path fill="none" stroke="#0AAB52" stroke-width="1.700" d="M41.2,42.09c-9.16-2.78-24.32-8.97-34.1-22.82c-1.38-1.95-2.54-3.9-3.53-5.82" />
+            <path fill="none" stroke="#0AAB52" stroke-width="1.700" d="M42.28,8.51c-2.82,8.31-9.37,22.19-25.15,31.75c-2.22,1.35-4.46,2.5-6.66,3.5" />
+            <path fill="none" stroke="#0AAB52" stroke-width="1.700" d="M5.83,39.36c2.89-8.74,9.33-23.23,23.74-32.57c2.03-1.31,4.06-2.43,6.06-3.37" />
+            <ellipse fill="none" stroke="#0AAB52" stroke-width="2.2" cx="24.67" cy="24.75" rx="23.92" ry="24" />
+            <ellipse fill="#ffffff" stroke="#0AAB52" stroke-width="1.500" cx="24.67" cy="10.41" rx="1.99" ry="2" />
+            <ellipse fill="#ffffff" stroke="#0AAB52" stroke-width="1.500" cx="12.45" cy="24.96" rx="1.99" ry="2" />
+            <ellipse fill="#ffffff" stroke="#0AAB52" stroke-width="1.500" cx="24.67" cy="34.54" rx="1.99" ry="2" />
+        </g>
+        <path d="M760.0 227.0 L520.0 347.0 M640.0 287.0 L780.0 357.0" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.5" />
+        <text transform="matrix(1 0.5 -1 0.5 770.0 292.0)" text-anchor="middle" y="17" fill="#ffffff" font-size="48" font-weight="400">UI</text>
+        <text transform="matrix(1 0.5 -1 0.5 650.0 352.0)" text-anchor="middle" y="17" fill="#ffffff" font-size="48" font-weight="400">MCP</text>
+        <text transform="matrix(1 .5 0 1 304.0 259.5)" fill="#ffffff" font-size="18" font-weight="400" letter-spacing="0.2">Axelix Master</text>
+    </g>
+</svg>

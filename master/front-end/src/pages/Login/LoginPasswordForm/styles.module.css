@@ -1,6 +1,67 @@
-.SubmitButton {
+/* Flex keeps the margins from collapsing, otherwise the form jumps when a field error appears next to the alert */
+.MainWrapper {
+    display: flex;
+    flex-direction: column;
+}
+
+.MainWrapper :global(.ant-form-item-label > label) {
+    font-size: var(--axelix-font-size-subtitle);
+    font-weight: var(--axelix-font-weight-medium);
+}
+
+.Input {
     height: 48px;
+    padding-inline: 16px;
+    border-radius: var(--axelix-border-radius-large);
+    font-size: var(--axelix-font-size-subtitle);
+}
+
+/* Browsers tint only the inner input of the autofilled password, so the whole field gets the tint of Chrome instead */
+.Input:has(input:autofill) {
+    background-color: rgb(232 240 254);
+}
+
+.Input input:autofill {
+    background-clip: text;
+}
+
+/* Unfolds the alert, so that the vertically centered form grows smoothly */
+.AlertWrapper {
+    display: grid;
+    grid-template-rows: 1fr;
+    margin-top: -8px;
+    animation: alert-unfold 0.25s ease-out;
+}
+
+.AlertContent {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.Alert {
+    margin-bottom: 8px;
+    border-radius: var(--axelix-border-radius-large);
+}
+
+.SubmitButton {
+    height: 52px;
     width: 100%;
-    margin-top: 16px;
-    font-weight: bold;
+    margin-top: 8px;
+    border-radius: var(--axelix-border-radius-large);
+    font-size: var(--axelix-font-size-subtitle);
+    font-weight: var(--axelix-font-weight-semibold);
+}
+
+@keyframes alert-unfold {
+    from {
+        grid-template-rows: 0fr;
+        margin-top: 0;
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .AlertWrapper {
+        animation: none;
+    }
 }

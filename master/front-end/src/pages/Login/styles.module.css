@@ -1,38 +1,44 @@
 .MainWrapper {
-    display: flex;
-    min-height: 100vh;
-    width: 100%;
-}
+    --login-card-width: 416px;
+    --login-card-offset: clamp(0px, calc(14vw - 150px), 120px);
 
-.LeftImageWrapper {
-    height: 100vh;
-    width: 60%;
-}
-
-.Logo {
-    width: 150px;
-}
-
-.LeftImage {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.ContentWrapper {
-    width: 40%;
+    position: relative;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
-    padding: 40px 40px 20px;
+    gap: 24px;
+    min-height: 100vh;
+    padding: 48px clamp(20px, 3.4vw, 64px) 32px;
+    overflow: hidden;
     background-color: var(--axelix-white);
 }
 
-.ContentHeaderWrapper {
+.Header {
+    position: relative;
+    z-index: 2;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    width: 100%;
+    gap: 16px;
+}
+
+.Header :global(.ant-select) {
+    width: 150px;
+    height: 40px;
+    border-radius: var(--axelix-border-radius-large);
+    font-size: var(--axelix-font-size-subtitle);
+}
+
+.Logo {
+    flex: none;
+    width: 186px;
+    height: 49.5px;
+}
+
+.Body {
+    position: relative;
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    gap: clamp(24px, 3vw, 64px);
+    padding-right: var(--login-card-offset);
 }

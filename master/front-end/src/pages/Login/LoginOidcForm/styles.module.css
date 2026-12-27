@@ -1,9 +1,7 @@
 .SubmitButton {
-    height: 48px;
+    gap: 12px;
+    height: 52px;
     width: 100%;
-    margin-top: 16px;
-    font-weight: 700;
-    border-color: var(--axelix-grey-500);
-    background-color: var(--axelix-white);
-    color: var(--axelix-grey-500);
+    border-radius: var(--axelix-border-radius-large);
+    font-weight: var(--axelix-font-weight-medium);
 }

@@ -57,7 +57,7 @@ export const LoginContent = () => {
     return (
         <>
             <div className={styles.MainWrapper}>
-                <h1 className={`TextLarge ${styles.LoginTitle}`}>{t("Authentication.welcome")}</h1>
+                <h1 className={`TextDisplay ${styles.LoginTitle}`}>{t("Authentication.welcome")}</h1>
 
                 {displayUsernamePasswordLoginForm && <LoginPasswordForm />}
 
