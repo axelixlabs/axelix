@@ -4,18 +4,6 @@ info:
   version: ""
   description: |
     Schemas for the MCP tools feed endpoint served by Axelix Master.
-paths:
-  /api/external/mcp/tools-feed:
-    get:
-      operationId: getMcpToolFeed
-      summary: Returns the feed of MCP tools registered in Axelix Master.
-      responses:
-        '200':
-          description: The registered MCP tools feed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/McpToolFeedResponse'
 components:
   schemas:
     McpToolFeedResponse:
