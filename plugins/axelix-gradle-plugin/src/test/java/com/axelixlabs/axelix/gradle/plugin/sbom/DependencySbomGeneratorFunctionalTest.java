@@ -69,6 +69,29 @@ class DependencySbomGeneratorFunctionalTest extends AbstractAxelixPluginFunction
 
     @ParameterizedTest
     @MethodSource("gradleVersionsUnderTest")
+    void appliesProjectResolutionRulesOnlyToTheApplicationGraph(String gradleVersion) throws IOException {
+        // given. The application pins SLF4J and forbids CycloneDX in its dependencies.
+        setupProject("""
+                configurations.configureEach {
+                    resolutionStrategy.force("org.slf4j:slf4j-simple:2.0.13")
+                    resolutionStrategy.eachDependency {
+                        check(requested.group != "org.cyclonedx")
+                    }
+                }
+                dependencies { implementation("org.slf4j:slf4j-simple:2.0.9") }
+                """);
+
+        // when.
+        BuildResult result =
+                createRunner(gradleVersion, GENERATE_TASK_NAME, "--stacktrace").build();
+
+        // then. The worker runs and reports the version selected by the application.
+        assertThat(result.task(":" + GENERATE_TASK_NAME).getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        assertThatJson(readGenerated()).isEqualTo(sbomOfTheSlf4jSimpleGraph("axelix-plugin-test", "2.0.13"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("gradleVersionsUnderTest")
     void packagesSbomIntoBootJar(String gradleVersion) throws IOException {
         // given.
         setupProject();

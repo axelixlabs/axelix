@@ -40,6 +40,7 @@ import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.artifacts.result.DependencyResult;
 import org.gradle.api.artifacts.result.ResolvedComponentResult;
 import org.gradle.api.artifacts.result.ResolvedDependencyResult;
+import org.gradle.api.file.FileCollection;
 import org.gradle.workers.WorkerExecutor;
 import org.jspecify.annotations.Nullable;
 
@@ -57,8 +58,8 @@ import com.axelixlabs.axelix.gradle.plugin.properties.ProjectInfoGenerator;
  * application actually depends on and along which path each was pulled in. The graph edges
  * ({@code dependsOn}) are what let Master reconstruct that resolution path.
  *
- * <p>The CycloneDX generator is resolved and executed in a classloader-isolated worker so it never
- * shares a classpath with other build plugins (see GH-2227).
+ * <p>The CycloneDX generator uses a detached dependency graph and runs in a classloader-isolated
+ * worker to keep its libraries off the shared plugin classpath (see GH-2227).
  *
  * @author Mikhail Polivakha
  */
@@ -70,8 +71,9 @@ public final class DependencySbomGenerator {
 
     private static final String RUNTIME_CLASSPATH = "runtimeClasspath";
 
-    private static final String GENERATOR_CLASSPATH = "axelixSbomGenerator";
-
+    // TODO:
+    //  Can we take this version from the property in Gradle? We have the same in
+    //  gradle build file, so we essentially duplicate it here.
     private static final String CYCLONEDX_CORE = "org.cyclonedx:cyclonedx-core-java:13.5.0";
 
     private DependencySbomGenerator() {}
@@ -84,10 +86,9 @@ public final class DependencySbomGenerator {
             return;
         }
 
-        Configuration generatorClasspath = project.getConfigurations().create(GENERATOR_CLASSPATH);
-        generatorClasspath.setCanBeConsumed(false);
-        generatorClasspath.setCanBeResolved(true);
-        project.getDependencies().add(GENERATOR_CLASSPATH, CYCLONEDX_CORE);
+        // Use the project's repositories without applying its configurations.configureEach rules.
+        Configuration generatorClasspath = project.getConfigurations()
+                .detachedConfiguration(project.getDependencies().create(CYCLONEDX_CORE));
 
         File generatedDir = generatedDir(project);
 
@@ -104,13 +105,13 @@ public final class DependencySbomGenerator {
         // added, removed or its resolved version changes. Resolution is deferred to input
         // snapshotting (execution time), so this does not resolve the graph at configuration time.
         generateTask.getInputs().files(runtimeClasspath).withPropertyName(RUNTIME_CLASSPATH);
-        generateTask.getInputs().files(generatorClasspath).withPropertyName(GENERATOR_CLASSPATH);
+        generateTask.getGeneratorClasspath().from(generatorClasspath);
         generateTask.getOutputs().dir(generatedDir);
 
         GeneratedResourcesPackager.packageIntoArchives(project, generateTask, generatedDir);
     }
 
-    static File generatedDir(Project project) {
+    private static File generatedDir(Project project) {
         return project.getLayout()
                 .getBuildDirectory()
                 .dir("generated/axelix-sbom")
@@ -118,7 +119,7 @@ public final class DependencySbomGenerator {
                 .getAsFile();
     }
 
-    static void writeSbom(Project project, WorkerExecutor workerExecutor, File generatedDir) {
+    static void writeSbom(Project project, WorkerExecutor workerExecutor, FileCollection generatorClasspath) {
         Configuration runtimeClasspath = project.getConfigurations().getByName(RUNTIME_CLASSPATH);
         ResolvedComponentResult root =
                 runtimeClasspath.getIncoming().getResolutionResult().getRoot();
@@ -133,8 +134,7 @@ public final class DependencySbomGenerator {
         }
 
         String graphData = encodeGraph(root, libraries.values(), edges);
-        Configuration generatorClasspath = project.getConfigurations().getByName(GENERATOR_CLASSPATH);
-        File target = new File(generatedDir, SBOM_RESOURCE_PATH);
+        File target = new File(generatedDir(project), SBOM_RESOURCE_PATH);
         workerExecutor
                 .classLoaderIsolation(spec -> spec.getClasspath().from(generatorClasspath))
                 .submit(GenerateSbomWorkAction.class, parameters -> {

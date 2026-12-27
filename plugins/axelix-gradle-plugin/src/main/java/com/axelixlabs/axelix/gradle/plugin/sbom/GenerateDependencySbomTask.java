@@ -20,6 +20,8 @@ package com.axelixlabs.axelix.gradle.plugin.sbom;
 import javax.inject.Inject;
 
 import org.gradle.api.DefaultTask;
+import org.gradle.api.file.ConfigurableFileCollection;
+import org.gradle.api.tasks.Classpath;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 import org.gradle.workers.WorkerExecutor;
@@ -29,7 +31,7 @@ import org.gradle.workers.WorkerExecutor;
  * the CycloneDX generator runs isolated from the shared build plugin classpath.
  */
 @DisableCachingByDefault(because = "The generated SBOM includes a creation timestamp.")
-public class GenerateDependencySbomTask extends DefaultTask {
+public abstract class GenerateDependencySbomTask extends DefaultTask {
 
     private final WorkerExecutor workerExecutor;
 
@@ -38,9 +40,11 @@ public class GenerateDependencySbomTask extends DefaultTask {
         this.workerExecutor = workerExecutor;
     }
 
+    @Classpath
+    public abstract ConfigurableFileCollection getGeneratorClasspath();
+
     @TaskAction
     public void generateSbom() {
-        DependencySbomGenerator.writeSbom(
-                getProject(), workerExecutor, DependencySbomGenerator.generatedDir(getProject()));
+        DependencySbomGenerator.writeSbom(getProject(), workerExecutor, getGeneratorClasspath());
     }
 }
