@@ -4,18 +4,41 @@ description: "How data read from a database can reach logs even when the API omi
 ---
 
 Axelix flags `logging.level.org.hibernate.orm.jdbc.extract` when its effective value is `TRACE`.
+Axelix skips masked values and values that another property source overrides.
 
 ## Why it matters
+
+**TL;DR** Hibernate can log sensitive database values even when the API omits them from the response.
 
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Security | 4 (High) |
 
-Suppose Hibernate loads a customer record with an email address and a billing address. The endpoint returns
-only the customer's display name. At `TRACE`, Hibernate can still log the other values as it reads them from
-the JDBC result.
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
 
-Masking the HTTP response happens too late to protect values already written to application logs.
+```properties
+logging.level.org.hibernate.orm.jdbc.extract=TRACE
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+logging:
+  level:
+    org.hibernate.orm.jdbc.extract: TRACE
+```
+
+  </Tab>
+</Tabs>
+
+A customer directory loads a full customer entity to build a display card. The JSON contains only the
+display name, so inspecting the response shows no private contact details.
+
+At `TRACE`, Hibernate can record the customer's email and billing address as it reads those columns from
+the JDBC result. By the time the service selects the fields for the card, the values are already in the
+logs.
 
 ## What to change
 
@@ -40,12 +63,11 @@ logging:
   </Tab>
 </Tabs>
 
-Check the effective level in [Loggers](../../features/insights/loggers/loggers.mdx). If you need the SQL text,
-temporarily set `org.hibernate.SQL` to `DEBUG` and leave the result logger at `INFO`.
+This suppresses extraction traces. The separate `org.hibernate.SQL` logger can still show the statement for
+diagnostics.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [AXLX-1005. Hibernate logs SQL parameter values](./axlx-1005.mdx)
 - [AXLX-1004. Hibernate prints SQL to the console](./axlx-1004.mdx)

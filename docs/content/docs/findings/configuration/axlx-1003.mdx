@@ -3,22 +3,46 @@ title: AXLX-1003. Flyway's clean command is enabled
 description: "Why a database reset command is available to the application and what happens if it runs."
 ---
 
-Axelix flags `spring.flyway.clean-disabled` when its effective value is `false`.
+Axelix flags `spring.flyway.clean-disabled` when its effective value is `false`. This permits cleaning on
+Spring Boot's auto-configured Flyway instance. The setting alone never calls `clean()`.
 
 ## Why it matters
+
+**TL;DR** Calling Flyway's `clean()` can delete tables and their data in the configured schemas.
 
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Reliability | 4 (High) |
 
-Setting `clean-disabled` to `false` permits Flyway's `clean` command. It does not run the command on startup.
-If a test reset routine calls `clean` against a shared database, Flyway can drop the objects in the configured
-schemas, including tables and their data.
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.flyway.clean-disabled=false
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  flyway:
+    clean-disabled: false
+```
+
+  </Tab>
+</Tabs>
+
+A team uses a Spring Boot maintenance job to reset preview databases. The job calls `clean()` on Boot's
+Flyway bean, then runs `migrate()` to rebuild the schema.
+
+Ordinary deployments only run migrations, so the service works normally. If the reset job runs with
+production connection settings and permission to drop tables, it can wipe the orders schema. Replaying
+migrations restores the tables without the orders customers placed.
 
 ## What to change
 
-Disable cleaning in the configuration used by the application. Keep any reset workflow confined to a disposable
-database.
+Disable cleaning on the Flyway instance the job uses and restrict reset jobs to disposable databases.
 
 <Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
   <Tab value="application.properties">
@@ -39,11 +63,10 @@ spring:
   </Tab>
 </Tabs>
 
-Check the active value in **Properties**. If a separate build plugin or command-line job runs Flyway, review
-its configuration independently.
+Flyway rejects `clean()` while allowing normal migrations. A separate CLI or build plugin has its own
+configuration.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [AXLX-1002. Liquibase drops database objects before migrations](./axlx-1002.mdx)

@@ -13,12 +13,35 @@ Axelix flags `spring.jpa.show-sql` when its effective value is `true`.
 |---|---|---|
 | Configuration | Performance | 2 (Low) |
 
-After investigating a slow checkout, you turn off the `org.hibernate.SQL` logger. The next order still
-prints SQL in the container console. Every query still costs a console write, and the application's
-log filters and formatting rules have no effect on those lines.
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
 
-A collector that reads container stdout can still pick up those lines. A collector that only reads the
-application logger's file misses them. If you also enable the SQL logger, the same statement can appear twice.
+```properties
+spring.jpa.show-sql=true
+logging.level.org.hibernate.SQL=INFO
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  jpa:
+    show-sql: true
+logging:
+  level:
+    org.hibernate.SQL: INFO
+```
+
+  </Tab>
+</Tabs>
+
+After investigating a slow checkout, you restore the SQL logger to `INFO`. The next order still prints SQL
+in the container console. Every query still costs a console write, and the application's log filters and
+formatting rules have no effect on those lines.
+
+A collector that reads only the application log file misses this output. An empty search there can make it
+look as though SQL output stopped.
 
 ## What to change
 
