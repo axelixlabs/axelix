@@ -136,6 +136,9 @@ public class ActuatorEndpoints implements Iterable<ActuatorEndpoint> {
     public static final ActuatorEndpoint VALIDATE_QUARTZ_TRIGGER_PARAMETERS =
             endpoint("/axelix-quartz/validateTriggerParameters", HttpMethod.POST);
 
+    // Spring Batch
+    public static final ActuatorEndpoint GET_SPRING_BATCH_JOBS = endpoint("/axelix-spring-batch", HttpMethod.GET);
+
     // @Scheduled tasks
     public static final ActuatorEndpoint GET_SCHEDULED_TASKS = endpoint("/axelix-scheduled-tasks", HttpMethod.GET);
     public static final ActuatorEndpoint MODIFY_CRON_EXPRESSION_SCHEDULED_TASK =

@@ -212,6 +212,8 @@ public final class MasterWebEndpoints {
             null);
 
     // Spring Batch
+    public static final MasterWebEndpoint SPRING_BATCH_JOBS_READ =
+            register("spring-batch:read-jobs", HttpMethod.GET, ApiPaths.SpringBatchApi.JOBS, null);
     public static final MasterWebEndpoint SPRING_BATCH_EXECUTION_HISTORY_READ = register(
             "spring-batch:read-execution-history", HttpMethod.GET, ApiPaths.SpringBatchApi.EXECUTION_HISTORY, null);
 
