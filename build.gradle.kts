@@ -321,9 +321,11 @@ configure(publishableModules) {
     }
 
     gradle.taskGraph.whenReady {
-        val isPublishing = allTasks.any { it is PublishToMavenRepository }
-
-        signing.isRequired = isPublishing
+        // Gradle plugin tests publish to a local test repository and should run without release signing keys.
+        signing.isRequired = allTasks.any {
+            it is PublishToMavenRepository &&
+                !(it.repository.name == "functionalTest" && it.repository.url.scheme == "file")
+        }
 
         if (signing.isRequired && (signingKey == null || signingPassword == null)) {
             throw GradleException(
