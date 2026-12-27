@@ -356,6 +356,13 @@ public class EndpointProbersAutoConfiguration {
                 instanceRegistry, ActuatorEndpoints.VALIDATE_QUARTZ_TRIGGER_PARAMETERS, tokenProvider, httpClient);
     }
 
+    // Spring Batch
+    @Bean
+    public ProxyingEndpointProber getSpringBatchJobsEndpointProber() {
+        return new ProxyingEndpointProber(
+                instanceRegistry, ActuatorEndpoints.GET_SPRING_BATCH_JOBS, tokenProvider, httpClient);
+    }
+
     // Scheduled tasks
     @Bean
     public ProxyingEndpointProber getScheduledTasksEndpointProber() {

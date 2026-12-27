@@ -26,6 +26,7 @@ dependencies {
     // Axelix Spring Boot 4 starter (lockstep version, resolved from mavenLocal).
     implementation("com.axelixlabs:axelix-spring-boot-4-starter:1.5.0-SNAPSHOT")
     implementation("org.springframework.boot:spring-boot-starter-quartz")
+    implementation("org.springframework.boot:spring-boot-starter-batch")
 
     // Stateless gateway: no database, JDBC driver or data starter.
     implementation("org.springframework.boot:spring-boot-starter-web")

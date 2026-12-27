@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.master.api.external.endpoint.instance;
 
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -24,21 +26,34 @@ import org.springframework.web.bind.annotation.RequestParam;
 import com.axelixlabs.axelix.master.api.external.ApiPaths;
 import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
 import com.axelixlabs.axelix.master.api.external.response.springbatch.SpringBatchExecutionHistoryResponse;
+import com.axelixlabs.axelix.master.domain.ActuatorEndpoints;
+import com.axelixlabs.axelix.master.domain.http.NoHttpPayload;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.batch.SpringBatchExecutionHistoryService;
+import com.axelixlabs.axelix.master.service.transport.EndpointInvoker;
 
 /**
- * The API for retrieving Spring Batch job execution history.
+ * The API for retrieving Spring Batch jobs and job execution history.
  *
  * @author Nikita Kirillov
  */
 @ExternalApiRestController
 public class SpringBatchApi {
 
+    private final EndpointInvoker endpointInvoker;
     private final SpringBatchExecutionHistoryService springBatchExecutionHistoryService;
 
-    public SpringBatchApi(SpringBatchExecutionHistoryService springBatchExecutionHistoryService) {
+    public SpringBatchApi(
+            EndpointInvoker endpointInvoker, SpringBatchExecutionHistoryService springBatchExecutionHistoryService) {
+        this.endpointInvoker = endpointInvoker;
         this.springBatchExecutionHistoryService = springBatchExecutionHistoryService;
+    }
+
+    @GetMapping(path = ApiPaths.SpringBatchApi.JOBS)
+    public ResponseEntity<byte[]> getJobs(@PathVariable("instanceId") String instanceId) {
+        byte[] body = endpointInvoker.invoke(
+                InstanceId.of(instanceId), ActuatorEndpoints.GET_SPRING_BATCH_JOBS, NoHttpPayload.INSTANCE);
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(body);
     }
 
     /**

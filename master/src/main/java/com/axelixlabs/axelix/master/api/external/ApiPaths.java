@@ -371,6 +371,11 @@ public final class ApiPaths {
     public static final class SpringBatchApi {
 
         /**
+         * Endpoint to retrieve Spring Batch jobs and current executions from an instance.
+         */
+        public static final String JOBS = "/spring-batch/{instanceId}/jobs";
+
+        /**
          * Endpoint to retrieve Spring Batch job execution history.
          */
         public static final String EXECUTION_HISTORY = "/spring-batch/{instanceId}/history";

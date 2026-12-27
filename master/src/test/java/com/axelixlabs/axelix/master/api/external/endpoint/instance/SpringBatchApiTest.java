@@ -17,11 +17,16 @@
  */
 package com.axelixlabs.axelix.master.api.external.endpoint.instance;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
+import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -31,10 +36,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.master.api.external.response.springbatch.SpringBatchExecutionHistoryResponse;
 import com.axelixlabs.axelix.master.api.external.response.springbatch.SpringBatchExecutionHistoryResponse.Summary;
+import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.SpringBatchExecutionResult;
 import com.axelixlabs.axelix.master.domain.SpringBatchExecutionResult.StepExecution;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
@@ -55,6 +62,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class SpringBatchApiTest extends AbstractProtectedEndpointTest {
 
+    private static final String BATCH_JOBS_JSON = "{\"jobs\":[],\"executions\":[]}";
     private static final String GROUP_ID = "com.axelixlabs";
     private static final String ARTIFACT_ID = "sample-app";
     private static final String BEAN_NAME = "importJob";
@@ -72,16 +80,49 @@ class SpringBatchApiTest extends AbstractProtectedEndpointTest {
     @Autowired
     private SpringBatchExecutionResultRepository executionResultRepository;
 
+    private MockWebServer server;
+
     @BeforeEach
-    void prepare() {
-        registry.register(TestInstanceFactory.create(instanceId, GROUP_ID, ARTIFACT_ID));
+    void prepare() throws IOException {
+        server = new MockWebServer();
+        server.start();
+        registry.register(TestInstanceFactory.withApplicationId(
+                instanceId, server.url("/actuator").toString(), ApplicationId.of(GROUP_ID, ARTIFACT_ID)));
     }
 
     @AfterEach
-    void cleanup() {
+    void cleanup() throws IOException {
         registry.deRegister(InstanceId.of(instanceId));
         executionResultRepository.deleteAllById(storedObservationIds);
         storedObservationIds.clear();
+        server.shutdown();
+    }
+
+    @Nested
+    class GetJobs {
+
+        @Test
+        void shouldProxyTheJobsAndCurrentExecutions() throws InterruptedException {
+            // given.
+            server.enqueue(new MockResponse().setBody(BATCH_JOBS_JSON).addHeader("Content-Type", "application/json"));
+            IdentityAwareRestTestClient viewer = restClient.asViewer();
+
+            // when.
+            EntityExchangeResult<String> response = viewer.get()
+                    .uri("/api/external/spring-batch/{instanceId}/jobs", instanceId)
+                    .exchange()
+                    .returnResult(String.class);
+
+            // then.
+            assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+            assertThat(response.getResponseBody()).isEqualTo(BATCH_JOBS_JSON);
+            RecordedRequest request = server.takeRequest(5, TimeUnit.SECONDS);
+            assertThat(request.getMethod()).isEqualTo("GET");
+            assertThat(request.getPath()).isEqualTo("/actuator/axelix-spring-batch");
+            assertThat(request.getHeader("Authorization")).startsWith("Bearer ");
+            assertSuccessfulCallback(MasterWebEndpoints.SPRING_BATCH_JOBS_READ, viewer.getActor());
+        }
     }
 
     @Nested
@@ -237,9 +278,13 @@ class SpringBatchApiTest extends AbstractProtectedEndpointTest {
 
     @Override
     protected Set<TestableMasterWebEndpoint> endpointsUnderTest() {
-        return Set.of(new TestableMasterWebEndpoint(
-                MasterWebEndpoints.SPRING_BATCH_EXECUTION_HISTORY_READ,
-                "/api/external/spring-batch/00000000-0000-0000-0000-000000000001/history"
-                        + "?beanName=importJob&jobName=import"));
+        return Set.of(
+                new TestableMasterWebEndpoint(
+                        MasterWebEndpoints.SPRING_BATCH_JOBS_READ,
+                        "/api/external/spring-batch/00000000-0000-0000-0000-000000000001/jobs"),
+                new TestableMasterWebEndpoint(
+                        MasterWebEndpoints.SPRING_BATCH_EXECUTION_HISTORY_READ,
+                        "/api/external/spring-batch/00000000-0000-0000-0000-000000000001/history"
+                                + "?beanName=importJob&jobName=import"));
     }
 }
