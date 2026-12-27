@@ -17,7 +17,7 @@
  */
 import { useTranslation } from "react-i18next";
 
-import { HintTooltip } from "@/components";
+import { FindingTooltip } from "@/components";
 import type { IPropertyRisk, TPropertyRiskKind } from "@/helpers";
 import { EPropertyTriageTag } from "@/models";
 
@@ -38,41 +38,16 @@ const KIND_STYLES: Record<TPropertyRiskKind, string> = {
 
 export const RiskChip = ({ risk }: IProps) => {
     const { t } = useTranslation();
-    const { reason, hint, kind } = risk;
-
-    const kindClass = KIND_STYLES[risk.kind];
-    const label = t(`Environments.triageTags.${kind}`);
-    const hintLabel =
-        kind === EPropertyTriageTag.DANGEROUS ? t("Environments.recommended") : t("Environments.replacedBy");
-
     return (
-        <>
-            <HintTooltip
-                placement="right"
-                content={
-                    <div className={`${styles.Tooltip} ${kindClass}`}>
-                        <div className={`TextUltraSmall ${styles.TooltipLabel}`}>
-                            <div className={styles.TooltipDot} />
-
-                            {label}
-                        </div>
-
-                        <div>{reason}</div>
-
-                        {hint && (
-                            <div className="TextUltraSmall">
-                                <div className={styles.TooltipHintLabel}>{hintLabel}</div>
-                                <div className={styles.TooltipHintValue}>{hint}</div>
-                            </div>
-                        )}
-                    </div>
-                }
+        <FindingTooltip finding={risk.finding}>
+            <button
+                type="button"
+                className={`${styles.Chip} ${KIND_STYLES[risk.kind]}`}
+                onClick={(event) => event.stopPropagation()}
             >
-                <span className={`${styles.Chip} ${kindClass}`}>
-                    <span className={styles.ChipDot} />
-                    {label}
-                </span>
-            </HintTooltip>
-        </>
+                <span className={styles.ChipDot} />
+                {t(`Environments.triageTags.${risk.kind}`)}
+            </button>
+        </FindingTooltip>
     );
 };

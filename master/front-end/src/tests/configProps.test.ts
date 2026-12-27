@@ -18,7 +18,7 @@
 import { describe, expect, it } from "vitest";
 
 import { filterConfigPropsBeans } from "@/helpers";
-import type { IConfigPropsBean } from "@/models";
+import type { IConfigPropsBean, IConfigPropsProperty } from "@/models";
 
 describe("Filter configProps", () => {
     const beans: IConfigPropsBean[] = [
@@ -114,10 +114,18 @@ describe("Filter configProps", () => {
 });
 
 describe("Dangerous configProps filter", () => {
-    const dangerous = {
+    const dangerous: IConfigPropsProperty = {
         key: "openInView",
         value: "true",
-        dangerousValue: { rationale: "OSIV is enabled", alternativeExample: "false" },
+        dangerousValue: {
+            findingId: "AXLX-1000",
+            title: "Open Session in View is enabled",
+            category: "CONFIGURATION",
+            concern: "PERFORMANCE",
+            severity: 3,
+            rationale: "The persistence context stays open after the transaction ends.",
+            alternativeExample: "false",
+        },
     };
     const beans: IConfigPropsBean[] = [
         { beanName: "jpa", prefix: "spring.jpa", properties: [dangerous, { key: "showSql", value: "false" }] },

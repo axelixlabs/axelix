@@ -140,6 +140,22 @@
             "commitTimestamp": "Horodatage du commit"
         }
     },
+    "FindingTooltip": {
+        "category": "Catégorie",
+        "concern": "Enjeu",
+        "severity": "Gravité",
+        "categories": {
+            "CONFIGURATION": "Configuration",
+            "JPA": "JPA",
+            "SPRING_BOOT": "Spring Boot",
+            "DEPENDENCIES": "Dépendances"
+        },
+        "concerns": {
+            "SECURITY": "Sécurité",
+            "PERFORMANCE": "Performances",
+            "RELIABILITY": "Fiabilité"
+        }
+    },
     "Environments": {
         "activeProfiles": "Profils :",
         "primaryProperty": "Active",

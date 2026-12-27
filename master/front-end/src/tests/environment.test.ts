@@ -26,7 +26,13 @@ import {
     propertyRisks,
     splitProperties,
 } from "@/helpers";
-import { EDeprecationLevel, EPropertyTriageTag, type IEnvProperty, type IEnvironmentPropertySource } from "@/models";
+import {
+    EDeprecationLevel,
+    EPropertyTriageTag,
+    type IEnvProperty,
+    type IEnvironmentPropertySource,
+    type IFinding,
+} from "@/models";
 
 const namesOf = (properties: IEnvProperty[]): string[] => properties.map(({ name }) => name);
 
@@ -183,24 +189,56 @@ describe("Triage classification", () => {
 
     const dangerous: IEnvProperty = {
         ...base("spring.h2.console.enabled"),
-        dangerousValue: { rationale: "Unauthenticated SQL console", alternativeExample: "false" },
+        dangerousValue: {
+            findingId: "AXLX-1018",
+            title: "The H2 Console is enabled",
+            category: "CONFIGURATION",
+            concern: "SECURITY",
+            severity: 4,
+            rationale: "The console provides a SQL editor over HTTP.",
+            alternativeExample: "false",
+        },
+    };
+    const warning: IFinding = {
+        findingId: "AXLX-1025",
+        title: "A configuration property is deprecated",
+        category: "CONFIGURATION",
+        concern: "RELIABILITY",
+        severity: 2,
+        rationale: "A future version may remove the property.",
+    };
+    const error: IFinding = {
+        ...warning,
+        findingId: "AXLX-1026",
+        title: "A configuration property is no longer supported",
+        severity: 4,
+        rationale: "The library no longer binds this property.",
     };
     const depError: IEnvProperty = {
         ...base("spring.datasource.initialization-mode"),
-        deprecation: { message: "Removed", level: EDeprecationLevel.ERROR, replacedBy: "spring.sql.init.mode" },
+        deprecation: {
+            message: "Removed",
+            level: EDeprecationLevel.ERROR,
+            finding: error,
+            replacedBy: "spring.sql.init.mode",
+        },
     };
     const depWarn: IEnvProperty = {
         ...base("spring.redis.host"),
-        deprecation: { message: "Relocated", level: EDeprecationLevel.WARNING, replacedBy: "spring.data.redis.host" },
+        deprecation: {
+            message: "Relocated",
+            level: EDeprecationLevel.WARNING,
+            finding: warning,
+            replacedBy: "spring.data.redis.host",
+        },
     };
     const depWithoutReplacement: IEnvProperty = {
         ...base("management.metrics.export.prometheus.enabled"),
-        deprecation: { message: "Renamed", level: EDeprecationLevel.WARNING },
+        deprecation: { message: "Renamed", level: EDeprecationLevel.WARNING, finding: warning },
     };
     const dangerousAndDeprecated: IEnvProperty = {
-        ...base("spring.jpa.open-in-view"),
-        dangerousValue: { rationale: "Open Session In View", alternativeExample: "false" },
-        deprecation: { message: "Legacy", level: EDeprecationLevel.WARNING },
+        ...dangerous,
+        deprecation: { message: "Legacy", level: EDeprecationLevel.WARNING, finding: warning },
     };
 
     const propertySources: IEnvironmentPropertySource[] = [
@@ -217,17 +255,36 @@ describe("Triage classification", () => {
         expect(countTriageTag(propertySources, EPropertyTriageTag.DEPRECATED_WARNING)).toBe(2);
     });
 
-    it("Omits the replacement hint when a deprecated property has no replacement", () => {
+    it("Shows the finding even when no replacement is available", () => {
         expect(propertyRisks(depWithoutReplacement)).toEqual([
-            { kind: EPropertyTriageTag.DEPRECATED_WARNING, reason: "Renamed", hint: null },
+            { kind: EPropertyTriageTag.DEPRECATED_WARNING, finding: warning },
         ]);
     });
 
     it("Lists the dangerous risk before the deprecation when a property carries both", () => {
-        expect(propertyRisks(dangerousAndDeprecated).map((risk) => risk.kind)).toEqual([
-            EPropertyTriageTag.DANGEROUS,
-            EPropertyTriageTag.DEPRECATED_WARNING,
+        expect(propertyRisks(dangerousAndDeprecated)).toEqual([
+            { kind: EPropertyTriageTag.DANGEROUS, finding: dangerous.dangerousValue },
+            { kind: EPropertyTriageTag.DEPRECATED_WARNING, finding: warning },
         ]);
+    });
+
+    it("Excludes overridden deprecations from chips and counts", () => {
+        // given.
+        const overridden = {
+            ...base("spring.redis.host"),
+            isPrimary: false,
+            deprecation: { message: "Relocated", level: EDeprecationLevel.WARNING },
+        };
+        const sources = [{ name: "defaults", description: null, properties: [overridden] }];
+
+        // when.
+        const risks = propertyRisks(overridden);
+
+        // then.
+        expect(risks).toEqual([]);
+        expect(isFlaggedProperty(overridden)).toBe(false);
+        expect(countTriageTag(sources, EPropertyTriageTag.DEPRECATED_WARNING)).toBe(0);
+        expect(countTriageTag(sources, EPropertyTriageTag.SUPPRESSED)).toBe(1);
     });
 
     it("Flags a property that carries any risk", () => {

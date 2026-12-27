@@ -178,12 +178,16 @@ export interface ISiderMenuItem {
     feature?: EInstanceFeature;
 }
 
-export interface IDangerousValue {
-    /**
-     * The reason the resolved value is considered dangerous.
-     */
+export interface IFinding {
+    findingId: string;
+    category: "CONFIGURATION" | "JPA" | "SPRING_BOOT" | "DEPENDENCIES";
+    title: string;
+    concern: "SECURITY" | "PERFORMANCE" | "RELIABILITY";
+    severity: 1 | 2 | 3 | 4 | 5;
     rationale: string;
+}
 
+export interface IDangerousValue extends IFinding {
     /**
      * A safer value to use instead, when one can be suggested.
      */

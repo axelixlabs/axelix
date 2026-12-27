@@ -140,6 +140,22 @@
             "commitTimestamp": "Время комита"
         }
     },
+    "FindingTooltip": {
+        "category": "Категория",
+        "concern": "Аспект",
+        "severity": "Серьёзность",
+        "categories": {
+            "CONFIGURATION": "Конфигурация",
+            "JPA": "JPA",
+            "SPRING_BOOT": "Spring Boot",
+            "DEPENDENCIES": "Зависимости"
+        },
+        "concerns": {
+            "SECURITY": "Безопасность",
+            "PERFORMANCE": "Производительность",
+            "RELIABILITY": "Надёжность"
+        }
+    },
     "Environments": {
         "activeProfiles": "Профили:",
         "primaryProperty": "Активное",

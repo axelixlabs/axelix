@@ -1,0 +1,83 @@
+.Tooltip:global(.ant-tooltip) {
+    width: min(432px, 100vw - var(--axelix-space-8));
+    filter: drop-shadow(0 2px 4px rgb(16 24 40 / 16%)) drop-shadow(0 12px 32px rgb(16 24 40 / 16%));
+}
+
+.Tooltip .Content {
+    padding: var(--axelix-space-5);
+    border-radius: var(--axelix-border-radius-large);
+    font-family: var(--axelix-font-family);
+    font-size: var(--axelix-font-size-body);
+    line-height: var(--axelix-line-height-normal);
+    color: var(--axelix-white);
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+
+    h3 {
+        margin: var(--axelix-space-2) 0;
+        font-size: var(--axelix-font-size-subtitle);
+        font-weight: var(--axelix-font-weight-semibold);
+        line-height: var(--axelix-line-height-tight);
+    }
+
+    p {
+        color: var(--axelix-grey-300);
+    }
+
+    dl {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: var(--axelix-space-3);
+        margin-top: var(--axelix-space-4);
+        padding-top: var(--axelix-space-4);
+        border-top: 1px solid var(--axelix-grey-700);
+    }
+
+    dt {
+        color: var(--axelix-grey-400);
+        font-size: var(--axelix-font-size-caption);
+    }
+
+    dd {
+        margin-top: var(--axelix-space-1);
+        font-weight: var(--axelix-font-weight-medium);
+    }
+}
+
+.Code,
+.Score {
+    display: flex;
+    align-items: center;
+    gap: var(--axelix-space-2);
+}
+
+.Code {
+    color: var(--axelix-green-200);
+    font-family: var(--axelix-font-family-code);
+    font-size: var(--axelix-font-size-caption);
+    font-weight: var(--axelix-font-weight-semibold);
+    letter-spacing: 0.04em;
+}
+
+.Meter {
+    display: flex;
+    gap: 2px;
+
+    span {
+        width: 6px;
+        height: 12px;
+        border-radius: 2px;
+        background-color: var(--axelix-grey-600);
+    }
+
+    .Filled {
+        background-color: currentcolor;
+    }
+}
+
+.Denominator {
+    margin-left: 2px;
+    color: var(--axelix-grey-400);
+    font-weight: var(--axelix-font-weight-regular);
+}

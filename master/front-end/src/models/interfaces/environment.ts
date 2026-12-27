@@ -15,7 +15,7 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { EDeprecationLevel, EPropertyInjectionType, IDangerousValue } from "@/models";
+import type { EDeprecationLevel, EPropertyInjectionType, IDangerousValue, IFinding } from "@/models";
 
 export interface IDeprecation {
     /**
@@ -32,6 +32,9 @@ export interface IDeprecation {
      * The name of the property that supersedes the deprecated one, when any.
      */
     replacedBy?: string;
+
+    /** Only the effective occurrence of the property carries a finding. */
+    finding?: IFinding;
 }
 
 export interface IInjectionPoint {

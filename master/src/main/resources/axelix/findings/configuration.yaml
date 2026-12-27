@@ -202,3 +202,19 @@ AXLX-1024:
     A batch fetch size of 0 or 1 prevents Hibernate from loading multiple associations together.
     Accessing lazy associations in a loop can then trigger a separate query for each parent entity
     (the N+1 problem).
+
+AXLX-1025:
+  title: A configuration property is deprecated
+  concern: RELIABILITY
+  severity: 2
+  rationale: >-
+    The library still binds this property, but a future version may remove it. Upgrading before
+    migrating the property can change application behavior unexpectedly.
+
+AXLX-1026:
+  title: A configuration property is no longer supported
+  concern: RELIABILITY
+  severity: 4
+  rationale: >-
+    The library no longer binds this property. The application may start successfully but use a
+    default value instead of the configured value.

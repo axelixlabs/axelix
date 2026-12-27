@@ -1,0 +1,56 @@
+---
+title: AXLX-1026. A configuration property is no longer supported
+description: "Why an application can start successfully while ignoring a setting you still supply."
+---
+
+<UpcomingReleaseNotice />
+
+Axelix reports this finding when the highest-priority definition of a property has a deprecation level
+of `error` in Spring Boot configuration metadata. The library no longer binds that key. Application code
+that reads the key directly from the environment can still see its value.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Reliability | 4 (High) |
+
+Suppose a log collector watches `/var/log/orders` and the service sets `logging.path` to that directory.
+Spring Boot 4.2.0 no longer uses this key. With the default logging configuration and no other setting
+that enables file logging, the service writes to the console only. Requests can succeed while the
+collector receives no new entries.
+
+## What to change
+
+Check the library's migration guide for a replacement. If the feature was removed, review how the
+application should behave without it. For the logging example, replace `logging.path` with
+`logging.file.path` and make sure the service can write to the directory.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+logging.file.path=/var/log/orders
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+logging:
+  file:
+    path: /var/log/orders
+```
+
+  </Tab>
+</Tabs>
+
+If you also set `logging.file.name`, that setting takes precedence. With only the directory configured,
+restart the service in a test environment and check for fresh startup entries in
+`/var/log/orders/spring.log`. Verify that the collector receives those entries.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [AXLX-1025. A configuration property is deprecated](./axlx-1025.mdx)
+- [Spring Boot file logging](https://docs.spring.io/spring-boot/reference/features/logging.html#features.logging.file-output)

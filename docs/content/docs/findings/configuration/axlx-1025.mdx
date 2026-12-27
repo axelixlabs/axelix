@@ -1,0 +1,56 @@
+---
+title: AXLX-1025. A configuration property is deprecated
+description: "How to migrate a setting while the library still accepts the old property name."
+---
+
+<UpcomingReleaseNotice />
+
+Axelix reports this finding when the highest-priority definition of a property has a deprecation level
+of `warning` in Spring Boot configuration metadata. A deprecation without an explicit level also counts
+as a warning. Lower-priority definitions of the same key do not produce additional findings.
+
+## Why it matters
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Reliability | 2 (Low) |
+
+An upgrade can change how a service behaves even if you deploy the same configuration. For example,
+Spring Boot 4.0.6 still accepts `logging.file.max-size` for its default Logback file appender.
+Spring Boot 4.2.0 drops support for that key. If you use it to rotate logs at 50 MB, the upgraded service
+can start rotating them at the default 10 MB instead.
+
+## What to change
+
+Check the replacement in the library's configuration metadata and confirm that your current version
+accepts it. For the Logback example, replace `logging.file.max-size` before upgrading.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+logging.logback.rollingpolicy.max-file-size=50MB
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+logging:
+  logback:
+    rollingpolicy:
+      max-file-size: 50MB
+```
+
+  </Tab>
+</Tabs>
+
+With file logging enabled, run the same workload in a test environment before and after the upgrade.
+Generate enough log output in one day to trigger size-based rotation. Check the active file size just
+before rollover. It should reach about 50 MB in both versions.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [AXLX-1026. A configuration property is no longer supported](./axlx-1026.mdx)
+- [Spring Boot configuration metadata](https://docs.spring.io/spring-boot/specification/configuration-metadata/format.html)

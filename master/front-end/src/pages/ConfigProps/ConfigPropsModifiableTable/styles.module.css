@@ -17,12 +17,19 @@
 }
 
 .KeyChunk {
-    column-gap: 8px;
+    flex-wrap: wrap;
+    gap: var(--axelix-space-2);
 }
 
 .ValueChunk {
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    gap: var(--axelix-space-1);
+}
+
+.Recommendation {
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-600);
 }
 
 .Prefix {

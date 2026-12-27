@@ -140,6 +140,22 @@
             "commitTimestamp": "Commit-Zeitpunkt"
         }
     },
+    "FindingTooltip": {
+        "category": "Kategorie",
+        "concern": "Qualitätsmerkmal",
+        "severity": "Schweregrad",
+        "categories": {
+            "CONFIGURATION": "Konfiguration",
+            "JPA": "JPA",
+            "SPRING_BOOT": "Spring Boot",
+            "DEPENDENCIES": "Abhängigkeiten"
+        },
+        "concerns": {
+            "SECURITY": "Sicherheit",
+            "PERFORMANCE": "Leistung",
+            "RELIABILITY": "Zuverlässigkeit"
+        }
+    },
     "Environments": {
         "activeProfiles": "Profile:",
         "primaryProperty": "Aktiv",
