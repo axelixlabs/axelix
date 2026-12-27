@@ -51,7 +51,7 @@ specDocuments.forEach { document ->
         inputSpec.set(document.absolutePath)
         outputDir.set(outputRoot.absolutePath)
         cleanupOutput.set(true)
-        modelPackage.set("com.axelixlabs.axelix.master.api.external.contract.response")
+        modelPackage.set("com.axelixlabs.axelix.master.api.external.contract")
 
         globalProperties.set(mapOf("models" to "", "modelDocs" to "false", "modelTests" to "false"))
 
