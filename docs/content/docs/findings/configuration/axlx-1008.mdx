@@ -1,29 +1,59 @@
 ---
 title: AXLX-1008. Error responses include stack traces
-description: "Why an HTTP error can reveal the call stack of the code that handled the request."
+description: "How a stack trace in an HTTP response can help an attacker identify server libraries and narrow down their versions."
 ---
 
-Axelix flags `spring.web.error.include-stacktrace` on Spring Boot 4 or `server.error.include-stacktrace` on
-Spring Boot 2 and 3 when the effective value is `always`. Spring Boot can then include the `trace` field in its
-default error response when the information is available.
+Axelix flags `spring.web.error.include-stacktrace` (Spring Boot 4) or `server.error.include-stacktrace`
+(Spring Boot 2.3 through 3.x) when the effective value is `always`. These settings govern Spring Boot's
+default error response. Custom exception handlers can build their own responses.
 
 ## Why it matters
+
+**TL;DR** A stack trace can help an attacker narrow down which library versions a service uses and
+which known vulnerabilities might apply.
 
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Security | 3 (Moderate) |
 
-A failed order lookup can return the names of controller methods, service classes and database libraries. A
-caller who only needs to know that the order was unavailable can see how the request moved through your
-application.
+An invoice service runs on Spring Boot 4 with embedded Tomcat. A developer leaves stack traces enabled
+after troubleshooting a failed download.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.web.error.include-stacktrace=always
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  web:
+    error:
+      include-stacktrace: always
+```
+
+  </Tab>
+</Tabs>
+
+Most downloads return a PDF. When an invoice file is missing and the exception reaches Spring Boot's
+default error handler, the caller can receive a 500 response with this line in the JSON `trace` field.
+
+```text
+at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:128)
+```
+
+The class name reveals that Tomcat handled the request. Method names and source line numbers can change
+between releases, so the call stack can narrow down the version. Even if several releases share the same
+trace, an attacker can use those clues to identify published vulnerabilities that might affect the service.
 
 ## What to change
 
-Set the stack trace policy to `never`. Keep diagnostic traces in access-controlled logs and return a request ID
-that support staff can use to find the failure.
-
-In an integration test, send a request that causes an exception. Check that Spring Boot's default error
-response omits `trace`.
+Set `include-stacktrace` to `never` to omit the `trace` field. Keep stack traces in access-controlled logs
+and give callers a request ID for support.
 
 ### Spring Boot 4
 
@@ -47,7 +77,7 @@ spring:
   </Tab>
 </Tabs>
 
-### Spring Boot 2 and 3
+### Spring Boot 2.3 through 3.x
 
 <Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
   <Tab value="application.properties">
@@ -71,7 +101,6 @@ server:
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [AXLX-1021. Clients can request stack traces in error responses](./axlx-1021.mdx)
 - [Spring Boot 4 application properties](https://docs.spring.io/spring-boot/4.0/appendix/application-properties/index.html)
 - [Spring Boot 3.5 application properties](https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html)
