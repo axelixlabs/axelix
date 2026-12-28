@@ -38,18 +38,12 @@
   text-wrap: pretty;
 }
 
-/* The spread keeps its desktop width and scrolls sideways on narrow screens. */
-.Scroller {
-  width: 100%;
-  overflow-x: auto;
-  padding-block: 8px 24px;
-}
-
 .Book {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  min-width: 960px;
+  container-type: inline-size;
+  padding-block: 8px 24px;
 }
 
 .Tabs {
@@ -165,22 +159,28 @@
   pointer-events: none;
 }
 
-.Footer {
-  display: flex;
-  justify-content: flex-end;
+@container (width < 1024px) {
+  .Spread {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .Page,
+  .Spine {
+    display: none;
+  }
 }
 
-.TurnButton {
-  padding: 10px 16px;
-  border-radius: 10px;
-  border: 1px solid var(--axelix-line-3);
-  background-color: var(--axelix-paper);
-  font-size: 14px;
-  font-weight: 500;
-  transition: border-color 0.2s;
+@container (width < 620px) {
+  .Tab {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding-inline: 6px;
+    font-size: 13px;
+  }
 
-  &:hover {
-    border-color: var(--axelix-green-500);
+  .TabFile {
+    display: none;
   }
 }
 

@@ -37,14 +37,15 @@ export const QualityGate = () => {
     const [target, setTarget] = useState<number | null>(null);
     // Snaps the page back to the right without animating it after the index changes.
     const [resetting, setResetting] = useState(false);
+    const page = useRef<HTMLDivElement>(null);
     const flipTimer = useRef<number | undefined>(undefined);
 
     useEffect(() => () => window.clearTimeout(flipTimer.current), []);
 
-    const count = QUALITY_EXAMPLES.length;
     const flipping = target !== null;
     const current = QUALITY_EXAMPLES[index];
-    const next = QUALITY_EXAMPLES[target ?? (index + 1) % count];
+    const activeIndex = target ?? index;
+    const active = QUALITY_EXAMPLES[activeIndex];
 
     const showWithoutAnimation = (newIndex: number) => {
         setIndex(newIndex);
@@ -57,11 +58,15 @@ export const QualityGate = () => {
         if (flipping || newIndex === index) {
             return;
         }
+        // The stacked layout hides the turning page, so switch examples immediately.
+        if (!page.current?.offsetWidth) {
+            setIndex(newIndex);
+            return;
+        }
         setTarget(newIndex);
         flipTimer.current = window.setTimeout(() => showWithoutAnimation(newIndex), FLIP_DURATION_MS);
     };
 
-    const activeIndex = target ?? index;
     const pageClassName = [styles.Page, flipping ? styles.Flipping : "", resetting ? styles.Resetting : ""].join(" ");
 
     return (
@@ -79,48 +84,36 @@ export const QualityGate = () => {
                     </p>
                 </div>
 
-                <div className={styles.Scroller}>
-                    <div className={styles.Book}>
-                        <div className={styles.Tabs}>
-                            {QUALITY_EXAMPLES.map(({ tab, file }, tabIndex) => (
-                                <button
-                                    key={tab}
-                                    type="button"
-                                    aria-pressed={tabIndex === activeIndex}
-                                    className={`${styles.Tab} ${tabIndex === activeIndex ? styles.TabActive : ""}`}
-                                    onClick={() => turnPageTo(tabIndex)}
-                                >
-                                    <span>{tab}</span>
-                                    <span className={styles.TabFile}>{file}</span>
-                                </button>
-                            ))}
-                        </div>
-
-                        <div className={styles.Spread}>
-                            <FindingsPage example={current} />
-                            <CodePage example={next} />
-                            <div className={pageClassName}>
-                                <div className={styles.Face}>
-                                    <CodePage example={current} />
-                                    <div className={styles.FrontShade} />
-                                </div>
-                                <div className={`${styles.Face} ${styles.Back}`}>
-                                    <FindingsPage example={next} />
-                                    <div className={styles.BackShade} />
-                                </div>
-                            </div>
-                            <div className={styles.Spine} />
-                        </div>
-
-                        <div className={styles.Footer}>
+                <div className={styles.Book}>
+                    <div className={styles.Tabs}>
+                        {QUALITY_EXAMPLES.map(({ tab, file }, tabIndex) => (
                             <button
+                                key={tab}
                                 type="button"
-                                className={styles.TurnButton}
-                                onClick={() => turnPageTo((index + 1) % count)}
+                                aria-pressed={tabIndex === activeIndex}
+                                className={`${styles.Tab} ${tabIndex === activeIndex ? styles.TabActive : ""}`}
+                                onClick={() => turnPageTo(tabIndex)}
                             >
-                                Turn the page →
+                                <span>{tab}</span>
+                                <span className={styles.TabFile}>{file}</span>
                             </button>
+                        ))}
+                    </div>
+
+                    <div className={styles.Spread}>
+                        <FindingsPage example={current} />
+                        <CodePage example={active} />
+                        <div ref={page} className={pageClassName}>
+                            <div className={styles.Face}>
+                                <CodePage example={current} />
+                                <div className={styles.FrontShade} />
+                            </div>
+                            <div className={`${styles.Face} ${styles.Back}`}>
+                                <FindingsPage example={active} />
+                                <div className={styles.BackShade} />
+                            </div>
                         </div>
+                        <div className={styles.Spine} />
                     </div>
                 </div>
             </div>

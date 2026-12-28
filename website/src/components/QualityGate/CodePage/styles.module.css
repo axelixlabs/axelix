@@ -69,3 +69,44 @@
   padding-right: 16px;
   white-space: pre;
 }
+
+@container (width < 1024px) {
+  .MainWrapper {
+    height: auto;
+    border-radius: 0 0 16px 16px;
+    overflow-wrap: anywhere;
+  }
+
+  .Header {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .Path,
+  .Summary {
+    white-space: normal;
+  }
+
+  .Lines {
+    flex: none;
+  }
+
+  .Line {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+
+  .LineNumber {
+    align-self: start;
+    height: 21px;
+    padding-right: 8px;
+  }
+
+  .Code {
+    white-space: pre-wrap;
+  }
+
+  /* Keep the leading indentation on the same line as the first token. */
+  .Code > span:first-child {
+    white-space: pre;
+  }
+}
