@@ -7,7 +7,7 @@ description: Prepare an Axelix minor lockstep release — the pre-release housek
 
 Axelix minors are **lockstep** releases: every component (starters, plugins, Master JAR/Docker/Helm) ships
 together under one `X.Y.0` version, marked by a `vX.Y.0` tag on `master`. The authoritative procedure lives in
-`docs/docs/more/development/releases.mdx` — read it before starting; if it disagrees with this skill, the docs
+`docs/content/docs/more/development/releases.mdx` — read it before starting; if it disagrees with this skill, the docs
 win and this skill should be updated.
 
 This skill covers three phases. Figure out from the conversation which one the user is in; if the target
@@ -86,7 +86,7 @@ them so the developer edits instead of starting from scratch.
    - **Noteworthy changes** — not breaking, but users should know (behavior changes, defaults within the
      contract, deprecations, notable dependency upgrades).
    - **Breaking changes** — defined by the compatibility contract in
-     `docs/docs/more/compatibility-and-versioning.mdx`, *not* by Java-level API diffs. Breaking means:
+     `docs/content/docs/more/compatibility-and-versioning.mdx`, *not* by Java-level API diffs. Breaking means:
      changes to Master's **configuration contract** (property names, default values, types — for both the
      Helm chart and the standalone JAR; the contract promises these change only in majors, so finding one in
      a minor is a red flag to raise with the user), or revisited **interaction protocols** between components
@@ -106,20 +106,18 @@ even when the user only asked for release notes, and even when the diff looks tr
 1. Go through **every** change collected in step 2, not only the ones that made it into the notes.
    **Noteworthy changes** and **Breaking changes** are the prime suspects, but a **New feature** can also
    supersede a documented manual procedure.
-2. For each change, hunt `docs/docs/` for statements the change invalidates: grep for the affected property
+2. For each change, hunt `docs/content/docs/` for statements the change invalidates: grep for the affected property
    names, endpoints, class names, and UI wording, and skim the pages of the affected component. You are
    looking for text that was true on `vPREV` but is no longer true on `master`.
 3. For every stale spot found, you **must** propose a treatment — silently leaving it is not an option:
    - If a whole section describes behavior that from `X.Y.0` on is no longer required or was replaced
      (e.g. a manual step the release now automates), keep the section for users on older versions and mark
-     it with `<LegacyNotice version="X.Y.0" />` directly under its heading (imported from
-     `@site/src/components`, sibling of the Released/Upcoming notices). `X.Y.0` is the release being cut —
+     it with `<LegacyNotice version="X.Y.0" />` directly under its heading. `X.Y.0` is the release being cut —
      the first version where the section stops applying.
    - If the text is simply wrong going forward (changed default, renamed property, different behavior),
      propose a rewrite of the text itself so it correctly informs users about the change.
-   - Every touched English page has a Russian mirror under
-     `docs/i18n/ru/docusaurus-plugin-content-docs/current/` — treat both, or the docs CI build fails on the
-     `ru` locale.
+   - Follow [docs-writer](../docs-writer/SKILL.md) §8 for the affected locales. Include each translation
+     in the audit and use [axelix-localization](../axelix-localization/SKILL.md) for translated prose.
 4. Report the findings as a list (code change → affected page/section → suggested treatment), get the
    user's agreement, and apply the edits as working-tree changes only — like everything else in this skill,
    the user commits. If the audit finds nothing stale, say explicitly that it ran and came back clean;
@@ -143,14 +141,11 @@ While a minor is in development, docs sections shipping with it carry an `<Upcom
 `<ReleasedInNotice version="X.Y.0" />` — where `X.Y.0` is the version **just released**, not the new
 snapshot.
 
-- Find every usage: `grep -rn "UpcomingReleaseNotice" docs/`.
-- In each page, replace the JSX usage **and** swap the import (`UpcomingReleaseNotice` →
-  `ReleasedInNotice`, both come from `@site/src/components`).
-- Every English page under `docs/docs/` has a mirrored Russian copy under
-  `docs/i18n/ru/docusaurus-plugin-content-docs/current/` — update both, or the docs CI build fails on the
-  `ru` locale.
+- Search all locales with `rg -n 'UpcomingReleaseNotice' docs/content/docs -g '*.mdx'`.
+- Replace the notice in English and every published translation of the affected section. Fumadocs
+  provides these components globally. Preserve the examples in `more/versions-in-docs*.mdx` in every language.
 - All existing notices should belong to the release just cut (they were added for it); if a notice looks
   like it belongs to a *future* release, stop and ask the user instead of converting it.
-- Verify: the grep above must come back empty for `docs/docs/` and the ru mirror when done.
+- Repeat the search and verify that only examples remain. Check that the release version matches across locales.
 
 Verify with the same greps as Phase 1, show the summary, let the user commit.

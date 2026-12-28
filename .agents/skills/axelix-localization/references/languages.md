@@ -14,9 +14,17 @@ If no convention exists, use `de-DE`, professional technical prose, and `Sie` wh
 
 If no convention exists, use broadly understandable Spanish and neutral instructions, avoiding regional idioms. Record the actual runtime locale variant separately: do not silently equate generic `es` with `es-ES` or `es-MX`. If direct address is necessary and no project rule exists, use formal `usted` consistently. Use natural sentence capitalization and punctuation. Do not mix regional technical vocabulary within a feature.
 
-## Russian and other languages
+## Russian
 
-For Russian, inspect accepted `ru.json` strings and `.ru.mdx` pages before choosing terminology and formality. Existing translations are consistency evidence, not proof of correctness. For other languages, derive a small locale profile from project examples and explicit user preferences; state remaining assumptions. Apply the same semantic and structural review workflow to every language.
+Inspect accepted `ru.json` strings and `.ru.mdx` pages before choosing terminology and formality. Use natural Russian word order and punctuation. Follow neighbouring pages when deciding which framework terms to retain in English.
+
+## Turkish
+
+Follow existing `.tr.mdx` pages. Use professional Turkish and polite plural imperatives for instructions (for example, `seçin`). Preserve dotted and dotless I in prose. Keep identifiers intact by placing suffixes on a surrounding noun when possible, as in `application.yaml dosyasında`. Preserve explicit heading IDs such as `[#what-the-page-shows]` when translating the heading.
+
+## Other languages
+
+Derive terminology, formality and regional conventions from project examples and explicit user preferences. State remaining assumptions. Apply the same semantic and structural review workflow to every language.
 
 ## Glossary record format
 

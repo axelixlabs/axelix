@@ -1,15 +1,15 @@
 ---
 name: docs-writer
-description: Writes and updates user-facing Axelix documentation — Fumadocs `.mdx` pages in `docs/content/docs/`, always as an English page plus its `.ru.mdx` twin — for anything implemented in `master/` (the Axelix backend), `sbs/` (the Spring Boot Starter modules), `plugins/` (the build plugins), or surfaced in `master/front-end/` (the UI). Covers every kind of page, such as UI screens (Beans, Scheduled Tasks, Wallboard), setup and configuration references (Configuring Master, Authentication, starter and build plugin configuration), step-by-step walkthroughs (Getting Started), and troubleshooting entries. Use this skill whenever the user asks to document, write docs for, describe, or explain something for the Axelix docs site, and equally for keeping existing pages current - updating, refreshing, syncing, or fixing a page after a code change, a renamed property, a new UI control, or a removed feature. Trigger phrases include "document the X feature", "write docs for X", "document the configuration of X", "add a troubleshooting entry for X", "update the docs for X", "the X page is outdated", "sync docs with PR #N", "actualize the X docs". Prefer this skill over generic Markdown writing whenever the output goes into `docs/content/docs/`.
+description: Write or update user-facing Axelix Fumadocs pages in docs/content/docs/ in English and all configured docs locales by default. Use for UI screens, setup, configuration, walkthroughs, concepts, and troubleshooting grounded in master/, master/front-end/, sbs/, and plugins/. Use when asked to document a feature, fix outdated guidance, or sync docs with a PR, renamed property, UI change, or release. Use axelix-localization for translations and finding-docs-writer for individual findings.
 ---
 
 # docs-writer
 
-This skill helps you author or update one Fumadocs page at a time for the Axelix documentation site (`docs/content/docs/`), describing real functionality that lives in `master/`, `sbs/`, `plugins/`, or — for UI-surfaced features — `master/front-end/`. Every page exists in two languages: `<page>.mdx` (English) and `<page>.ru.mdx` (Russian). The audience is everyone who uses Axelix in daily work: developers, testers, team leads, operators, and managers. It is not the people hacking on Axelix internals. A team lead skimming "what can my team do here" should land cleanly; an operator hunting a config key should land cleanly; both should feel the page was written for them.
+This skill helps you author or update one Fumadocs page at a time for the Axelix documentation site (`docs/content/docs/`), describing real functionality that lives in `master/`, `sbs/`, `plugins/`, or — for UI-surfaced features — `master/front-end/`. Write English first and keep all configured docs locales in sync (§8). The audience is everyone who uses Axelix in daily work: developers, testers, team leads, operators, and managers. It is not the people hacking on Axelix internals. A team lead skimming "what can my team do here" should land cleanly; an operator hunting a config key should land cleanly; both should feel the page was written for them.
 
 The single most important rule: **everything you write must be backed by source code you actually read.** No invented endpoints, no fabricated configuration keys, no marketing claims. If you're unsure, say so plainly or omit it. Documentation that lies costs users hours of debugging trust.
 
-**Before writing or editing MDX, read `references/fumadocs.md`.** It holds the site mechanics (frontmatter, sidebar, components, images, tabs, admonitions, links), the page template, and the mechanical checklist.
+**Before writing or editing MDX, determine the locale scope (§8) and read [Fumadocs mechanics](references/fumadocs.md).** It holds the site mechanics (frontmatter, sidebar, components, images, tabs, admonitions, links), the page template, and the mechanical checklist.
 
 ## When this skill applies
 
@@ -28,7 +28,7 @@ Follow these steps in order. Don't skip the source-reading step — it's the who
 
 Confirm exactly **one** target: a UI screen, a master subsystem, a starter or build-plugin behavior, a setup task, or one problem a user hits. If the user names something vague ("the auth thing"), narrow it: the master-side sign-in options, the starter-side JWT signing key, or the roles table on the authentication page? Documenting the wrong thing wastes everyone's time.
 
-**Mode.** Grep `docs/content/docs/` for the topic first — if a fitting page exists, you are in **Update** mode even if the user said "write docs". Don't create a duplicate. In Update mode, read the existing `.mdx` and `.ru.mdx` in full before touching the source. If the user pointed at a PR or commit, read its diff (`gh pr diff <number>`, `git show <sha>`); if they pointed at a class, read its source file, plus `git log -p -- <path-to-file>` for recent changes. This tells you which claims on the page are now at risk.
+**Mode.** Grep `docs/content/docs/` for the topic first — if a fitting page exists, you are in **Update** mode even if the user said "write docs". Don't create a duplicate. In Update mode, read the English page and each existing translation in scope in full before touching the source. If the user pointed at a PR or commit, read its diff (`gh pr diff <number>`, `git show <sha>`); if they pointed at a class, read its source file, plus `git log -p -- <path-to-file>` for recent changes. This tells you which claims on the page are now at risk.
 
 **Kind of page.** Decide what the page describes, because that decides what you read in §2 and which template blocks you use. A page can mix kinds.
 
@@ -66,7 +66,7 @@ Read the front-end to understand **behavior** (what is counted, filtered, hidden
 
 - Locate the screen and components under `master/front-end/src/pages/...` and `master/front-end/src/components/...`.
 - Cross-check the API call in `master/front-end/src/api/...` or `master/front-end/src/services/...` to confirm which master endpoint feeds the screen.
-- **When the text names a UI label, copy it verbatim** (a state such as **Active** / **Suppressed**, an action button). Name only the labels the reader needs to act or to recognize a state. Labels go through `master/front-end/src/i18n/`: the JSX gives you the key (`t('beans.scope.title')`), the displayed string lives in `master/front-end/src/i18n/locales/en.json` — and `ru.json` for the Russian page. Resolve the key before quoting it — never paraphrase, and never quote a translation key as if it were a label.
+- **When the text names a UI label, copy it verbatim** (a state such as **Active** / **Suppressed**, an action button). Name only the labels the reader needs to act or to recognize a state. Labels go through `master/front-end/src/i18n/`: the JSX gives you the key (`t('beans.scope.title')`), the displayed string comes from `master/front-end/src/i18n/locales/<locale>.json` or the UI fallback (§8). Resolve the key before quoting it — never paraphrase, and never quote a translation key as if it were a label.
 - Note conditional rendering, empty/error/loading states, feature flags, role-gated controls.
 - Note navigation paths: route definitions in `master/front-end/src/routes/` tell you the URL structure to reference.
 
@@ -92,9 +92,9 @@ Skip this step when creating a page. When updating:
 2. **Edit surgically.** Change only the outdated and missing parts. Keep the page's structure, section order, and existing style (§5) — even if you would have written it differently. Don't polish neighbouring sections. One exception: remove em dashes from the prose of the whole English page, not only from the parts you changed (§9).
 
    **Exception: a UI page in the old, interface-describing style** (sections per screen area, bold lists of columns and labels, inline icons, accordions, search counters) is *outdated* even when every fact is right. Rewrite its UI part into the functional shape from §1 and §5. Keep configuration, sanitization, MCP, and legacy sections as they are, apart from fixing facts and em dashes.
-3. **Protect anchors.** Other pages link to headings (`page.mdx#some-heading`). Before renaming or removing a heading, Grep `docs/content/docs/` for the anchor and fix every incoming link, in both languages.
+3. **Protect anchors.** Other pages link to headings (`page.mdx#some-heading`). Before renaming or removing a heading, check its explicit ID or generated slug in each affected locale. Search `docs/content/docs/` for incoming links and keep them working.
 4. **Mark releases.** A section that appears in a specific release gets a released-in notice; one that is merged but not released yet gets an upcoming notice; one that no longer applies from some release gets a legacy notice instead of silent deletion, when readers on older versions still need it. Take versions from the code/release history, never guess. Syntax is in the reference.
-5. **Mirror to Russian.** Apply the same corrections to `.ru.mdx` at the same place in the page (§8).
+5. **Update translations.** Apply the same corrections to the corresponding passages in each target locale (§8).
 
 In the handoff, list each changed fact as *old → new — source file*.
 
@@ -102,7 +102,7 @@ In the handoff, list each changed fact as *old → new — source file*.
 
 The site structure changes over time, so read it instead of assuming it: `docs/content/docs/meta.json` lists the top-level sections, and each folder's `meta.json` lists its pages in sidebar order. Put the page where its neighbours cover the same kind of thing.
 
-- Every page is a pair: `<page>.mdx` and `<page>.ru.mdx` in the same folder, and both `meta.json` and `meta.ru.json` list it (see the reference).
+- Keep `<page>.mdx` and its `<page>.<locale>.mdx` translations together. Register the same page slug in each applicable sidebar (see the reference).
 - Don't create a new folder when an existing one fits. A bigger topic gets its own folder when it needs co-located files (styles, small components) next to it.
 - If the same feature ships in several starters (Spring Boot 2 / 3 / 4), write **one** page; surface version-specific differences with tabs — don't fork the page.
 - If the site already has a page that collects problems and fixes, a new problem is a new numbered section there, not a new page.
@@ -151,15 +151,15 @@ Pages should look cared-for: consistent spacing, sensible heading hierarchy, scr
 
 When two conflict, the higher one wins. A short, plain section that states the truth beats a beautiful one that hand-waves. Don't pad sections to balance the page. Don't add emoji or callouts as decoration — they earn their place only when they speed up scanning (a ✅/❌ in a compatibility table). Read the page aloud as if briefing a new teammate: if a sentence exists only to make the page "feel substantial", cut it.
 
-### 8. Russian twin — always in the same pass
+### 8. Keep translations in sync
 
-Every create or update touches both `<page>.mdx` and `<page>.ru.mdx` (plus both `meta` files when the sidebar changes). Write English first, then produce the Russian page from it:
+Honour explicit language limits. For individual findings, follow [finding-docs-writer](../finding-docs-writer/SKILL.md). For regular pages, default to English and every locale in `prefixedLocales` from `docs/src/lib/constants.mjs`, including missing translations of the page. Pass the English page and target locales to [axelix-localization](../axelix-localization/SKILL.md).
 
-- **Same skeleton.** Same sections in the same order, same images, same tabs, same tables, same notices, same links. A reader switching languages mid-page should land in the same place.
-- **Translated:** `title`, `description`, headings, prose, table descriptions, image alt text and captions, admonition titles. **Not translated:** code, commands, property keys, class and annotation names (`@Scheduled`, `TaskScheduler`), role and authority names (`EDITOR`, `SCHEDULED_TASKS_MODIFY`), file names, tab labels that name files or tools.
-- **UI labels** come from `master/front-end/src/i18n/locales/ru.json`, exactly as the Russian UI shows them. Where the UI has no Russian string, use the wording already established in sibling `.ru.mdx` pages.
-- **Links and anchors** follow the rules in the reference: links go to the base `.mdx`, anchors are slugs of the Russian headings.
-- Natural Russian, not a word-for-word calque. The voice rules in §9 apply to both languages.
+- Finalize the English page, then translate directly from it into each target language. Follow the localization skill's terminology guidance, blind review, back-translation and bilingual comparison for each locale.
+- Keep sections in the same order, with equivalent images, tabs, tables, notices and link destinations. Preserve explicit heading IDs and check generated anchors against the destination in that locale.
+- Translate titles, descriptions, headings, prose, table descriptions, image alt text, captions and notice text. Preserve code, commands, keys, identifiers, authority names, filenames and tool names.
+- Quote the exact Master UI label for the locale or its verified fallback. The docs and Master UI support different sets of languages.
+- Carry the intent of §9 into idiomatic local prose. Apply English punctuation and readability rules only to English.
 
 ### 9. Voice and tone
 
@@ -189,7 +189,7 @@ The existing docs are professional but not stiff. Aim for the same register:
 
 **Don't sound AI-generated.** Watch for the machine register and cut it:
 
-- **No em dashes in English pages.** Use a comma, colon, period, or parentheses instead. This applies to every new page and to the whole prose of any existing page you edit (§3); headings keep their text, because anchors depend on it. Russian pages keep the dash where Russian grammar needs it ("Master — это…").
+- **No em dashes in English pages.** Use a comma, colon, period, or parentheses instead. This applies to every new page and to the whole prose of any existing page you edit (§3); headings keep their text, because anchors depend on it. Follow local punctuation conventions in translations.
 - **Repeated three-part constructions.** "X, Y, and Z" and "no A, no B, no C" pile up. Sometimes one example is enough.
 - **Padding adverbs.** "Essentially", "genuinely", "specifically", "actually", "particularly" — drop them if the meaning survives.
 - **Throat-clearing transitions.** "It's worth noting that", "In practice", "Importantly" — just say the thing.
@@ -211,15 +211,15 @@ Before reporting the page as done:
 
 - Re-read the draft against the source. Every concrete claim (labels, property keys, defaults, versions, roles, commands, conditional behavior) must be traceable to a file you read. On configuration pages, check every row of every property table against the properties class.
 - Check frontmatter in every locale you edit. Write the page title and description as plain text. Fumadocs reuses the description below the title and in Previous and Next cards. Put passages that need emphasis, inline code, or links in the MDX body.
-- Run the **mechanical checklist** from `references/fumadocs.md`: frontmatter, links, images, admonitions, sidebar, EN/RU parity, build.
-- **Anchors:** if you renamed a heading, every incoming link in both languages is fixed.
+- Run the **mechanical checklist** from `references/fumadocs.md`: frontmatter, links, images, admonitions, sidebar, parity with English for each target locale, build.
+- **Anchors:** if you renamed a heading, every incoming link in each affected locale still works.
 - **Style-consistency pass** (§5): parallel sections use the same wording shape, examples, anchors, and admonitions.
 - **Em dashes:** `grep -n "—"` on the English page finds none outside headings and code.
 - **Cold read.** Read the page top to bottom as a Spring Boot developer who has never seen the Axelix source. Mark every sentence you couldn't restate in your own words, every term used before it's explained, and every place where you'd ask "so what do I type?" and the page doesn't say. Fix the wording; never fix it by inventing a fact.
 - Sanity scan: any phrase that sounds like marketing — cut it.
 - If the change affects supported versions or environments, mention the compatibility page to the user; edit it only if they asked.
 
-Tell the user: which files you wrote or edited (EN, RU, meta), what source files you grounded each section in, the changed facts (Update mode), and any honest gaps — screenshots that are missing or stale, behaviors you couldn't confirm, version constraints worth a maintainer's double-check.
+Tell the user: which locales, pages and sidebar files you changed, which translation checks ran for each locale, what source files you grounded each section in, the changed facts (Update mode), and any honest gaps — screenshots that are missing or stale, behaviors you couldn't confirm, version constraints worth a maintainer's double-check.
 
 ## Anti-patterns to avoid
 

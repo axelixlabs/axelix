@@ -4,14 +4,14 @@ How pages in `docs/content/docs/` are built. The principles of *what* to write l
 
 ## Files and frontmatter
 
-- Every page is a pair in the same folder: `<page>.mdx` (English) and `<page>.ru.mdx` (Russian).
+- Keep English in `<page>.mdx` and each translation in `<page>.<locale>.mdx` in the same folder. Use the locale codes from `docs/src/lib/constants.mjs` within the task's scope.
 - Every page starts with frontmatter holding `title` and a quoted `description`. Nothing else is used.
 - There is no `# H1` in the body: Fumadocs renders `title` as the page heading.
 - Filenames are lowercase and hyphenated, matching neighbours.
 
 ## Sidebar: `meta.json`
 
-Each folder has a `meta.json` and a `meta.ru.json`. The order of `pages` is the order in the sidebar; entries are file names without `.mdx`; `"...name"` inlines a subfolder's pages. **A page that isn't listed in `pages` doesn't appear in the sidebar.** Add a new page to both files at the same slot:
+Use `meta.json` for English and `meta.<locale>.json` for each translation. The order of `pages` sets sidebar order. Entries use the base filename without locale or extension. `"...name"` inlines a subfolder's pages. Register a new page in the same relative position in each sidebar in scope.
 
 ```json
 {
@@ -21,19 +21,19 @@ Each folder has a `meta.json` and a `meta.ru.json`. The order of `pages` is the 
 }
 ```
 
-- A new folder gets both meta files; `title` in `meta.ru.json` is Russian.
+- For a new folder or a section's first translation, create the applicable metadata and check the parent entries up to the root. Localize titles and section separators. Keep page and folder slugs unchanged.
 - Never add `"root": true`: it splits the single site-wide sidebar.
 - Never put link entries like `[Name](/url)` into `pages` for internal pages: they hijack the sidebar from the real page.
-- The root `docs/content/docs/meta.json` holds the `---Section---` separators. Touch it only when adding a new top-level topic.
+- The root `docs/content/docs/meta*.json` files hold the `---Section---` separators. Edit them only when the top-level navigation changes for that locale.
 
 ## Components
 
-Available on every page **without imports** (`docs/src/components/mdx.tsx`): `Tabs`, `Tab`, `Image`, `ReleasedInNotice`, `UpcomingReleaseNotice`, `LegacyNotice`, `ScreenshotsNotice`, plus the Fumadocs defaults. Import only co-located files that already exist next to the page (`import styles from './styles.module.css';`, a small `.tsx`). Some older `.ru.mdx` pages still import `Tab, Tabs`; don't copy that, and don't clean it up unless asked.
+Available on every page **without imports** (`docs/src/components/mdx.tsx`): `Tabs`, `Tab`, `Image`, `ReleasedInNotice`, `UpcomingReleaseNotice`, `LegacyNotice`, `ScreenshotsNotice`, plus the Fumadocs defaults. Import only co-located files that already exist next to the page (`import styles from './styles.module.css';`, a small `.tsx`). Some older pages still import `Tab, Tabs`; don't copy that, and don't clean it up unless asked.
 
 ## Images and icons
 
 - Files live in `docs/public/img/`; link them from the site root: `/img/feature/<area>/<file>.png`.
-- Screenshots go inside `ScreenshotsNotice`, with the caption line right below it. Alt text describes what the image shows in 4–8 words. The Russian page uses `text="Скриншоты соответствуют последнему минорному релизу Axelix."`.
+- Screenshots go inside `ScreenshotsNotice`, with the caption line right below it. Alt text describes what the image shows in 4–8 words. Localize the notice's `text`, caption and alt text using neighbouring pages as a guide.
 
   ```mdx
   <ScreenshotsNotice text="Screenshots show the latest minor release of Axelix.">
@@ -91,13 +91,13 @@ Place directly under the heading they qualify:
 
 - `<ReleasedInNotice version="1.1.0" />` — the section exists since that release.
 - `<UpcomingReleaseNotice />` — merged, not released yet. Swap for `ReleasedInNotice` once it ships.
-- `<LegacyNotice version="1.2.0" reason={<>Why it no longer applies.</>} />` — only needed before that release. `reason` is optional; localize it on the `.ru.mdx` page.
+- `<LegacyNotice version="1.2.0" reason={<>Why it no longer applies.</>} />` — only needed before that release. Localize the optional `reason` in each translation and preserve the version.
 
 ## Links
 
 - Link other pages by relative path to the `.mdx` file, extension included, optional anchor: `../../setting-up-master-ui/mcp/mcp-tools.mdx#instance-introspection`.
-- From a `.ru.mdx` page, still link the base `.mdx` file, never `.ru.mdx`; Fumadocs resolves the locale.
-- Anchors are slugs of heading text. On a Russian page they are slugs of its Russian headings (`authentication.mdx#роли-и-полномочия`).
+- Link to the base `.mdx` file in every language. Fumadocs resolves the locale.
+- Check the destination heading in the target locale. Preserve explicit IDs such as `## Roller ve yetkiler [#roles-and-authorities]` and link to `authentication.mdx#roles-and-authorities`. Otherwise use the slug generated from the localized heading, such as `authentication.mdx#роли-и-полномочия` for `## Роли и полномочия`.
 
 ## Page template
 
@@ -190,15 +190,15 @@ page for the full set of options. Don't copy the reference table here.]
 - [[Page title]](../../[topic]/[page].mdx)
 ````
 
-The `.ru.mdx` twin is the same file translated per SKILL.md §8.
+Apply the same template to each translation in scope.
 
 ## Mechanical checklist
 
 - Read the complete `title` and quoted `description` in each edited locale, including continuation lines. Both fields must read as plain text. For example, write META-INF/axelix-info.properties without surrounding backticks.
 - No `# H1` or imports of global components.
-- Every link targets an existing `.mdx` file, every `#anchor` matches a heading on the target page, no link ends in `.ru.mdx`.
+- Internal page links use base `.mdx` paths and resolve to the intended page and heading in each locale.
 - Every `/img/...` path exists under `docs/public/img/`.
 - Only admonition types mapped in `docs/source.config.ts`.
-- A new page is listed in both `meta.json` and `meta.ru.json`, at the same slot.
-- EN and RU have the same headings count, images, tabs, tables, notices, and links.
+- Each page is reachable in the correct order through the sidebar for every locale in scope.
+- Compare each target file with English for section order, images, tabs, tables, notices, code and link destinations. A page served through English fallback does not count as a translation.
 - `cd docs && npm run build` passes. If you can't run it, say so in the handoff; don't claim the page builds.

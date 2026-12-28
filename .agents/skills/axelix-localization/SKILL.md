@@ -1,6 +1,6 @@
 ---
 name: axelix-localization
-description: Translate, update, or review Axelix documentation and UI localization using English as canonical source, shared terminology, independent subagent reviews, back-translation, and structural checks. Use for French, German, Spanish, Russian, or other locale catalogs and translated MDX pages, including translation drift and cross-language consistency. Does not replace implementation work for unrelated UI changes or English-only documentation authoring.
+description: Translate, update, or review Axelix documentation and UI localization from English using shared terminology, independent subagent reviews, back-translation, and structural checks. Use for Russian, French, German, Spanish, Turkish, and other configured locales, including translations that accompany new or updated docs, translation drift, and consistency across MDX pages and UI catalogs.
 ---
 
 # Axelix localization
@@ -9,12 +9,11 @@ Produce technically faithful, natural translations of Axelix docs and UI. Englis
 
 ## Scope and source contract
 
-1. Identify requested pages or UI keys, target locales, and whether the task is translation, update, or review. Keep unrelated languages and source text unchanged unless requested.
-2. Read repository instructions and existing locale conventions. Inspect:
-   - Docs: `docs/content/docs/`, `docs/src/lib/constants.mjs`, `docs/src/lib/i18n.ts`, localized navigation metadata, and site UI translations.
-   - Product UI: `master/front-end/src/i18n/locales/en.json`, target catalogs, `master/front-end/src/i18n/i18n.js`, calling components, and the language selector.
-   These paths are starting points; verify the current implementation rather than assuming this list is exhaustive.
-3. For docs, read [Fumadocs mechanics](../docs-writer/references/fumadocs.md). Apply [docs-writer](../docs-writer/SKILL.md) when authoring or correcting canonical product documentation. Its English/Russian pairing convention does not require creating unrelated Russian changes during a French-only translation request. Preserve English wording and structure during translation; do not import English editorial rules into target-language grammar.
+1. Take the pages or UI keys, target locales and task (translation, update or review) from the user or calling skill. Explicit user scope takes precedence. Otherwise, when asked to localize without named languages, target all configured non-English locales for the relevant surface. Apply the same review process regardless of subject matter. For a Turkish-only translation, read English and change only Turkish files.
+2. Discover locales separately for the docs site and Master UI. Check the current configuration on each task.
+   - **Docs.** Read `DEFAULT_LOCALE` and `prefixedLocales` in `docs/src/lib/constants.mjs` and confirm registration in `docs/src/lib/i18n.ts`. The site currently serves English (`en`), Russian (`ru`), French (`fr`), German (`de`), Spanish (`es`) and Turkish (`tr`). Check localized navigation under `docs/content/docs/` and site UI strings.
+   - **Master UI.** Check resources and fallback in `master/front-end/src/i18n/i18n.js`, the selector in `master/front-end/src/components/LanguageSwitcher/`, the calling components and `master/front-end/src/i18n/locales/`. Master currently offers English, German, French and Russian. A docs translation does not require enabling a new UI language.
+3. For docs, read [Fumadocs mechanics](../docs-writer/references/fumadocs.md). Preserve the English source during translation and use natural target-language grammar.
 4. Read the implementation where a label or claim is ambiguous. Build a source contract covering actions, actors, negation, prerequisites, permissions, quantities, units, defaults, versions, warnings, and causal or temporal conditions. Include relevant UI key-to-label mappings.
 5. Record the English revision (commit plus dirty-source status, or content digest), file/key scope, glossary decisions, and locale conventions in working notes. Record the final reviewed target revision or digest as well. Keep these notes and intermediate review artifacts outside published content, normally in a temporary task directory. Use an existing translation tracking convention if present; do not invent a repository-wide tracking system.
 
@@ -28,7 +27,7 @@ Maintain one shared terminology record for docs and UI with: English term, techn
 
 Preserve Axelix, Spring Boot, Java identifiers, API names, configuration keys, authorities, paths, command flags, and executable examples. Translate explanatory prose and human-facing titles. Translate code comments or sample display text only when requested and without changing runnable behavior. Resolve technical senses such as Spring bean versus ordinary bean, JVM thread versus discussion thread, and service instance versus object instance.
 
-Use exact target UI labels in docs. If no translated UI label exists, identify the mismatch and retain the actual visible label rather than inventing a button name. Do not treat an English screenshot as a target-language screenshot.
+Use exact target UI labels in docs. If a language or key is unavailable, verify the fallback and quote the visible label. For example, Spanish and Turkish docs currently use English Master button names in translated prose. Report missing labels. Do not treat an English screenshot as a target-language screenshot.
 
 ## Translation and independent review
 

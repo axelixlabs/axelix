@@ -43,8 +43,13 @@ code, configuration, logs, or observable behavior.
 Read the existing `docs/content/docs/findings/<category>/axlx-NNNN.mdx` if present and a nearby page in the
 same category. Use the sidebar spelling (`spring_boot.yaml` maps to `spring-boot/`). Keep updates focused.
 For site edits, follow the [Fumadocs mechanics](../docs-writer/references/fumadocs.md) for MDX, links, tabs,
-and build checks. Follow the finding section's existing locales and the user's requested scope. Register new
-pages in the relevant category's `meta.json` in ID order.
+and build checks. Register new pages in the category sidebar in ID order.
+
+Follow the user's locale scope. By default, use the languages already published for this section.
+Check the section's sidebar files and neighbouring pages. Findings currently publish in English only.
+When translations are requested or maintained, use [axelix-localization](../axelix-localization/SKILL.md)
+on the reviewed English page for each target locale. Keep the finding ID, severity and code unchanged.
+Check that each translated page is reachable through its localized sidebar.
 
 - **Frontmatter and lead.** Use `AXLX-NNNN. Catalog title` and a plain-text description naming the consequence.
   Define the problem and state the exact condition under which Axelix reports it. Include exceptions
