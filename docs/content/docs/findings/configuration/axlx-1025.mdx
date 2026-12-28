@@ -1,0 +1,121 @@
+---
+title: AXLX-1025. Bean definition overriding is enabled
+description: "How a library update can replace a service's payment client and cause checkout requests to miss their deadline."
+---
+
+<UpcomingReleaseNotice />
+
+Axelix flags `spring.main.allow-bean-definition-overriding` when its effective value is `true`.
+Axelix skips masked values and reports the setting even if Spring never replaces a bean definition.
+
+## Why it matters
+
+**TL;DR** When two bean definitions share a name, Spring can replace the first and start the service
+with a different implementation or different settings.
+
+| Category | Concern | Severity |
+|---|---|---|
+| Configuration | Reliability | 3 (Moderate) |
+
+A checkout service enables overriding to resolve a bean name conflict with a shared library.
+The setting applies to the entire application context.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.main.allow-bean-definition-overriding=true
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  main:
+    allow-bean-definition-overriding: true
+```
+
+  </Tab>
+</Tabs>
+
+The service gives its payment client a **two-second read timeout** so it can return an error before
+the caller's five-second deadline. A new version of the payments starter adds a
+default client with a **30-second read timeout**.
+
+```java
+@Configuration(proxyBeanMethods = false)
+class CheckoutConfiguration {
+
+    @Bean
+    PaymentClient paymentClient() {
+        return new PaymentClient(Duration.ofSeconds(2));
+    }
+}
+
+@AutoConfiguration
+class PaymentAutoConfiguration {
+
+    @Bean
+    PaymentClient paymentClient() {
+        return new PaymentClient(Duration.ofSeconds(30));
+    }
+}
+```
+
+By default, Spring uses the `@Bean` method name as the bean name. Both methods register `paymentClient`.
+Spring Boot processes the starter's auto-configuration after the service's configuration, so the
+starter's definition replaces the service's. Checkout still gets a `PaymentClient` and starts normally.
+
+Fast payments still succeed. If the provider takes ten seconds to respond, the caller now gives up
+after five seconds while checkout is still waiting for the payment result.
+
+## What to change
+
+Resolve duplicate bean names before disabling overriding. If you maintain the payments starter,
+make its default client conditional in `PaymentAutoConfiguration`.
+
+```java
+@Bean
+@ConditionalOnMissingBean
+PaymentClient paymentClient() {
+    return new PaymentClient(Duration.ofSeconds(30));
+}
+```
+
+Spring Boot checks the method's return type. Since checkout already defines a `PaymentClient`, the
+starter skips its default and checkout keeps its two-second timeout.
+
+For a third-party starter, you can exclude `PaymentAutoConfiguration` from the application if it
+provides no other beans you need.
+
+Once you've resolved all conflicts, remove the setting to restore Spring Boot's default or disable
+overriding explicitly.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.main.allow-bean-definition-overriding=false
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  main:
+    allow-bean-definition-overriding: false
+```
+
+  </Tab>
+</Tabs>
+
+If both methods try to register `paymentClient` again, Spring Boot rejects the conflict at startup
+with `BeanDefinitionOverrideException`.
+
+## See also
+
+- [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
+- [Overriding beans in Spring Framework](https://docs.spring.io/spring-framework/reference/core/beans/definition.html#beans-definition-overriding)
+- [Bean conditions in Spring Boot auto-configuration](https://docs.spring.io/spring-boot/reference/features/developing-auto-configuration.html#features.developing-auto-configuration.condition-annotations.bean-conditions)
