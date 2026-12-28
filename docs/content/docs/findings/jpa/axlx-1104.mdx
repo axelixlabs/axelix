@@ -1,40 +1,120 @@
 ---
 title: AXLX-1104. The @OneToMany association is unidirectional
-description: "Why saving children can require extra writes when only the parent maps the relationship."
+description: "Why Hibernate can update every order line just after inserting it and how to save each line in one write."
 ---
 
-[Entities Map](../../features/spring-framework/entities-map.mdx) reports **Unidirectional @OneToMany** when a
-`@OneToMany` mapping has no `mappedBy` value. This includes mappings that specify a `@JoinColumn` on the
-collection.
+Axelix flags `@OneToMany` when `mappedBy` is missing or empty. By default, JPA uses a join table
+to link the parent to its children. Adding `@JoinColumn` to the collection moves the foreign key
+to the child table, but the parent still owns the relationship.
 
 ## Why it matters
+
+**TL;DR** Saving a parent can make Hibernate write each child twice, first to insert it and then
+to set its foreign key.
 
 | Category | Concern | Severity |
 |---|---|---|
 | JPA | Performance | 2 (Low) |
 
-Suppose an order contains 50 lines. Hibernate may need a join table to link them to the order. With a join
-column on the collection, it can instead issue extra updates to set the order ID after inserting the lines.
+A warehouse imports purchase orders from suppliers. The importer always reads an order and its
+lines together, so the developer puts the list on `PurchaseOrder`. Each line already has a nullable
+`order_id` column in the database. The developer uses `@JoinColumn` to reuse it.
+
+```java
+@Entity
+public class PurchaseOrder {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @OneToMany(cascade = CascadeType.PERSIST)
+    @JoinColumn(name = "order_id")
+    private List<OrderLine> lines = new ArrayList<>();
+
+    public void addLine(OrderLine line) {
+        lines.add(line);
+    }
+}
+```
+
+The importer never needs to navigate from a line back to its order, so `OrderLine` has no
+reference to `PurchaseOrder`.
+
+```java
+@Entity
+public class OrderLine {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String sku;
+
+    private int quantity;
+}
+```
+
+For each incoming order, the importer builds a list of new `OrderLine` objects and saves the
+whole order in one transaction.
+
+```java
+PurchaseOrder order = new PurchaseOrder();
+importedLines.forEach(order::addLine);
+entityManager.persist(order);
+```
+
+`CascadeType.PERSIST` tells Hibernate to save each line. But `order_id` belongs to the collection
+mapping on `PurchaseOrder`, so Hibernate inserts each line with just its product code and quantity.
+At flush, it updates each line to set `order_id`.
+
+For one order with 50 lines, Hibernate 6.6 with JDBC batching disabled executes 101 SQL statements.
+
+| Operation | Statements |
+|---|---:|
+| Insert the purchase order | 1 |
+| Insert the order lines | 50 |
+| Set `order_id` on each line | 50 |
+
+Reloading the order shows all 50 lines with the right quantities. A check of the stored data
+misses the 50 extra writes.
 
 ## What to change
 
-If the order line table has an order foreign key, let `OrderLine.order` own the relationship. Use the Java
-attribute name in `mappedBy`.
+Move `@JoinColumn` to a new `order` field on `OrderLine`. This makes the line responsible for
+writing its own foreign key.
 
 ```java
-// Order
-@OneToMany(mappedBy = "order")
-private List<OrderLine> lines = new ArrayList<>();
-
-// OrderLine
 @ManyToOne(fetch = FetchType.LAZY)
-private Order order;
+@JoinColumn(name = "order_id")
+private PurchaseOrder order;
+
+public void setOrder(PurchaseOrder order) {
+    this.order = order;
+}
 ```
 
-When you add a line, set its `order` and add it to the order's `lines` collection. Check the generated SQL
-before changing an existing schema.
+On `PurchaseOrder`, replace `@JoinColumn` with `mappedBy = "order"` on `@OneToMany`. The name
+`order` refers to the Java field `OrderLine.order`. Set that field whenever you add a line.
+
+```java
+@OneToMany(mappedBy = "order", cascade = CascadeType.PERSIST)
+private List<OrderLine> lines = new ArrayList<>();
+
+public void addLine(OrderLine line) {
+    line.setOrder(this);
+    lines.add(line);
+}
+```
+
+The importer still calls `persist(order)` once. Hibernate now includes `order_id` in each line's
+`INSERT`, so the same order takes 51 statements and no follow-up updates.
+
+This example reuses the existing `order_id` column. If your mapping uses a join table, migrate
+its links to the child foreign key before switching mappings.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
 - [AXLX-1100. The association uses eager fetching](./axlx-1100.mdx)
+- [Jakarta Persistence 3.2, §2.12.2. Bidirectional ManyToOne / OneToMany Relationships](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2#bidirectional-manytoone-onetomany-relationships)
