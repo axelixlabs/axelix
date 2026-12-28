@@ -82,19 +82,6 @@ jobs:
             # The image is built locally and is only available on this node.
             test "$(sudo docker info --format '{{.Swarm.Nodes}}')" = 1
 
-            # Include the previous release's static chunks for already-open tabs.
-            static=axelix-docs-next/.next/standalone/.next/static
-            mv "$static" axelix-docs-next/current-static
-            if [ ! -d docs-static ]; then
-              mkdir docs-static
-              for old in axelix-docs axelix-docs-green; do
-                assets="$old/.next/standalone/.next/static"
-                if [ -d "$assets" ]; then cp -a "$assets/." docs-static/; fi
-              done
-            fi
-            cp -a docs-static "$static"
-            cp -a axelix-docs-next/current-static/. "$static/"
-
             version=${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
             sudo docker build -t "localhost/axelix-docs:$version" axelix-docs-next
             sudo VERSION="$version" docker stack deploy --compose-file infra/swarm/docs.yml \
@@ -105,8 +92,6 @@ jobs:
               echo "Swarm rolled back to $deployed" >&2
               exit 1
             fi
-            mv docs-static axelix-docs-next/previous-static
-            mv axelix-docs-next/current-static docs-static
 
             # Attach the existing proxy in place on the first deployment.
             if ! sudo docker network inspect axelix-docs_default -f '{{range .Containers}}{{println .Name}}{{end}}' | grep -qx axelix-nginx; then
