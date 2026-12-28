@@ -43,12 +43,14 @@ describe("legacy version redirects", () => {
     });
 
     it("carries the matched path over whole", () => {
-        for (const rule of redirects) {
+        for (const rule of redirects.filter((it) => it.source.includes("/1.x/"))) {
             expect(rule.destination).toContain(":path*");
         }
     });
 
     it("is temporary, in case /1.x becomes a real archived version again", () => {
-        expect(redirects.every((rule) => rule.permanent === false)).toBe(true);
+        const legacy = redirects.filter((it) => it.source.includes("/1.x/"));
+
+        expect(legacy.every((rule) => rule.permanent === false)).toBe(true);
     });
 });

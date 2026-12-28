@@ -9,7 +9,7 @@ import styles from "./styles.module.css";
 // Mirrors the marketing site's header (website/src/components/Header).
 // Links are absolute because the blog is served under its own basePath.
 const SITE_URL = "https://axelix.io";
-const DOCS_URL = `${SITE_URL}/docs/product/introduction`;
+const DOCS_URL = `${SITE_URL}/docs`;
 const GET_STARTED_HREF = `${SITE_URL}/#install`;
 const ENTERPRISE_HREF = `${SITE_URL}/enterprise`;
 

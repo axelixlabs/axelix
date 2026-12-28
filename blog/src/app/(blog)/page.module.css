@@ -1,7 +1,7 @@
 /* ===================== PAGE HEAD (home hero) ===================== */
 .BlogHero {
   position: relative;
-  padding: 64px 0 8px;
+  padding: 64px 0 30px;
   overflow: hidden;
   text-align: center;
 }
@@ -42,19 +42,9 @@
 .BlogHero h1 .Accent {
   color: var(--accent);
 }
-.BlogHero p.Lede {
-  margin: 22px 0 0;
-  font-size: clamp(16px, 1.4vw, 19px);
-  line-height: 1.5;
-  color: var(--ink-2);
-  max-width: 54ch;
-  margin-left: auto;
-  margin-right: auto;
-  text-wrap: pretty;
-}
 /* Moved here from index-feed.css (was a cross-file override). */
 @media (max-width: 640px) {
   .BlogHero {
-    padding: 40px 0 4px;
+    padding: 40px 0 26px;
   }
 }
