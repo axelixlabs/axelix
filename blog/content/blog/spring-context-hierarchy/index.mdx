@@ -3,7 +3,7 @@ title: "Spring ApplicationContext Hierarchy and a High CVE in Axelix"
 date: 2026-10-26
 authors: ["Mikhail Polivakha"]
 tags: ["Spring Boot", "Security"]
-heroImagePath: /posts/spring-context-hierarchy/preview.png
+heroImagePath: /posts/spring-context-hierarchy/preview.webp
 description: "A JWT bypass in Axelix appeared only when Actuator ran on a separate management port. We look at why, the Spring ApplicationContext hierarchy, who sees whom in it, and why seeing a bean is not the same as owning it."
 metaDescription: "Why a separate Spring Boot management port creates a child ApplicationContext with its own web server and filter chain, and how that caused a JWT bypass in Axelix (GHSA-gq4j-56mw-8f43), fixed in 1.2.1."
 ---
