@@ -1,28 +1,81 @@
 ---
 title: AXLX-1010. Error responses include binding errors
-description: "Why a validation failure can send rejected values and internal field names back to the caller."
+description: "How validation errors can reveal the application's internal data model and echo sensitive input."
 ---
 
-Axelix flags `spring.web.error.include-binding-errors` on Spring Boot 4 or
-`server.error.include-binding-errors` on Spring Boot 2 and 3 when the effective value is `always`. Spring Boot
-can then include the `errors` field in its default error response when the information is available.
+Axelix flags `spring.web.error.include-binding-errors` (Spring Boot 4) or
+`server.error.include-binding-errors` (Spring Boot 2.3 through 3.x) when the effective value is `always`.
+These settings govern Spring Boot's default error response. Custom exception handlers can build their own
+responses.
 
 ## Why it matters
+
+**TL;DR** Validation errors can show an attacker how public input maps to internal fields and expose
+the values that failed validation.
 
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Security | 3 (Moderate) |
 
-When Spring cannot bind request data to an object, the details can include the field name and the rejected
-input. For example, a failed registration request can echo a sensitive form value into a response that a client
-records for diagnostics.
+A Spring Boot 4 service includes validation details so a mobile app can highlight invalid signup fields.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.web.error.include-binding-errors=always
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  web:
+    error:
+      include-binding-errors: always
+```
+
+  </Tab>
+</Tabs>
+
+The signup API calls the user's password `passphrase`. If the user enters `short`, the mobile app sends
+this **request body** to `POST /signup`.
+
+```json
+{ "passphrase": "short" }
+```
+
+On the server, `@JsonProperty("passphrase")` maps that JSON field to the `password` field of the Java
+class `RegistrationForm`. The field requires at least 10 characters, so validation fails. If Spring MVC
+passes the failure to Spring Boot's default error handler, the app can receive this **HTTP 400 response**
+(abridged).
+
+```json
+{
+  "status": 400,
+  "errors": [
+    {
+      "objectName": "registrationForm",
+      "field": "password",
+      "rejectedValue": "short",
+      "codes": ["Size.registrationForm.password", "Size.password", "Size.java.lang.String", "Size"]
+    }
+  ]
+}
+```
+
+Successful signups hide this mapping. The error exposes the internal field name, its Java type and the
+validation rule. These clues can help an attacker assess whether a known validation flaw might apply.
+
+The `rejectedValue` field also echoes the password, so a mobile app that logs failed responses can store it
+even if it never logs request bodies.
 
 ## What to change
 
-Set the binding error policy to `never`. If the client needs field-level feedback, return approved field names
-and validation codes without the rejected values.
-
-Submit invalid test data and verify that the default response omits the `errors` array.
+Set `include-binding-errors` to `never` to omit the `errors` field. Return a public validation code such as
+`PASSWORD_TOO_SHORT` if the client needs feedback. Keep stack traces disabled too, since they can repeat
+the rejected value.
 
 ### Spring Boot 4
 
@@ -46,7 +99,7 @@ spring:
   </Tab>
 </Tabs>
 
-### Spring Boot 2 and 3
+### Spring Boot 2.3 through 3.x
 
 <Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
   <Tab value="application.properties">
@@ -70,7 +123,6 @@ server:
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [AXLX-1023. Clients can request binding errors](./axlx-1023.mdx)
 - [Spring Boot 4 application properties](https://docs.spring.io/spring-boot/4.0/appendix/application-properties/index.html)
 - [Spring Boot 3.5 application properties](https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html)
