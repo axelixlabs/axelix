@@ -1,0 +1,62 @@
+---
+title: "Spring Boot 4.0 reaches the end of open source support on December 31"
+date: 2026-12-28
+authors: ["Mikhail Polivakha"]
+tags: ["Spring Boot", "Security"]
+heroImagePath: /posts/spring-boot-4-0-end-of-support/preview.webp
+description: "Spring Boot 4.0 and 4.1 both use Spring Framework 7.0. Only one of those Boot lines will still get public patches in January."
+metaDescription: "Spring Boot 4.0 OSS support ends December 31, 2026. Compare 4.1 and 4.2, see the 11 CVEs reported since 3.5 lost OSS support, and find services to upgrade."
+---
+
+**Open source support for Spring Boot 4.0.x ends on [December 31, 2026](https://api.spring.io/projects/spring-boot/generations).** The Spring team shipped the last public patch, [4.0.11](https://spring.io/blog/2026/12/17/spring-boot-4-0-11-available-now/), on December 17.
+
+If you upgraded to `4.0.11` last week, you're up to date. But when the next Boot security fix comes out, don't wait for `4.0.12` on Maven Central. To keep receiving public patches, move to **Spring Boot 4.1.x or 4.2.x**. If you need to stay on 4.0, Spring offers commercial support through December 31, 2027.
+
+## Same Spring Framework, different deadlines
+
+Say you have two applications. You run `mvn dependency:tree` in both and find `spring-core` 7.0.x. You check the [Spring Framework support calendar](https://api.spring.io/projects/spring-framework/generations). July 2027. Plenty of time, right?
+
+That depends on which version of Spring Boot brought in `spring-core`.
+
+| Spring Boot | Managed Spring Framework | Boot OSS ends | Framework OSS ends |
+| --- | --- | --- | --- |
+| 4.0.x | 7.0.x | **Dec 31, 2026** | Jul 31, 2027 |
+| 4.1.x | 7.0.x | Jul 31, 2027 | Jul 31, 2027 |
+| 4.2.x | 7.1.x | Dec 31, 2027 | Dec 31, 2027 |
+
+Spring Boot [aims for a new minor or major release every six months](https://github.com/spring-projects/spring-boot/wiki/Supported-Versions#release-schedule), usually in May and November. Spring Framework's recent [feature releases](https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-Versions) have been about a year apart. Framework 7.0 shipped in November 2025 and 7.1 in November 2026.
+
+In between, [Spring Boot 4.1](https://spring.io/blog/2026/06/10/spring-boot-4/) came out in June and kept Framework 7.0. That's why moving from 4.0 to 4.1 buys you another seven months of public Boot patches while keeping you on the same Framework line. Moving to [Boot 4.2](https://axelix.io/blog/spring-boot-4-2) takes you to Framework 7.1 and gives you until the end of next year.
+
+## What happened to Spring Boot 3.5 after June 30?
+
+Spring Boot 3.5 lost OSS support on June 30, 2026. I checked [Spring's advisories for Spring Boot 3.5.x](https://spring.io/security?project=Spring+Boot&generation=3.5.x). Between July 1 and December 28, 2026, Spring published **11 CVEs affecting 3.5.x**. Nine appeared on November 19 and two on December 17. Spring rated [CVE-2026-59411](https://spring.io/security/cve-2026-59411) and [CVE-2026-59414](https://spring.io/security/cve-2026-59414) critical.
+
+That's a count of public advisories for Boot itself. It excludes Spring Framework and other dependencies. Whether a particular service is vulnerable depends on what it uses and how it's configured.
+
+Take [CVE-2026-59463](https://spring.io/security/cve-2026-59463). Under certain security settings, a WebFlux application could show anonymous users Actuator data intended for authorized users. The fix shipped on December 17. Where you could get it depended on your Boot version.
+
+| Running on | Fixed in | Where to get it |
+| --- | --- | --- |
+| 3.5.x | 3.5.19 | Enterprise repository |
+| 4.0.x | 4.0.11 | Maven Central |
+| 4.1.x | 4.1.4 | Maven Central |
+| 4.2.x | 4.2.1 | Maven Central |
+
+If you were on 3.5, Maven Central still offered [3.5.16, the last OSS release](https://spring.io/blog/2026/06/25/spring-boot-3-5-16-available-now/). You could be running the latest public patch on your line and still be missing the fix. That's the situation teams on 4.0 need to plan for in January.
+
+## Which services need an upgrade?
+
+Here's our demo environment in [Axelix](https://github.com/axelixlabs/axelix). Under **Dashboard → Spring Portfolio**, you can see the Spring Boot and Spring Framework versions across all your connected services on one page. Axelix uses the versions the applications report at runtime and checks both lines against Spring's support dates.
+
+![Axelix Spring Portfolio shows seven applications. Three use supported versions of both Spring Boot and Spring Framework.](/posts/spring-boot-4-0-end-of-support/overview.webp)
+
+Look at the two charts. All three applications on Framework 7.0 appear in a single row on the right. On the left, they're split between Boot 4.0 and 4.1. Which two do we need to upgrade?
+
+Scroll down to **Applications in use**, open **Spring slice**, select **Spring Boot → 4.0** and click **Show**.
+
+![The OSS timeline shows December 2026 for Boot 4.0 and July 2027 for Framework 7.0. Filtering by Boot 4.0 finds boot-4-gradle-webflux and boot-4-maven-mvc.](/posts/spring-boot-4-0-end-of-support/applications.webp)
+
+That leaves `boot-4-gradle-webflux` and `boot-4-maven-mvc`. Notice the green check marks next to both names. On December 28, they're still correct. Filtering for unsupported applications would miss **both** of the services whose support expires in three days.
+
+After deploying the upgrade, check the same filter again. [Axelix records versions daily](https://axelix.io/docs/ui-guide/dashboard/spring-portfolio). Once both applications report their new versions, the 4.0 list should be empty.
