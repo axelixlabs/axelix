@@ -97,18 +97,21 @@ class RolesApiTest extends AbstractProtectedEndpointTest {
                   {
                     "id": "00000000-0000-0000-0000-0000000000b1",
                     "name": "VIEWER",
+                    "roleOrigin": "BUILT_IN",
                     "membersCount": 0,
                     "description": "Read-only access to the monitored applications."
                   },
                   {
                     "id": "00000000-0000-0000-0000-0000000000b2",
                     "name": "EDITOR",
+                    "roleOrigin": "BUILT_IN",
                     "membersCount": 1,
                     "description": "Performs runtime operations on the monitored applications, including destructive ones such as clearing caches."
                   },
                   {
                     "id": "00000000-0000-0000-0000-0000000000b3",
                     "name": "ADMIN",
+                    "roleOrigin": "BUILT_IN",
                     "membersCount": 0,
                     "description": "Everything an editor can do, plus reading sensitive configuration values."
                   }

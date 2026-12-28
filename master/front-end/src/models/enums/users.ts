@@ -20,6 +20,12 @@ export enum EUserOrigin {
     OIDC = "OIDC",
 }
 
+export enum ERoleOrigin {
+    BUILT_IN = "BUILT_IN",
+    WEB_UI = "WEB_UI",
+    YAML = "YAML",
+}
+
 export enum EUserStatus {
     ACTIVE = "ACTIVE",
     SUSPENDED = "SUSPENDED",

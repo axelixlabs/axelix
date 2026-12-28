@@ -17,7 +17,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { EUserOrigin, EUserStatus, type IUser } from "@/models";
+import { ERoleOrigin, EUserOrigin, EUserStatus, type IUser } from "@/models";
 import { userUpdateFrom } from "@/pages/UserProfile/userUpdate";
 
 describe("userUpdateFrom", () => {
@@ -33,8 +33,8 @@ describe("userUpdateFrom", () => {
         roles: ["Audit team"],
     };
     const roles = [
-        { id: "audit-id", name: "Audit team", membersCount: 1, description: "" },
-        { id: "release-id", name: "Release managers", membersCount: 0, description: "" },
+        { id: "audit-id", name: "Audit team", roleOrigin: ERoleOrigin.WEB_UI, membersCount: 1, description: "" },
+        { id: "release-id", name: "Release managers", roleOrigin: ERoleOrigin.YAML, membersCount: 0, description: "" },
     ];
 
     it("Keeps the current role by ID when editing profile fields", () => {

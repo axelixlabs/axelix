@@ -354,6 +354,7 @@ class DefaultRoleServiceTest {
             // then.
             RoleProfile derived = entryNamed(feed, "DERIVED");
             assertThat(derived.id()).isEqualTo(derivedId);
+            assertThat(derived.roleOrigin()).isEqualTo(RoleOrigin.WEB_UI);
             assertThat(derived.description()).isEqualTo("Description");
             assertThat(derived.membersCount()).isZero();
         }

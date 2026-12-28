@@ -25,6 +25,8 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import com.axelixlabs.axelix.master.domain.iam.RoleOrigin;
+
 /**
  * Queries roles, their authorities, and their relationships.
  *
@@ -82,14 +84,15 @@ public class RoleRepository {
     public List<RoleProfile> findRolesFeed() {
         return jdbcClient
                 .sql("""
-            SELECT r.id AS id, r.name AS name, COUNT(ur.user_id) AS members_count, r.description AS description
+            SELECT r.id AS id, r.name AS name, r.role_origin, COUNT(ur.user_id) AS members_count, r.description AS description
             FROM roles r
             LEFT JOIN users_roles ur ON ur.role_id = r.id
-            GROUP BY r.id, r.name, r.description
+            GROUP BY r.id, r.name, r.role_origin, r.description
             """)
                 .query((rs, rowNum) -> new RoleProfile(
                         rs.getString("id"),
                         rs.getString("name"),
+                        RoleOrigin.valueOf(rs.getString("role_origin")),
                         rs.getInt("members_count"),
                         rs.getString("description")))
                 .list();
@@ -105,8 +108,9 @@ public class RoleRepository {
      *
      * @param id           Unique identifier of the role.
      * @param name         Unique name of the role.
+     * @param roleOrigin   Origin of the role.
      * @param membersCount Number of users the role is assigned to.
      * @param description  Human-readable description of what the role allows.
      */
-    public record RoleProfile(String id, String name, int membersCount, String description) {}
+    public record RoleProfile(String id, String name, RoleOrigin roleOrigin, int membersCount, String description) {}
 }

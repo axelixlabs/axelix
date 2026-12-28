@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next";
 
 import { EmptyHandler, Loader, StyledTag } from "@/components";
 import { fetchData } from "@/helpers";
-import { type IRoleProfile, StatefulRequest } from "@/models";
+import { ERoleOrigin, type IRoleProfile, StatefulRequest } from "@/models";
 import { getRolesFeed } from "@/services";
 import { ENTERPRISE_URL } from "@/utils";
 
@@ -43,6 +43,8 @@ const Roles = () => {
         return <EmptyHandler isEmpty />;
     }
 
+    const builtInRoles = rolesData.response!.filter((role) => role.roleOrigin === ERoleOrigin.BUILT_IN);
+
     return (
         <>
             <div className={styles.Header}>
@@ -51,7 +53,7 @@ const Roles = () => {
             </div>
 
             <section className={styles.Roles}>
-                {rolesData.response!.map((role) => (
+                {builtInRoles.map((role) => (
                     <div key={role.id} className={styles.Row}>
                         <div>
                             <StyledTag className={styles.RoleName}>{role.name}</StyledTag>

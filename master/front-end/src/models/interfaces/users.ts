@@ -15,7 +15,7 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { EUserDisplayStatus, EUserOrigin, EUserStatus } from "@/models";
+import type { ERoleOrigin, EUserDisplayStatus, EUserOrigin, EUserStatus } from "@/models";
 
 export interface IUser {
     /**
@@ -187,6 +187,11 @@ export interface IRoleProfile {
      * Unique name of the role
      */
     name: string;
+
+    /**
+     * Origin of the role
+     */
+    roleOrigin: ERoleOrigin;
 
     /**
      * Number of users the role is assigned to
