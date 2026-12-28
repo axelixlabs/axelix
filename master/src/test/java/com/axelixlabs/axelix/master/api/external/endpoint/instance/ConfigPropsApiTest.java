@@ -80,67 +80,68 @@ public class ConfigPropsApiTest extends AbstractProtectedEndpointTest {
               "beanName": "org.springframework.boot.actuate.autoconfigure.endpoint.web.CorsEndpointProperties",
               "prefix": "management.endpoints.web.cors",
               "properties": [
-                { "key": "allowedOrigins", "value": null },
-                { "key": "maxAge", "value": "PT30M" },
-                { "key": "exposedHeaders", "value": null },
-                { "key": "allowedOriginPatterns", "value": null },
-                { "key": "allowedHeaders", "value": null },
-                { "key": "allowedMethods", "value": null }
+                { "key": "allowedOrigins", "value": null, "findings": [] },
+                { "key": "maxAge", "value": "PT30M", "findings": [] },
+                { "key": "exposedHeaders", "value": null, "findings": [] },
+                { "key": "allowedOriginPatterns", "value": null, "findings": [] },
+                { "key": "allowedHeaders", "value": null, "findings": [] },
+                { "key": "allowedMethods", "value": null, "findings": [] }
               ]
             },
             {
               "beanName": "org.springframework.boot.actuate.autoconfigure.endpoint.web.CorsEndpointProperties",
               "prefix": "management.endpoints.web.cors",
               "properties": [
-                { "key": "allowedOrigins", "value": null },
-                { "key": "maxAge", "value": "PT30M" },
-                { "key": "exposedHeaders", "value": null },
-                { "key": "allowedOriginPatterns", "value": null },
-                { "key": "allowedHeaders", "value": null },
-                { "key": "allowedMethods", "value": null }
+                { "key": "allowedOrigins", "value": null, "findings": [] },
+                { "key": "maxAge", "value": "PT30M", "findings": [] },
+                { "key": "exposedHeaders", "value": null, "findings": [] },
+                { "key": "allowedOriginPatterns", "value": null, "findings": [] },
+                { "key": "allowedHeaders", "value": null, "findings": [] },
+                { "key": "allowedMethods", "value": null, "findings": [] }
               ]
             },
             {
               "beanName": "org.springframework.boot.actuate.autoconfigure.endpoint.web.WebEndpointProperties",
               "prefix": "management.endpoints.web",
               "properties": [
-                { "key": "pathMapping", "value": null },
+                { "key": "pathMapping", "value": null, "findings": [] },
                 {
                   "key": "exposure.include[0]",
                   "value": "*",
-                  "dangerousValue": {
-                    "findingId": "AXLX-1017",
-                    "category": "CONFIGURATION",
-                    "title": "Actuator HTTP exposure includes all endpoints",
-                    "concern": "SECURITY",
-                    "severity": 4,
-                    "rationale": "The wildcard includes every enabled web endpoint unless explicitly excluded. Callers with access can retrieve sensitive data such as heap dumps, environment properties, or configuration values.",
-                    "alternativeExample": "health,info"
-                  }
+                  "findings": [
+                    {
+                      "findingId": "AXLX-1017",
+                      "category": "CONFIGURATION",
+                      "title": "Actuator HTTP exposure includes all endpoints",
+                      "concern": "SECURITY",
+                      "severity": 4,
+                      "rationale": "The wildcard includes every enabled web endpoint unless explicitly excluded. Callers with access can retrieve sensitive data such as heap dumps, environment properties, or configuration values."
+                    }
+                  ]
                 },
-                { "key": "exposure.exclude", "value": null },
-                { "key": "basePath", "value": "/actuator" },
-                { "key": "discovery.enabled", "value": "true" }
+                { "key": "exposure.exclude", "value": null, "findings": [] },
+                { "key": "basePath", "value": "/actuator", "findings": [] },
+                { "key": "discovery.enabled", "value": "true", "findings": [] }
               ]
             },
             {
               "beanName": "org.springframework.boot.autoconfigure.web.WebProperties",
               "prefix": "spring.web",
               "properties": [
-                { "key": "localeResolver", "value": "ACCEPT_HEADER" },
-                { "key": "resources.staticLocations[0]", "value": "classpath:/META-INF/resources/" },
-                { "key": "resources.staticLocations[1]", "value": "classpath:/resources/" },
-                { "key": "resources.staticLocations[2]", "value": "classpath:/static/" },
-                { "key": "resources.staticLocations[3]", "value": "classpath:/public/" },
-                { "key": "resources.addMappings", "value": "true" },
-                { "key": "resources.chain.cache", "value": "true" },
-                { "key": "resources.chain.compressed", "value": "false" },
-                { "key": "resources.chain.strategy.fixed.enabled", "value": "false" },
-                { "key": "resources.chain.strategy.fixed.paths[0]", "value": "/**" },
-                { "key": "resources.chain.strategy.content.enabled", "value": "false" },
-                { "key": "resources.chain.strategy.content.paths[0]", "value": "/**" },
-                { "key": "resources.cache.cachecontrol", "value": null },
-                { "key": "resources.cache.useLastModified", "value": "true" }
+                { "key": "localeResolver", "value": "ACCEPT_HEADER", "findings": [] },
+                { "key": "resources.staticLocations[0]", "value": "classpath:/META-INF/resources/", "findings": [] },
+                { "key": "resources.staticLocations[1]", "value": "classpath:/resources/", "findings": [] },
+                { "key": "resources.staticLocations[2]", "value": "classpath:/static/", "findings": [] },
+                { "key": "resources.staticLocations[3]", "value": "classpath:/public/", "findings": [] },
+                { "key": "resources.addMappings", "value": "true", "findings": [] },
+                { "key": "resources.chain.cache", "value": "true", "findings": [] },
+                { "key": "resources.chain.compressed", "value": "false", "findings": [] },
+                { "key": "resources.chain.strategy.fixed.enabled", "value": "false", "findings": [] },
+                { "key": "resources.chain.strategy.fixed.paths[0]", "value": "/**", "findings": [] },
+                { "key": "resources.chain.strategy.content.enabled", "value": "false", "findings": [] },
+                { "key": "resources.chain.strategy.content.paths[0]", "value": "/**", "findings": [] },
+                { "key": "resources.cache.cachecontrol", "value": null, "findings": [] },
+                { "key": "resources.cache.useLastModified", "value": "true", "findings": [] }
               ]
             }
           ]

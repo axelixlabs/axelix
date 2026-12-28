@@ -29,7 +29,7 @@ import com.axelixlabs.axelix.master.domain.findings.FindingId;
 
 /**
  * The dictionary of the property values that we consider dangerous in production. Each constant groups
- * the dangerous values of one property with their finding IDs and safer alternatives.
+ * the dangerous values of one property with their finding IDs.
  *
  * @author Sergey Cherkasov
  * @author Mikhail Polivakha
@@ -38,117 +38,108 @@ public enum DangerousPropertyValue {
     OPEN_IN_VIEW(
             "spring.jpa.open-in-view",
             Set.of(
-                    new DangerousValue("true", new FindingId("AXLX-1000"), "false"),
-                    new DangerousValue(null, new FindingId("AXLX-1000"), "false"))),
+                    new DangerousValue("true", new FindingId("AXLX-1000")),
+                    new DangerousValue(null, new FindingId("AXLX-1000")))),
 
     DDL_AUTO_CREATE(
             "spring.jpa.hibernate.ddl-auto",
             Set.of(
-                    new DangerousValue("create", new FindingId("AXLX-1001"), "validate"),
-                    new DangerousValue("create-drop", new FindingId("AXLX-1019"), "validate"),
-                    new DangerousValue("update", new FindingId("AXLX-1020"), "validate"))),
+                    new DangerousValue("create", new FindingId("AXLX-1001")),
+                    new DangerousValue("create-drop", new FindingId("AXLX-1019")),
+                    new DangerousValue("update", new FindingId("AXLX-1020")))),
 
-    LIQUIBASE_DROP_FIRST(
-            "spring.liquibase.drop-first", Set.of(new DangerousValue("true", new FindingId("AXLX-1002"), "false"))),
+    LIQUIBASE_DROP_FIRST("spring.liquibase.drop-first", Set.of(new DangerousValue("true", new FindingId("AXLX-1002")))),
 
     FLYWAY_CLEAN_ENABLED(
-            "spring.flyway.clean-disabled", Set.of(new DangerousValue("false", new FindingId("AXLX-1003"), "true"))),
+            "spring.flyway.clean-disabled", Set.of(new DangerousValue("false", new FindingId("AXLX-1003")))),
 
-    H2_CONSOLE_ENABLED(
-            "spring.h2.console.enabled", Set.of(new DangerousValue("true", new FindingId("AXLX-1018"), "false"))),
+    H2_CONSOLE_ENABLED("spring.h2.console.enabled", Set.of(new DangerousValue("true", new FindingId("AXLX-1018")))),
 
-    SHOW_SQL("spring.jpa.show-sql", Set.of(new DangerousValue("true", new FindingId("AXLX-1004"), "false"))),
+    SHOW_SQL("spring.jpa.show-sql", Set.of(new DangerousValue("true", new FindingId("AXLX-1004")))),
 
     HIBERNATE_JDBC_BIND_TRACE(
             "logging.level.org.hibernate.orm.jdbc.bind",
-            Set.of(new DangerousValue("TRACE", new FindingId("AXLX-1005"), "INFO"))),
+            Set.of(new DangerousValue("TRACE", new FindingId("AXLX-1005")))),
 
     HIBERNATE_JDBC_EXTRACT_TRACE(
             "logging.level.org.hibernate.orm.jdbc.extract",
-            Set.of(new DangerousValue("TRACE", new FindingId("AXLX-1006"), "INFO"))),
+            Set.of(new DangerousValue("TRACE", new FindingId("AXLX-1006")))),
 
     ENABLE_LAZY_LOAD_NO_TRANS(
             "spring.jpa.properties.hibernate.enable_lazy_load_no_trans",
-            Set.of(new DangerousValue("true", new FindingId("AXLX-1007"), "false"))),
+            Set.of(new DangerousValue("true", new FindingId("AXLX-1007")))),
 
     HIBERNATE_DEFAULT_BATCH_FETCH_SIZE(
             "spring.jpa.properties.hibernate.default_batch_fetch_size",
             Set.of(
-                    new DangerousValue("0", new FindingId("AXLX-1024"), "32"),
-                    new DangerousValue("1", new FindingId("AXLX-1024"), "32"))),
+                    new DangerousValue("0", new FindingId("AXLX-1024")),
+                    new DangerousValue("1", new FindingId("AXLX-1024")))),
 
     INCLUDE_STACKTRACE_ALWAYS(
             "server.error.include-stacktrace",
             Set.of(
-                    new DangerousValue("always", new FindingId("AXLX-1008"), "never"),
-                    new DangerousValue("on-param", new FindingId("AXLX-1021"), "never"))),
+                    new DangerousValue("always", new FindingId("AXLX-1008")),
+                    new DangerousValue("on-param", new FindingId("AXLX-1021")))),
 
     INCLUDE_MESSAGE_ALWAYS(
             "server.error.include-message",
             Set.of(
-                    new DangerousValue("always", new FindingId("AXLX-1009"), "never"),
-                    new DangerousValue("on-param", new FindingId("AXLX-1022"), "never"))),
+                    new DangerousValue("always", new FindingId("AXLX-1009")),
+                    new DangerousValue("on-param", new FindingId("AXLX-1022")))),
 
     INCLUDE_BINDING_ERRORS_ALWAYS(
             "server.error.include-binding-errors",
             Set.of(
-                    new DangerousValue("always", new FindingId("AXLX-1010"), "never"),
-                    new DangerousValue("on-param", new FindingId("AXLX-1023"), "never"))),
+                    new DangerousValue("always", new FindingId("AXLX-1010")),
+                    new DangerousValue("on-param", new FindingId("AXLX-1023")))),
 
-    INCLUDE_EXCEPTION(
-            "server.error.include-exception", Set.of(new DangerousValue("true", new FindingId("AXLX-1011"), "false"))),
+    INCLUDE_EXCEPTION("server.error.include-exception", Set.of(new DangerousValue("true", new FindingId("AXLX-1011")))),
 
     WEB_INCLUDE_STACKTRACE_ALWAYS(
             "spring.web.error.include-stacktrace",
             Set.of(
-                    new DangerousValue("always", new FindingId("AXLX-1008"), "never"),
-                    new DangerousValue("on-param", new FindingId("AXLX-1021"), "never"))),
+                    new DangerousValue("always", new FindingId("AXLX-1008")),
+                    new DangerousValue("on-param", new FindingId("AXLX-1021")))),
 
     WEB_INCLUDE_MESSAGE_ALWAYS(
             "spring.web.error.include-message",
             Set.of(
-                    new DangerousValue("always", new FindingId("AXLX-1009"), "never"),
-                    new DangerousValue("on-param", new FindingId("AXLX-1022"), "never"))),
+                    new DangerousValue("always", new FindingId("AXLX-1009")),
+                    new DangerousValue("on-param", new FindingId("AXLX-1022")))),
 
     WEB_INCLUDE_BINDING_ERRORS_ALWAYS(
             "spring.web.error.include-binding-errors",
             Set.of(
-                    new DangerousValue("always", new FindingId("AXLX-1010"), "never"),
-                    new DangerousValue("on-param", new FindingId("AXLX-1023"), "never"))),
+                    new DangerousValue("always", new FindingId("AXLX-1010")),
+                    new DangerousValue("on-param", new FindingId("AXLX-1023")))),
 
     WEB_INCLUDE_EXCEPTION(
-            "spring.web.error.include-exception",
-            Set.of(new DangerousValue("true", new FindingId("AXLX-1011"), "false"))),
+            "spring.web.error.include-exception", Set.of(new DangerousValue("true", new FindingId("AXLX-1011")))),
 
     MVC_LOG_REQUEST_DETAILS(
-            "spring.mvc.log-request-details", Set.of(new DangerousValue("true", new FindingId("AXLX-1012"), "false"))),
+            "spring.mvc.log-request-details", Set.of(new DangerousValue("true", new FindingId("AXLX-1012")))),
 
     CODEC_LOG_REQUEST_DETAILS(
-            "spring.codec.log-request-details",
-            Set.of(new DangerousValue("true", new FindingId("AXLX-1013"), "false"))),
+            "spring.codec.log-request-details", Set.of(new DangerousValue("true", new FindingId("AXLX-1013")))),
 
     HTTP_CODECS_LOG_REQUEST_DETAILS(
-            "spring.http.codecs.log-request-details",
-            Set.of(new DangerousValue("true", new FindingId("AXLX-1013"), "false"))),
+            "spring.http.codecs.log-request-details", Set.of(new DangerousValue("true", new FindingId("AXLX-1013")))),
 
     ALLOW_BEAN_DEFINITION_OVERRIDING(
             "spring.main.allow-bean-definition-overriding",
-            Set.of(new DangerousValue("true", new FindingId("AXLX-1025"), "false"))),
+            Set.of(new DangerousValue("true", new FindingId("AXLX-1025")))),
 
-    IMMEDIATE_SHUTDOWN(
-            "server.shutdown", Set.of(new DangerousValue("immediate", new FindingId("AXLX-1014"), "graceful"))),
+    IMMEDIATE_SHUTDOWN("server.shutdown", Set.of(new DangerousValue("immediate", new FindingId("AXLX-1014")))),
 
     ENV_SHOW_VALUES_ALWAYS(
-            "management.endpoint.env.show-values",
-            Set.of(new DangerousValue("always", new FindingId("AXLX-1015"), "never"))),
+            "management.endpoint.env.show-values", Set.of(new DangerousValue("always", new FindingId("AXLX-1015")))),
 
     CONFIGPROPS_SHOW_VALUES_ALWAYS(
             "management.endpoint.configprops.show-values",
-            Set.of(new DangerousValue("always", new FindingId("AXLX-1016"), "never"))),
+            Set.of(new DangerousValue("always", new FindingId("AXLX-1016")))),
 
     EXPOSURE_INCLUDE_ALL(
-            "management.endpoints.web.exposure.include",
-            Set.of(new DangerousValue("*", new FindingId("AXLX-1017"), "health,info")));
+            "management.endpoints.web.exposure.include", Set.of(new DangerousValue("*", new FindingId("AXLX-1017"))));
 
     private static final Map<String, DangerousPropertyValue> BY_NORMALIZED_NAME = buildIndex();
 
@@ -171,9 +162,9 @@ public enum DangerousPropertyValue {
     /**
      * @param normalizedPropertyName the property name, already normalized by the {@link PropertyNameNormalizer}.
      * @param value                  the value the property is set to.
-     * @return the matching constant, {@code null} when we consider the combination fine.
+     * @return the finding ID for this value, or {@code null} if no rule matches.
      */
-    public static @Nullable DangerousValue resolve(String normalizedPropertyName, @Nullable String value) {
+    public static @Nullable FindingId resolve(String normalizedPropertyName, @Nullable String value) {
         DangerousPropertyValue candidate = BY_NORMALIZED_NAME.get(normalizedPropertyName);
 
         if (candidate == null) {
@@ -185,7 +176,7 @@ public enum DangerousPropertyValue {
                     ? value == null
                     : dangerousValue.value().equalsIgnoreCase(value);
             if (matches) {
-                return dangerousValue;
+                return dangerousValue.findingId();
             }
         }
 
@@ -207,7 +198,6 @@ public enum DangerousPropertyValue {
      * @param value the value considered dangerous, matched without regard to case. May be {@code null}
      *              when null itself is dangerous.
      * @param findingId the finding that explains why this value is risky
-     * @param alternative the alternative value to be used instead
      */
-    public record DangerousValue(@Nullable String value, FindingId findingId, String alternative) {}
+    public record DangerousValue(@Nullable String value, FindingId findingId) {}
 }

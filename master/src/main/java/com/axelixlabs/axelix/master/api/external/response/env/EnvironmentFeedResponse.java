@@ -19,12 +19,10 @@ package com.axelixlabs.axelix.master.api.external.response.env;
 
 import java.util.List;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import org.jspecify.annotations.Nullable;
 
-import com.axelixlabs.axelix.common.contract.env.DeprecationLevel;
 import com.axelixlabs.axelix.common.contract.env.InjectionType;
-import com.axelixlabs.axelix.master.api.external.response.DangerousValueResponse;
+import com.axelixlabs.axelix.master.api.external.response.FindingResponse;
 
 /**
  * The environment properties of a service.
@@ -54,12 +52,10 @@ public record EnvironmentFeedResponse(
      *
      * @param name The property name.
      * @param value The property value, if shown.
-     * @param isPrimary Whether the starter considers this value primary.
      * @param configPropsBeanName The configuration properties bean name, if any.
      * @param description The property description, if any.
-     * @param deprecation The deprecation details, if any.
      * @param injectionPoints The injection points, if available.
-     * @param dangerousValue The dangerous value details, if any.
+     * @param findings The findings for this property, empty for overridden properties.
      *
      * @author Sergey Cherkasov
      */
@@ -68,28 +64,8 @@ public record EnvironmentFeedResponse(
             @Nullable String value,
             @Nullable String configPropsBeanName,
             @Nullable String description,
-
-            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable
-            Deprecation deprecation,
-
             @Nullable List<InjectionPoint> injectionPoints,
-
-            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable
-            DangerousValueResponse dangerousValue) {}
-
-    /**
-     * The deprecation details of a property.
-     *
-     * @param message The deprecation message.
-     * @param level The deprecation severity.
-     * @param replacedBy The replacement property, if any.
-     *
-     * @author Sergey Cherkasov
-     */
-    public record Deprecation(
-            String message,
-            DeprecationLevel level,
-            @Nullable String replacedBy) {}
+            List<FindingResponse> findings) {}
 
     /**
      * A point where a property is injected.

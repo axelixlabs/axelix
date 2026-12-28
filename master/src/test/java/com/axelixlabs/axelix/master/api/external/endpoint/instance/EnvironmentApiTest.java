@@ -68,7 +68,12 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
               "propertySources": [{
                 "name": "test",
                 "properties": [
-                  {"name": "app.secret", "value": "original-secret", "sensitive": true, "isPrimary": true},
+                  {
+                    "name": "app.secret",
+                    "value": "original-secret",
+                    "sensitive": true,
+                    "deprecation": {"message": "Use app.token instead.", "level": "WARNING", "replacedBy": "app.token"}
+                  },
                   {"name": "app.public", "value": "visible", "sensitive": false, "isPrimary": true}
                 ]
               }]
@@ -91,7 +96,8 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
                   "value": "17",
                   "configPropsBeanName": "org.springframework.boot.test.property.SystemProperties",
                   "description": null,
-                  "injectionPoints": null
+                  "injectionPoints": null,
+                  "findings": []
                 },
                 {
                   "name": "java.vm.vendor",
@@ -105,7 +111,8 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
                       "targetName": "vendorField",
                       "propertyExpression": "${java.vm.vendor}"
                     }
-                  ]
+                  ],
+                  "findings": []
                 },
                 {
                   "name": "spring.jpa.open-in-view",
@@ -113,15 +120,16 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
                   "configPropsBeanName": null,
                   "description": null,
                   "injectionPoints": null,
-                  "dangerousValue": {
-                    "findingId": "AXLX-1000",
-                    "category": "CONFIGURATION",
-                    "title": "Open Session in View is enabled",
-                    "concern": "PERFORMANCE",
-                    "severity": 3,
-                    "rationale": "The persistence context stays open after the transaction ends. Rendering a response can then trigger a separate query for each lazy association and keep database connections busy longer.",
-                    "alternativeExample": "false"
-                  }
+                  "findings": [
+                    {
+                      "findingId": "AXLX-1000",
+                      "category": "CONFIGURATION",
+                      "title": "Open Session in View is enabled",
+                      "concern": "PERFORMANCE",
+                      "severity": 3,
+                      "rationale": "The persistence context stays open after the transaction ends. Rendering a response can then trigger a separate query for each lazy association and keep database connections busy longer."
+                    }
+                  ]
                 }
               ]
             },
@@ -134,19 +142,25 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
                   "value": "Java_Liberica_jdk/17.0.16-12/x64",
                   "configPropsBeanName": null,
                   "description": "System Environment Property \\"JAVA_HOME\\"",
-                  "injectionPoints": null
+                  "injectionPoints": null,
+                  "findings": []
                 },
                 {
                   "name": "logging.path",
                   "value": "pattern",
                   "configPropsBeanName": null,
                   "description": "Location of the log file. For instance, `/var/log`.",
-                  "deprecation": {
-                      "message": "Deprecated in favor of logging.file.path property.",
-                      "level": "ERROR",
-                      "replacedBy": "logging.file.path"
-                  },
-                  "injectionPoints": null
+                  "injectionPoints": null,
+                  "findings": [
+                    {
+                      "findingId": "AXLX-1027",
+                      "category": "CONFIGURATION",
+                      "title": "A configuration property is no longer supported",
+                      "concern": "RELIABILITY",
+                      "severity": 4,
+                      "rationale": "The library marks this property as unsupported. The application can start with a default value even though the old key is still present in the environment."
+                    }
+                  ]
                 }
               ]
             },
@@ -159,7 +173,8 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
                   "value": "1000",
                   "configPropsBeanName": null,
                   "description": null,
-                  "injectionPoints": null
+                  "injectionPoints": null,
+                  "findings": []
                 }
               ]
             }
@@ -327,6 +342,9 @@ class EnvironmentApiTest extends AbstractProtectedEndpointTest {
         // then.
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
         assertThat(response.getResponseBody()).doesNotContain("original-secret");
+        assertThatJson(response.getResponseBody())
+                .inPath("propertySources[0].properties[0].findings[0].findingId")
+                .isEqualTo("AXLX-1026");
         assertThatJson(response.getResponseBody())
                 .inPath("propertySources[0].properties[1].value")
                 .isEqualTo("visible");

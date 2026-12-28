@@ -17,19 +17,21 @@
  */
 package com.axelixlabs.axelix.master.service.convert.response.env;
 
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import com.axelixlabs.axelix.common.contract.env.Deprecation;
+import com.axelixlabs.axelix.common.contract.env.DeprecationLevel;
 import com.axelixlabs.axelix.common.contract.env.EnvironmentFeed;
 import com.axelixlabs.axelix.common.contract.env.Property;
 import com.axelixlabs.axelix.common.contract.env.PropertySource;
-import com.axelixlabs.axelix.master.api.external.response.DangerousValueResponse;
+import com.axelixlabs.axelix.common.utils.DefaultPropertyNameNormalizer;
+import com.axelixlabs.axelix.master.api.external.response.FindingResponse;
 import com.axelixlabs.axelix.master.api.external.response.env.EnvironmentFeedResponse;
-import com.axelixlabs.axelix.master.domain.DangerousPropertyValue.DangerousValue;
-import com.axelixlabs.axelix.master.domain.findings.FindingId;
+import com.axelixlabs.axelix.master.domain.findings.Category;
+import com.axelixlabs.axelix.master.domain.findings.Concern;
+import com.axelixlabs.axelix.master.service.env.DefaultPropertiesFindingsAnalyzer;
 import com.axelixlabs.axelix.master.service.transport.PropertySanitizer;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,35 +46,64 @@ import static org.mockito.Mockito.verify;
  */
 class EnvironmentFeedConverterTest {
 
-    private final Map<Property, DangerousValue> dangerousProperties = new IdentityHashMap<>();
     private final PropertySanitizer sanitizer = mock(PropertySanitizer.class);
-    private final EnvironmentFeedConverter subject =
-            new EnvironmentFeedConverter(feed -> dangerousProperties, sanitizer);
+    private final EnvironmentFeedConverter subject = new EnvironmentFeedConverter(
+            new DefaultPropertiesFindingsAnalyzer(new DefaultPropertyNameNormalizer()), sanitizer);
 
     @Test
     void shouldSetDangerousValueOnlyForDetectedOccurrence() {
         // given.
-        EnvironmentFeed feed = openInViewFeedDetectedInFirstSource();
+        EnvironmentFeed feed = feed(
+                new Property().name("spring.jpa.open-in-view").value("true"),
+                new Property().name("spring.jpa.open-in-view").value("true"));
 
         // when.
         EnvironmentFeedResponse response = subject.convertNonNull(feed);
 
         // then.
         verify(sanitizer).sanitize(same(feed));
-        DangerousValueResponse dangerousValue =
-                response.propertySources().getFirst().properties().getFirst().dangerousValue();
-        assertThat(dangerousValue.findingId()).isEqualTo("AXLX-1000");
-        assertThat(dangerousValue.title()).isEqualTo("Open Session in View is enabled");
-        assertThat(dangerousValue.alternativeExample()).isEqualTo("false");
-        assertThat(response.propertySources().get(1).properties().get(0).dangerousValue())
-                .isNull();
+        List<FindingResponse> findings =
+                response.propertySources().getFirst().properties().getFirst().findings();
+        assertThat(findings).singleElement().satisfies(finding -> {
+            assertThat(finding.findingId()).isEqualTo("AXLX-1000");
+            assertThat(finding.title()).isEqualTo("Open Session in View is enabled");
+        });
+        assertThat(response.propertySources().getLast().properties().getFirst().findings())
+                .isEmpty();
     }
 
-    private EnvironmentFeed openInViewFeedDetectedInFirstSource() {
-        Property effective = new Property().name("spring.jpa.open-in-view").value("true");
-        Property overridden = new Property().name("spring.jpa.open-in-view").value("true");
-        dangerousProperties.put(effective, new DangerousValue("true", new FindingId("AXLX-1000"), "false"));
+    @Test
+    void reportsBothFindingsWhenADeprecatedPropertyHasADangerousValue() {
+        // given.
+        Deprecation deprecation =
+                new Deprecation().level(DeprecationLevel.WARNING).message("Legacy");
+        EnvironmentFeed feed = feed(
+                new Property().name("spring.jpa.open-in-view").value("true").deprecation(deprecation),
+                new Property().name("SPRING_JPA_OPEN_IN_VIEW").value("true").deprecation(deprecation));
 
+        // when.
+        EnvironmentFeedResponse response = subject.convertNonNull(feed);
+
+        // then.
+        EnvironmentFeedResponse.Property effective =
+                response.propertySources().getFirst().properties().getFirst();
+        assertThat(effective.findings())
+                .extracting(FindingResponse::findingId)
+                .containsExactly("AXLX-1000", "AXLX-1026");
+        FindingResponse finding = effective.findings().getLast();
+        assertThat(finding.findingId()).isEqualTo("AXLX-1026");
+        assertThat(finding.category()).isEqualTo(Category.CONFIGURATION);
+        assertThat(finding.concern()).isEqualTo(Concern.RELIABILITY);
+        assertThat(finding.severity()).isEqualTo(2);
+        assertThat(finding.title()).isEqualTo("A configuration property is deprecated");
+        assertThat(finding.rationale()).isNotBlank();
+
+        EnvironmentFeedResponse.Property overridden =
+                response.propertySources().getLast().properties().getFirst();
+        assertThat(overridden.findings()).isEmpty();
+    }
+
+    private EnvironmentFeed feed(Property effective, Property overridden) {
         return new EnvironmentFeed()
                 .activeProfiles(List.of("production"))
                 .defaultProfiles(List.of("default"))

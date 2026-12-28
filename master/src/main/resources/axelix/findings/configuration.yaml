@@ -211,3 +211,19 @@ AXLX-1025:
     Spring can replace an existing bean definition when another bean is registered under the same name.
     An accidental name conflict can cause the application to start successfully with an unintended
     implementation.
+
+AXLX-1026:
+  title: A configuration property is deprecated
+  concern: RELIABILITY
+  severity: 2
+  rationale: >-
+    The library still supports this property, but a future version may remove it. Upgrading before
+    migrating the property can change application behavior unexpectedly.
+
+AXLX-1027:
+  title: A configuration property is no longer supported
+  concern: RELIABILITY
+  severity: 4
+  rationale: >-
+    The library marks this property as unsupported. The application can start with a default value
+    even though the old key is still present in the environment.
