@@ -3,25 +3,63 @@ title: AXLX-1013. HTTP codec logging can expose unmasked values
 description: "How detailed codec logging can copy form data or HTTP headers into application logs."
 ---
 
-Axelix flags `spring.http.codecs.log-request-details` or the older `spring.codec.log-request-details` when its
-effective value is `true`. The setting allows reactive HTTP codecs to log request details.
+Axelix flags `spring.http.codecs.log-request-details` or the older `spring.codec.log-request-details` when
+its effective value is `true`. The check looks at each key separately. Spring Boot 3.5 uses the old key
+only if the new one is unset.
 
 ## Why it matters
+
+**TL;DR** A WebFlux form reader can log sensitive values before application code has a chance to redact them.
 
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Security | 4 (High) |
 
-At `DEBUG`, a codec can log the contents of a form. At `TRACE`, it can also log headers. A form submission can
-therefore leave a password in application logs, while a request header can expose a session cookie.
+A Spring Boot 3.5 service enables detailed logging to investigate missing delivery notifications.
 
-These details can appear when someone temporarily raises the logging level, even if the application code never
-logs the request.
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.http.codecs.log-request-details=true
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  http:
+    codecs:
+      log-request-details: true
+```
+
+  </Tab>
+</Tabs>
+
+A customer subscribes to delivery updates. The browser sends this **form submission** (abridged).
+
+```http
+POST /subscribe HTTP/1.1
+Content-Type: application/x-www-form-urlencoded
+
+email=alex%40example.com
+```
+
+The WebFlux handler calls `exchange.getFormData()` to read the address. At `INFO`, the subscription
+succeeds and the form reader logs no address. At `DEBUG`, Spring's `FormHttpMessageReader` can write
+this **log entry** as it decodes the form (abridged).
+
+```text
+Read {email=[alex@example.com]}
+```
+
+Even if the handler masks the address in its own logs, the reader has already logged it in full.
+At `TRACE`, WebFlux can also log request headers, including session cookies.
 
 ## What to change
 
-Disable detailed codec logging for the Spring Boot version you use. Check the effective setting on each
-instance before raising a codec's logging level.
+Disable detailed logging for the default codecs. Remove the old key when migrating to the newer one.
 
 ### Spring Boot 3.5 and later
 
@@ -66,10 +104,16 @@ spring:
   </Tab>
 </Tabs>
 
+The handler still receives the address. For the same request, the reader's `DEBUG` entry now shows
+only the field name.
+
+```text
+Read form fields [email] (content masked)
+```
+
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [AXLX-1012. Spring MVC request logging can expose unmasked values](./axlx-1012.mdx)
 - [Spring WebFlux logging](https://docs.spring.io/spring-framework/reference/web/webflux/reactive-spring.html)
 - [Spring Boot 3.5 application properties](https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html)
