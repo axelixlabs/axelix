@@ -57,9 +57,10 @@ Filter **Prüfung** aus. Ist eine Prüfung ausgewählt, zeigt die Seite nur die 
 - **Verzögertes Laden bei @OneToOne unwirksam** (ab 1.4.0): Ein `@OneToOne(fetch = FetchType.LAZY)`, das Hibernate
   trotzdem zusammen mit der Entität lädt, etwa auf der Seite mit `mappedBy`. Eine Beziehung, die durch
   Bytecode-Enhancement verzögert geladen wird, wird nicht gemeldet.
-- **Enum-Mapping über die Ordinalzahl** (ab 1.4.0): Ein Enum-Feld mit `@Enumerated(EnumType.ORDINAL)`. Die Datenbank
-  speichert die Position der Konstante, sodass eine Umsortierung der Konstanten die Bedeutung vorhandener Zeilen
-  ändert. Die Seite zeigt diesen Befund als **Attribut**. Ein Enum-Feld ohne `@Enumerated` wird nicht gemeldet.
+- **Enum-Mapping über die Ordinalzahl** (ab 1.4.0) — Die Datenbank speichert die Position jeder Enum-Konstante.
+  Axelix meldet dieses Mapping auch dann, wenn es ohne `@Enumerated` standardmäßig gilt.
+  Eine andere Reihenfolge der Konstanten kann die Bedeutung vorhandener Zeilen ändern.
+  Die Seite zeigt diesen Befund als **Attribut**.
 
 ## Funktionsweise
 

@@ -60,9 +60,9 @@ selected, the page shows only the entities and findings of that check.
 - **Ineffective lazy @OneToOne** (since 1.4.0): A `@OneToOne(fetch = FetchType.LAZY)` that Hibernate still loads
   together with the entity, for example on the side with `mappedBy`. An association made lazy by bytecode enhancement
   is not reported.
-- **Ordinal enum mapping** (since 1.4.0): An enum field with `@Enumerated(EnumType.ORDINAL)`. The database stores the
-  position of the constant, so reordering the constants changes the meaning of existing rows. The page shows this
-  finding as an **Attribute**. An enum field without `@Enumerated` is not reported.
+- **Ordinal enum mapping** (since 1.4.0) — The database stores the position of each enum constant.
+  Axelix also reports this mapping when it applies by default without `@Enumerated`.
+  Reordering constants can change the meaning of existing rows. The page shows this finding as an **Attribute**.
 
 ## How it works
 

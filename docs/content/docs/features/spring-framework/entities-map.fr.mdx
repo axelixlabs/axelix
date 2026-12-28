@@ -63,10 +63,9 @@ cette vérification.
 - **Chargement différé inefficace pour @OneToOne** (depuis 1.4.0) : un `@OneToOne(fetch = FetchType.LAZY)` que
   Hibernate charge quand même avec l’entité, par exemple du côté qui porte `mappedBy`. Une association rendue différée
   par l’amélioration du bytecode (bytecode enhancement) n’est pas signalée.
-- **Mappage ordinal d’une énumération** (depuis 1.4.0) : un champ d’énumération avec `@Enumerated(EnumType.ORDINAL)`.
-  La base de données stocke la position de la constante, si bien que réordonner les constantes change la signification
-  des lignes existantes. La page affiche ce problème comme **Attribut**. Un champ d’énumération sans `@Enumerated`
-  n’est pas signalé.
+- **Mappage ordinal d’une énumération** (depuis 1.4.0) — La base de données stocke la position de chaque constante
+  dans l’énumération. Axelix signale aussi ce mappage lorsqu’il s’applique par défaut en l’absence de `@Enumerated`.
+  Réordonner les constantes peut changer le sens des lignes existantes. La page affiche ce problème comme **Attribut**.
 
 ## Fonctionnement
 

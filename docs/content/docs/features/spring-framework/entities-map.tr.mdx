@@ -34,7 +34,7 @@ Listeyi daraltmak için varlık veya tablo adına göre arayın ya da **Check** 
 - **Read by toString()** (1.3.0 sürümünden itibaren): Varlığın `toString()` metodu bir ilişkiyi okur; bu nedenle varlığı loglamak lazy bir ilişkiyi yükleyebilir veya `LazyInitializationException` fırlatabilir. Lombok tarafından üretilen metotlar da denetlenir. Bir lambda veya arayüzün default metodu içindeki okuma tespit edilmez.
 - **Read by equals() or hashCode()** (1.4.0 sürümünden itibaren): Varlığın `equals()` veya `hashCode()` metodu bir ilişkiyi okur; bu nedenle varlıkları karşılaştırmak veya bir `HashSet` içine eklemek lazy bir ilişkiyi yükleyebilir. Tespit, `toString()` ile aynı şekilde çalışır.
 - **Ineffective lazy @OneToOne** (1.4.0 sürümünden itibaren): Hibernate’in yine de varlıkla birlikte yüklediği bir `@OneToOne(fetch = FetchType.LAZY)`; örneğin `mappedBy` bulunan tarafta. Bytecode enhancement ile lazy hâle getirilen bir ilişki raporlanmaz.
-- **Ordinal enum mapping** (1.4.0 sürümünden itibaren): `@Enumerated(EnumType.ORDINAL)` kullanan bir enum alanı. Veritabanı sabitin sırasını saklar; bu nedenle sabitlerin sırasını değiştirmek mevcut satırların anlamını değiştirir. Sayfa bu bulguyu **Attribute** olarak gösterir. `@Enumerated` içermeyen bir enum alanı raporlanmaz.
+- **Ordinal enum mapping** (1.4.0 sürümünden itibaren) — Veritabanı her enum sabitinin sıra numarasını saklar. Axelix, `@Enumerated` olmadan varsayılan olarak uygulanan bu eşlemeyi de bildirir. Sabitlerin sırasını değiştirmek mevcut satırların anlamını değiştirebilir. Sayfa bu bulguyu **Attribute** olarak gösterir.
 
 ## Nasıl çalışır? [#how-it-works]
 
