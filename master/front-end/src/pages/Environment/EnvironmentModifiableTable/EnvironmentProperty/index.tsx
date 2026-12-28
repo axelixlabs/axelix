@@ -16,8 +16,8 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { Copy, RiskChip } from "@/components";
-import { type TPropertyRiskKind, propertyRisks } from "@/helpers";
-import { EPropertyTriageTag, type IEnvProperty } from "@/models";
+import { propertyRisks } from "@/helpers";
+import type { IEnvProperty } from "@/models";
 
 import { EnvironmentPropertyValue } from "../../EnvironmentPropertyValue";
 
@@ -30,29 +30,13 @@ interface IProps {
     property: IEnvProperty;
 }
 
-const RISK_ROW_STYLES: Record<TPropertyRiskKind, string> = {
-    [EPropertyTriageTag.DANGEROUS]: "DangerousRow",
-    [EPropertyTriageTag.DEPRECATED_ERROR]: styles.DeprecatedErrorRow,
-    [EPropertyTriageTag.DEPRECATED_WARNING]: styles.DeprecatedWarningRow,
-};
-
 export const EnvironmentProperty = ({ property }: IProps) => {
-    const { name, isPrimary } = property;
-
+    const { name } = property;
     const risks = propertyRisks(property);
-    const primaryRisk = risks[0];
-
-    const rowStyles = [
-        styles.MainWrapper,
-        primaryRisk ? RISK_ROW_STYLES[primaryRisk.kind] : "",
-        !primaryRisk && !isPrimary ? styles.SuppressedRow : "",
-    ]
-        .filter(Boolean)
-        .join(" ");
 
     return (
         <>
-            <div className={rowStyles}>
+            <div className={styles.MainWrapper}>
                 <div />
 
                 <div className={styles.KeyChunk}>

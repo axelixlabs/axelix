@@ -5,29 +5,7 @@
     column-gap: 20px;
     min-height: 45px;
     padding: 8px 16px;
-    border-left: 3px solid transparent;
-}
-
-.DeprecatedErrorRow {
-    background-color: var(--axelix-orange-50);
-    border-left-color: var(--axelix-orange-700);
-
-    &:hover {
-        background-color: #fef0c7;
-    }
-}
-
-.DeprecatedWarningRow {
-    background-color: var(--axelix-yellow-50);
-    border-left-color: var(--axelix-yellow-800);
-
-    &:hover {
-        background-color: #fef7c3;
-    }
-}
-
-.SuppressedRow {
-    background-color: var(--axelix-grey-50);
+    background-color: var(--axelix-white);
 }
 
 .KeyChunk {
