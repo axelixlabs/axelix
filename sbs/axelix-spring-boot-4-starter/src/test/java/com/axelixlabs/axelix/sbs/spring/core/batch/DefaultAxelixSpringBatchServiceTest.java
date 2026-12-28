@@ -36,6 +36,7 @@ import com.axelixlabs.axelix.common.contract.batch.InstanceSpringBatchJobs;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 
 /**
@@ -50,7 +51,8 @@ class DefaultAxelixSpringBatchServiceTest {
     private static final LocalDateTime STARTED_AT = LocalDateTime.of(2026, 12, 23, 12, 30);
 
     private final SpringBatchExecutionHistory history = new SpringBatchExecutionHistory();
-    private final AxelixSpringBatchService<JobExecution> service = new DefaultAxelixSpringBatchService(history);
+    private final AxelixSpringBatchService<JobExecution> service =
+            new DefaultAxelixSpringBatchService(history, mock(), mock());
 
     @Nested
     class JobDefinitions {

@@ -1,0 +1,63 @@
+openapi: 3.1.0
+info:
+  title: spring-batch-job-execute
+  version: ""
+  description: Request for a manual Spring Batch job execution.
+components:
+  schemas:
+    SpringBatchJobExecuteRequest:
+      x-axelix-produced-by: master
+      x-axelix-introduced-in: 1.5.0
+      type: object
+      description: A request to run a Spring Batch job bean with parameters for this execution.
+      required:
+        - beanName
+      properties:
+        beanName:
+          type: string
+          description: The non-blank name of the Spring job bean to execute.
+          x-axelix-introduced-in: 1.5.0
+        parameters:
+          type: [array, 'null']
+          description: Parameters for this execution. Parameter names must be unique.
+          x-axelix-introduced-in: 1.5.0
+          items:
+            $ref: '#/components/schemas/SpringBatchJobParameter'
+    SpringBatchJobParameter:
+      x-axelix-produced-by: master
+      x-axelix-introduced-in: 1.5.0
+      type: object
+      description: A typed parameter for a Spring Batch job execution.
+      required:
+        - name
+        - value
+      properties:
+        name:
+          type: string
+          description: The non-blank parameter name.
+          x-axelix-introduced-in: 1.5.0
+        value:
+          type: string
+          description: The parameter value in text form. For DATE, use an ISO-8601 timestamp with an offset.
+          x-axelix-introduced-in: 1.5.0
+        type:
+          $ref: '#/components/schemas/SpringBatchJobParameterType'
+          description: The Java type to convert the value to. Defaults to STRING.
+          x-axelix-introduced-in: 1.5.0
+        identifying:
+          type: boolean
+          description: Whether the parameter contributes to the job instance identity. Defaults to true.
+          x-axelix-introduced-in: 1.5.0
+    SpringBatchJobParameterType:
+      x-axelix-produced-by: master
+      x-axelix-introduced-in: 1.5.0
+      type: string
+      description: The parameter types supported for manual Spring Batch job execution.
+      enum:
+        - STRING
+        - LONG
+        - DOUBLE
+        - DATE
+        - LOCAL_DATE
+        - LOCAL_TIME
+        - LOCAL_DATE_TIME

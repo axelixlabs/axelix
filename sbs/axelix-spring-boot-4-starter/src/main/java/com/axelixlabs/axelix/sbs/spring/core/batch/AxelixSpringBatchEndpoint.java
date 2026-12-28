@@ -17,10 +17,17 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.batch;
 
+import org.springframework.batch.core.job.JobExecution;
+import org.springframework.batch.core.launch.NoSuchJobException;
 import org.springframework.boot.actuate.endpoint.web.annotation.RestControllerEndpoint;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 
 import com.axelixlabs.axelix.common.contract.batch.InstanceSpringBatchJobs;
+import com.axelixlabs.axelix.common.contract.batch.SpringBatchJobExecuteRequest;
 
 /**
  * Axelix Actuator endpoint for Spring Batch.
@@ -30,9 +37,9 @@ import com.axelixlabs.axelix.common.contract.batch.InstanceSpringBatchJobs;
 @RestControllerEndpoint(id = "axelix-spring-batch")
 public class AxelixSpringBatchEndpoint {
 
-    private final AxelixSpringBatchService<?> springBatchService;
+    private final DefaultAxelixSpringBatchService springBatchService;
 
-    public AxelixSpringBatchEndpoint(AxelixSpringBatchService<?> springBatchService) {
+    public AxelixSpringBatchEndpoint(DefaultAxelixSpringBatchService springBatchService) {
         this.springBatchService = springBatchService;
     }
 
@@ -40,4 +47,23 @@ public class AxelixSpringBatchEndpoint {
     public InstanceSpringBatchJobs getBatchJobs() {
         return springBatchService.getBatchJobs();
     }
+
+    @PostMapping("/execute")
+    public ResponseEntity<Execution> executeJob(@RequestBody SpringBatchJobExecuteRequest request) {
+        try {
+            JobExecution execution = springBatchService.executeJob(request);
+            return ResponseEntity.accepted()
+                    .body(new Execution(execution.getId(), execution.getStatus().name()));
+        } catch (InvalidSpringBatchJobParametersException e) {
+            return ResponseEntity.badRequest().build();
+        } catch (NoSuchJobException e) {
+            return ResponseEntity.notFound().build();
+        } catch (UnsupportedSpringBatchJobRepositoryException | SpringBatchJobLaunchConflictException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        } catch (SpringBatchLaunchRejectedException e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        }
+    }
+
+    public record Execution(long executionId, String status) {}
 }
