@@ -18,6 +18,15 @@ and tables needed to explain the trigger, cause, production impact, and safe fix
 example that remains realistic. If two beans explain the cycle, omit the controller that calls them.
 Keep the initialization order when it determines whether the bug occurs.
 
+Read [AXLX-1010](references/axlx-1010.md) and [AXLX-1103](references/axlx-1103.md) as examples of
+the level of detail to aim for in **every finding**. AXLX-1010 traces a password from a signup
+request to an error response and explains how it can reach the logs. AXLX-1103 shows why a cleanup
+job that deletes exactly the right data can still issue thousands of SQL statements.
+
+Give readers enough context to explain what the developer intended, what happens at runtime,
+why the result can look correct despite the problem, and how the fix preserves the intended behavior.
+They should be able to follow each step without guessing how one leads to the next.
+
 Keep the entire page independent of the Axelix UI. Screens change frequently. Omit navigation instructions,
 control names, screenshots, and links that explain where to view the finding. Remove these from the finding
 you update, even if neighboring pages still use them. Ground the explanation in the application's
@@ -80,10 +89,6 @@ lines in **What to change**. Pick the form that exposes the cause.
   next to the explanation. Skip code that adds no information, such as a build file for a support deadline.
 
 Use language-tagged fences and consistent names. Omit code needed solely to make the snippet runnable.
-
-Read the [AXLX-1010 example](references/axlx-1010.md) to judge how much detail to include. It follows
-`passphrase` from the signup request through the Java field mapping to `rejectedValue` in the error
-response. That explains how a password can reach the logs without showing the controller code.
 
 If a snippet could be mistaken for something else, label it. When a value changes names or moves between
 layers, explain the connection. Stop once the reader can follow the input through to the consequence.
