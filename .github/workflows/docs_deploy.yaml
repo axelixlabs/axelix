@@ -6,102 +6,15 @@ on:
     branches: [master]
     paths:
       - 'docs/**'
-      - 'infra/swarm/docs.yml'
-      - 'infra/nginx/nginx.conf'
-      - '.github/workflows/docs_deploy.yaml'
 
-# All three deployments update the same Compose and Nginx files on the VM.
 concurrency:
   group: production-website
   queue: max
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-        with:
-          # Full history so fumadocs' git-based lastModified resolves real per-file
-          # dates for the sitemap's <lastmod>; a shallow clone makes them all equal.
-          fetch-depth: 0
-
-      - name: Loading Secrets
-        uses: ./.github/actions/bitwarden
-        with:
-          bw-access-token: ${{ secrets.BW_ACCESS_TOKEN }}
-
-      - name: Install dependencies
-        working-directory: docs
-        run: npm ci
-
-      - name: Build
-        working-directory: docs
-        run: npm run build
-
-      - name: Copy global resources to VM via SCP
-        uses: appleboy/scp-action@v1.0.0
-        with:
-          host: ${{ env.PRODUCTION_WEBSITE_HOST }}
-          username: ${{ env.PRODUCTION_WEBSITE_USER }}
-          key: ${{ env.PRODUCTION_WEBSITE_PRIVATE_KEY }}
-          source: "docker-compose.yml,infra/nginx,infra/swarm/docs.yml"
-          target: "/home/${{ env.PRODUCTION_WEBSITE_USER }}"
-
-      - name: Prepare Standalone Folder
-        working-directory: docs
-        run: |
-          cp -r public .next/standalone/
-          cp -r .next/static .next/standalone/.next/
-
-      - name: Copy build resources to VM via SCP
-        uses: appleboy/scp-action@v1.0.0
-        with:
-          host: ${{ env.PRODUCTION_WEBSITE_HOST }}
-          username: ${{ env.PRODUCTION_WEBSITE_USER }}
-          key: ${{ env.PRODUCTION_WEBSITE_PRIVATE_KEY }}
-          source: "docs/.next/standalone,docs/Dockerfile"
-          target: "/home/${{ env.PRODUCTION_WEBSITE_USER }}/axelix-docs-next"
-          rm: true
-          strip_components: 1
-
-      - name: Deploy docs to the single-node Swarm
-        uses: appleboy/ssh-action@v1.2.5
-        with:
-          host: ${{ env.PRODUCTION_WEBSITE_HOST }}
-          username: ${{ env.PRODUCTION_WEBSITE_USER }}
-          key: ${{ env.PRODUCTION_WEBSITE_PRIVATE_KEY }}
-          script: |
-            set -eu
-            cd /home/${{ env.PRODUCTION_WEBSITE_USER }}
-            # Bind the manager to this VM only. Init prints a join token.
-            if [ "$(sudo docker info --format '{{.Swarm.LocalNodeState}}')" = inactive ]; then
-              sudo docker swarm init --listen-addr 127.0.0.1 --advertise-addr 127.0.0.1 >/dev/null
-            fi
-            # The image is built locally and is only available on this node.
-            test "$(sudo docker info --format '{{.Swarm.Nodes}}')" = 1
-
-            version=${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-            sudo docker build -t "localhost/axelix-docs:$version" axelix-docs-next
-            sudo VERSION="$version" docker stack deploy --compose-file infra/swarm/docs.yml \
-              --resolve-image never --detach=false axelix-docs
-            # A rolled-back service can also converge.
-            deployed=$(sudo docker service inspect -f '{{.Spec.TaskTemplate.ContainerSpec.Image}}' axelix-docs_web)
-            if [ "$deployed" != "localhost/axelix-docs:$version" ]; then
-              echo "Swarm rolled back to $deployed" >&2
-              exit 1
-            fi
-
-            # Attach the existing proxy in place on the first deployment.
-            if ! sudo docker network inspect axelix-docs_default -f '{{range .Containers}}{{println .Name}}{{end}}' | grep -qx axelix-nginx; then
-              sudo docker network connect axelix-docs_default axelix-nginx
-            fi
-            sudo docker exec axelix-nginx nginx -t
-            sudo docker exec axelix-nginx nginx -s reload
-
-            # Retire the old Compose containers only after Nginx serves the new build.
-            build=$(cat axelix-docs-next/.next/standalone/.next/BUILD_ID)
-            curl -kfsS --noproxy '*' --retry 5 --retry-all-errors --resolve axelix.io:443:127.0.0.1 \
-              "https://axelix.io/docs/_next/static/$build/_buildManifest.js" -o /dev/null
-            sudo docker ps -q --filter 'name=^/axelix-docs(-green)?$' | xargs -r sudo docker stop
+    uses: ./.github/workflows/deploy-app.yaml
+    with:
+      app: docs
+    secrets:
+      BW_ACCESS_TOKEN: ${{ secrets.BW_ACCESS_TOKEN }}

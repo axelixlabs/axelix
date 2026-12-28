@@ -1,0 +1,76 @@
+name: Deploy web application
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        required: true
+        type: string
+      build-only:
+        description: Build the initial images before the stack exists
+        type: boolean
+        default: false
+    secrets:
+      BW_ACCESS_TOKEN:
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Fumadocs uses Git history for lastModified dates.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Build standalone application
+        working-directory: ${{ inputs.app }}
+        run: |
+          npm ci
+          npm run build
+          cp -r public .next/standalone/
+          cp -r .next/static .next/standalone/.next/
+
+      - uses: ./.github/actions/bitwarden
+        with:
+          bw-access-token: ${{ secrets.BW_ACCESS_TOKEN }}
+
+      - name: Upload Docker build context
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ env.PRODUCTION_WEBSITE_HOST }}
+          username: ${{ env.PRODUCTION_WEBSITE_USER }}
+          key: ${{ env.PRODUCTION_WEBSITE_PRIVATE_KEY }}
+          source: "${{ inputs.app }}/.next/standalone,${{ inputs.app }}/.next/static,${{ inputs.app }}/Dockerfile"
+          target: "/home/${{ env.PRODUCTION_WEBSITE_USER }}/axelix-web/build/${{ inputs.app }}"
+          rm: true
+          strip_components: 1
+
+      - name: Build image and roll out the selected service
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ env.PRODUCTION_WEBSITE_HOST }}
+          username: ${{ env.PRODUCTION_WEBSITE_USER }}
+          key: ${{ env.PRODUCTION_WEBSITE_PRIVATE_KEY }}
+          script: |
+            set -eu
+            app="${{ inputs.app }}"
+            build_only="${{ inputs.build-only }}"
+            cd /home/${{ env.PRODUCTION_WEBSITE_USER }}/axelix-web/build
+            image=localhost/axelix-$app:${{ github.sha }}-${{ github.run_id }}
+            # A retried app deployment must not overwrite the running image's tag.
+            if [ "$build_only" = false ]; then image="$image-${{ github.run_attempt }}"; fi
+            sudo docker build -t "$image" "$app"
+            if [ "$build_only" = true ]; then exit 0; fi
+
+            sudo docker service update --image "$image" --no-resolve-image --detach=false "axelix_$app"
+            # Docker can report convergence after rolling back to the old image.
+            deployed=$(sudo docker service inspect -f '{{.Spec.TaskTemplate.ContainerSpec.Image}}' "axelix_$app")
+            if [ "$deployed" != "$image" ]; then
+              echo "Swarm rolled back to $deployed" >&2
+              exit 1
+            fi
