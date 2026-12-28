@@ -151,7 +151,6 @@ class AxelixSpringBatchEndpointTest {
     }
 
     @Nested
-    @Import(FactoryJobConfiguration.class)
     class ExecuteJob {
 
         @Autowired
@@ -201,29 +200,6 @@ class AxelixSpringBatchEndpointTest {
                 assertThat(currentExecution).isNotNull();
                 assertThat(currentExecution.isRunning()).isFalse();
             });
-        }
-
-        @Test
-        void shouldLaunchJobProducedBySingletonFactoryBean() {
-            // given.
-            String runId = UUID.randomUUID().toString();
-            JobParameters parameters =
-                    new JobParametersBuilder().addString("runId", runId).toJobParameters();
-            SpringBatchJobExecuteRequest request = new SpringBatchJobExecuteRequest()
-                    .beanName("factoryJob")
-                    .parameters(
-                            List.of(new SpringBatchJobParameter().name("runId").value(runId)));
-
-            // when.
-            ResponseEntity<Void> response = restTemplate.asMaster().postForEntity(EXECUTE_PATH, request, Void.class);
-
-            // then.
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
-            JobExecution execution = await().atMost(Duration.ofSeconds(5))
-                    .until(
-                            () -> repository.getLastJobExecution("factoryBatchJob", parameters),
-                            current -> current != null && current.getStatus() == BatchStatus.COMPLETED);
-            repository.deleteJobInstance(execution.getJobInstance());
         }
 
         @Test
@@ -346,27 +322,65 @@ class AxelixSpringBatchEndpointTest {
         }
     }
 
-    @TestConfiguration
-    static class FactoryJobConfiguration {
+    @Nested
+    @Import(FactoryJobLaunch.FactoryJobConfiguration.class)
+    class FactoryJobLaunch {
 
-        @Bean
-        FactoryBean<Job> factoryJob(JobRepository repository, EmbeddedDatabase batchTestDataSource) {
-            JdbcTransactionManager transactionManager = new JdbcTransactionManager(batchTestDataSource);
-            Step step = new StepBuilder("factoryStep", repository)
-                    .tasklet((contribution, context) -> RepeatStatus.FINISHED, transactionManager)
-                    .build();
-            Job job = new JobBuilder("factoryBatchJob", repository).start(step).build();
-            return new FactoryBean<>() {
-                @Override
-                public Job getObject() {
-                    return job;
-                }
+        @Autowired
+        private TestRestTemplateBuilder factoryJobRestTemplate;
 
-                @Override
-                public Class<?> getObjectType() {
-                    return Job.class;
-                }
-            };
+        @Autowired
+        private JobRepository repository;
+
+        @Test
+        void shouldLaunchJobProducedBySingletonFactoryBean() {
+            // given.
+            String runId = UUID.randomUUID().toString();
+            JobParameters parameters =
+                    new JobParametersBuilder().addString("runId", runId).toJobParameters();
+            SpringBatchJobExecuteRequest request = new SpringBatchJobExecuteRequest()
+                    .beanName("factoryJob")
+                    .parameters(
+                            List.of(new SpringBatchJobParameter().name("runId").value(runId)));
+
+            // when.
+            ResponseEntity<Void> response =
+                    factoryJobRestTemplate.asMaster().postForEntity(EXECUTE_PATH, request, Void.class);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+            JobExecution execution = await().atMost(Duration.ofSeconds(5))
+                    .until(
+                            () -> repository.getLastJobExecution("factoryBatchJob", parameters),
+                            current -> current != null && current.getStatus() == BatchStatus.COMPLETED);
+            execution.getStepExecutions().forEach(repository::deleteStepExecution);
+            repository.deleteJobInstance(execution.getJobInstance());
+        }
+
+        @TestConfiguration
+        static class FactoryJobConfiguration {
+
+            @Bean
+            FactoryBean<Job> factoryJob(JobRepository repository, EmbeddedDatabase batchTestDataSource) {
+                JdbcTransactionManager transactionManager = new JdbcTransactionManager(batchTestDataSource);
+                Step step = new StepBuilder("factoryStep", repository)
+                        .tasklet((contribution, context) -> RepeatStatus.FINISHED, transactionManager)
+                        .build();
+                Job job = new JobBuilder("factoryBatchJob", repository)
+                        .start(step)
+                        .build();
+                return new FactoryBean<>() {
+                    @Override
+                    public Job getObject() {
+                        return job;
+                    }
+
+                    @Override
+                    public Class<?> getObjectType() {
+                        return Job.class;
+                    }
+                };
+            }
         }
     }
 }
