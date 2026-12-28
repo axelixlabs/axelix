@@ -76,6 +76,13 @@ lines in **What to change**. Pick the form that exposes the cause.
 
 Use language-tagged fences and consistent names. Omit code needed solely to make the snippet runnable.
 
+Read the [AXLX-1010 example](references/axlx-1010.md) to judge how much detail to include. It follows
+`passphrase` from the signup request through the Java field mapping to `rejectedValue` in the error
+response. That explains how a password can reach the logs without showing the controller code.
+
+If a snippet could be mistaken for something else, label it. When a value changes names or moves between
+layers, explain the connection. Stop once the reader can follow the input through to the consequence.
+
 Verify the behavior and fix yourself using the same inputs. Run the example when practical, using
 disposable data for destructive operations. Keep test setup and results in your review notes. Include
 an observed result on the page only when it helps explain the impact.
