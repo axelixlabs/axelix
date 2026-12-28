@@ -100,8 +100,11 @@ public class DefaultUpgradesService implements UpgradesService {
 
         int lostApplications = 0;
         for (LatestStarterVersion snapshot : dashboardService.getStarterVersionsSince(since)) {
-            if (!WindowCompatibilityDetectionStrategy.isCompatible(
-                    target, SemanticVersion.parse(snapshot.starterVersion()))) {
+            Optional<SemanticVersion> parsed = SemanticVersion.tryParse(snapshot.starterVersion());
+            if (parsed.isEmpty()) {
+                continue;
+            }
+            if (!WindowCompatibilityDetectionStrategy.isCompatible(target, parsed.get())) {
                 lostApplications++;
             }
         }
