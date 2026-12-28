@@ -22,11 +22,14 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.Job;
@@ -40,9 +43,11 @@ import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.repeat.RepeatStatus;
 import org.springframework.beans.factory.FactoryBean;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -205,51 +210,57 @@ class AxelixSpringBatchEndpointTest extends AbstractSpringBatchSharedContextTest
     }
 
     @Nested
-    @Import(FactoryJobLaunch.FactoryJobConfiguration.class)
-    class FactoryJobLaunch {
+    @Import(SingletonJobLaunch.SingletonJobConfiguration.class)
+    class SingletonJobLaunch {
 
         @Autowired
-        private TestRestTemplateBuilder factoryJobRestTemplate;
+        private TestRestTemplateBuilder singletonJobRestTemplate;
 
         @Autowired
         private JobRepository repository;
 
-        @Test
-        void shouldLaunchJobProducedBySingletonFactoryBean() {
+        @Autowired
+        private ConfigurableListableBeanFactory beanFactory;
+
+        static Stream<Arguments> singletonJobs() {
+            return Stream.of(
+                    Arguments.of("factoryJob", "factoryBatchJob", true),
+                    Arguments.of("lazyJob", "lazyBatchJob", false));
+        }
+
+        @ParameterizedTest
+        @MethodSource("singletonJobs")
+        void shouldLaunchSingletonJob(String beanName, String jobName, boolean initializedBeforeLaunch) {
             // given.
+            assertThat(beanFactory.containsSingleton(beanName)).isEqualTo(initializedBeforeLaunch);
             String runId = UUID.randomUUID().toString();
             JobParameters parameters =
                     new JobParametersBuilder().addString("runId", runId).toJobParameters();
             SpringBatchJobExecuteRequest request = new SpringBatchJobExecuteRequest()
-                    .beanName("factoryJob")
+                    .beanName(beanName)
                     .parameters(
                             List.of(new SpringBatchJobParameter().name("runId").value(runId)));
 
             // when.
             ResponseEntity<Void> response =
-                    factoryJobRestTemplate.asMaster().postForEntity(EXECUTE_PATH, request, Void.class);
+                    singletonJobRestTemplate.asMaster().postForEntity(EXECUTE_PATH, request, Void.class);
 
             // then.
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
             JobExecution execution = await().atMost(Duration.ofSeconds(5))
                     .until(
-                            () -> repository.getLastJobExecution("factoryBatchJob", parameters),
+                            () -> repository.getLastJobExecution(jobName, parameters),
                             current -> current != null && current.getStatus() == BatchStatus.COMPLETED);
             execution.getStepExecutions().forEach(repository::deleteStepExecution);
             repository.deleteJobInstance(execution.getJobInstance());
         }
 
         @TestConfiguration
-        static class FactoryJobConfiguration {
+        static class SingletonJobConfiguration {
 
             @Bean
             FactoryBean<Job> factoryJob(JobRepository repository, PlatformTransactionManager transactionManager) {
-                Step step = new StepBuilder("factoryStep", repository)
-                        .tasklet((contribution, context) -> RepeatStatus.FINISHED, transactionManager)
-                        .build();
-                Job job = new JobBuilder("factoryBatchJob", repository)
-                        .start(step)
-                        .build();
+                Job job = buildJob("factoryBatchJob", repository, transactionManager);
                 return new FactoryBean<>() {
                     @Override
                     public Job getObject() {
@@ -261,6 +272,20 @@ class AxelixSpringBatchEndpointTest extends AbstractSpringBatchSharedContextTest
                         return Job.class;
                     }
                 };
+            }
+
+            @Bean
+            @Lazy
+            Job lazyJob(JobRepository repository, PlatformTransactionManager transactionManager) {
+                return buildJob("lazyBatchJob", repository, transactionManager);
+            }
+
+            private static Job buildJob(
+                    String name, JobRepository repository, PlatformTransactionManager transactionManager) {
+                Step step = new StepBuilder("load", repository)
+                        .tasklet((contribution, context) -> RepeatStatus.FINISHED, transactionManager)
+                        .build();
+                return new JobBuilder(name, repository).start(step).build();
             }
         }
     }
