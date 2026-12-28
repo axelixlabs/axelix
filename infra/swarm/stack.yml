@@ -50,9 +50,6 @@ services:
 
   nginx:
     image: nginx@sha256:0236ee02dcbce00b9bd83e0f5fbc51069e7e1161bd59d99885b3ae1734f3392e
-    deploy:
-      # During migration the Compose proxy holds these host ports until all apps are healthy.
-      replicas: ${NGINX_REPLICAS:-1}
     ports:
       - target: 80
         published: 80

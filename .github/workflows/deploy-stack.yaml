@@ -102,33 +102,12 @@ jobs:
                 echo "localhost/axelix-$1:${{ github.sha }}-${{ github.run_id }}"
             }
 
-            # Keep the Compose proxy serving while Swarm starts the applications.
-            legacy=$(sudo docker ps -q --filter 'name=^/axelix-nginx$')
-            replicas=1
-            if [ -n "$legacy" ]; then replicas=0; fi
-            sudo WEBSITE_IMAGE="$(app_image website)" DOCS_IMAGE="$(app_image docs)" \
-              BLOG_IMAGE="$(app_image blog)" NGINX_REPLICAS="$replicas" \
+            sudo WEBSITE_IMAGE="$(app_image website)" DOCS_IMAGE="$(app_image docs)" BLOG_IMAGE="$(app_image blog)" \
               docker stack deploy --compose-file infra/swarm/stack.yml --resolve-image never --detach=false axelix
 
-            if [ -n "$legacy" ]; then
-              # Only one proxy can own host ports 80 and 443 during migration.
-              nginx_image=$(sudo docker service inspect -f '{{.Spec.TaskTemplate.ContainerSpec.Image}}' axelix_nginx)
-              sudo docker image inspect "$nginx_image" >/dev/null 2>&1 || sudo docker pull "$nginx_image"
-              sudo docker stop "$legacy"
-              trap 'sudo docker service scale --detach=false axelix_nginx=0; sudo docker start "$legacy"' EXIT
-              sudo timeout 90 docker service scale --detach=false axelix_nginx=1
-            fi
             proxy=$(sudo docker ps -q --filter label=com.docker.swarm.service.name=axelix_nginx)
             sudo docker exec "$proxy" nginx -t -c /etc/nginx/axelix/nginx.conf
             sudo docker exec "$proxy" nginx -s reload -c /etc/nginx/axelix/nginx.conf
             for path in / /docs /blog; do
               curl -kfsS --noproxy '*' --resolve axelix.io:443:127.0.0.1 "https://axelix.io$path" -o /dev/null
             done
-            trap - EXIT
-
-            if [ -n "$legacy" ]; then
-              sudo docker ps -q --filter 'name=^/axelix-(website|blog|docs|docs-green)$' | xargs -r sudo docker stop
-              if sudo docker service inspect axelix-docs_web >/dev/null 2>&1; then
-                sudo docker stack rm axelix-docs
-              fi
-            fi
