@@ -17,27 +17,47 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.batch;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Date;
+import java.util.List;
+import java.util.UUID;
+
 import net.javacrumbs.jsonunit.assertj.JsonAssertions;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.JobExecution;
 import org.springframework.batch.core.job.SimpleJob;
 import org.springframework.batch.core.job.builder.JobBuilder;
+import org.springframework.batch.core.job.parameters.JobParametersBuilder;
 import org.springframework.batch.core.repository.JobRepository;
+import org.springframework.batch.core.repository.support.JdbcJobRepositoryFactoryBean;
 import org.springframework.batch.core.repository.support.ResourcelessJobRepository;
 import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.infrastructure.repeat.RepeatStatus;
-import org.springframework.batch.infrastructure.support.transaction.ResourcelessTransactionManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
+import org.springframework.jdbc.support.JdbcTransactionManager;
 
+import com.axelixlabs.axelix.common.contract.batch.SpringBatchJobExecuteRequest;
+import com.axelixlabs.axelix.common.contract.batch.SpringBatchJobParameter;
+import com.axelixlabs.axelix.common.contract.batch.SpringBatchJobParameterType;
 import com.axelixlabs.axelix.common.domain.http.HttpMethod;
 import com.axelixlabs.axelix.sbs.spring.core.auth.JwtAuthTestConfiguration;
 import com.axelixlabs.axelix.sbs.spring.core.batch.AxelixSpringBatchEndpointTest.BatchTestConfiguration;
@@ -45,6 +65,7 @@ import com.axelixlabs.axelix.sbs.spring.core.utils.TestRestTemplateBuilder;
 import com.axelixlabs.axelix.sbs.spring.core.utils.auth.ProtectedEndpointTests;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 /**
  * Integration tests for {@link AxelixSpringBatchEndpoint}.
@@ -57,68 +78,186 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import({BatchTestConfiguration.class, JwtAuthTestConfiguration.class})
 class AxelixSpringBatchEndpointTest {
 
+    private static final String FEED_PATH = "/actuator/axelix-spring-batch";
+    private static final String EXECUTE_PATH = FEED_PATH + "/execute";
+
     @Autowired
     private TestRestTemplateBuilder restTemplate;
 
-    @Test
-    void shouldReturnJobAndStepDefinitionsBeforeExecution() {
-        // when.
-        ResponseEntity<String> response =
-                restTemplate.asMaster().getForEntity("/actuator/axelix-spring-batch", String.class);
+    @Nested
+    class GetBatchJobs {
 
-        // then.
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        JsonAssertions.assertThatJson(response.getBody())
-                .isEqualTo(
-                        // language=json
-                        """
-                        {
-                          "jobs": [
+        @Test
+        void shouldReturnJobAndStepDefinitionsBeforeExecution() {
+            // when.
+            ResponseEntity<String> response = restTemplate.asMaster().getForEntity(FEED_PATH, String.class);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            JsonAssertions.assertThatJson(response.getBody())
+                    .isEqualTo(
+                            // language=json
+                            """
                             {
-                              "beanName": "emptyJob",
-                              "name": "empty",
-                              "type": "SIMPLE",
-                              "restartable": true,
-                              "listenerAttached": true,
-                              "steps": []
-                            },
-                            {
-                              "beanName": "importJob",
-                              "name": "dailyImport",
-                              "type": "SIMPLE",
-                              "restartable": true,
-                              "listenerAttached": true,
-                              "steps": [
+                              "jobs": [
                                 {
-                                  "name": "load",
-                                  "type": "TASKLET",
-                                  "allowStartIfComplete": true,
-                                  "startLimit": "3"
+                                  "beanName": "emptyJob",
+                                  "name": "empty",
+                                  "type": "SIMPLE",
+                                  "restartable": true,
+                                  "listenerAttached": true,
+                                  "steps": []
                                 },
                                 {
-                                  "name": "finish",
-                                  "type": "TASKLET",
-                                  "allowStartIfComplete": false,
-                                  "startLimit": "unlimited"
+                                  "beanName": "importJob",
+                                  "name": "dailyImport",
+                                  "type": "SIMPLE",
+                                  "restartable": true,
+                                  "listenerAttached": true,
+                                  "steps": [
+                                    {
+                                      "name": "load",
+                                      "type": "TASKLET",
+                                      "allowStartIfComplete": true,
+                                      "startLimit": "3"
+                                    },
+                                    {
+                                      "name": "finish",
+                                      "type": "TASKLET",
+                                      "allowStartIfComplete": false,
+                                      "startLimit": "unlimited"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "beanName": "opaqueJob",
+                                  "name": "opaque",
+                                  "type": "OTHER",
+                                  "restartable": true,
+                                  "listenerAttached": false,
+                                  "steps": null
                                 }
-                              ]
-                            },
-                            {
-                              "beanName": "opaqueJob",
-                              "name": "opaque",
-                              "type": "OTHER",
-                              "restartable": true,
-                              "listenerAttached": false,
-                              "steps": null
+                              ],
+                              "executions": []
                             }
-                          ],
-                          "executions": []
-                        }
-                        """);
+                            """);
+        }
+
+        @ProtectedEndpointTests(method = HttpMethod.GET, path = FEED_PATH)
+        void negativeAuthTests() {}
     }
 
-    @ProtectedEndpointTests(method = HttpMethod.GET, path = "/actuator/axelix-spring-batch")
-    void negativeAuthTests() {}
+    @Nested
+    class ExecuteJob {
+
+        @Autowired
+        private JobRepository repository;
+
+        @Test
+        void shouldLaunchJobWithTypedParameters() {
+            // given.
+            String runId = UUID.randomUUID().toString();
+            SpringBatchJobExecuteRequest request = new SpringBatchJobExecuteRequest()
+                    .beanName("importJob")
+                    .parameters(List.of(
+                            new SpringBatchJobParameter()
+                                    .name("runId")
+                                    .value(runId)
+                                    .identifying(true),
+                            new SpringBatchJobParameter()
+                                    .name("sourceId")
+                                    .value("42")
+                                    .type(SpringBatchJobParameterType.LONG)
+                                    .identifying(false),
+                            new SpringBatchJobParameter()
+                                    .name("cutoff")
+                                    .value("2026-12-27T14:30:00+05:00")
+                                    .type(SpringBatchJobParameterType.DATE)
+                                    .identifying(false)));
+
+            // when.
+            ResponseEntity<String> response =
+                    restTemplate.asMaster().postForEntity(EXECUTE_PATH, request, String.class);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+            assertThat(response.getBody()).isNull();
+            JobExecution execution = repository.getLastJobExecution(
+                    "dailyImport",
+                    new JobParametersBuilder().addString("runId", runId).toJobParameters());
+            assertThat(execution).isNotNull();
+            assertThat(execution.getJobParameters().getLong("sourceId")).isEqualTo(42L);
+            assertThat(execution.getJobParameters().getDate("cutoff"))
+                    .isEqualTo(Date.from(Instant.parse("2026-12-27T09:30:00Z")));
+            assertThat(execution.getJobParameters().getIdentifyingParameters())
+                    .extracting(parameter -> parameter.name())
+                    .containsExactly("runId");
+            await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+                JobExecution currentExecution = repository.getJobExecution(execution.getId());
+                assertThat(currentExecution).isNotNull();
+                assertThat(currentExecution.isRunning()).isFalse();
+            });
+        }
+
+        @Test
+        void shouldRejectDateParameterWithoutTime() {
+            // given.
+            SpringBatchJobExecuteRequest request = new SpringBatchJobExecuteRequest()
+                    .beanName("importJob")
+                    .parameters(List.of(new SpringBatchJobParameter()
+                            .name("cutoff")
+                            .value("2026-12-27")
+                            .type(SpringBatchJobParameterType.DATE)));
+
+            // when.
+            ResponseEntity<Void> response = restTemplate.asMaster().postForEntity(EXECUTE_PATH, request, Void.class);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"{}", "{\"beanName\":null}", "{\"beanName\":\" \"}"})
+        void shouldRejectRequestWithoutNonBlankBeanName(String body) {
+            // given.
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<String> request = new HttpEntity<>(body, headers);
+
+            // when.
+            ResponseEntity<Void> response = restTemplate.asMaster().postForEntity(EXECUTE_PATH, request, Void.class);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        }
+
+        @Test
+        void shouldRejectUnknownJobBean() {
+            // given.
+            SpringBatchJobExecuteRequest request = new SpringBatchJobExecuteRequest().beanName("missingJob");
+
+            // when.
+            ResponseEntity<Void> response = restTemplate.asMaster().postForEntity(EXECUTE_PATH, request, Void.class);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        }
+
+        @Test
+        void shouldRejectJobWithResourcelessRepository() {
+            // given.
+            SpringBatchJobExecuteRequest request = new SpringBatchJobExecuteRequest().beanName("emptyJob");
+
+            // when.
+            ResponseEntity<Void> response = restTemplate.asMaster().postForEntity(EXECUTE_PATH, request, Void.class);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        }
+
+        @ProtectedEndpointTests(method = HttpMethod.POST, path = EXECUTE_PATH)
+        void negativeExecuteAuthTests() {}
+    }
 
     @TestConfiguration
     static class BatchTestConfiguration {
@@ -144,9 +283,26 @@ class AxelixSpringBatchEndpointTest {
         }
 
         @Bean
-        Job importJob() {
-            JobRepository repository = new ResourcelessJobRepository();
-            ResourcelessTransactionManager transactionManager = new ResourcelessTransactionManager();
+        EmbeddedDatabase batchTestDataSource() {
+            return new EmbeddedDatabaseBuilder()
+                    .generateUniqueName(true)
+                    .setType(EmbeddedDatabaseType.H2)
+                    .addScript("classpath:org/springframework/batch/core/schema-h2.sql")
+                    .build();
+        }
+
+        @Bean
+        JobRepository batchTestRepository(EmbeddedDatabase batchTestDataSource) throws Exception {
+            JdbcJobRepositoryFactoryBean factory = new JdbcJobRepositoryFactoryBean();
+            factory.setDataSource(batchTestDataSource);
+            factory.setTransactionManager(new JdbcTransactionManager(batchTestDataSource));
+            factory.afterPropertiesSet();
+            return factory.getObject();
+        }
+
+        @Bean
+        Job importJob(JobRepository repository, EmbeddedDatabase batchTestDataSource) {
+            JdbcTransactionManager transactionManager = new JdbcTransactionManager(batchTestDataSource);
             Step load = new StepBuilder("load", repository)
                     .tasklet((contribution, context) -> RepeatStatus.FINISHED, transactionManager)
                     .allowStartIfComplete(true)

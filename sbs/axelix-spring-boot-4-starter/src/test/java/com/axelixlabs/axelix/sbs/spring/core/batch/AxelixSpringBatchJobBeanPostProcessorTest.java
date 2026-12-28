@@ -34,6 +34,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 /**
  * Tests for {@link AxelixSpringBatchJobBeanPostProcessor}.
@@ -46,7 +47,7 @@ class AxelixSpringBatchJobBeanPostProcessorTest {
     void shouldRegisterJobWhenStepRequiresAnActiveJobScope() {
         // given.
         DefaultAxelixSpringBatchService service =
-                new DefaultAxelixSpringBatchService(new SpringBatchExecutionHistory());
+                new DefaultAxelixSpringBatchService(new SpringBatchExecutionHistory(), mock(), mock());
         ApplicationContextRunner contextRunner = new ApplicationContextRunner()
                 .withUserConfiguration(ScopeConfiguration.class, ScopedStepConfiguration.class)
                 .withBean(

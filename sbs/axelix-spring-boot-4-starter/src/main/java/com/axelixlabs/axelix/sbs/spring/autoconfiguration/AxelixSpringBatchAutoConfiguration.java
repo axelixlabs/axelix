@@ -18,6 +18,7 @@
 package com.axelixlabs.axelix.sbs.spring.autoconfiguration;
 
 import org.springframework.batch.core.job.JobExecution;
+import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.boot.actuate.autoconfigure.endpoint.condition.ConditionalOnAvailableEndpoint;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.context.annotation.Bean;
@@ -27,7 +28,9 @@ import com.axelixlabs.axelix.sbs.spring.core.batch.AxelixSpringBatchEndpoint;
 import com.axelixlabs.axelix.sbs.spring.core.batch.AxelixSpringBatchJobBeanPostProcessor;
 import com.axelixlabs.axelix.sbs.spring.core.batch.AxelixSpringBatchService;
 import com.axelixlabs.axelix.sbs.spring.core.batch.DefaultAxelixSpringBatchService;
+import com.axelixlabs.axelix.sbs.spring.core.batch.DefaultSpringBatchJobLauncher;
 import com.axelixlabs.axelix.sbs.spring.core.batch.SpringBatchExecutionHistory;
+import com.axelixlabs.axelix.sbs.spring.core.batch.SpringBatchJobLauncher;
 
 /**
  * Auto-configuration for Axelix Spring Batch support.
@@ -36,28 +39,35 @@ import com.axelixlabs.axelix.sbs.spring.core.batch.SpringBatchExecutionHistory;
  */
 @AxelixAutoConfiguration
 @ConditionalOnClass(name = "org.springframework.batch.core.job.AbstractJob")
+@ConditionalOnAvailableEndpoint(endpoint = AxelixSpringBatchEndpoint.class)
 public class AxelixSpringBatchAutoConfiguration {
 
     @Bean
-    static SpringBatchExecutionHistory springBatchExecutionHistory() {
+    public static SpringBatchExecutionHistory springBatchExecutionHistory() {
         return new SpringBatchExecutionHistory();
     }
 
     @Bean
-    static AxelixSpringBatchService<JobExecution> axelixSpringBatchService(
-            SpringBatchExecutionHistory springBatchExecutionHistory) {
-        return new DefaultAxelixSpringBatchService(springBatchExecutionHistory);
+    public static DefaultAxelixSpringBatchService axelixSpringBatchService(
+            SpringBatchExecutionHistory springBatchExecutionHistory,
+            ConfigurableListableBeanFactory beanFactory,
+            SpringBatchJobLauncher jobLauncher) {
+        return new DefaultAxelixSpringBatchService(springBatchExecutionHistory, beanFactory, jobLauncher);
     }
 
     @Bean
-    static AxelixSpringBatchJobBeanPostProcessor axelixSpringBatchJobBeanPostProcessor(
+    public static AxelixSpringBatchJobBeanPostProcessor axelixSpringBatchJobBeanPostProcessor(
             AxelixSpringBatchService<JobExecution> axelixSpringBatchService) {
         return new AxelixSpringBatchJobBeanPostProcessor(axelixSpringBatchService);
     }
 
     @Bean
-    @ConditionalOnAvailableEndpoint(endpoint = AxelixSpringBatchEndpoint.class)
-    AxelixSpringBatchEndpoint axelixSpringBatchEndpoint(AxelixSpringBatchService<?> batchService) {
+    public static SpringBatchJobLauncher springBatchJobLauncher() {
+        return new DefaultSpringBatchJobLauncher();
+    }
+
+    @Bean
+    public AxelixSpringBatchEndpoint axelixSpringBatchEndpoint(DefaultAxelixSpringBatchService batchService) {
         return new AxelixSpringBatchEndpoint(batchService);
     }
 }
