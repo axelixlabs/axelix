@@ -3,41 +3,51 @@ title: AXLX-1100. The association uses eager fetching
 description: "Why a query for orders can also load customers that the caller never reads."
 ---
 
-[Entities Map](../../features/spring-framework/entities-map.mdx) reports **EAGER fetching** when an association
-uses `FetchType.EAGER`. This includes `@ManyToOne` and `@OneToOne` mappings that omit `fetch`, because both
-default to eager fetching.
+Axelix flags an association when its mapping uses `FetchType.EAGER`. This includes `@ManyToOne` and
+`@OneToOne` without a `fetch` setting. For `@OneToMany` and `@ManyToMany`, the default is `LAZY`.
 
 ## Why it matters
+
+**TL;DR** Hibernate can issue extra queries to load related entities that the request never uses.
 
 | Category | Concern | Severity |
 |---|---|---|
 | JPA | Performance | 3 (Moderate) |
 
-Suppose an order list only displays order numbers and totals. With this mapping, Hibernate also loads each
-order's customer.
+A staff dashboard lists recent orders across customers. It loads `PurchaseOrder` entities and returns
+just the order number and total for each one. The order also references a customer.
 
 ```java
 @ManyToOne
 private Customer customer;
 ```
 
-Hibernate can join the customer table or issue additional queries. Either way, it reads customer data the
-list never displays.
+The JPQL query `select o from PurchaseOrder o` doesn't mention customers. Hibernate still has to resolve
+`customer` before returning the orders. With an empty persistence context, no caching or batching,
+and 20 orders from 20 different customers, Hibernate can run one query for the orders and 20 more
+for the customers. The response looks exactly the same as it would with one query.
 
 ## What to change
 
-If most callers only need the order, request lazy loading on the association.
+If callers usually need only the order, request lazy loading.
 
 ```java
 @ManyToOne(fetch = FetchType.LAZY)
 private Customer customer;
 ```
 
-For an order details page that does need the customer, fetch it in that query with `join fetch o.customer`.
-Check the SQL for both pages to make sure the list avoids unnecessary loads.
+The dashboard can now read the order fields without loading customers. For an order detail
+request that needs the customer, use a JPQL fetch join while the persistence context is open.
+
+```sql
+select o from PurchaseOrder o
+left join fetch o.customer
+where o.id = :id
+```
+
+The left join keeps orders that have no customer.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
 - [AXLX-1101. Hibernate loads @OneToOne eagerly despite FetchType.LAZY](./axlx-1101.mdx)
-- [Transaction Control](../../features/spring-framework/transaction-control.mdx#detected-problems)
