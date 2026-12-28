@@ -1,26 +1,73 @@
 ---
 title: AXLX-1019. Hibernate drops the schema on shutdown
-description: "Why stopping a single instance can remove tables other instances still use."
+description: "How a rolling deployment can erase committed orders and take order processing offline."
 ---
 
 Axelix flags `spring.jpa.hibernate.ddl-auto` when its effective value is `create-drop`.
+Axelix skips the check if it masks the setting for the caller.
 
 ## Why it matters
+
+**TL;DR** Stopping one instance can drop shared tables, erase committed data and interrupt service
+across the entire deployment.
 
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Reliability | 5 (Critical) |
 
-Hibernate recreates the schema on startup and drops it again on shutdown. If two instances share a database,
-stopping the old instance during a rollout can remove tables the new instance already uses.
+An orders service inherits a setting from a test profile. Its database account has permission to create
+and drop tables in the shared schema.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.jpa.hibernate.ddl-auto=create-drop
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+```
+
+  </Tab>
+</Tabs>
+
+At startup, Hibernate drops the mapped tables, erasing their rows. It creates empty replacements using
+the entity mappings and the database dialect to choose the tables and column types. The team has no
+separate migration to review before Hibernate runs the SQL.
+
+Hibernate also schedules another drop for when the instance closes its session factory.
+
+The team changes the setting to `validate` and starts a rolling deployment. Both instances use the
+same `orders` table.
+
+| Deployment step | What happens in the shared database |
+|---|---|
+| The replacement starts | Hibernate finds the expected table, so validation passes. |
+| The replacement accepts an order | It commits order 731 and can read it back. |
+| The old instance shuts down normally | Its session factory closes and Hibernate drops the table. |
+
+The replacement is still running, but it can neither look up order 731 nor accept new orders.
+Order processing stops until the table is restored. Recreating an empty table would leave order 731
+and every other committed order missing.
 
 ## What to change
 
-If the running instance uses a database you need to preserve, plan for the shutdown action before stopping it.
-Changing a file for the next startup does not cancel the current instance's shutdown behavior. Confirm you have
-a recoverable backup.
+Protect the database **before stopping the running instance**. Changing the next deployment's configuration
+cannot cancel a drop already scheduled. Pause writes, take a recoverable backup and work with the database
+administrator to prevent the running instance from dropping the tables. For example, where the database
+allows it, revoke the application's ability to drop tables and confirm the restriction applies to
+existing connections.
 
-For subsequent starts, apply migrations separately and ask Hibernate to validate the resulting schema.
+Use **Flyway or Liquibase** for all schema changes. Record the existing schema as a baseline, then
+define tables, column types and constraints in versioned migrations. Review and apply the migrations
+before starting the application with Hibernate set to `validate`.
 
 <Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
   <Tab value="application.properties">
@@ -42,13 +89,11 @@ spring:
   </Tab>
 </Tabs>
 
-Verify the startup and shutdown sequence against a disposable database containing representative records.
-Confirm that the records survive both steps.
+`validate` checks the schema at startup without recreating tables or scheduling a shutdown drop.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [AXLX-1001. Hibernate recreates the schema on startup](./axlx-1001.mdx)
 - [AXLX-1020. Hibernate updates the schema automatically](./axlx-1020.mdx)
 - [Spring Boot database initialization](https://docs.spring.io/spring-boot/how-to/data-initialization.html)
