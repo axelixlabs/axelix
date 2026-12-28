@@ -45,9 +45,9 @@ public final class DefaultSpringBatchJobLauncher implements SpringBatchJobLaunch
 
     public DefaultSpringBatchJobLauncher() {
         this.executor = new ThreadPoolTaskExecutor();
-        this.executor.setCorePoolSize(2);
-        this.executor.setMaxPoolSize(2);
-        this.executor.setQueueCapacity(16);
+        this.executor.setCorePoolSize(4);
+        this.executor.setMaxPoolSize(4);
+        this.executor.setQueueCapacity(0);
         this.executor.setThreadNamePrefix("axelix-batch-launch-");
         this.executor.initialize();
     }

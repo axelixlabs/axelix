@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
+import java.util.UUID;
 
 import net.javacrumbs.jsonunit.assertj.JsonAssertions;
 import org.junit.jupiter.api.Nested;
@@ -32,6 +33,7 @@ import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.JobExecution;
 import org.springframework.batch.core.job.SimpleJob;
 import org.springframework.batch.core.job.builder.JobBuilder;
+import org.springframework.batch.core.job.parameters.JobParametersBuilder;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.repository.support.JdbcJobRepositoryFactoryBean;
 import org.springframework.batch.core.repository.support.ResourcelessJobRepository;
@@ -154,9 +156,14 @@ class AxelixSpringBatchEndpointTest {
         @Test
         void shouldLaunchJobWithTypedParameters() {
             // given.
+            String runId = UUID.randomUUID().toString();
             SpringBatchJobExecuteRequest request = new SpringBatchJobExecuteRequest()
                     .beanName("importJob")
                     .parameters(List.of(
+                            new SpringBatchJobParameter()
+                                    .name("runId")
+                                    .value(runId)
+                                    .identifying(true),
                             new SpringBatchJobParameter()
                                     .name("sourceId")
                                     .value("42")
@@ -169,23 +176,27 @@ class AxelixSpringBatchEndpointTest {
                                     .identifying(false)));
 
             // when.
-            ResponseEntity<AxelixSpringBatchEndpoint.Execution> response = restTemplate
-                    .asMaster()
-                    .postForEntity(EXECUTE_PATH, request, AxelixSpringBatchEndpoint.Execution.class);
+            ResponseEntity<String> response =
+                    restTemplate.asMaster().postForEntity(EXECUTE_PATH, request, String.class);
 
             // then.
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
-            assertThat(response.getBody()).isNotNull();
-            long executionId = response.getBody().executionId();
-            JobExecution execution = repository.getJobExecution(executionId);
+            assertThat(response.getBody()).isNull();
+            JobExecution execution = repository.getLastJobExecution(
+                    "dailyImport",
+                    new JobParametersBuilder().addString("runId", runId).toJobParameters());
             assertThat(execution).isNotNull();
             assertThat(execution.getJobParameters().getLong("sourceId")).isEqualTo(42L);
             assertThat(execution.getJobParameters().getDate("cutoff"))
                     .isEqualTo(Date.from(Instant.parse("2026-12-27T09:30:00Z")));
-            assertThat(execution.getJobParameters().getIdentifyingParameters()).isEmpty();
-            await().atMost(Duration.ofSeconds(5))
-                    .until(() ->
-                            repository.findRunningJobExecutions("dailyImport").isEmpty());
+            assertThat(execution.getJobParameters().getIdentifyingParameters())
+                    .extracting(parameter -> parameter.name())
+                    .containsExactly("runId");
+            await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+                JobExecution currentExecution = repository.getJobExecution(execution.getId());
+                assertThat(currentExecution).isNotNull();
+                assertThat(currentExecution.isRunning()).isFalse();
+            });
         }
 
         @Test

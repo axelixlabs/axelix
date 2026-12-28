@@ -17,7 +17,6 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.batch;
 
-import org.springframework.batch.core.job.JobExecution;
 import org.springframework.batch.core.launch.NoSuchJobException;
 import org.springframework.boot.actuate.endpoint.web.annotation.RestControllerEndpoint;
 import org.springframework.http.HttpStatus;
@@ -49,11 +48,10 @@ public class AxelixSpringBatchEndpoint {
     }
 
     @PostMapping("/execute")
-    public ResponseEntity<Execution> executeJob(@RequestBody SpringBatchJobExecuteRequest request) {
+    public ResponseEntity<Void> executeJob(@RequestBody SpringBatchJobExecuteRequest request) {
         try {
-            JobExecution execution = springBatchService.executeJob(request);
-            return ResponseEntity.accepted()
-                    .body(new Execution(execution.getId(), execution.getStatus().name()));
+            springBatchService.executeJob(request);
+            return ResponseEntity.accepted().build();
         } catch (InvalidSpringBatchJobParametersException e) {
             return ResponseEntity.badRequest().build();
         } catch (NoSuchJobException e) {
@@ -64,6 +62,4 @@ public class AxelixSpringBatchEndpoint {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
         }
     }
-
-    public record Execution(long executionId, String status) {}
 }
