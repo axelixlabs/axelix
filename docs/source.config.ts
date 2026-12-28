@@ -3,6 +3,7 @@ import { defineConfig } from "fumadocs-mdx/config";
 import remarkDirective from "remark-directive";
 
 import remarkAxelixVersion from "./src/lib/remark-axelix-version";
+import remarkFindingSummary from "./src/lib/remark-finding-summary";
 
 /**
  * Collections live in `src/lib/source.ts` via the `defineDocs` macro — this file only carries
@@ -13,6 +14,7 @@ export default defineConfig({
         // A function extends the `fumadocs` preset; an array would replace it.
         remarkPlugins: (plugins) => [
             remarkAxelixVersion,
+            remarkFindingSummary,
             remarkDirective,
             [
                 remarkDirectiveAdmonition,

@@ -6,6 +6,7 @@ import type { MDXComponents } from "mdx/types";
 import NextImage, { type ImageProps } from "next/image";
 import type { ImgHTMLAttributes } from "react";
 
+import { FindingSummary } from "@/components/FindingSummary";
 import { LegacyNotice, ReleasedInNotice, ScreenshotsNotice, UpcomingReleaseNotice } from "@/components/ReleaseNotices";
 import { BASE_PATH } from "@/lib/constants.mjs";
 
@@ -48,6 +49,7 @@ function MarkdownImage({ src, alt = "", width, height, ...props }: MarkdownImage
 export function getMDXComponents(components?: MDXComponents) {
     return {
         ...defaultMdxComponents,
+        "finding-summary": FindingSummary,
         Tabs,
         Tab,
         img: MarkdownImage,
