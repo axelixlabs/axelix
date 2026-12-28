@@ -3,7 +3,7 @@ title: "@Scheduled Task Execution History in Axelix"
 date: 2026-12-07
 authors: ["Mikhail Polivakha"]
 tags: ["Spring Boot", "Software Design", "Scheduled"]
-heroImagePath: /posts/scheduled-task-execution-history/preview.png
+heroImagePath: /posts/scheduled-task-execution-history/preview.webp
 description: "Two problems that come up when implementing scheduled task execution history: how to tell that the same scheduled task is running on different replicas, and how to tell a new run apart from a re-delivered result of an old one."
 metaDescription: "How Axelix 1.3 implements @Scheduled task execution history: stable task identity across replicas, deterministic execution IDs for deduplication on the master, and a lock-free sliding window in the starter."
 ---
@@ -83,7 +83,7 @@ The record contains the start time, the duration, the result, the run type, and 
 
 **The starter keeps only the last 10 completed executions of each task.** This is a rotating buffer in the service's memory: when a new record is added, the oldest one is evicted. At a certain interval, its contents are passed to the master. For example, in heartbeat mode the default interval is 15 seconds. There is no separate network request for every task run.
 
-![Two options for delivering the history from the starter to the master](/posts/scheduled-task-execution-history/delivery-options.png)
+![Two options for delivering the history from the starter to the master](/posts/scheduled-task-execution-history/delivery-options.webp)
 
 **The master stores the received results in its DB.** Therefore, evicting a record from the local buffer doesn't remove it from the shared history if the master has already managed to store it. The delivered history also survives a restart of the service itself. How long it is kept is determined by the master's settings.
 
@@ -95,7 +95,7 @@ On every exchange, we send **the entire current window**, including results the 
 
 Let's say one heartbeat didn't get through. On the next exchange, the result will get into the batch again if it's still in the window. And if the master managed to store the batch but the response got lost, the re-delivery must not create duplicates.
 
-![Re-sending overlapping windows and deduplication on the master](/posts/scheduled-task-execution-history/deduplication.png)
+![Re-sending overlapping windows and deduplication on the master](/posts/scheduled-task-execution-history/deduplication.webp)
 
 So it turns out that the master receives results from different replicas, and there are repeats inside the batches. And this raises two questions:
 
@@ -327,7 +327,7 @@ int slot = (int) (sequence % capacity);
 
 When we reach the end of the array, we start again from slot zero. No shifting of elements, no removals from the start of a list.
 
-![Writing to the ring buffer and the logical read order](/posts/scheduled-task-execution-history/ring-buffer.png)
+![Writing to the ring buffer and the logical read order](/posts/scheduled-task-execution-history/ring-buffer.webp)
 
 For clarity, the capacity in the picture is 5. The record with number 5 goes into slot 0, where the record with number 0 used to be. The physical order of elements in the array already differs from the order in which they were added. That's why each slot stores a `(sequence, value)` pair, and the reader walks through the expected record numbers and checks that the slot contains exactly the number it needs.
 

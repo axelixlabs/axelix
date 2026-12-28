@@ -3,7 +3,7 @@ title: "Which Path Does Your Filter See? A High Vulnerability in Axelix Master"
 date: 2026-11-25
 authors: ["Mikhail Polivakha"]
 tags: ["Spring Boot", "Security"]
-heroImagePath: /posts/which-path-does-your-filter-see/preview.png
+heroImagePath: /posts/which-path-does-your-filter-see/preview.webp
 description: "This is a very inconspicuous and, nevertheless, extremely dangerous flaw that exists in a large number of Java applications. We had this problem in Axelix Master itself."
 ---
 
@@ -75,7 +75,7 @@ Note that `getRequestURI()` kept `/shop`, while in `getServletPath()` it is alre
 
 But we knew this when designing the Axelix Master filters. But there was something else we did not know. **The difference between these methods is far from being just the presence of `/shop`…**
 
-![What can go wrong?](/posts/which-path-does-your-filter-see/what-can-go-wrong.png)
+![What can go wrong?](/posts/which-path-does-your-filter-see/what-can-go-wrong.webp)
 
 *What can go wrong?*
 

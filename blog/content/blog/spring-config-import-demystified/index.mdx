@@ -3,7 +3,7 @@ title: "Spring Config Import Demystified"
 date: 2026-10-01
 authors: ["Dmitry Mazurov"]
 tags: ["Spring Boot"]
-heroImagePath: /posts/spring-config-import-demystified/preview.png
+heroImagePath: /posts/spring-config-import-demystified/preview.webp
 description: "A deep dive into how Spring Boot processes spring.config.import: the three loading passes, property-source precedence, resolvers and loaders, and how Axelix integrates Config Server and Vault."
 metaDescription: "How Spring Boot loads configuration through spring.config.import — the three passes, property-source precedence, ConfigData resolvers and loaders, profiles, Vault, and Config Server."
 ---
@@ -51,7 +51,7 @@ The tree is traversed three times:
 2. **Pass without profiles.** The initial configuration has now been loaded, and Spring Boot uses it to determine the cloud platform. This activates sources with `spring.config.activate.on-cloud-platform`, and their imports are processed as well.
 3. **Pass with profiles.** Spring Boot determines the active profiles from everything loaded so far. It then resolves every location again, this time with profile information, and includes sources with `spring.config.activate.on-profile`.
 
-![Pass with Spring Profiles](/posts/spring-config-import-demystified/three-passes-two-phases.png)
+![Pass with Spring Profiles](/posts/spring-config-import-demystified/three-passes-two-phases.webp)
 
 The three passes form two phases: the first two passes run before profile activation, and the third runs afterward. Within each phase, the imports of a given source are processed no more than once, so they are processed at most twice in total.
 
@@ -72,7 +72,7 @@ After all three passes are complete, `ConfigDataEnvironment` traverses the tree 
 
 The most important source is at the top and the least important at the bottom, with each source overriding everything below it.
 
-![Who overrides whom](/posts/spring-config-import-demystified/who-overrides-whom.png)
+![Who overrides whom](/posts/spring-config-import-demystified/who-overrides-whom.webp)
 
 Consider the final order for an `application.yml` that imports `optional:vault://` while the `dev` profile is active. `application-dev.yml` appears above Vault, even though Vault overrides `application.yml`.
 
@@ -129,7 +129,7 @@ An `EnvironmentPostProcessor` that runs **after Config Data**, meaning its `getO
 
 Sometimes neither option works. An `EnvironmentPostProcessor` that runs before Config Data cannot see `application.yml`, because the file has not yet been loaded. If users put settings that need to be remapped into `application.yml`, an early `EnvironmentPostProcessor` cannot read them, while a late one arrives too late. This is exactly what we encountered in Axelix when moving Vault settings under our own prefix.
 
-![Before And After ConfigData](/posts/spring-config-import-demystified/before-and-after-config-data.png)
+![Before And After ConfigData](/posts/spring-config-import-demystified/before-and-after-config-data.webp)
 
 There is only one way out of this trap: intervene in Config Data processing after `application.yml` has been read but before the remote source is loaded. In Axelix, we did this in two ways: with placeholders and with a custom resolver.
 

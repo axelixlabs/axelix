@@ -117,7 +117,7 @@ A version may also have a qualifier, though this is optional. Here are a few wid
 - `Alpha`/`Beta` versions, such as `8.0.0.Alpha1`. Hibernate [adds qualifiers like these](https://mvnrepository.com/artifact/org.hibernate.orm/hibernate-core) for alpha and beta testing. We will not go into that now.
 - `Milestone` versions, such as `4.0.0-M1`. We will not explore the purpose of milestone releases either, but I do want to note that large projects such as Spring Boot and Axelix sometimes use them to gather early feedback.
 
-![The overall semver format](/posts/software-versioning/semver-format.png)
+![The overall semver format](/posts/software-versioning/semver-format.webp)
 
 For example, moving from `2.4.1` to `2.4.2` should be boring. Update the dependency, run the tests, and move on. But moving from `2.4.2` to `3.0.0` warns you in advance: folks, some work may be required here.
 
@@ -321,7 +321,7 @@ That first component—in our case, Master—must then guarantee a **rolling com
 
 > Master supports starters from the latest `N` releases (excluding patches), including its own release.
 
-![Compatibility Window in Axelix Master](/posts/software-versioning/compatibility-window-diagram-selection.png)
+![Compatibility Window in Axelix Master](/posts/software-versioning/compatibility-window-diagram-selection.webp)
 
 For us, `N == 4` at the moment. Here is what that looks like in a concrete example:
 
