@@ -5,7 +5,7 @@ description: "How a Spring Boot upgrade or a new dependency can expose additiona
 
 Axelix flags `management.endpoints.web.exposure.include` when the effective value is `*` or a bound list
 element is `*`. The raw string `health,*` does not match on its own, but Axelix can flag the wildcard
-after Spring Boot binds the list.
+after Spring Boot binds the list. Axelix skips values it masks for the caller.
 
 ## Why it matters
 
@@ -40,10 +40,11 @@ management:
   </Tab>
 </Tabs>
 
+At each startup, `*` includes every enabled Actuator web endpoint unless explicitly excluded.
 Months later, an update to a shared monitoring library brings in
 [`org.jolokia:jolokia-support-springboot3`](https://jolokia.org/reference/html/manual/spring.html).
-It registers an Actuator endpoint for accessing Java Management Extensions (JMX) over HTTP.
-The wildcard automatically includes it, even though the deployment configuration hasn't changed.
+Jolokia registers an endpoint for accessing Java Management Extensions (JMX) over HTTP.
+The wildcard automatically exposes it, even though the deployment configuration hasn't changed.
 
 The monitoring account can read every path under `/actuator`. Its health check gives no indication
 that it can now reach Jolokia.
@@ -62,9 +63,9 @@ was enabled, exposed and unsecured.
 
 ## What to change
 
-List only the endpoints the deployment needs. Exclusions override `*`, but excluding `jolokia` alone
-still leaves future endpoints covered by the wildcard. If monitoring needs only health and application
-information, use these two IDs.
+List only the endpoints the deployment needs. Excluding `jolokia` alone would still leave future
+endpoints covered by the wildcard. If monitoring needs only health and application information,
+use these two IDs.
 
 <Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
   <Tab value="application.properties">
