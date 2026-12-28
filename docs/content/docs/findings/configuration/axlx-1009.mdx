@@ -1,29 +1,59 @@
 ---
 title: AXLX-1009. Error responses include internal messages
-description: "How an exception message intended for developers can reach an API caller."
+description: "How an exception message can reveal where a service stores sensitive files."
 ---
 
-Axelix flags `spring.web.error.include-message` on Spring Boot 4 or `server.error.include-message` on Spring
-Boot 2 and 3 when the effective value is `always`. Spring Boot can then include the `message` field in its
-default error response when the information is available.
+Axelix flags `spring.web.error.include-message` (Spring Boot 4) or `server.error.include-message` (Spring
+Boot 2.3 through 3.x) when the effective value is `always`. These settings govern Spring Boot's default
+error response. Custom exception handlers can build their own responses.
 
 ## Why it matters
+
+**TL;DR** An exception message can show an attacker where sensitive files live, increasing the impact
+of a separate file disclosure vulnerability.
 
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Security | 3 (Moderate) |
 
-A database exception can mention the table, column or SQL statement that caused the failure. A file operation
-can reveal an internal path. This information can reach the caller even when the response contains no stack
-trace.
+An order service running on Spring Boot 4 includes error messages to help clients diagnose failed exports.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.web.error.include-message=always
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  web:
+    error:
+      include-message: always
+```
+
+  </Tab>
+</Tabs>
+
+Customers normally download a CSV using an export ID. If a cleanup job deletes the file before a customer
+downloads it, the file lookup can throw `NoSuchFileException`. When the exception reaches Spring Boot's
+default error handler, the 500 response can include the server's absolute path.
+
+```json
+{ "message": "/srv/exports/orders.csv" }
+```
+
+Even with stack traces disabled, an attacker can now tell where the service stores order exports.
+If the service also has a known vulnerability that allows unauthorized file reads, the path tells the
+attacker where to find customer data. The message alone grants no file access.
 
 ## What to change
 
-Set the message policy to `never`. If a client needs a reason, map known failures to a public error code and a
-message you control.
-
-Check a test response for the absence of the internal message. Review custom exception handlers independently
-because they construct their own responses.
+Set `include-message` to `never` to keep exception text out of the `message` field. For expected failures,
+return a public error such as `EXPORT_EXPIRED` instead of forwarding exception text.
 
 ### Spring Boot 4
 
@@ -47,7 +77,7 @@ spring:
   </Tab>
 </Tabs>
 
-### Spring Boot 2 and 3
+### Spring Boot 2.3 through 3.x
 
 <Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
   <Tab value="application.properties">
@@ -71,7 +101,6 @@ server:
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [AXLX-1022. Clients can request internal error messages](./axlx-1022.mdx)
 - [Spring Boot 4 application properties](https://docs.spring.io/spring-boot/4.0/appendix/application-properties/index.html)
 - [Spring Boot 3.5 application properties](https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html)
