@@ -7,17 +7,49 @@ Axelix flags `server.shutdown` when its effective value is `immediate`.
 
 ## Why it matters
 
+**TL;DR** Stopping an instance can interrupt a response after the database has committed the change.
+
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Reliability | 3 (Moderate) |
 
-Suppose a request creates an order just before the instance stops. The database commit succeeds, but the server
-shuts down before the client receives the confirmation. A retry can create a second order if the operation is
-not idempotent.
+A checkout service runs on embedded Tomcat. To shorten deployments, the team disables graceful shutdown.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+server.shutdown=immediate
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+server:
+  shutdown: immediate
+```
+
+  </Tab>
+</Tabs>
+
+When a customer places an order, the browser sends `POST /orders`. The service saves the order in a
+transaction. After the commit, the controller returns `201 Created` with the new order number.
+
+During a rollout, the deployment platform sends `SIGTERM` between the commit and the response.
+
+| What happens | Database | Browser |
+|---|---|---|
+| The transaction commits | Order 731 exists | Waiting for confirmation |
+| Tomcat stops before sending the response | Order 731 still exists | Connection closed without a response |
+| The customer retries without duplicate protection | Orders 731 and 732 exist | Order 732 confirmed |
+
+The replacement instance can pass every health check. The customer sees one confirmation, but the
+warehouse receives two orders.
 
 ## What to change
 
-Use graceful shutdown so the server gives requests already in progress time to finish.
+Enable graceful shutdown so the embedded server gives active requests time to finish.
 
 <Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
   <Tab value="application.properties">
@@ -37,11 +69,11 @@ server:
   </Tab>
 </Tabs>
 
-Make sure the deployment platform allows enough time for shutdown. During a test rollout, start a slow request
-and confirm that it receives a response before the instance exits.
+On `SIGTERM`, Tomcat now gives the original request time to return order 731. Allow enough time in both
+Spring's shutdown timeout and the platform's termination grace period. A forced kill can still cut requests
+short, so checkout also needs to handle retries safely.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [Graceful shutdown in Spring Boot](https://docs.spring.io/spring-boot/reference/web/graceful-shutdown.html)
