@@ -1,35 +1,100 @@
 ---
 title: AXLX-1103. A to-many association cascades removals
-description: "How deleting one entity can trigger a separate removal for every member of a collection."
+description: "Why deleting a parent can load thousands of children and how to delete them in bulk with JPQL."
 ---
 
-[Entities Map](../../features/spring-framework/entities-map.mdx) reports **Cascade REMOVE or ALL** when a
-`@OneToMany` or `@ManyToMany` mapping uses `CascadeType.REMOVE` or `CascadeType.ALL`. The latter includes
-removal.
+Axelix flags `@OneToMany` and `@ManyToMany` associations whose `cascade` includes `CascadeType.REMOVE`
+or `CascadeType.ALL`. Both settings propagate removal to the entities in the collection.
 
 ## Why it matters
+
+**TL;DR** Deleting one parent can make Hibernate load every child into memory and delete them one by one.
 
 | Category | Concern | Severity |
 |---|---|---|
 | JPA | Performance | 3 (Moderate) |
 
-Deleting an order can load every order line and remove each one individually. For a large order, one delete
-request can trigger hundreds of statements.
+A nightly cleanup job deletes expired import batches. Each imported row belongs to exactly one
+batch and must disappear with it. The developer uses `CascadeType.REMOVE` on `ImportBatch.rows`
+so the job can delete the whole batch in one call.
 
-Shared entities introduce a second risk. If deleting a post cascades to its tags, Hibernate can attempt to
-delete tags that other posts still reference.
+```java
+@Entity
+public class ImportBatch {
+
+    @Id
+    private Long id;
+
+    @OneToMany(mappedBy = "batch", cascade = CascadeType.REMOVE)
+    private List<ImportRow> rows = new ArrayList<>();
+}
+```
+
+`mappedBy = "batch"` refers to the `batch` field on `ImportRow`. Each row stores its
+batch's ID in the `batch_id` foreign key column.
+
+```java
+@Entity
+public class ImportRow {
+
+    @Id
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "batch_id", nullable = false)
+    private ImportBatch batch;
+}
+```
+
+The job looks up the batch by ID and removes it in a transaction.
+
+```java
+ImportBatch batch = entityManager.find(ImportBatch.class, batchId);
+entityManager.remove(batch);
+```
+
+The job deletes exactly the right data. A small import hides how much work that one call can
+trigger. For a batch of 10,000 rows, Hibernate 6.6 with JDBC batching disabled issues the following
+SQL statements.
+
+| Operation | Statements |
+|---|---:|
+| Load the batch by ID | 1 |
+| Load all 10,000 rows by batch ID | 1 |
+| Delete each row by its own ID | 10,000 |
+| Delete the batch | 1 |
+
+Even though the collection is lazy, Hibernate creates 10,000 `ImportRow` objects from the second
+query just to delete them.
 
 ## What to change
 
-Decide whether removing the parent should delete the related records or only their links. For shared tags,
-remove the link and leave the tag intact. If you use `ALL`, list only the cascade operations the relationship
-needs.
+For children owned exclusively by one parent, replace `find` and `remove` with two JPQL deletes
+in one transaction. For shared entities, delete only the links to the parent.
 
-For children that belong exclusively to the parent, check whether you need per-entity callbacks before
-replacing cascaded removal with a bulk delete.
+Bulk deletes skip per-entity callbacks, version checks and cascades. Use them only when the job
+can skip those steps. Start with a fresh persistence context because bulk deletes leave already
+loaded entities stale.
+
+```java
+entityManager.createQuery("delete from ImportRow r where r.batch.id = :id")
+        .setParameter("id", batchId)
+        .executeUpdate();
+
+entityManager.createQuery("delete from ImportBatch b where b.id = :id")
+        .setParameter("id", batchId)
+        .executeUpdate();
+```
+
+In the first query, `r.batch.id` matches the `batch_id` column, so the database deletes all rows
+for that batch in one operation. The second query deletes the batch itself. Hibernate loads
+neither the batch nor its rows.
+
+Once all batch deletions use this approach, remove `cascade = CascadeType.REMOVE` from
+`ImportBatch.rows`. If the mapping uses `ALL`, list only the other cascades the application needs.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [AXLX-1102. The @ManyToMany association uses a List](./axlx-1102.mdx)
 - [AXLX-1112. A derived delete method loads all matching entities](./axlx-1112.mdx)
+- [Jakarta Persistence 3.2, §4.11. Bulk Update and Delete Operations](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2#a5636)
