@@ -40,7 +40,7 @@ I counted each CVE once. For example, [CVE-2026-47883](https://spring.io/securit
 
 Of the 11 Boot CVEs, 10 are in that total. The [eleventh](https://spring.io/security/cve-2026-59408) affects the Spring Boot Maven plugin. Including that build tool brings the count to 145.
 
-You can [download the full list of 144 CVEs (CSV)](/posts/spring-boot-4-0-end-of-support/spring-boot-3.5.16-cves.csv) and check it against your dependency tree. The BOM sets versions for libraries you may never use. Even when a library is present, your configuration can determine whether a CVE applies.
+The BOM sets versions for libraries you may never use. Even when a library is present, your configuration can determine whether a CVE applies.
 
 Take [CVE-2026-59463](https://spring.io/security/cve-2026-59463). Under certain security settings, a WebFlux application could show anonymous users Actuator data intended for authorized users. The fix shipped on December 17. Where you could get it depended on your Boot version.
 
