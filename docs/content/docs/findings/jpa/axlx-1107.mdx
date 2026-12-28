@@ -5,33 +5,64 @@ description: "How reordering Java enum constants can change the meaning of exist
 
 <ReleasedInNotice version="1.4.0" />
 
-[Entities Map](../../features/spring-framework/entities-map.mdx#detected-problems) reports **Ordinal enum mapping**
-when an attribute has `@Enumerated(EnumType.ORDINAL)` or simply `@Enumerated`.
-If the annotation is absent, Axelix skips the attribute.
+Axelix flags persistent enum fields and properties that Hibernate stores by position.
+This includes `@Enumerated(EnumType.ORDINAL)`, plain `@Enumerated`, and the default ordinal mapping
+when you omit the annotation. Axelix skips string mappings and stable codes supplied by an
+attribute converter or `@EnumeratedValue`.
 
 ## Why it matters
+
+**TL;DR** When rows store enum positions, reordering constants can silently change the meaning
+of existing rows.
 
 | Category | Concern | Severity |
 |---|---|---|
 | JPA | Reliability | 3 (Moderate) |
 
-Suppose an order has a `status` attribute with this mapping.
+A store adds a payment step to its dispatch process. Originally, the order service records only two states.
 
 ```java
-enum Status { CREATED, SHIPPED }
+enum Status {
+    CREATED,
+    SHIPPED
+}
+```
 
+The order entity stores the position of each constant, counting from zero.
+
+```java
 @Enumerated(EnumType.ORDINAL)
 private Status status;
 ```
 
-The database stores the position of each constant, starting at zero. A shipped order therefore stores `1`.
-If you insert `PAID` between `CREATED` and `SHIPPED`, the application reads that same row as `PAID`.
+To queue paid orders for dispatch, the team inserts `PAID` between `CREATED` and `SHIPPED`.
+
+| Stored value | Original release | New release |
+|---|---|---|
+| 0 | CREATED | CREATED |
+| 1 | SHIPPED | PAID |
+
+A new paid order saves and reloads correctly. The dispatch job also selects previously shipped orders
+when it looks for `PAID` and can send them out a second time.
 
 ## What to change
 
-Before switching to `@Enumerated(EnumType.STRING)`, plan a data migration using the original enum order.
-In this example, convert `0` to `CREATED` and `1` to `SHIPPED`. Then verify that existing orders still have
-the same status when the application reads them by name.
+Migrate the stored values **before** introducing the new order of constants. Pause readers and
+writers that use ordinals during the switch. If both releases have already written `1`, use
+payment and shipment records to distinguish paid orders from shipped ones before converting.
+
+For rows written by the original release, copy `0` as `CREATED` and `1` as `SHIPPED` into a text
+column named `status_name`. Verify the converted rows and retire the old column and its constraints.
+Map the field to the new column.
+
+```java
+@Enumerated(EnumType.STRING)
+@Column(name = "status_name")
+private Status status;
+```
+
+Resume processing with the new mapping. Adding `PAID` no longer changes the meaning of `SHIPPED`.
+Keep the stored names stable across releases.
 
 ## See also
 
