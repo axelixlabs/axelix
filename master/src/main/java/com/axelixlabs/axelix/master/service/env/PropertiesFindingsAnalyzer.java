@@ -29,7 +29,7 @@ import com.axelixlabs.axelix.master.domain.findings.FindingId;
  *
  * @author Sergey Cherkasov
  */
-public interface DangerousPropertyDetector {
+public interface PropertiesFindingsAnalyzer {
 
     /**
      * A property may be defined in several property sources, but only the value from the first of them is in

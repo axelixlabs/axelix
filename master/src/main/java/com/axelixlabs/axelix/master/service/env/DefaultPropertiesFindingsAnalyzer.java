@@ -34,19 +34,19 @@ import com.axelixlabs.axelix.master.domain.DangerousPropertyValue;
 import com.axelixlabs.axelix.master.domain.findings.FindingId;
 
 /**
- * Default {@link DangerousPropertyDetector}.
+ * Default {@link PropertiesFindingsAnalyzer}.
  *
  * @author Sergey Cherkasov
  */
 @Service
-public class DefaultDangerousPropertyDetector implements DangerousPropertyDetector {
+public class DefaultPropertiesFindingsAnalyzer implements PropertiesFindingsAnalyzer {
 
     private static final FindingId DEPRECATED_PROPERTY = new FindingId("AXLX-1026");
     private static final FindingId UNSUPPORTED_PROPERTY = new FindingId("AXLX-1027");
 
     private final PropertyNameNormalizer propertyNameNormalizer;
 
-    public DefaultDangerousPropertyDetector(PropertyNameNormalizer propertyNameNormalizer) {
+    public DefaultPropertiesFindingsAnalyzer(PropertyNameNormalizer propertyNameNormalizer) {
         this.propertyNameNormalizer = propertyNameNormalizer;
     }
 

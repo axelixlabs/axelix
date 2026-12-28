@@ -34,31 +34,31 @@ import com.axelixlabs.axelix.master.api.external.response.FindingResponse;
 import com.axelixlabs.axelix.master.api.external.response.env.EnvironmentFeedResponse;
 import com.axelixlabs.axelix.master.domain.findings.FindingId;
 import com.axelixlabs.axelix.master.service.convert.response.Converter;
-import com.axelixlabs.axelix.master.service.env.DangerousPropertyDetector;
+import com.axelixlabs.axelix.master.service.env.PropertiesFindingsAnalyzer;
 import com.axelixlabs.axelix.master.service.transport.PropertySanitizer;
 
 /**
  * The {@link Converter} from {@link EnvironmentFeed} to {@link EnvironmentFeedResponse}. The findings are
- * resolved by {@link DangerousPropertyDetector}.
+ * resolved by {@link PropertiesFindingsAnalyzer}.
  *
  * @author Sergey Cherkasov
  */
 @Service
 public class EnvironmentFeedConverter implements Converter<EnvironmentFeed, EnvironmentFeedResponse> {
 
-    private final DangerousPropertyDetector dangerousPropertyDetector;
+    private final PropertiesFindingsAnalyzer propertiesFindingsAnalyzer;
     private final PropertySanitizer propertySanitizer;
 
     public EnvironmentFeedConverter(
-            DangerousPropertyDetector dangerousPropertyDetector, PropertySanitizer propertySanitizer) {
-        this.dangerousPropertyDetector = dangerousPropertyDetector;
+            PropertiesFindingsAnalyzer propertiesFindingsAnalyzer, PropertySanitizer propertySanitizer) {
+        this.propertiesFindingsAnalyzer = propertiesFindingsAnalyzer;
         this.propertySanitizer = propertySanitizer;
     }
 
     @Override
     public @NonNull EnvironmentFeedResponse convertNonNull(@NonNull EnvironmentFeed source) {
         propertySanitizer.sanitize(source);
-        Map<Property, List<FindingId>> findings = dangerousPropertyDetector.detect(source);
+        Map<Property, List<FindingId>> findings = propertiesFindingsAnalyzer.detect(source);
         List<EnvironmentFeedResponse.PropertySource> propertySources = new ArrayList<>();
 
         for (PropertySource propertySource : source.getPropertySources()) {

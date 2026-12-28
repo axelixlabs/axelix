@@ -39,14 +39,14 @@ import com.axelixlabs.axelix.master.domain.findings.FindingId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests for {@link DefaultDangerousPropertyDetector}.
+ * Tests for {@link DefaultPropertiesFindingsAnalyzer}.
  *
  * @author Sergey Cherkasov
  */
-class DefaultDangerousPropertyDetectorTest {
+class DefaultPropertiesFindingsAnalyzerTest {
 
-    private final DefaultDangerousPropertyDetector subject =
-            new DefaultDangerousPropertyDetector(new DefaultPropertyNameNormalizer());
+    private final DefaultPropertiesFindingsAnalyzer subject =
+            new DefaultPropertiesFindingsAnalyzer(new DefaultPropertyNameNormalizer());
 
     @Test
     void shouldDetectDangerousValueInHighestPrioritySource() {

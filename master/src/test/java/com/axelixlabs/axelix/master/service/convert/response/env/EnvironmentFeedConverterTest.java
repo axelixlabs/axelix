@@ -31,7 +31,7 @@ import com.axelixlabs.axelix.master.api.external.response.FindingResponse;
 import com.axelixlabs.axelix.master.api.external.response.env.EnvironmentFeedResponse;
 import com.axelixlabs.axelix.master.domain.findings.Category;
 import com.axelixlabs.axelix.master.domain.findings.Concern;
-import com.axelixlabs.axelix.master.service.env.DefaultDangerousPropertyDetector;
+import com.axelixlabs.axelix.master.service.env.DefaultPropertiesFindingsAnalyzer;
 import com.axelixlabs.axelix.master.service.transport.PropertySanitizer;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,7 +48,7 @@ class EnvironmentFeedConverterTest {
 
     private final PropertySanitizer sanitizer = mock(PropertySanitizer.class);
     private final EnvironmentFeedConverter subject = new EnvironmentFeedConverter(
-            new DefaultDangerousPropertyDetector(new DefaultPropertyNameNormalizer()), sanitizer);
+            new DefaultPropertiesFindingsAnalyzer(new DefaultPropertyNameNormalizer()), sanitizer);
 
     @Test
     void shouldSetDangerousValueOnlyForDetectedOccurrence() {
