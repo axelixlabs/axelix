@@ -87,7 +87,8 @@ class DatabaseUserServiceTest {
     @Test
     void createLocal_shouldPersistUser() {
         // when.
-        userService.createLocal("alice", " Alice ", " Smith ", "alice@example.com", "plainPass", Set.of("ADMIN"));
+        userService.createLocal(
+                "alice", " Alice ", " Smith ", "alice@example.com", "plainPass", Set.of(roleId("ADMIN")));
 
         // then.
         List<UserEntity> users = userRepository.findAll();
@@ -161,7 +162,8 @@ class DatabaseUserServiceTest {
     @Test
     void createLocal_shouldGrantAllProvidedRoles() {
         // when.
-        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("VIEWER", " editor "));
+        userService.createLocal(
+                "alice", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER"), roleId("EDITOR")));
 
         // then.
         UserEntity saved = userRepository.findByUsername("alice").orElseThrow();
@@ -172,7 +174,7 @@ class DatabaseUserServiceTest {
     void createLocal_shouldThrowWhenAnyOfRolesDoesNotExist() {
         // when.
         assertThatThrownBy(() -> userService.createLocal(
-                        "alice", null, null, "alice@example.com", "p", Set.of("VIEWER", "NOT_A_ROLE")))
+                        "alice", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER"), "NOT_A_ROLE")))
                 // then.
                 .isInstanceOf(UserRoleNotFoundException.class);
         assertThat(userRepository.findAll()).isEmpty();
@@ -190,7 +192,8 @@ class DatabaseUserServiceTest {
     @Test
     void createLocal_shouldThrowWhenUsernameIsBlank() {
         // when.
-        assertThatThrownBy(() -> userService.createLocal("   ", null, null, "alice@example.com", "p", Set.of("VIEWER")))
+        assertThatThrownBy(() ->
+                        userService.createLocal("   ", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER"))))
                 // then.
                 .isInstanceOf(UserInvalidValueException.class);
         assertThat(userRepository.findAll()).isEmpty();
@@ -199,7 +202,7 @@ class DatabaseUserServiceTest {
     @Test
     void createLocal_shouldThrowWhenEmailIsBlank() {
         // when.
-        assertThatThrownBy(() -> userService.createLocal("alice", null, null, "   ", "p", Set.of("VIEWER")))
+        assertThatThrownBy(() -> userService.createLocal("alice", null, null, "   ", "p", Set.of(roleId("VIEWER"))))
                 // then.
                 .isInstanceOf(UserInvalidValueException.class);
         assertThat(userRepository.findAll()).isEmpty();
@@ -208,8 +211,8 @@ class DatabaseUserServiceTest {
     @Test
     void createLocal_shouldThrowWhenPasswordIsBlank() {
         // when.
-        assertThatThrownBy(() ->
-                        userService.createLocal("alice", null, null, "alice@example.com", "   ", Set.of("VIEWER")))
+        assertThatThrownBy(() -> userService.createLocal(
+                        "alice", null, null, "alice@example.com", "   ", Set.of(roleId("VIEWER"))))
                 // then.
                 .isInstanceOf(UserInvalidValueException.class);
         assertThat(userRepository.findAll()).isEmpty();
@@ -227,11 +230,11 @@ class DatabaseUserServiceTest {
     @Test
     void createLocal_shouldThrowWhenUsernameAlreadyExists() {
         // given.
-        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER")));
 
         // when.
-        assertThatThrownBy(
-                        () -> userService.createLocal("alice", null, null, "other@example.com", "p", Set.of("VIEWER")))
+        assertThatThrownBy(() -> userService.createLocal(
+                        "alice", null, null, "other@example.com", "p", Set.of(roleId("VIEWER"))))
                 // then.
                 .isInstanceOf(UsernameAlreadyExistsException.class);
         assertThat(userRepository.findAll()).hasSize(1);
@@ -246,7 +249,7 @@ class DatabaseUserServiceTest {
                         null,
                         "impostor@example.com",
                         "p",
-                        Set.of("VIEWER")))
+                        Set.of(roleId("VIEWER"))))
                 // then.
                 .isInstanceOf(UsernameAlreadyExistsException.class);
         assertThat(userRepository.findAll()).isEmpty();
@@ -255,10 +258,11 @@ class DatabaseUserServiceTest {
     @Test
     void createLocal_shouldThrowWhenEmailAlreadyExists() {
         // given.
-        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER")));
 
         // when.
-        assertThatThrownBy(() -> userService.createLocal("bob", null, null, "alice@example.com", "p", Set.of("VIEWER")))
+        assertThatThrownBy(() ->
+                        userService.createLocal("bob", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER"))))
                 // then.
                 .isInstanceOf(EmailAlreadyExistsException.class);
         assertThat(userRepository.findAll()).hasSize(1);
@@ -266,7 +270,7 @@ class DatabaseUserServiceTest {
 
     @Test
     void deleteByIds_shouldRemoveUser() {
-        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         // when.
@@ -295,8 +299,8 @@ class DatabaseUserServiceTest {
     @Test
     void deleteByIds_shouldNotDeleteAnyUser_WhenSomeIdsDoNotExist() {
         // given.
-        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("VIEWER"));
-        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER")));
+        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of(roleId("VIEWER")));
 
         UserEntity alice = userRepository.findByUsername("alice").orElseThrow();
         UserEntity bob = userRepository.findByUsername("bob").orElseThrow();
@@ -315,7 +319,7 @@ class DatabaseUserServiceTest {
     @Test
     void deleteByIds_shouldRemoveUser_WhenUserHasNoRoles() {
         // given.
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         userRepository.deleteUserRolesMappings(existing.id());
@@ -330,7 +334,7 @@ class DatabaseUserServiceTest {
 
     @Test
     void findAll_shouldReturnAllUsers() {
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("VIEWER")));
         userService.createFromOidc("bob", null, null, "b@example.com", "hash-bob", "ADMIN");
 
         // when.
@@ -348,7 +352,7 @@ class DatabaseUserServiceTest {
 
     @Test
     void findUserByUsername_shouldReturnMatchingUser() {
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("VIEWER")));
 
         // when.
         Optional<UserEntity> found = userService.findUserByUsername("alice");
@@ -368,7 +372,7 @@ class DatabaseUserServiceTest {
 
     @Test
     void findUserById_shouldReturnMatchingUser() {
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         // when.
@@ -389,7 +393,7 @@ class DatabaseUserServiceTest {
 
     @Test
     void updateLastLoginAt_shouldSetLastLoginAtToNow() {
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("VIEWER")));
 
         // when.
         userService.updateLastLoginAt("alice");
@@ -402,8 +406,8 @@ class DatabaseUserServiceTest {
     @Test
     void updateStatusByIds_shouldUpdateSeveralUsers() {
         // given.
-        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("VIEWER"));
-        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER")));
+        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of(roleId("VIEWER")));
 
         UserEntity alice = userRepository.findByUsername("alice").orElseThrow();
         UserEntity bob = userRepository.findByUsername("bob").orElseThrow();
@@ -419,8 +423,8 @@ class DatabaseUserServiceTest {
     @Test
     void updateStatusByIds_shouldRestoreSeveralSuspendedUsers() {
         // given.
-        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("VIEWER"));
-        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER")));
+        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of(roleId("VIEWER")));
 
         UserEntity alice = userRepository.findByUsername("alice").orElseThrow();
         UserEntity bob = userRepository.findByUsername("bob").orElseThrow();
@@ -437,7 +441,7 @@ class DatabaseUserServiceTest {
     @Test
     void updateStatusByIds_shouldBeIdempotent() {
         // given.
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         // when.
@@ -451,8 +455,8 @@ class DatabaseUserServiceTest {
     @Test
     void updateStatusByIds_shouldNotUpdateAnyUser_WhenSomeIdsDoNotExist() {
         // given.
-        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("VIEWER"));
-        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER")));
+        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of(roleId("VIEWER")));
 
         UserEntity alice = userRepository.findByUsername("alice").orElseThrow();
         UserEntity bob = userRepository.findByUsername("bob").orElseThrow();
@@ -478,7 +482,7 @@ class DatabaseUserServiceTest {
     @Test
     void updateStatusByIds_shouldThrowUserInvalidValue_WhenStatusIsNull() {
         // given.
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         // when.
@@ -506,7 +510,7 @@ class DatabaseUserServiceTest {
     @Test
     void updateStatusByIds_shouldNotUpdateAnyUser_WhenSomeUserIsNotLocal() {
         // given.
-        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER")));
         userService.createFromOidc("bob", null, null, null, "hash-bob", "VIEWER");
 
         UserEntity alice = userRepository.findByUsername("alice").orElseThrow();
@@ -523,7 +527,7 @@ class DatabaseUserServiceTest {
 
     @Test
     void updateUserPatch_shouldUpdateAllProvidedFields() {
-        userService.createLocal("oldName", "First", "Last", "old@example.com", "oldPass", Set.of("VIEWER"));
+        userService.createLocal("oldName", "First", "Last", "old@example.com", "oldPass", Set.of(roleId("VIEWER")));
         UserEntity existing = userRepository.findByUsername("oldName").orElseThrow();
 
         // when.
@@ -551,7 +555,7 @@ class DatabaseUserServiceTest {
     void updateUserPatch_shouldUpdateAllProvidedFields_PasswordIsNotProvided() {
         // given.
         String oldPassword = "oldPass";
-        userService.createLocal("oldName", null, null, "old@example.com", oldPassword, Set.of("VIEWER"));
+        userService.createLocal("oldName", null, null, "old@example.com", oldPassword, Set.of(roleId("VIEWER")));
         UserEntity existing = userRepository.findByUsername("oldName").orElseThrow();
 
         // when.
@@ -575,7 +579,7 @@ class DatabaseUserServiceTest {
 
     @Test
     void updateUserPatch_shouldHashNewPassword() {
-        userService.createLocal("alice", null, null, "a@example.com", "oldPass", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "a@example.com", "oldPass", Set.of(roleId("VIEWER")));
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         // when.
@@ -590,7 +594,7 @@ class DatabaseUserServiceTest {
 
     @Test
     void updateUserPatch_shouldRollBackWhenOneRoleIdIsUnknown() {
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         // when. / then.
@@ -605,7 +609,7 @@ class DatabaseUserServiceTest {
 
     @Test
     void updateUserPatch_shouldThrowWhenUsernameIsBlank() {
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         // when. / then.
@@ -619,7 +623,7 @@ class DatabaseUserServiceTest {
 
     @Test
     void updateUserPatch_shouldThrowWhenEmailIsBlank() {
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         // when. / then.
@@ -633,7 +637,7 @@ class DatabaseUserServiceTest {
 
     @Test
     void updateUserPatch_shouldThrowWhenPasswordIsBlank() {
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         // when. / then.
@@ -647,7 +651,7 @@ class DatabaseUserServiceTest {
 
     @Test
     void updateUserPatch_shouldThrowWhenRolesAreEmpty() {
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         // when. / then.
@@ -661,7 +665,7 @@ class DatabaseUserServiceTest {
 
     @Test
     void updateUserPatch_shouldThrowWhenRolesContainBlank() {
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         // when. / then.
@@ -683,8 +687,8 @@ class DatabaseUserServiceTest {
     @Test
     void updateUserPatch_shouldThrowWhenUsernameAlreadyExists() {
         // given.
-        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("VIEWER"));
-        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER")));
+        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity bob = userRepository.findByUsername("bob").orElseThrow();
 
         // when.
@@ -700,7 +704,7 @@ class DatabaseUserServiceTest {
     @Test
     void updateUserPatch_shouldThrowWhenUsernameIsReservedForSuperAdmin() {
         // given.
-        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity alice = userRepository.findByUsername("alice").orElseThrow();
 
         // when.
@@ -723,8 +727,8 @@ class DatabaseUserServiceTest {
     @Test
     void updateUserPatch_shouldThrowWhenEmailAlreadyExists() {
         // given.
-        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("VIEWER"));
-        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER")));
+        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity bob = userRepository.findByUsername("bob").orElseThrow();
 
         // when.
@@ -740,7 +744,7 @@ class DatabaseUserServiceTest {
     @Test
     void updateUserPatch_shouldAllowUserToKeepItsOwnUsernameAndEmail() {
         // given.
-        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity alice = userRepository.findByUsername("alice").orElseThrow();
 
         // when.
@@ -756,7 +760,7 @@ class DatabaseUserServiceTest {
 
     @Test
     void updateUserPatch_shouldReplaceRolesCompletely() {
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         // when.
@@ -779,7 +783,7 @@ class DatabaseUserServiceTest {
     @Test
     void createLocal_shouldGrantRolesThroughUsersRolesTable() {
         // when.
-        userService.createLocal("alice", null, null, "alice@example.com", "plainPass", Set.of("ADMIN"));
+        userService.createLocal("alice", null, null, "alice@example.com", "plainPass", Set.of(roleId("ADMIN")));
 
         // then.
         UserEntity saved = userRepository.findByUsername("alice").orElseThrow();
@@ -799,7 +803,7 @@ class DatabaseUserServiceTest {
     @Test
     void updateUserPatch_shouldReplaceRolesInUsersRolesTableRatherThanAddToThem() {
         // given.
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("VIEWER")));
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         // when.
@@ -820,7 +824,7 @@ class DatabaseUserServiceTest {
     @Test
     void deleteByIds_shouldRevokeRoles() {
         // given.
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of("ADMIN"));
+        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("ADMIN")));
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         // when.
@@ -833,8 +837,8 @@ class DatabaseUserServiceTest {
     @Test
     void findAllRoleNamesByUserId_shouldReturnAssignmentsOfEveryUser() {
         // given.
-        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("ADMIN"));
-        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of("VIEWER"));
+        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleId("ADMIN")));
+        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of(roleId("VIEWER")));
 
         String aliceId = userRepository.findByUsername("alice").orElseThrow().id();
         String bobId = userRepository.findByUsername("bob").orElseThrow().id();
@@ -851,8 +855,9 @@ class DatabaseUserServiceTest {
     @Test
     void countUsersByRole_shouldCountEachGrantAndIncludeRolesHeldByNobody() {
         // given.
-        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of("ADMIN", "EDITOR"));
-        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of("ADMIN"));
+        userService.createLocal(
+                "alice", null, null, "alice@example.com", "p", Set.of(roleId("ADMIN"), roleId("EDITOR")));
+        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of(roleId("ADMIN")));
 
         // when.
         Map<String, Integer> counts = userService.countUsersByRole().stream()

@@ -18,7 +18,7 @@
 import { useTranslation } from "react-i18next";
 
 import { getUserDisplayStatus } from "@/helpers";
-import { ERoles, EUserDisplayStatus, EUserOrigin, type IUser } from "@/models";
+import { EUserDisplayStatus, EUserOrigin, type IUser } from "@/models";
 
 import styles from "./styles.module.css";
 
@@ -33,7 +33,6 @@ export const UsersMetrics = ({ users }: IProps) => {
     const { t } = useTranslation();
 
     const localCount = users.filter((user) => user.userOrigin === EUserOrigin.LOCAL).length;
-    const adminsCount = users.filter((user) => user.roles.includes(ERoles.ADMIN)).length;
     const countByStatus = (status: EUserDisplayStatus): number => {
         return users.filter((user) => getUserDisplayStatus(user) === status).length;
     };
@@ -43,11 +42,6 @@ export const UsersMetrics = ({ users }: IProps) => {
             label: t("Users.Metrics.totalUsers"),
             value: users.length,
             hint: t("Users.originSplit", { oidc: users.length - localCount, local: localCount }),
-        },
-        {
-            label: t("Users.Metrics.admins"),
-            value: adminsCount,
-            hint: t("Users.Metrics.adminsHint"),
         },
         {
             label: t("Users.Metrics.suspended"),

@@ -15,7 +15,7 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { ERoles, EUserDisplayStatus, EUserOrigin, EUserStatus } from "@/models";
+import type { ERoleOrigin, EUserDisplayStatus, EUserOrigin, EUserStatus } from "@/models";
 
 export interface IUser {
     /**
@@ -56,7 +56,7 @@ export interface IUser {
     /**
      * The roles granted to this user
      */
-    roles: ERoles[];
+    roles: string[];
 
     /**
      * Login name of the user
@@ -103,9 +103,9 @@ export interface ICreateUserFormFields {
     confirmPassword: string;
 
     /**
-     * The roles granted to this user
+     * IDs of the roles granted to this user, as returned by the roles feed.
      */
-    roles: ERoles[];
+    roleIds: string[];
 }
 
 export interface ICreateUserRequestData {
@@ -135,9 +135,9 @@ export interface ICreateUserRequestData {
     password: string;
 
     /**
-     * The roles granted to this user
+     * IDs of the roles granted to this user, as returned by the roles feed.
      */
-    roles: ERoles[];
+    roleIds: string[];
 }
 
 export interface IEditUserRequestData {
@@ -189,6 +189,11 @@ export interface IRoleProfile {
     name: string;
 
     /**
+     * Origin of the role
+     */
+    roleOrigin: ERoleOrigin;
+
+    /**
      * Number of users the role is assigned to
      */
     membersCount: number;
@@ -197,18 +202,6 @@ export interface IRoleProfile {
      * Human-readable description of what the role allows
      */
     description: string;
-}
-
-export interface IRoleUsersCount {
-    /**
-     * Name of the role
-     */
-    role: string;
-
-    /**
-     * Number of users who hold this role. A user who holds several roles is counted once for each of them.
-     */
-    usersCount: number;
 }
 
 export interface IUsersFilters {
@@ -220,7 +213,7 @@ export interface IUsersFilters {
     /**
      * The roles granted to this user.
      */
-    roles: ERoles[];
+    roles: string[];
 
     /**
      * Origins of users account

@@ -24,7 +24,7 @@ import org.jspecify.annotations.Nullable;
 import com.axelixlabs.axelix.master.domain.auth.Role;
 
 /**
- * Thrown if the role name is not found in the Axelix system {@link Role}.
+ * Thrown if the role is not found.
  *
  * @see Role
  * @author Sergey Cherkasov

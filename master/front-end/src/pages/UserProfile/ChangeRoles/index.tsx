@@ -67,11 +67,9 @@ interface IProps {
     onSaved: () => void;
 }
 
-const roleOptions = (roles: readonly IRoleProfile[], held: readonly string[]): IRoleProfile[] => {
+const roleOptions = (roles: readonly IRoleProfile[], held: readonly string[]) => {
     const known = new Set(roles.map((role) => role.name));
-    const missing = held
-        .filter((name) => !known.has(name))
-        .map((name) => ({ id: name, name, membersCount: 0, description: "" }));
+    const missing = held.filter((name) => !known.has(name)).map((name) => ({ id: name, name, description: "" }));
 
     return [...roles, ...missing];
 };

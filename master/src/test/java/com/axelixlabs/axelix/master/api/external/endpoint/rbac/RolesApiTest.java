@@ -31,6 +31,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import com.axelixlabs.axelix.master.domain.iam.UserEntity;
+import com.axelixlabs.axelix.master.repository.RoleRepository;
 import com.axelixlabs.axelix.master.repository.UserRepository;
 import com.axelixlabs.axelix.master.service.auth.MasterWebEndpoints;
 import com.axelixlabs.axelix.master.service.state.auth.UserService;
@@ -63,6 +64,9 @@ class RolesApiTest extends AbstractProtectedEndpointTest {
     private RestTestClientBuilder restClient;
 
     @Autowired
+    private RoleRepository roleRepository;
+
+    @Autowired
     private UserRepository userRepository;
 
     @Autowired
@@ -80,7 +84,12 @@ class RolesApiTest extends AbstractProtectedEndpointTest {
     void shouldReturnTheFeedOfTheBuiltInRoles() {
         // given.
         userService.createLocal(
-                "alice", null, null, "alice@example.com", "aliceSecret", Set.of(TestRoles.EDITOR.name()));
+                "alice",
+                null,
+                null,
+                "alice@example.com",
+                "aliceSecret",
+                Set.of(roleRepository.findIdByName(TestRoles.EDITOR.name()).orElseThrow()));
 
         // language=json
         String expectedFeed = """
@@ -88,18 +97,21 @@ class RolesApiTest extends AbstractProtectedEndpointTest {
                   {
                     "id": "00000000-0000-0000-0000-0000000000b1",
                     "name": "VIEWER",
+                    "roleOrigin": "BUILT_IN",
                     "membersCount": 0,
                     "description": "Read-only access to the monitored applications."
                   },
                   {
                     "id": "00000000-0000-0000-0000-0000000000b2",
                     "name": "EDITOR",
+                    "roleOrigin": "BUILT_IN",
                     "membersCount": 1,
                     "description": "Performs runtime operations on the monitored applications, including destructive ones such as clearing caches."
                   },
                   {
                     "id": "00000000-0000-0000-0000-0000000000b3",
                     "name": "ADMIN",
+                    "roleOrigin": "BUILT_IN",
                     "membersCount": 0,
                     "description": "Everything an editor can do, plus reading sensitive configuration values."
                   }
