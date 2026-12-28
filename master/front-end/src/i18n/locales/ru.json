@@ -154,7 +154,7 @@
         "configProps": "Configuration Properties",
         "injectedIn": "Инжектируется в",
         "profilesCount": "Профили: {{value}}",
-        "profilesPrecedenceHint": "Перечислены в порядке убывания приоритета, т.е. чем выше профиль в списке - тем больше его приоритет",
+        "profilesPrecedenceHint": "Профили выше в списке переопределяют значения из профилей ниже.",
         "propertiesCount": "Свойства: {{value}}",
         "flaggedCount": "Отмечено: {{value}}",
         "clearFilters": "Сбросить",

@@ -50,12 +50,12 @@ const Environment = () => {
     }
 
     const responseBody = environment.response!;
-    const eventualProfiles = [...responseBody.defaultProfiles, ...responseBody.activeProfiles];
+    const profilesByPrecedence = [...responseBody.defaultProfiles, ...responseBody.activeProfiles].reverse();
     const propertySources = responseBody.propertySources;
 
     return (
         <>
-            <EnvironmentTables propertySources={propertySources} profiles={eventualProfiles} />
+            <EnvironmentTables propertySources={propertySources} profiles={profilesByPrecedence} />
         </>
     );
 };

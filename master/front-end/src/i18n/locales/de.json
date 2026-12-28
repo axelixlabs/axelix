@@ -154,7 +154,7 @@
         "configProps": "Konfigurationseigenschaften",
         "injectedIn": "Injiziert in",
         "profilesCount": "Profile: {{value}}",
-        "profilesPrecedenceHint": "In absteigender Prioritätsreihenfolge. Weiter oben stehende Profile überschreiben Werte weiter unten stehender Profile.",
+        "profilesPrecedenceHint": "Profile weiter oben in der Liste überschreiben die Werte der Profile weiter unten.",
         "propertiesCount": "Eigenschaften: {{value}}",
         "flaggedCount": "{{value}} markiert",
         "clearFilters": "Zurücksetzen",
