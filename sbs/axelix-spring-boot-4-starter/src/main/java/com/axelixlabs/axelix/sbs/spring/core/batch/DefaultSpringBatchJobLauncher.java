@@ -17,7 +17,7 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.batch;
 
-import org.jspecify.annotations.Nullable;
+import java.util.concurrent.CompletableFuture;
 
 import org.springframework.batch.core.configuration.support.MapJobRegistry;
 import org.springframework.batch.core.job.Job;
@@ -56,21 +56,23 @@ public final class DefaultSpringBatchJobLauncher implements SpringBatchJobLaunch
     public JobExecution launch(Job job, JobRepository repository, JobParameters parameters)
             throws InvalidSpringBatchJobParametersException, SpringBatchJobLaunchConflictException,
                     SpringBatchLaunchRejectedException {
-        LaunchTaskExecutor launchExecutor = new LaunchTaskExecutor();
-        TaskExecutorJobOperator jobOperator = createOperator(repository, launchExecutor);
-        JobExecution execution;
+        CompletableFuture<Runnable> launchTask = new CompletableFuture<>();
         try {
-            execution = jobOperator.start(job, parameters);
+            executor.execute(() -> launchTask.join().run());
+        } catch (TaskRejectedException e) {
+            throw new SpringBatchLaunchRejectedException("The Spring Batch executor rejected the launch", e);
+        }
+
+        try {
+            return createOperator(repository, launchTask::complete).start(job, parameters);
         } catch (InvalidJobParametersException e) {
             throw new InvalidSpringBatchJobParametersException("The job rejected the parameters", e);
         } catch (JobExecutionAlreadyRunningException | JobInstanceAlreadyCompleteException | JobRestartException e) {
             throw new SpringBatchJobLaunchConflictException("The job cannot run with these parameters", e);
+        } finally {
+            // Release the reserved worker if Batch could not produce a task.
+            launchTask.complete(() -> {});
         }
-        TaskRejectedException rejection = launchExecutor.rejection;
-        if (rejection != null) {
-            throw new SpringBatchLaunchRejectedException("The Spring Batch executor rejected the launch", rejection);
-        }
-        return execution;
     }
 
     @Override
@@ -89,20 +91,5 @@ public final class DefaultSpringBatchJobLauncher implements SpringBatchJobLaunch
             throw new IllegalStateException("Could not initialize the Spring Batch job operator", e);
         }
         return operator;
-    }
-
-    private final class LaunchTaskExecutor implements TaskExecutor {
-        private @Nullable TaskRejectedException rejection;
-
-        @Override
-        public void execute(Runnable task) {
-            try {
-                executor.execute(task);
-            } catch (TaskRejectedException e) {
-                // Batch catches this exception and marks the execution as failed before returning it.
-                rejection = e;
-                throw e;
-            }
-        }
     }
 }

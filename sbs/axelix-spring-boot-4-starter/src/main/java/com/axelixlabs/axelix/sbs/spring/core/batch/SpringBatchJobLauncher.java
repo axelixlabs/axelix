@@ -34,7 +34,7 @@ public interface SpringBatchJobLauncher {
      *
      * @throws InvalidSpringBatchJobParametersException if the job rejects the parameters
      * @throws SpringBatchJobLaunchConflictException if the job instance is already running, has completed, or cannot be restarted
-     * @throws SpringBatchLaunchRejectedException if the executor rejects the launch
+     * @throws SpringBatchLaunchRejectedException if a worker cannot be reserved before creating the execution
      */
     JobExecution launch(Job job, JobRepository repository, JobParameters parameters)
             throws InvalidSpringBatchJobParametersException, SpringBatchJobLaunchConflictException,
