@@ -18,7 +18,6 @@
 package com.axelixlabs.axelix.sbs.spring.core.persistence.entities;
 
 import java.lang.reflect.AnnotatedElement;
-import java.util.function.BiPredicate;
 
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.FetchType;
@@ -30,27 +29,50 @@ import jakarta.persistence.metamodel.EntityType;
 
 import org.hibernate.engine.FetchTiming;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
+import org.hibernate.metamodel.mapping.BasicValuedModelPart;
+import org.hibernate.metamodel.mapping.JdbcMapping;
 import org.hibernate.metamodel.mapping.internal.ToOneAttributeMapping;
 import org.hibernate.persister.entity.EntityPersister;
+import org.hibernate.type.SqlTypes;
+import org.hibernate.type.descriptor.java.EnumJavaType;
+import org.hibernate.type.descriptor.jdbc.JdbcType;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Detects one-to-one associations whose lazy fetch request Hibernate cannot honor.
+ * Checks the effective mappings of enums and lazy one-to-one associations in Hibernate.
  */
-final class HibernateLazyOneToOne {
+final class HibernateMappingChecks {
 
-    private HibernateLazyOneToOne() {}
+    private final SessionFactoryImplementor factory;
 
-    static BiPredicate<EntityType<?>, Attribute<?, ?>> check(EntityManagerFactory entityManagerFactory) {
+    private HibernateMappingChecks(SessionFactoryImplementor factory) {
+        this.factory = factory;
+    }
+
+    static @Nullable HibernateMappingChecks create(EntityManagerFactory entityManagerFactory) {
         try {
-            SessionFactoryImplementor factory = entityManagerFactory.unwrap(SessionFactoryImplementor.class);
-            return (entity, attribute) -> isIneffective(factory, entity, attribute);
+            return new HibernateMappingChecks(entityManagerFactory.unwrap(SessionFactoryImplementor.class));
         } catch (PersistenceException ignored) {
-            return (entity, attribute) -> false;
+            return null;
         }
     }
 
-    private static boolean isIneffective(
-            SessionFactoryImplementor factory, EntityType<?> entity, Attribute<?, ?> attribute) {
+    boolean isOrdinal(EntityType<?> entity, Attribute<?, ?> attribute) {
+        EntityPersister owner = factory.getMappingMetamodel().getEntityDescriptor(entity.getJavaType());
+        if (!(owner.findSubPart(attribute.getName()) instanceof BasicValuedModelPart part)) {
+            return false;
+        }
+        JdbcMapping mapping = part.getJdbcMapping();
+        if (!(mapping.getJdbcJavaType() instanceof EnumJavaType<?>)) {
+            return false;
+        }
+        JdbcType type = mapping.getJdbcType();
+        return type.isInteger()
+                || type.getDefaultSqlTypeCode() == SqlTypes.ORDINAL_ENUM
+                || type.getDefaultSqlTypeCode() == SqlTypes.NAMED_ORDINAL_ENUM;
+    }
+
+    boolean isIneffectiveLazyOneToOne(EntityType<?> entity, Attribute<?, ?> attribute) {
         if (attribute.getPersistentAttributeType() != PersistentAttributeType.ONE_TO_ONE
                 || !(attribute.getJavaMember() instanceof AnnotatedElement member)) {
             return false;

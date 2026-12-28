@@ -652,7 +652,7 @@ components:
           x-axelix-introduced-in: 1.2.0
         ordinalEnumAttributes:
           type: array
-          description: Persistent attributes explicitly annotated with @Enumerated using EnumType.ORDINAL.
+          description: Persistent enum attributes stored by position, including implicit ordinal mappings.
           x-axelix-introduced-in: 1.4.0
           items:
             type: string

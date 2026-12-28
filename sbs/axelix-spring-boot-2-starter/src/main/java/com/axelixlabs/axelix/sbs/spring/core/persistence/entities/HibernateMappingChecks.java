@@ -18,7 +18,6 @@
 package com.axelixlabs.axelix.sbs.spring.core.persistence.entities;
 
 import java.lang.reflect.AnnotatedElement;
-import java.util.function.BiPredicate;
 
 import javax.persistence.EntityManagerFactory;
 import javax.persistence.FetchType;
@@ -30,27 +29,42 @@ import javax.persistence.metamodel.EntityType;
 
 import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.persister.entity.EntityPersister;
+import org.hibernate.type.CustomType;
+import org.hibernate.type.EnumType;
 import org.hibernate.type.OneToOneType;
 import org.hibernate.type.Type;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Detects one-to-one associations whose lazy fetch request Hibernate cannot honor.
+ * Checks the effective mappings of enums and lazy one-to-one associations in Hibernate.
  */
-final class HibernateLazyOneToOne {
+final class HibernateMappingChecks {
 
-    private HibernateLazyOneToOne() {}
+    private final SessionFactoryImplementor factory;
 
-    static BiPredicate<EntityType<?>, Attribute<?, ?>> check(EntityManagerFactory entityManagerFactory) {
+    private HibernateMappingChecks(SessionFactoryImplementor factory) {
+        this.factory = factory;
+    }
+
+    static @Nullable HibernateMappingChecks create(EntityManagerFactory entityManagerFactory) {
         try {
-            SessionFactoryImplementor factory = entityManagerFactory.unwrap(SessionFactoryImplementor.class);
-            return (entity, attribute) -> isIneffective(factory, entity, attribute);
+            return new HibernateMappingChecks(entityManagerFactory.unwrap(SessionFactoryImplementor.class));
         } catch (PersistenceException ignored) {
-            return (entity, attribute) -> false;
+            return null;
         }
     }
 
-    private static boolean isIneffective(
-            SessionFactoryImplementor factory, EntityType<?> entity, Attribute<?, ?> attribute) {
+    boolean isOrdinal(EntityType<?> entity, Attribute<?, ?> attribute) {
+        EntityPersister owner = factory.getMetamodel().entityPersister(entity.getJavaType());
+        Type type = owner.getPropertyType(attribute.getName());
+        if (!(type instanceof CustomType)) {
+            return false;
+        }
+        Object userType = ((CustomType) type).getUserType();
+        return userType instanceof EnumType && ((EnumType<?>) userType).isOrdinal();
+    }
+
+    boolean isIneffectiveLazyOneToOne(EntityType<?> entity, Attribute<?, ?> attribute) {
         if (!requestsLazyOneToOne(attribute)) {
             return false;
         }
