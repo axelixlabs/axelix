@@ -12,6 +12,9 @@
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
   "enabledManagers": ["npm", "gradle", "github-actions", "dockerfile", "docker-compose"],
+  "docker-compose": {
+    "managerFilePatterns": ["infra/swarm/stack.yml"]
+  },
   "ignorePaths": [
     "playgrounds/**",
     "axelix-enterprise/**"
@@ -71,7 +74,7 @@
     },
     {
       "matchManagers": ["dockerfile", "docker-compose"],
-      "matchFileNames": ["docker-compose.yml", "Dockerfile"],
+      "matchFileNames": ["infra/swarm/stack.yml", "Dockerfile"],
       "groupName": "docker dependencies in /",
       "separateMajorMinor": false
     },

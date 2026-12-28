@@ -1,0 +1,68 @@
+version: "3.8"
+
+x-app: &app
+  deploy:
+    replicas: 1
+    update_config:
+      order: start-first
+      failure_action: rollback
+      monitor: 30s
+    rollback_config:
+      order: start-first
+  healthcheck:
+    test:
+      - CMD
+      - node
+      - -e
+      - |
+        (async () => {
+          const base = 'http://127.0.0.1:3000' + process.env.HEALTH_PATH;
+          const page = await fetch(base, { redirect: 'manual' });
+          if (page.status !== 200 || !(await page.text()).includes('</html>')) process.exit(1);
+          if (process.env.HEALTH_PATH === '/docs') {
+            const search = await fetch(base + '/api/search?query=spring&limit=1');
+            if (!search.ok || !(await search.json()).length) process.exit(1);
+          }
+        })();
+    interval: 5s
+    start_period: 15s
+    timeout: 10s
+    retries: 3
+
+services:
+  website:
+    <<: *app
+    image: ${WEBSITE_IMAGE}
+    environment:
+      HEALTH_PATH: /
+
+  docs:
+    <<: *app
+    image: ${DOCS_IMAGE}
+    environment:
+      HEALTH_PATH: /docs
+
+  blog:
+    <<: *app
+    image: ${BLOG_IMAGE}
+    environment:
+      HEALTH_PATH: /blog
+
+  nginx:
+    image: nginx@sha256:0236ee02dcbce00b9bd83e0f5fbc51069e7e1161bd59d99885b3ae1734f3392e
+    ports:
+      - target: 80
+        published: 80
+        mode: host
+      - target: 443
+        published: 443
+        mode: host
+    volumes:
+      - ../nginx:/etc/nginx/axelix:ro
+      - ../../ssl:/etc/nginx/ssl:ro
+    command: ["nginx", "-c", "/etc/nginx/axelix/nginx.conf", "-g", "daemon off;"]
+    healthcheck:
+      test: ["CMD", "nginx", "-t", "-c", "/etc/nginx/axelix/nginx.conf"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
