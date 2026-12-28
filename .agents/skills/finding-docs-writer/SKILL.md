@@ -32,7 +32,7 @@ code, configuration, logs, or observable behavior.
    ID or estimate a severity.
 2. Trace the check and its tests in `master/` or `sbs/`. Search by property, annotation, or behavior if the ID
    only appears in the catalog. For configuration, start with `DangerousPropertyValue` and
-   `DefaultDangerousPropertyDetector`. Check what counts as an effective value and what the detector skips.
+   `DefaultPropertiesFindingsAnalyzer`. Check what counts as an effective value and what the analyzer skips.
 3. Separate **what Axelix observes** from **what the application does**. Verify the mechanism against the
    relevant framework version's source or official documentation. A setting can enable an operation without
    running it. If you can only verify the catalog entry, describe the condition it represents and flag
