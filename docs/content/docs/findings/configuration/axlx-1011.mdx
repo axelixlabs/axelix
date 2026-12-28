@@ -1,28 +1,76 @@
 ---
 title: AXLX-1011. Error responses include exception class names
-description: "How the class name of a thrown exception can reveal application internals."
+description: "How an exception class can reveal which library and major version a service uses."
 ---
 
-Axelix flags `spring.web.error.include-exception` on Spring Boot 4 or `server.error.include-exception` on
-Spring Boot 2 and 3 when the effective value is `true`. Spring Boot can then include the `exception` field in
-its default error response when the information is available.
+Axelix flags `spring.web.error.include-exception` (Spring Boot 4) or `server.error.include-exception`
+(Spring Boot 2.3 through 3.x) when the effective value is `true`. These settings govern Spring Boot's
+default error response. Custom exception handlers can build their own responses.
 
 ## Why it matters
+
+**TL;DR** An exception's package name can help an attacker identify a library and narrow down which
+published vulnerabilities might apply.
 
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Security | 2 (Low) |
 
-A response can identify the exact exception type, including its Java package. For example, a failed payment can
-reveal which integration library handled it. Hiding stack traces leaves this separate field unaffected.
+An online store runs its shipment tracking API on Spring Boot 4. The team includes exception names in
+error responses to help support staff diagnose failed lookups.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.web.error.include-exception=true
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  web:
+    error:
+      include-exception: true
+```
+
+  </Tab>
+</Tabs>
+
+When a customer opens the tracking page, the browser calls `GET /shipments/42` on the store's API.
+The store asks the carrier for the latest shipment details. For parcels already in transit, the carrier
+returns a weight in grams, such as `750`, and the page loads normally.
+
+Before pickup, the carrier hasn't weighed the parcel yet. It sends the store this **HTTP 200 response**
+(abridged).
+
+```json
+{ "status": "AWAITING_PICKUP", "weightGrams": "unknown" }
+```
+
+The store calls Jackson's `readValue(carrierBody, Shipment.class)` to turn the response into a Java
+object. The `Shipment` class declares `weightGrams` as an `int`, so Jackson cannot convert `"unknown"`.
+If the exception reaches Spring Boot's default error handler, the customer's browser receives this
+**HTTP 500 response from the store** (abridged).
+
+```json
+{
+  "status": 500,
+  "exception": "tools.jackson.databind.exc.InvalidFormatException",
+  "path": "/shipments/42"
+}
+```
+
+Even with messages and stack traces disabled, the package name points to Jackson 3. Jackson 2 used
+`com.fasterxml.jackson.databind`. An attacker can narrow the search to CVEs affecting Jackson 3, but the
+class name alone cannot identify the patch release or establish that a specific vulnerability applies.
 
 ## What to change
 
-Set the exception flag to `false`. Give clients a stable public error code if they need to distinguish failure
-types.
-
-Check that the default error response no longer contains `exception`, even when the underlying exception has a
-class name specific to your application.
+Set `include-exception` to `false` to omit the `exception` field. The same lookup still returns HTTP 500,
+but the response no longer names Jackson's exception class.
 
 ### Spring Boot 4
 
@@ -46,7 +94,7 @@ spring:
   </Tab>
 </Tabs>
 
-### Spring Boot 2 and 3
+### Spring Boot 2.3 through 3.x
 
 <Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
   <Tab value="application.properties">
@@ -70,7 +118,7 @@ server:
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [AXLX-1008. Error responses include stack traces](./axlx-1008.mdx)
+- [Jackson 3 package changes](https://github.com/FasterXML/jackson/wiki/Jackson-Release-3.0)
 - [Spring Boot 4 application properties](https://docs.spring.io/spring-boot/4.0/appendix/application-properties/index.html)
 - [Spring Boot 3.5 application properties](https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html)
