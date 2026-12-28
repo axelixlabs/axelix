@@ -202,3 +202,12 @@ AXLX-1024:
     A batch fetch size of 0 or 1 prevents Hibernate from loading multiple associations together.
     Accessing lazy associations in a loop can then trigger a separate query for each parent entity
     (the N+1 problem).
+
+AXLX-1025:
+  title: Bean definition overriding is enabled
+  concern: RELIABILITY
+  severity: 3
+  rationale: >-
+    Spring can replace an existing bean definition when another bean is registered under the same name.
+    An accidental name conflict can cause the application to start successfully with an unintended
+    implementation.

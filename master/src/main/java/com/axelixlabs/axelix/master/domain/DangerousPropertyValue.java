@@ -131,6 +131,10 @@ public enum DangerousPropertyValue {
             "spring.http.codecs.log-request-details",
             Set.of(new DangerousValue("true", new FindingId("AXLX-1013"), "false"))),
 
+    ALLOW_BEAN_DEFINITION_OVERRIDING(
+            "spring.main.allow-bean-definition-overriding",
+            Set.of(new DangerousValue("true", new FindingId("AXLX-1025"), "false"))),
+
     IMMEDIATE_SHUTDOWN(
             "server.shutdown", Set.of(new DangerousValue("immediate", new FindingId("AXLX-1014"), "graceful"))),
 

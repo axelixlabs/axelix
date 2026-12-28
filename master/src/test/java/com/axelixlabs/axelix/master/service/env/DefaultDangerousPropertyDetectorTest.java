@@ -22,6 +22,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.axelixlabs.axelix.common.contract.env.EnvironmentFeed;
@@ -55,6 +56,38 @@ class DefaultDangerousPropertyDetectorTest {
         // then.
         assertThat(result)
                 .containsExactly(Map.entry(property, new DangerousValue("true", new FindingId("AXLX-1000"), "false")));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "spring.main.allow-bean-definition-overriding, true",
+        "SPRING_MAIN_ALLOWBEANDEFINITIONOVERRIDING, TRUE",
+    })
+    void shouldDetectEnabledBeanDefinitionOverriding(String name, String value) {
+        // given.
+        Property property = property(name, value);
+        EnvironmentFeed feed = feed(propertySource(property));
+
+        // when.
+        Map<Property, DangerousValue> result = subject.detect(feed);
+
+        // then.
+        assertThat(result)
+                .containsExactly(Map.entry(property, new DangerousValue("true", new FindingId("AXLX-1025"), "false")));
+    }
+
+    @Test
+    void shouldIgnoreBeanDefinitionOverridingWhenDisabledInHigherPrioritySource() {
+        // given.
+        EnvironmentFeed feed = feed(
+                propertySource(property("SPRING_MAIN_ALLOWBEANDEFINITIONOVERRIDING", "false")),
+                propertySource(property("spring.main.allow-bean-definition-overriding", "true")));
+
+        // when.
+        Map<Property, DangerousValue> result = subject.detect(feed);
+
+        // then.
+        assertThat(result).isEmpty();
     }
 
     @ParameterizedTest
