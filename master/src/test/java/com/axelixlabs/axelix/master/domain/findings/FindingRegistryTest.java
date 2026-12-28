@@ -73,7 +73,7 @@ class FindingRegistryTest {
         return Stream.of(
                 Arguments.of(new FindingId("AXLX-1100"), Concern.PERFORMANCE, Severity.MODERATE),
                 Arguments.of(new FindingId("AXLX-1101"), Concern.PERFORMANCE, Severity.MODERATE),
-                Arguments.of(new FindingId("AXLX-1102"), Concern.PERFORMANCE, Severity.LOW),
+                Arguments.of(new FindingId("AXLX-1102"), Concern.PERFORMANCE, Severity.MODERATE),
                 Arguments.of(new FindingId("AXLX-1103"), Concern.PERFORMANCE, Severity.MODERATE),
                 Arguments.of(new FindingId("AXLX-1104"), Concern.PERFORMANCE, Severity.LOW),
                 Arguments.of(new FindingId("AXLX-1105"), Concern.PERFORMANCE, Severity.MODERATE),

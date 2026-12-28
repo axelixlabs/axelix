@@ -19,7 +19,7 @@ AXLX-1101:
 AXLX-1102:
   title: The @ManyToMany association uses a List
   concern: PERFORMANCE
-  severity: 2
+  severity: 3
   rationale: >-
     Removing one element can cause Hibernate to delete all join table rows for the owning entity
     and insert the remaining rows again. The cost of a single removal grows with the collection.
