@@ -3,26 +3,66 @@ title: AXLX-1022. Clients can request internal error messages
 description: "Why a caller can request internal exception text even when the default response looks safe."
 ---
 
-Axelix flags `spring.web.error.include-message` on Spring Boot 4 or `server.error.include-message` on Spring
-Boot 2 and 3 when the effective value is `on-param`. With this setting, a request parameter can cause Spring
-Boot to include the `message` field in its default error response.
+Axelix flags `spring.web.error.include-message` (Spring Boot 4) or `server.error.include-message` (Spring
+Boot 2.3 through 3.x) when the effective value is `on-param`. These settings govern Spring Boot's default
+error response. Custom exception handlers can build their own responses.
+
+In Spring MVC, the `message` request parameter enables this detail when present with any value except
+`false` (case-insensitive).
 
 ## Why it matters
+
+**TL;DR** A caller can request internal exception text that reveals where the service stores sensitive files.
 
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Security | 3 (Moderate) |
 
-A normal error response may omit the exception message. With the optional detail enabled, a caller can receive
-a database error or a filesystem path. A test that checks only the ordinary response will miss this disclosure.
+A Spring Boot 4 service lets its support client request extra details about failed downloads.
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.web.error.include-message=on-param
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  web:
+    error:
+      include-message: on-param
+```
+
+  </Tab>
+</Tabs>
+
+A customer downloads orders as a CSV. The service maps export ID `42` to a file on disk. A cleanup job
+deletes the file before the download starts, and `NoSuchFileException` reaches Spring Boot's default
+error handler.
+
+The ordinary request, `GET /exports/42`, returns a 500 error without the exception text. The same
+customer can send `GET /exports/42?message=true` and receive this **HTTP 500 response** (abridged).
+
+```json
+{
+  "status": 500,
+  "message": "/srv/exports/orders.csv",
+  "path": "/exports/42"
+}
+```
+
+The `path` field shows the public URL path. The `message` field reveals the private filesystem path
+that the exception carries. If the service also has a known file disclosure vulnerability, that
+directory tells an attacker where to look for other exports. The message itself grants no file access.
 
 ## What to change
 
-Set the message policy to `never`. Provide a public message for expected failures when the client needs to know
-what to correct.
-
-Test the same failure with and without the optional detail. Verify that neither response contains the original
-exception text.
+Set `include-message` to `never` to keep exception text out of the `message` field even when requested.
+Map expected failures to public error codes such as `EXPORT_EXPIRED`.
 
 ### Spring Boot 4
 
@@ -46,7 +86,7 @@ spring:
   </Tab>
 </Tabs>
 
-### Spring Boot 2 and 3
+### Spring Boot 2.3 through 3.x
 
 <Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
   <Tab value="application.properties">
@@ -70,7 +110,6 @@ server:
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [AXLX-1009. Error responses include internal messages](./axlx-1009.mdx)
 - [Spring Boot 4 application properties](https://docs.spring.io/spring-boot/4.0/appendix/application-properties/index.html)
 - [Spring Boot 3.5 application properties](https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html)
