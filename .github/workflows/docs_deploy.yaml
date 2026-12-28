@@ -6,7 +6,8 @@ on:
     branches: [master]
     paths:
       - 'docs/**'
-      - 'infra/deploy-docs.sh'
+      - 'infra/swarm/docs.yml'
+      - 'infra/nginx/nginx.conf'
       - '.github/workflows/docs_deploy.yaml'
 
 # All three deployments update the same Compose and Nginx files on the VM.
@@ -45,7 +46,7 @@ jobs:
           host: ${{ env.PRODUCTION_WEBSITE_HOST }}
           username: ${{ env.PRODUCTION_WEBSITE_USER }}
           key: ${{ env.PRODUCTION_WEBSITE_PRIVATE_KEY }}
-          source: "docker-compose.yml,infra/nginx,infra/deploy-docs.sh"
+          source: "docker-compose.yml,infra/nginx,infra/swarm/docs.yml"
           target: "/home/${{ env.PRODUCTION_WEBSITE_USER }}"
 
       - name: Prepare Standalone Folder
@@ -65,13 +66,57 @@ jobs:
           rm: true
           strip_components: 1
 
-      - name: Deploy to the inactive docs service
+      - name: Deploy docs to the single-node Swarm
         uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ env.PRODUCTION_WEBSITE_HOST }}
           username: ${{ env.PRODUCTION_WEBSITE_USER }}
           key: ${{ env.PRODUCTION_WEBSITE_PRIVATE_KEY }}
           script: |
-            set -eux
+            set -eu
             cd /home/${{ env.PRODUCTION_WEBSITE_USER }}
-            sudo bash infra/deploy-docs.sh
+            # Bind the manager to this VM only. Init prints a join token.
+            if [ "$(sudo docker info --format '{{.Swarm.LocalNodeState}}')" = inactive ]; then
+              sudo docker swarm init --listen-addr 127.0.0.1 --advertise-addr 127.0.0.1 >/dev/null
+            fi
+            # The image is built locally and is only available on this node.
+            test "$(sudo docker info --format '{{.Swarm.Nodes}}')" = 1
+
+            # Include the previous release's static chunks for already-open tabs.
+            static=axelix-docs-next/.next/standalone/.next/static
+            mv "$static" axelix-docs-next/current-static
+            if [ ! -d docs-static ]; then
+              mkdir docs-static
+              for old in axelix-docs axelix-docs-green; do
+                assets="$old/.next/standalone/.next/static"
+                if [ -d "$assets" ]; then cp -a "$assets/." docs-static/; fi
+              done
+            fi
+            cp -a docs-static "$static"
+            cp -a axelix-docs-next/current-static/. "$static/"
+
+            version=${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+            sudo docker build -t "localhost/axelix-docs:$version" axelix-docs-next
+            sudo VERSION="$version" docker stack deploy --compose-file infra/swarm/docs.yml \
+              --resolve-image never --detach=false axelix-docs
+            # A rolled-back service can also converge.
+            deployed=$(sudo docker service inspect -f '{{.Spec.TaskTemplate.ContainerSpec.Image}}' axelix-docs_web)
+            if [ "$deployed" != "localhost/axelix-docs:$version" ]; then
+              echo "Swarm rolled back to $deployed" >&2
+              exit 1
+            fi
+            mv docs-static axelix-docs-next/previous-static
+            mv axelix-docs-next/current-static docs-static
+
+            # Attach the existing proxy in place on the first deployment.
+            if ! sudo docker network inspect axelix-docs_default -f '{{range .Containers}}{{println .Name}}{{end}}' | grep -qx axelix-nginx; then
+              sudo docker network connect axelix-docs_default axelix-nginx
+            fi
+            sudo docker exec axelix-nginx nginx -t
+            sudo docker exec axelix-nginx nginx -s reload
+
+            # Retire the old Compose containers only after Nginx serves the new build.
+            build=$(cat axelix-docs-next/.next/standalone/.next/BUILD_ID)
+            curl -kfsS --noproxy '*' --retry 5 --retry-all-errors --resolve axelix.io:443:127.0.0.1 \
+              "https://axelix.io/docs/_next/static/$build/_buildManifest.js" -o /dev/null
+            sudo docker ps -q --filter 'name=^/axelix-docs(-green)?$' | xargs -r sudo docker stop

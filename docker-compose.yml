@@ -19,7 +19,6 @@ services:
       - "443:443"
     volumes:
       - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./docs-upstream:/etc/nginx/docs:ro
       - ./ssl/certificate.crt:/etc/nginx/ssl/certificate.crt:ro
       - ./ssl/certificate.key:/etc/nginx/ssl/certificate.key:ro
       - ./ssl/certificate_ca.crt:/etc/nginx/ssl/certificate_ca.crt:ro
@@ -27,39 +26,7 @@ services:
       - website
     networks:
       - webnet
-
-  # Keep the existing service as blue so the first green deployment can run alongside it.
-  docs: &docs
-    build: axelix-docs
-    container_name: axelix-docs
-    restart: unless-stopped
-    healthcheck:
-      test:
-        - CMD
-        - node
-        - -e
-        - |
-          (async () => {
-            const base = 'http://127.0.0.1:3000/docs';
-            const page = await fetch(base, { redirect: 'manual' });
-            if (page.status !== 200 || !(await page.text()).includes('</html>')) process.exit(1);
-            const search = await fetch(base + '/api/search?query=spring&limit=1');
-            if (!search.ok || !(await search.json()).length) process.exit(1);
-          })();
-      interval: 30s
-      start_period: 30s
-      start_interval: 2s
-      timeout: 10s
-      retries: 3
-    expose:
-      - "3000"
-    networks:
-      - webnet
-
-  docs-green:
-    <<: *docs
-    build: axelix-docs-green
-    container_name: axelix-docs-green
+      - docs
 
   blog:
     build: axelix-blog
@@ -73,3 +40,6 @@ services:
 networks:
   webnet:
     driver: bridge
+  docs:
+    external: true
+    name: axelix-docs_default
