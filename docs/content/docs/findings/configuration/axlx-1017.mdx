@@ -1,27 +1,70 @@
 ---
 title: AXLX-1017. Actuator HTTP exposure includes all endpoints
-description: "Why exposing every available Actuator web endpoint can reveal more than a health check needs."
+description: "How a Spring Boot upgrade or a new dependency can expose additional Actuator endpoints without review."
 ---
 
-Axelix flags `management.endpoints.web.exposure.include` when its effective value is `*`. The check matches a
-wildcard value on its own. It skips a combined value such as `health,*`.
+Axelix flags `management.endpoints.web.exposure.include` when the effective value is `*` or a bound list
+element is `*`. The raw string `health,*` does not match on its own, but Axelix can flag the wildcard
+after Spring Boot binds the list.
 
 ## Why it matters
+
+**TL;DR** With `*`, a Spring Boot upgrade or a new dependency can expose new Actuator endpoints over
+HTTP without anyone reviewing them.
 
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Security | 4 (High) |
 
-A wildcard includes all enabled web endpoints unless you explicitly exclude them. Depending on which endpoints
-are available, a caller with access could retrieve a heap dump or inspect configuration data.
+A team reviews the Actuator endpoints in its Spring Boot 3 MVC service and decides they are safe to
+expose on the management network. It uses a wildcard to avoid maintaining a list of endpoint IDs.
 
-The wildcard also covers endpoints you enable later. Exposure makes an endpoint reachable over HTTP. Access
-rules still determine who can call it.
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+management.endpoints.web.exposure.include=*
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+```
+
+  </Tab>
+</Tabs>
+
+Months later, an update to a shared monitoring library brings in
+[`org.jolokia:jolokia-support-springboot3`](https://jolokia.org/reference/html/manual/spring.html).
+It registers an Actuator endpoint for accessing Java Management Extensions (JMX) over HTTP.
+The wildcard automatically includes it, even though the deployment configuration hasn't changed.
+
+The monitoring account can read every path under `/actuator`. Its health check gives no indication
+that it can now reach Jolokia.
+
+| Request | Before the update | After the update |
+|---|---|---|
+| `GET /actuator/health` | `200 OK` | `200 OK` |
+| `GET /actuator/jolokia` | `404 Not Found` | `200 OK` |
+
+If Jolokia permits the account to read JVM system properties, it can now see sensitive values such as
+credentials passed to the JVM. The original review never covered that access.
+
+The risk depends on the endpoint. For example, [CVE-2022-22947](https://spring.io/security/cve-2022-22947/)
+allowed remote code execution in affected versions of Spring Cloud Gateway when its Actuator endpoint
+was enabled, exposed and unsecured.
 
 ## What to change
 
-List the endpoints your deployment uses. For example, if monitoring needs only health and application
-information, use this list.
+List only the endpoints the deployment needs. Exclusions override `*`, but excluding `jolokia` alone
+still leaves future endpoints covered by the wildcard. If monitoring needs only health and application
+information, use these two IDs.
 
 <Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
   <Tab value="application.properties">
@@ -44,13 +87,13 @@ management:
   </Tab>
 </Tabs>
 
-If your setup also uses dedicated Axelix endpoints, keep their IDs in the list. Verify monitoring and the
-affected Axelix features after changing it.
+The health check keeps working and Actuator no longer serves `/actuator/jolokia`. Review what each new
+endpoint reveals or allows callers to do before adding its ID. The Axelix starter adds its own endpoints
+automatically. Restrict access to exposed endpoints separately.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [AXLX-1015. The Actuator env endpoint shows unmasked values](./axlx-1015.mdx)
 - [AXLX-1016. The Actuator configprops endpoint shows unmasked values](./axlx-1016.mdx)
 - [Spring Boot Actuator endpoints](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html)
