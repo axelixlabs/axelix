@@ -28,7 +28,6 @@ import com.axelixlabs.axelix.sbs.spring.core.batch.AxelixSpringBatchEndpoint;
 import com.axelixlabs.axelix.sbs.spring.core.batch.AxelixSpringBatchJobBeanPostProcessor;
 import com.axelixlabs.axelix.sbs.spring.core.batch.AxelixSpringBatchService;
 import com.axelixlabs.axelix.sbs.spring.core.batch.DefaultAxelixSpringBatchService;
-import com.axelixlabs.axelix.sbs.spring.core.batch.DefaultSpringBatchJobLauncher;
 import com.axelixlabs.axelix.sbs.spring.core.batch.SpringBatchExecutionHistory;
 import com.axelixlabs.axelix.sbs.spring.core.batch.SpringBatchJobLauncher;
 
@@ -63,7 +62,7 @@ public class AxelixSpringBatchAutoConfiguration {
 
     @Bean
     public static SpringBatchJobLauncher springBatchJobLauncher() {
-        return new DefaultSpringBatchJobLauncher();
+        return new SpringBatchJobLauncher();
     }
 
     @Bean

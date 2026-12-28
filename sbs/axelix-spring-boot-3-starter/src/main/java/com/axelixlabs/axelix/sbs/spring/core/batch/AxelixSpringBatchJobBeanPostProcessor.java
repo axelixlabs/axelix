@@ -64,7 +64,7 @@ public final class AxelixSpringBatchJobBeanPostProcessor implements BeanPostProc
     public Object postProcessAfterInitialization(@NonNull Object bean, @NonNull String beanName) {
         if (bean instanceof Job job) {
             Job target = unwrap(job, Job.class);
-            Job delegate = findJobDelegate(target);
+            Job delegate = findUnwrappedJobDelegate(target);
             if (delegate == null) {
                 return bean;
             }
@@ -162,7 +162,11 @@ public final class AxelixSpringBatchJobBeanPostProcessor implements BeanPostProc
         return bean;
     }
 
-    private static @Nullable Job findJobDelegate(Job job) {
+    static @Nullable Job findJobDelegate(Job bean) {
+        return findUnwrappedJobDelegate(unwrap(bean, Job.class));
+    }
+
+    private static @Nullable Job findUnwrappedJobDelegate(Job job) {
         while (job instanceof GroupAwareJob groupedJob) {
             // An unresolved proxy has no singleton target we can inspect.
             if (AopUtils.isAopProxy(groupedJob)) {
