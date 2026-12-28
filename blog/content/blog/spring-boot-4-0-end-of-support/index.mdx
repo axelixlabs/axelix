@@ -5,7 +5,7 @@ authors: ["Mikhail Polivakha"]
 tags: ["Spring Boot", "Security"]
 heroImagePath: /posts/spring-boot-4-0-end-of-support/preview.webp
 description: "Spring Boot 4.0 and 4.1 both use Spring Framework 7.0. Only one of those Boot lines will still get public patches in January."
-metaDescription: "Spring Boot 4.0 OSS support ends December 31, 2026. Compare 4.1 and 4.2, see the 11 CVEs reported since 3.5 lost OSS support, and find services to upgrade."
+metaDescription: "Spring Boot 4.0 OSS support ends December 31, 2026. Compare 4.1 and 4.2 and review 144 CVEs affecting Spring dependencies managed by Boot 3.5.16."
 ---
 
 **Open source support for Spring Boot 4.0.x ends on [December 31, 2026](https://api.spring.io/projects/spring-boot/generations).** The Spring team shipped the last public patch, [4.0.11](https://spring.io/blog/2026/12/17/spring-boot-4-0-11-available-now/), on December 17.
@@ -30,9 +30,17 @@ In between, [Spring Boot 4.1](https://spring.io/blog/2026/06/10/spring-boot-4/) 
 
 ## What happened to Spring Boot 3.5 after June 30?
 
-Spring Boot 3.5 lost OSS support on June 30, 2026. I checked [Spring's advisories for Spring Boot 3.5.x](https://spring.io/security?project=Spring+Boot&generation=3.5.x). Between July 1 and December 28, 2026, Spring published **11 CVEs affecting 3.5.x**. Nine appeared on November 19 and two on December 17. Spring rated [CVE-2026-59411](https://spring.io/security/cve-2026-59411) and [CVE-2026-59414](https://spring.io/security/cve-2026-59414) critical.
+Spring Boot 3.5 lost OSS support on June 30, 2026. If you look up [Spring Boot 3.5.x in Spring's advisory database](https://spring.io/security?project=Spring+Boot&generation=3.5.x), you'll find 11 CVEs published between July 1 and December 28. But where would you look for a vulnerability in `spring-webmvc`? Spring files those under Spring Framework.
 
-That's a count of public advisories for Boot itself. It excludes Spring Framework and other dependencies. Whether a particular service is vulnerable depends on what it uses and how it's configured.
+So I took the [bill of materials (BOM) for Spring Boot 3.5.16](https://docs.spring.io/spring-boot/3.5/appendix/dependency-versions/coordinates.html), the last public 3.5 release, and checked the exact versions it manages against [Spring's security advisories](https://spring.io/security/) for the same period.
+
+**144 distinct CVEs affected Spring portfolio dependencies managed by Boot 3.5.16.** Spring rated 6 critical and 20 high. Spring Framework accounted for 36, Spring Integration for 29 and Spring for Apache Kafka for 6.
+
+I counted each CVE once. For example, [CVE-2026-47883](https://spring.io/security/cve-2026-47883) affected both Spring MVC and WebFlux in Framework 6.2.19. The 144 break down into 133 for `org.springframework` and its subgroups, 7 for Reactor and 4 for Micrometer. I left out third-party libraries such as Tomcat.
+
+Of the 11 Boot CVEs, 10 are in that total. The [eleventh](https://spring.io/security/cve-2026-59408) affects the Spring Boot Maven plugin. Including that build tool brings the count to 145.
+
+You can [download the full list of 144 CVEs (CSV)](/posts/spring-boot-4-0-end-of-support/spring-boot-3.5.16-cves.csv) and check it against your dependency tree. The BOM sets versions for libraries you may never use. Even when a library is present, your configuration can determine whether a CVE applies.
 
 Take [CVE-2026-59463](https://spring.io/security/cve-2026-59463). Under certain security settings, a WebFlux application could show anonymous users Actuator data intended for authorized users. The fix shipped on December 17. Where you could get it depended on your Boot version.
 
