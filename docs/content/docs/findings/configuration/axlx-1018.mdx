@@ -1,25 +1,69 @@
 ---
 title: AXLX-1018. The H2 Console is enabled
-description: "Why a development SQL console can put application data at risk outside a local environment."
+description: "How an exposed H2 Console can give an attacker direct access to application data and allow remote code execution."
 ---
 
-Axelix flags `spring.h2.console.enabled` when its effective value is `true`.
+Axelix flags `spring.h2.console.enabled` when its effective value is `true`. Axelix skips the check
+if it masks the setting for the caller.
+
+In a servlet application with H2 Console support on the classpath, this setting tells Spring Boot
+to register the console. The default path is `/h2-console`. H2 accepts only local connections to the
+console unless remote access is explicitly enabled.
 
 ## Why it matters
+
+**TL;DR** An attacker who signs in to an exposed H2 Console as a database administrator can read or
+erase application data and run Java code on the server.
 
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Security | 4 (High) |
 
-When the H2 Console is available, a user who can reach it and sign in can run SQL with the database account's
-permissions. A write-capable account could change or delete records without going through application
-validation.
+A dispatch service loads the day's deliveries into an in-memory H2 database. The team leaves the
+development console enabled so support staff can investigate missing stops.
 
-Enabling the console alone does not establish that it is reachable from outside the service.
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.h2.console.enabled=true
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  h2:
+    console:
+      enabled: true
+```
+
+  </Tab>
+</Tabs>
+
+The team also allows remote console access from the company network. Anyone on that network can
+reach the database login page without signing in to the dispatch service.
+
+**Weak authentication.** The console relies on database credentials. With no credentials configured,
+Spring Boot 3.5 creates the in-memory H2 database with an administrator account and an empty password.
+In this deployment, anyone who knows the database URL and username can sign in.
+
+**Direct data access.** The dispatch API still shows each driver only their own stops. An attacker
+signed in as the database administrator can run SQL directly, bypassing the API's access controls.
+They can read every customer's address, change deliveries or erase the entire database.
+
+**Remote code execution.** H2 administrators can use [`CREATE ALIAS`](https://h2database.com/html/commands.html#create_alias)
+to run Java code. Here, H2 runs inside the dispatch service's JVM, so that code has the service
+account's operating system permissions.
+
+In older H2 versions, a JNDI vulnerability
+([CVE-2021-42392](https://github.com/advisories/GHSA-h376-j262-vhq6)) also allowed remote code
+execution through an unprotected console before database login. H2 fixed it in 2.0.206.
 
 ## What to change
 
-Disable the console in shared environments. If you need it for local development, enable it only in the local
+Disable the console in shared environments. If you need it for development, enable it only in a local
 profile.
 
 <Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
@@ -42,10 +86,9 @@ spring:
   </Tab>
 </Tabs>
 
-Verify the deployed profile and confirm the console is unavailable in the shared environment.
+Spring Boot no longer registers the console servlet. The application can still use its database connection.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [H2 Console in Spring Boot](https://docs.spring.io/spring-boot/reference/data/sql.html)
