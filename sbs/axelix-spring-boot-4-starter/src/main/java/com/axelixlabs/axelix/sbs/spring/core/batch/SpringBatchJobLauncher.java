@@ -17,17 +17,43 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.batch;
 
+import java.util.concurrent.CompletableFuture;
+
+import org.springframework.batch.core.configuration.support.MapJobRegistry;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.JobExecution;
+import org.springframework.batch.core.job.parameters.InvalidJobParametersException;
 import org.springframework.batch.core.job.parameters.JobParameters;
+import org.springframework.batch.core.launch.JobExecutionAlreadyRunningException;
+import org.springframework.batch.core.launch.JobInstanceAlreadyCompleteException;
+import org.springframework.batch.core.launch.JobRestartException;
+import org.springframework.batch.core.launch.support.TaskExecutorJobOperator;
 import org.springframework.batch.core.repository.JobRepository;
+import org.springframework.beans.factory.DisposableBean;
+import org.springframework.core.task.TaskExecutor;
+import org.springframework.core.task.TaskRejectedException;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 /**
  * Launches local job beans asynchronously using their own Batch repository.
  *
  * @author Nikita Kirillov
  */
-public interface SpringBatchJobLauncher {
+public final class SpringBatchJobLauncher implements DisposableBean {
+
+    private final ThreadPoolTaskExecutor executor;
+
+    public SpringBatchJobLauncher() {
+        // Run jobs without a queue so shutdown cannot discard a queued job that Batch already recorded.
+        // When all workers are busy, reject the launch before Batch writes to the repository.
+        // This lets users retry with the same parameters even for jobs that cannot be restarted.
+        this.executor = new ThreadPoolTaskExecutor();
+        this.executor.setCorePoolSize(4);
+        this.executor.setMaxPoolSize(4);
+        this.executor.setQueueCapacity(0);
+        this.executor.setThreadNamePrefix("axelix-batch-launch-");
+        this.executor.initialize();
+    }
 
     /**
      * Submits the job to the executor and returns the execution created by Batch.
@@ -36,7 +62,43 @@ public interface SpringBatchJobLauncher {
      * @throws SpringBatchJobLaunchConflictException if the job instance is already running, has completed, or cannot be restarted
      * @throws SpringBatchLaunchRejectedException if a worker cannot be reserved before creating the execution
      */
-    JobExecution launch(Job job, JobRepository repository, JobParameters parameters)
+    public JobExecution launch(Job job, JobRepository repository, JobParameters parameters)
             throws InvalidSpringBatchJobParametersException, SpringBatchJobLaunchConflictException,
-                    SpringBatchLaunchRejectedException;
+                    SpringBatchLaunchRejectedException {
+        CompletableFuture<Runnable> launchTask = new CompletableFuture<>();
+        try {
+            executor.execute(() -> launchTask.join().run());
+        } catch (TaskRejectedException e) {
+            throw new SpringBatchLaunchRejectedException("The Spring Batch executor rejected the launch", e);
+        }
+
+        try {
+            return createOperator(repository, launchTask::complete).start(job, parameters);
+        } catch (InvalidJobParametersException e) {
+            throw new InvalidSpringBatchJobParametersException("The job rejected the parameters", e);
+        } catch (JobExecutionAlreadyRunningException | JobInstanceAlreadyCompleteException | JobRestartException e) {
+            throw new SpringBatchJobLaunchConflictException("The job cannot run with these parameters", e);
+        } finally {
+            // Release the reserved worker if Batch could not produce a task.
+            launchTask.complete(() -> {});
+        }
+    }
+
+    @Override
+    public void destroy() {
+        executor.destroy();
+    }
+
+    private TaskExecutorJobOperator createOperator(JobRepository repository, TaskExecutor taskExecutor) {
+        TaskExecutorJobOperator operator = new TaskExecutorJobOperator();
+        operator.setJobRepository(repository);
+        operator.setJobRegistry(new MapJobRegistry());
+        operator.setTaskExecutor(taskExecutor);
+        try {
+            operator.afterPropertiesSet();
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not initialize the Spring Batch job operator", e);
+        }
+        return operator;
+    }
 }

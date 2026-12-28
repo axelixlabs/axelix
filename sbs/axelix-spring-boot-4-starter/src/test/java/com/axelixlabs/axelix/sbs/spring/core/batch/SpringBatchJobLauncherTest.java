@@ -42,16 +42,19 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Tests for {@link DefaultSpringBatchJobLauncher}.
+ * Tests for {@link SpringBatchJobLauncher}.
  *
  * @author Nikita Kirillov
  */
-class DefaultSpringBatchJobLauncherTest {
+class SpringBatchJobLauncherTest {
 
+    /**
+     * @see SpringBatchJobLauncher#SpringBatchJobLauncher()
+     */
     @Test
     void shouldRejectLaunchBeforeAccessingRepositoryWhenAllWorkersAreBusy() throws Exception {
         // given.
-        DefaultSpringBatchJobLauncher launcher = new DefaultSpringBatchJobLauncher();
+        SpringBatchJobLauncher launcher = new SpringBatchJobLauncher();
         CountDownLatch workersStarted = new CountDownLatch(4);
         CountDownLatch releaseWorkers = new CountDownLatch(1);
         Job job = mock(Job.class, CALLS_REAL_METHODS);
