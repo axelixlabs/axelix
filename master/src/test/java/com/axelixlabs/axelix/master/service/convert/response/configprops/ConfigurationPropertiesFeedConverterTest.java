@@ -30,7 +30,7 @@ import com.axelixlabs.axelix.common.contract.configprops.ConfigurationProperties
 import com.axelixlabs.axelix.common.contract.configprops.ConfigurationPropertiesFeed;
 import com.axelixlabs.axelix.common.contract.configprops.ConfigurationPropertiesFeedBean;
 import com.axelixlabs.axelix.common.utils.DefaultPropertyNameNormalizer;
-import com.axelixlabs.axelix.master.api.external.response.DangerousValueResponse;
+import com.axelixlabs.axelix.master.api.external.response.FindingResponse;
 import com.axelixlabs.axelix.master.api.external.response.configprops.ConfigurationPropertiesFeedResponse;
 import com.axelixlabs.axelix.master.service.transport.PropertySanitizer;
 
@@ -77,8 +77,8 @@ class ConfigurationPropertiesFeedConverterTest {
                         "client",
                         "app",
                         List.of(
-                                new ConfigurationPropertiesFeedResponse.Entry("secret", "sanitized", null),
-                                new ConfigurationPropertiesFeedResponse.Entry("empty", null, null))));
+                                new ConfigurationPropertiesFeedResponse.Entry("secret", "sanitized", List.of()),
+                                new ConfigurationPropertiesFeedResponse.Entry("empty", null, List.of()))));
         verify(sanitizer).sanitize(same(feed));
         verifyNoMoreInteractions(sanitizer);
     }
@@ -131,13 +131,12 @@ class ConfigurationPropertiesFeedConverterTest {
         ConfigurationPropertiesFeedResponse response = subject.convertNonNull(feed);
 
         // then.
-        DangerousValueResponse dangerousValue =
-                response.beans().getFirst().properties().getFirst().dangerousValue();
+        List<FindingResponse> findings =
+                response.beans().getFirst().properties().getFirst().findings();
         if (expectedId == null) {
-            assertThat(dangerousValue).isNull();
+            assertThat(findings).isEmpty();
         } else {
-            assertThat(dangerousValue.findingId()).isEqualTo(expectedId);
-            assertThat(dangerousValue.alternativeExample()).isNotBlank();
+            assertThat(findings).extracting(FindingResponse::findingId).containsExactly(expectedId);
         }
     }
 }

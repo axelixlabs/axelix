@@ -19,17 +19,21 @@ package com.axelixlabs.axelix.master.service.env;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.axelixlabs.axelix.common.contract.env.Deprecation;
+import com.axelixlabs.axelix.common.contract.env.DeprecationLevel;
 import com.axelixlabs.axelix.common.contract.env.EnvironmentFeed;
 import com.axelixlabs.axelix.common.contract.env.Property;
 import com.axelixlabs.axelix.common.contract.env.PropertySource;
 import com.axelixlabs.axelix.common.utils.DefaultPropertyNameNormalizer;
-import com.axelixlabs.axelix.master.domain.DangerousPropertyValue.DangerousValue;
 import com.axelixlabs.axelix.master.domain.findings.FindingId;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,11 +55,10 @@ class DefaultDangerousPropertyDetectorTest {
         EnvironmentFeed feed = feed(propertySource(property));
 
         // when.
-        Map<Property, DangerousValue> result = subject.detect(feed);
+        Map<Property, List<FindingId>> result = subject.detect(feed);
 
         // then.
-        assertThat(result)
-                .containsExactly(Map.entry(property, new DangerousValue("true", new FindingId("AXLX-1000"), "false")));
+        assertThat(result).containsExactly(Map.entry(property, List.of(new FindingId("AXLX-1000"))));
     }
 
     @ParameterizedTest
@@ -69,11 +72,10 @@ class DefaultDangerousPropertyDetectorTest {
         EnvironmentFeed feed = feed(propertySource(property));
 
         // when.
-        Map<Property, DangerousValue> result = subject.detect(feed);
+        Map<Property, List<FindingId>> result = subject.detect(feed);
 
         // then.
-        assertThat(result)
-                .containsExactly(Map.entry(property, new DangerousValue("true", new FindingId("AXLX-1025"), "false")));
+        assertThat(result).containsExactly(Map.entry(property, List.of(new FindingId("AXLX-1025"))));
     }
 
     @Test
@@ -84,7 +86,7 @@ class DefaultDangerousPropertyDetectorTest {
                 propertySource(property("spring.main.allow-bean-definition-overriding", "true")));
 
         // when.
-        Map<Property, DangerousValue> result = subject.detect(feed);
+        Map<Property, List<FindingId>> result = subject.detect(feed);
 
         // then.
         assertThat(result).isEmpty();
@@ -98,11 +100,10 @@ class DefaultDangerousPropertyDetectorTest {
         EnvironmentFeed feed = feed(propertySource(property));
 
         // when.
-        Map<Property, DangerousValue> result = subject.detect(feed);
+        Map<Property, List<FindingId>> result = subject.detect(feed);
 
         // then.
-        assertThat(result)
-                .containsExactly(Map.entry(property, new DangerousValue(batchSize, new FindingId("AXLX-1024"), "32")));
+        assertThat(result).containsExactly(Map.entry(property, List.of(new FindingId("AXLX-1024"))));
     }
 
     @ParameterizedTest
@@ -113,7 +114,42 @@ class DefaultDangerousPropertyDetectorTest {
         EnvironmentFeed feed = feed(propertySource(property));
 
         // when.
-        Map<Property, DangerousValue> result = subject.detect(feed);
+        Map<Property, List<FindingId>> result = subject.detect(feed);
+
+        // then.
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @MethodSource("deprecationLevels")
+    void shouldDetectDeprecatedKeysEvenWhenTheValueIsMasked(DeprecationLevel level, FindingId expectedId) {
+        // given.
+        Property property = property("app.secret", "******")
+                .deprecation(new Deprecation().level(level).message("Use app.token instead."));
+        EnvironmentFeed feed = feed(propertySource(property));
+
+        // when.
+        Map<Property, List<FindingId>> result = subject.detect(feed);
+
+        // then.
+        assertThat(result).containsExactly(Map.entry(property, List.of(expectedId)));
+    }
+
+    static Stream<Arguments> deprecationLevels() {
+        return Stream.of(
+                Arguments.of(DeprecationLevel.WARNING, new FindingId("AXLX-1026")),
+                Arguments.of(DeprecationLevel.ERROR, new FindingId("AXLX-1027")));
+    }
+
+    @Test
+    void shouldIgnoreDeprecationOnAnOverriddenProperty() {
+        // given.
+        Property overridden = property("logging.path", "/var/log")
+                .deprecation(new Deprecation().level(DeprecationLevel.ERROR).message("Use logging.file.path."));
+        EnvironmentFeed feed = feed(propertySource(property("LOGGING_PATH", "/logs")), propertySource(overridden));
+
+        // when.
+        Map<Property, List<FindingId>> result = subject.detect(feed);
 
         // then.
         assertThat(result).isEmpty();
@@ -127,7 +163,7 @@ class DefaultDangerousPropertyDetectorTest {
         EnvironmentFeed feed = feed(propertySource(effective), propertySource(overridden));
 
         // when.
-        Map<Property, DangerousValue> result = subject.detect(feed);
+        Map<Property, List<FindingId>> result = subject.detect(feed);
 
         // then.
         assertThat(result).hasSize(1);
@@ -142,7 +178,7 @@ class DefaultDangerousPropertyDetectorTest {
                 propertySource(property("spring.jpa.open-in-view", "true")));
 
         // when.
-        Map<Property, DangerousValue> result = subject.detect(feed);
+        Map<Property, List<FindingId>> result = subject.detect(feed);
 
         // then.
         assertThat(result).isEmpty();
@@ -156,7 +192,7 @@ class DefaultDangerousPropertyDetectorTest {
                 propertySource(property("spring.jpa.open-in-view", "true")));
 
         // when.
-        Map<Property, DangerousValue> result = subject.detect(feed);
+        Map<Property, List<FindingId>> result = subject.detect(feed);
 
         // then.
         assertThat(result).isEmpty();
@@ -168,7 +204,7 @@ class DefaultDangerousPropertyDetectorTest {
         EnvironmentFeed feed = feed(propertySource(property("spring.jpa.open-in-view", "false")));
 
         // when.
-        Map<Property, DangerousValue> result = subject.detect(feed);
+        Map<Property, List<FindingId>> result = subject.detect(feed);
 
         // then.
         assertThat(result).isEmpty();

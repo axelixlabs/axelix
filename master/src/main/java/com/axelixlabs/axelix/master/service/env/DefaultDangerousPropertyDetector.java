@@ -17,18 +17,21 @@
  */
 package com.axelixlabs.axelix.master.service.env;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
+import com.axelixlabs.axelix.common.contract.env.Deprecation;
 import com.axelixlabs.axelix.common.contract.env.EnvironmentFeed;
 import com.axelixlabs.axelix.common.contract.env.Property;
 import com.axelixlabs.axelix.common.contract.env.PropertySource;
 import com.axelixlabs.axelix.common.utils.PropertyNameNormalizer;
 import com.axelixlabs.axelix.master.domain.DangerousPropertyValue;
-import com.axelixlabs.axelix.master.domain.DangerousPropertyValue.DangerousValue;
+import com.axelixlabs.axelix.master.domain.findings.FindingId;
 
 /**
  * Default {@link DangerousPropertyDetector}.
@@ -38,6 +41,9 @@ import com.axelixlabs.axelix.master.domain.DangerousPropertyValue.DangerousValue
 @Service
 public class DefaultDangerousPropertyDetector implements DangerousPropertyDetector {
 
+    private static final FindingId DEPRECATED_PROPERTY = new FindingId("AXLX-1026");
+    private static final FindingId UNSUPPORTED_PROPERTY = new FindingId("AXLX-1027");
+
     private final PropertyNameNormalizer propertyNameNormalizer;
 
     public DefaultDangerousPropertyDetector(PropertyNameNormalizer propertyNameNormalizer) {
@@ -45,7 +51,7 @@ public class DefaultDangerousPropertyDetector implements DangerousPropertyDetect
     }
 
     @Override
-    public Map<Property, DangerousValue> detect(EnvironmentFeed feed) {
+    public Map<Property, List<FindingId>> detect(EnvironmentFeed feed) {
         Map<String, Property> effectiveProperties = new HashMap<>();
 
         for (PropertySource propertySource : feed.getPropertySources()) {
@@ -54,16 +60,24 @@ public class DefaultDangerousPropertyDetector implements DangerousPropertyDetect
             }
         }
 
-        Map<Property, DangerousValue> dangerousProperties = new IdentityHashMap<>();
+        Map<Property, List<FindingId>> findings = new IdentityHashMap<>();
 
         effectiveProperties.forEach((normalizedName, property) -> {
-            DangerousValue dangerousProperty = DangerousPropertyValue.resolve(normalizedName, property.getValue());
+            FindingId valueId = DangerousPropertyValue.resolve(normalizedName, property.getValue());
+            if (valueId != null) {
+                findings.computeIfAbsent(property, _ -> new ArrayList<>()).add(valueId);
+            }
 
-            if (dangerousProperty != null) {
-                dangerousProperties.put(property, dangerousProperty);
+            Deprecation deprecation = property.getDeprecation();
+            if (deprecation != null) {
+                FindingId deprecationId = switch (deprecation.getLevel()) {
+                    case WARNING -> DEPRECATED_PROPERTY;
+                    case ERROR -> UNSUPPORTED_PROPERTY;
+                };
+                findings.computeIfAbsent(property, _ -> new ArrayList<>()).add(deprecationId);
             }
         });
 
-        return dangerousProperties;
+        return findings;
     }
 }

@@ -19,10 +19,9 @@ package com.axelixlabs.axelix.master.api.external.response.configprops;
 
 import java.util.List;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import org.jspecify.annotations.Nullable;
 
-import com.axelixlabs.axelix.master.api.external.response.DangerousValueResponse;
+import com.axelixlabs.axelix.master.api.external.response.FindingResponse;
 
 /**
  * The configuration properties of a service.
@@ -41,12 +40,7 @@ public record ConfigurationPropertiesFeedResponse(List<Bean> beans) {
     /**
      * @param key The flattened key in dot/bracket notation.
      * @param value The value, if available.
-     * @param dangerousValue The dangerous value details, if any.
+     * @param findings The findings for this bound property.
      */
-    public record Entry(
-            String key,
-            @Nullable String value,
-
-            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable
-            DangerousValueResponse dangerousValue) {}
+    public record Entry(String key, @Nullable String value, List<FindingResponse> findings) {}
 }

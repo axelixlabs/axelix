@@ -17,38 +17,26 @@
  */
 package com.axelixlabs.axelix.master.api.external.response;
 
-import org.jspecify.annotations.Nullable;
-
-import com.axelixlabs.axelix.master.domain.DangerousPropertyValue.DangerousValue;
 import com.axelixlabs.axelix.master.domain.findings.AxelixFinding;
 import com.axelixlabs.axelix.master.domain.findings.Category;
 import com.axelixlabs.axelix.master.domain.findings.Concern;
+import com.axelixlabs.axelix.master.domain.findings.FindingId;
 import com.axelixlabs.axelix.master.domain.findings.FindingRegistry;
 
 /**
- * A finding and the recommended alternative for the matching property value.
+ * Catalog metadata for a finding in an API response.
  */
-public record DangerousValueResponse(
-        String findingId,
-        Category category,
-        String title,
-        Concern concern,
-        int severity,
-        String rationale,
-        String alternativeExample) {
+public record FindingResponse(
+        String findingId, Category category, String title, Concern concern, int severity, String rationale) {
 
-    public static @Nullable DangerousValueResponse from(@Nullable DangerousValue value) {
-        if (value == null) {
-            return null;
-        }
-        AxelixFinding finding = FindingRegistry.getFinding(value.findingId());
-        return new DangerousValueResponse(
+    public static FindingResponse from(FindingId id) {
+        AxelixFinding finding = FindingRegistry.getFinding(id);
+        return new FindingResponse(
                 finding.id().value(),
                 finding.category(),
                 finding.title(),
                 finding.concern(),
                 finding.severity().getScore(),
-                finding.rationale(),
-                value.alternative());
+                finding.rationale());
     }
 }

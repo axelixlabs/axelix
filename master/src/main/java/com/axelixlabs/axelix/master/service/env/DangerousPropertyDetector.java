@@ -17,15 +17,15 @@
  */
 package com.axelixlabs.axelix.master.service.env;
 
+import java.util.List;
 import java.util.Map;
 
 import com.axelixlabs.axelix.common.contract.env.EnvironmentFeed;
 import com.axelixlabs.axelix.common.contract.env.Property;
-import com.axelixlabs.axelix.master.domain.DangerousPropertyValue;
-import com.axelixlabs.axelix.master.domain.DangerousPropertyValue.DangerousValue;
+import com.axelixlabs.axelix.master.domain.findings.FindingId;
 
 /**
- * Finds the properties of the environment whose values are listed in {@link DangerousPropertyValue}.
+ * Detects dangerous values and deprecated keys in the environment.
  *
  * @author Sergey Cherkasov
  */
@@ -35,13 +35,11 @@ public interface DangerousPropertyDetector {
      * A property may be defined in several property sources, but only the value from the first of them is in
      * effect, the same way Spring Boot resolves it (see
      * <a href="https://docs.spring.io/spring-boot/reference/features/external-config.html">Externalized
-     * Configuration</a>), so only this value is checked. Sanitized values are skipped, since their real value is
-     * unknown.
+     * Configuration</a>), so only the first occurrence is checked. A sanitized value can still have a deprecated key.
      *
      * @param feed the environment feed to check.
-     * @return the dangerous properties mapped to the matching {@link DangerousValue}. The keys are the
-     *         {@link Property} instances of the given feed, compared by identity, since the same property with the
-     *         same value may be present in several sources.
+     * @return finding IDs for each effective property with findings, in value then deprecation order.
+     *         Keys are compared by identity because equal properties can occur in multiple sources.
      */
-    Map<Property, DangerousValue> detect(EnvironmentFeed feed);
+    Map<Property, List<FindingId>> detect(EnvironmentFeed feed);
 }

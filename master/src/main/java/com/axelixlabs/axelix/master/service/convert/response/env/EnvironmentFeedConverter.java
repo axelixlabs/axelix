@@ -26,20 +26,19 @@ import org.jspecify.annotations.Nullable;
 
 import org.springframework.stereotype.Service;
 
-import com.axelixlabs.axelix.common.contract.env.Deprecation;
 import com.axelixlabs.axelix.common.contract.env.EnvironmentFeed;
 import com.axelixlabs.axelix.common.contract.env.InjectionPoint;
 import com.axelixlabs.axelix.common.contract.env.Property;
 import com.axelixlabs.axelix.common.contract.env.PropertySource;
-import com.axelixlabs.axelix.master.api.external.response.DangerousValueResponse;
+import com.axelixlabs.axelix.master.api.external.response.FindingResponse;
 import com.axelixlabs.axelix.master.api.external.response.env.EnvironmentFeedResponse;
-import com.axelixlabs.axelix.master.domain.DangerousPropertyValue.DangerousValue;
+import com.axelixlabs.axelix.master.domain.findings.FindingId;
 import com.axelixlabs.axelix.master.service.convert.response.Converter;
 import com.axelixlabs.axelix.master.service.env.DangerousPropertyDetector;
 import com.axelixlabs.axelix.master.service.transport.PropertySanitizer;
 
 /**
- * The {@link Converter} from {@link EnvironmentFeed} to {@link EnvironmentFeedResponse}. The dangerous values are
+ * The {@link Converter} from {@link EnvironmentFeed} to {@link EnvironmentFeedResponse}. The findings are
  * resolved by {@link DangerousPropertyDetector}.
  *
  * @author Sergey Cherkasov
@@ -59,7 +58,7 @@ public class EnvironmentFeedConverter implements Converter<EnvironmentFeed, Envi
     @Override
     public @NonNull EnvironmentFeedResponse convertNonNull(@NonNull EnvironmentFeed source) {
         propertySanitizer.sanitize(source);
-        Map<Property, DangerousValue> dangerousProperties = dangerousPropertyDetector.detect(source);
+        Map<Property, List<FindingId>> findings = dangerousPropertyDetector.detect(source);
         List<EnvironmentFeedResponse.PropertySource> propertySources = new ArrayList<>();
 
         for (PropertySource propertySource : source.getPropertySources()) {
@@ -71,9 +70,10 @@ public class EnvironmentFeedConverter implements Converter<EnvironmentFeed, Envi
                         property.getValue(),
                         property.getConfigPropsBeanName(),
                         property.getDescription(),
-                        convertDeprecation(property.getDeprecation()),
                         convertInjectionPoints(property.getInjectionPoints()),
-                        DangerousValueResponse.from(dangerousProperties.get(property))));
+                        findings.getOrDefault(property, List.of()).stream()
+                                .map(FindingResponse::from)
+                                .toList()));
             }
 
             propertySources.add(new EnvironmentFeedResponse.PropertySource(
@@ -81,13 +81,6 @@ public class EnvironmentFeedConverter implements Converter<EnvironmentFeed, Envi
         }
 
         return new EnvironmentFeedResponse(source.getActiveProfiles(), source.getDefaultProfiles(), propertySources);
-    }
-
-    private EnvironmentFeedResponse.@Nullable Deprecation convertDeprecation(@Nullable Deprecation deprecation) {
-        return deprecation == null
-                ? null
-                : new EnvironmentFeedResponse.Deprecation(
-                        deprecation.getMessage(), deprecation.getLevel(), deprecation.getReplacedBy());
     }
 
     private @Nullable List<EnvironmentFeedResponse.InjectionPoint> convertInjectionPoints(
