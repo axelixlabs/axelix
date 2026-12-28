@@ -49,7 +49,6 @@ import org.springframework.batch.core.launch.NoSuchJobException;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.repository.support.ResourcelessJobRepository;
 import org.springframework.batch.core.step.StepExecution;
-import org.springframework.beans.factory.FactoryBean;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.util.ReflectionUtils;
 
@@ -156,14 +155,10 @@ public final class DefaultAxelixSpringBatchService implements AxelixSpringBatchS
         if (beanName == null || beanName.isBlank()) {
             throw new InvalidSpringBatchJobParametersException("Job bean name is required");
         }
-        Object singleton = beanFactory.getSingleton(beanName);
-        if (singleton instanceof FactoryBean<?>
-                && beanFactory.isSingleton(beanName)
-                && beanFactory.isTypeMatch(beanName, Job.class)) {
-            singleton = beanFactory.getBean(beanName);
-        }
-        if (singleton instanceof Job job) {
-            return job;
+        if (beanFactory.containsLocalBean(beanName)
+                && beanFactory.isTypeMatch(beanName, Job.class)
+                && beanFactory.isSingleton(beanName)) {
+            return beanFactory.getBean(beanName, Job.class);
         }
         throw new NoSuchJobException("Job bean not found");
     }
