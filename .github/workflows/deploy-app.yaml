@@ -1,21 +1,62 @@
-name: Deploy web application
+name: Deploy web applications
 
 on:
   workflow_call:
     inputs:
-      app:
-        required: true
+      apps:
+        description: Space-separated application names
         type: string
-      build-only:
-        description: Build the initial images before the stack exists
-        type: boolean
-        default: false
+        required: true
     secrets:
       BW_ACCESS_TOKEN:
         required: true
+  workflow_dispatch:
+    inputs:
+      apps:
+        description: Apps to deploy (website, docs, blog, separated by spaces). Leave empty for infrastructure only.
+        type: string
+        required: false
+  push:
+    branches: [master]
+    paths:
+      - 'infra/swarm/stack.yml'
+      - 'infra/nginx/**'
+      - 'ssl/**'
+
+concurrency:
+  group: production-website
+  queue: max
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      services: ${{ steps.swarm.outputs.stdout }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/bitwarden
+        with:
+          bw-access-token: ${{ secrets.BW_ACCESS_TOKEN }}
+
+      - name: Initialize the single-node Swarm if needed
+        id: swarm
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ env.PRODUCTION_WEBSITE_HOST }}
+          username: ${{ env.PRODUCTION_WEBSITE_USER }}
+          key: ${{ env.PRODUCTION_WEBSITE_PRIVATE_KEY }}
+          capture_stdout: true
+          script: |
+            set -eu
+            if [ "$(sudo docker info --format '{{.Swarm.LocalNodeState}}')" = inactive ]; then
+              # Keep the manager local and the join token out of CI logs.
+              sudo docker swarm init --listen-addr 127.0.0.1 --advertise-addr 127.0.0.1 >/dev/null
+            fi
+            test "$(sudo docker info --format '{{.Swarm.Nodes}}')" = 1
+            sudo docker service ls --filter label=com.docker.stack.namespace=axelix --format '{{.Name}}'
+
   deploy:
+    needs: prepare
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -27,30 +68,63 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Build standalone application
-        working-directory: ${{ inputs.app }}
+      - name: Build requested applications and any missing from the stack
+        id: build
+        env:
+          REQUESTED_APPS: ${{ inputs.apps }}
+          SERVICES: ${{ needs.prepare.outputs.services }}
         run: |
-          npm ci
-          npm run build
-          cp -r public .next/standalone/
-          cp -r .next/static .next/standalone/.next/
+          read -ra requested <<< "$REQUESTED_APPS"
+          for app in "${requested[@]}"; do
+            case "$app" in
+              website|docs|blog) ;;
+              *) echo "Unknown app $app" >&2; exit 1 ;;
+            esac
+          done
+
+          mkdir web-build
+          apps=()
+          for app in website docs blog; do
+            if [[ " ${requested[*]} " != *" $app "* ]] && grep -Fxq "axelix_$app" <<< "$SERVICES"; then
+              continue
+            fi
+            apps+=("$app")
+            (
+              cd "$app" || exit
+              npm ci
+              npm run build
+              cp -r public .next/standalone/
+              cp -r .next/static .next/standalone/.next/
+              tar -cf "../web-build/$app.tar" Dockerfile .next/standalone
+            )
+          done
+          echo "apps=${apps[*]}" >> "$GITHUB_OUTPUT"
 
       - uses: ./.github/actions/bitwarden
         with:
           bw-access-token: ${{ secrets.BW_ACCESS_TOKEN }}
 
-      - name: Upload Docker build context
+      - name: Validate Nginx and TLS before uploading to the VM
+        run: |
+          umask 077
+          printf '%s\n' "$PRODUCTION_WEBSITE_CERTIFICATE_PRIVATE_KEY" > ssl/certificate.key
+          key_pub=$(openssl pkey -in ssl/certificate.key -pubout -outform der | openssl sha256)
+          crt_pub=$(openssl x509 -in ssl/certificate.crt -pubkey -noout | openssl pkey -pubin -outform der | openssl sha256)
+          test "$key_pub" = "$crt_pub"
+          nginx_image=$(awk '$1 == "image:" && $2 ~ /^nginx@/ {print $2}' infra/swarm/stack.yml)
+          docker run --rm -v "$PWD/infra/nginx:/etc/nginx/axelix:ro" -v "$PWD/ssl:/etc/nginx/ssl:ro" \
+            "$nginx_image" nginx -t -c /etc/nginx/axelix/nginx.conf
+
+      - name: Upload build contexts, stack, Nginx configuration and TLS files
         uses: appleboy/scp-action@v1.0.0
         with:
           host: ${{ env.PRODUCTION_WEBSITE_HOST }}
           username: ${{ env.PRODUCTION_WEBSITE_USER }}
           key: ${{ env.PRODUCTION_WEBSITE_PRIVATE_KEY }}
-          source: "${{ inputs.app }}/.next/standalone,${{ inputs.app }}/.next/static,${{ inputs.app }}/Dockerfile"
-          target: "/home/${{ env.PRODUCTION_WEBSITE_USER }}/axelix-web/build/${{ inputs.app }}"
-          rm: true
-          strip_components: 1
+          source: "web-build,infra/swarm/stack.yml,infra/nginx,ssl"
+          target: "/home/${{ env.PRODUCTION_WEBSITE_USER }}/axelix-web"
 
-      - name: Build image and roll out the selected service
+      - name: Deploy the stack and reload Nginx
         uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ env.PRODUCTION_WEBSITE_HOST }}
@@ -58,19 +132,35 @@ jobs:
           key: ${{ env.PRODUCTION_WEBSITE_PRIVATE_KEY }}
           script: |
             set -eu
-            app="${{ inputs.app }}"
-            build_only="${{ inputs.build-only }}"
-            cd /home/${{ env.PRODUCTION_WEBSITE_USER }}/axelix-web/build
-            image=localhost/axelix-$app:${{ github.sha }}-${{ github.run_id }}
-            # A retried app deployment must not overwrite the running image's tag.
-            if [ "$build_only" = false ]; then image="$image-${{ github.run_attempt }}"; fi
-            sudo docker build -t "$image" "$app"
-            if [ "$build_only" = true ]; then exit 0; fi
+            cd /home/${{ env.PRODUCTION_WEBSITE_USER }}/axelix-web
+            apps="${{ steps.build.outputs.apps }}"
+            version=${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+            for app in $apps; do
+              sudo docker build -t "localhost/axelix-$app:$version" - < "web-build/$app.tar"
+            done
 
-            sudo docker service update --image "$image" --no-resolve-image --detach=false "axelix_$app"
-            # Docker can report convergence after rolling back to the old image.
-            deployed=$(sudo docker service inspect -f '{{.Spec.TaskTemplate.ContainerSpec.Image}}' "axelix_$app")
-            if [ "$deployed" != "$image" ]; then
-              echo "Swarm rolled back to $deployed" >&2
-              exit 1
-            fi
+            app_image() {
+              case " $apps " in
+                *" $1 "*) echo "localhost/axelix-$1:$version" ;;
+                *) sudo docker service inspect -f '{{.Spec.TaskTemplate.ContainerSpec.Image}}' "axelix_$1" ;;
+              esac
+            }
+
+            sudo WEBSITE_IMAGE="$(app_image website)" DOCS_IMAGE="$(app_image docs)" BLOG_IMAGE="$(app_image blog)" \
+              docker stack deploy --compose-file infra/swarm/stack.yml --resolve-image never --detach=false axelix
+
+            # Swarm can converge successfully after rolling back a failed update.
+            for app in $apps; do
+              deployed=$(sudo docker service inspect -f '{{.Spec.TaskTemplate.ContainerSpec.Image}}' "axelix_$app")
+              if [ "$deployed" != "localhost/axelix-$app:$version" ]; then
+                echo "Swarm rolled back to $deployed" >&2
+                exit 1
+              fi
+            done
+
+            proxy=$(sudo docker ps -q --filter label=com.docker.swarm.service.name=axelix_nginx)
+            sudo docker exec "$proxy" nginx -t -c /etc/nginx/axelix/nginx.conf
+            sudo docker exec "$proxy" nginx -s reload -c /etc/nginx/axelix/nginx.conf
+            for path in / /docs /blog; do
+              curl -kfsS --noproxy '*' --resolve axelix.io:443:127.0.0.1 "https://axelix.io$path" -o /dev/null
+            done

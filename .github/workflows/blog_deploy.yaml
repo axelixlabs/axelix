@@ -7,14 +7,10 @@ on:
     paths:
       - 'blog/**'
 
-concurrency:
-  group: production-website
-  queue: max
-
 jobs:
   deploy:
     uses: ./.github/workflows/deploy-app.yaml
     with:
-      app: blog
+      apps: blog
     secrets:
       BW_ACCESS_TOKEN: ${{ secrets.BW_ACCESS_TOKEN }}
