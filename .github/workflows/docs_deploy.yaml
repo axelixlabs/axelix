@@ -6,6 +6,13 @@ on:
     branches: [master]
     paths:
       - 'docs/**'
+      - 'infra/deploy-docs.sh'
+      - '.github/workflows/docs_deploy.yaml'
+
+# All three deployments update the same Compose and Nginx files on the VM.
+concurrency:
+  group: production-website
+  queue: max
 
 jobs:
   deploy:
@@ -38,7 +45,7 @@ jobs:
           host: ${{ env.PRODUCTION_WEBSITE_HOST }}
           username: ${{ env.PRODUCTION_WEBSITE_USER }}
           key: ${{ env.PRODUCTION_WEBSITE_PRIVATE_KEY }}
-          source: "docker-compose.yml,infra/nginx"
+          source: "docker-compose.yml,infra/nginx,infra/deploy-docs.sh"
           target: "/home/${{ env.PRODUCTION_WEBSITE_USER }}"
 
       - name: Prepare Standalone Folder
@@ -54,10 +61,11 @@ jobs:
           username: ${{ env.PRODUCTION_WEBSITE_USER }}
           key: ${{ env.PRODUCTION_WEBSITE_PRIVATE_KEY }}
           source: "docs/.next/standalone,docs/Dockerfile"
-          target: "/home/${{ env.PRODUCTION_WEBSITE_USER }}/axelix-docs"
+          target: "/home/${{ env.PRODUCTION_WEBSITE_USER }}/axelix-docs-next"
+          rm: true
           strip_components: 1
 
-      - name: Build Docker image on server and restart container
+      - name: Deploy to the inactive docs service
         uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ env.PRODUCTION_WEBSITE_HOST }}
@@ -66,5 +74,4 @@ jobs:
           script: |
             set -eux
             cd /home/${{ env.PRODUCTION_WEBSITE_USER }}
-            sudo docker compose rm -f -s docs
-            sudo docker compose up --build -d docs
+            sudo bash infra/deploy-docs.sh

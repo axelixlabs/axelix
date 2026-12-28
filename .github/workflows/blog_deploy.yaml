@@ -7,6 +7,11 @@ on:
     paths:
       - 'blog/**'
 
+# All three deployments update the same Compose and Nginx files on the VM.
+concurrency:
+  group: production-website
+  queue: max
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
