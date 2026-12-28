@@ -205,6 +205,36 @@ class DefaultUpgradesServiceTest {
     }
 
     @Test
+    void upgradeImpactIgnoresMalformedStarterVersions() {
+        // given. one service on an incompatible version, another whose starter version is not a semantic version.
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        jdbcAggregateTemplate.insertAll(
+                List.of(snapshot("too-old", today, "1.2.5"), snapshot("broken", today, "not-a-version")));
+
+        // when.
+        UpgradeImpactResponse response = subject.getUpgradeImpact("1.6");
+
+        // then. the unparseable service is ignored, while the incompatible valid service is counted.
+        assertThat(response.targetVersion()).isEqualTo("1.6");
+        assertThat(response.lostApplications()).isEqualTo(1);
+    }
+
+    @Test
+    void returnsZeroLostApplicationsWhenAllStarterVersionsAreMalformed() {
+        // given. services whose starter versions are not semantic versions.
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        jdbcAggregateTemplate.insertAll(
+                List.of(snapshot("broken-a", today, "not-a-version"), snapshot("broken-b", today, "not-a-version")));
+
+        // when.
+        UpgradeImpactResponse response = subject.getUpgradeImpact("1.6");
+
+        // then.
+        assertThat(response.targetVersion()).isEqualTo("1.6");
+        assertThat(response.lostApplications()).isZero();
+    }
+
+    @Test
     void upgradeImpactIgnoresServicesNotSeenWithinTheObservationWindow() {
         // given. an incompatible service that was last seen outside the 30-day window.
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
