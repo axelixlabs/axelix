@@ -1,6 +1,6 @@
 ---
 title: AXLX-1100. The association uses eager fetching
-description: "Why a query for orders can also load customers that the caller never reads."
+description: "Why eager fetching can cause extra queries and how to load only the associations each request needs."
 ---
 
 Axelix flags an association when its mapping uses `FetchType.EAGER`. This includes `@ManyToOne` and
@@ -29,15 +29,27 @@ for the customers. The response looks exactly the same as it would with one quer
 
 ## What to change
 
-If callers usually need only the order, request lazy loading.
+**As a rule, never use `FetchType.EAGER` on an association.** Map associations as `LAZY` and
+specify which ones each query needs with an entity graph or `JOIN FETCH`.
+
+Making `EAGER` the default for to-one associations was a historical mistake in JPA. The dashboard
+and the order detail page use the same entity but need different data. Give both a lazy mapping.
 
 ```java
 @ManyToOne(fetch = FetchType.LAZY)
 private Customer customer;
 ```
 
-The dashboard can now read the order fields without loading customers. For an order detail
-request that needs the customer, use a JPQL fetch join while the persistence context is open.
+The dashboard can now read orders without loading customers. For the detail page, fetch the
+customer explicitly while the persistence context is open. In a Spring Data JPA repository,
+name the association in an entity graph.
+
+```java
+@EntityGraph(attributePaths = "customer")
+Optional<PurchaseOrder> findDetailsById(Long id);
+```
+
+Alternatively, use a fetch join in JPQL.
 
 ```sql
 select o from PurchaseOrder o
@@ -45,9 +57,17 @@ left join fetch o.customer
 where o.id = :id
 ```
 
-The left join keeps orders that have no customer.
+The left join keeps orders that have no customer. Both approaches let the detail page load
+the customer without imposing that cost on the dashboard.
+
+Keep each fetch specific to the request. Fetching independent collections together can produce
+a Cartesian product, and fetching a collection while paging can move pagination into memory.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
 - [AXLX-1101. Hibernate loads @OneToOne eagerly despite FetchType.LAZY](./axlx-1101.mdx)
+- [AXLX-1109. An entity graph fetches collections on separate branches](./axlx-1109.mdx)
+- [AXLX-1110. A query fetches multiple collections in parallel](./axlx-1110.mdx)
+- [AXLX-1111. A query combines a collection fetch with pagination or a result limit](./axlx-1111.mdx)
+- [Hibernate's fetching recommendations](https://docs.hibernate.org/orm/6.6/userguide/html_single/#fetching)
