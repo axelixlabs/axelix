@@ -32,7 +32,10 @@ import java.util.Date;
 import java.util.List;
 import java.util.Set;
 
+import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Converter;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EnumType;
@@ -45,12 +48,14 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.PersistenceException;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import jakarta.persistence.metamodel.Attribute;
 
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
+import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -68,11 +73,13 @@ import com.axelixlabs.axelix.common.contract.metadata.MappedEntity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * Integration tests for {@link AssociationInspector}. A real JPA persistence unit is bootstrapped over
  * the fixture entities, and the inspector is driven with the actual metamodel {@link Attribute}s and
- * mapping members it produces — no mocks.
+ * mapping members it produces.
  *
  * @author Mikhail Polivakha
  * @author Dmitry Mazurov
@@ -189,6 +196,24 @@ class AssociationInspectorTest {
     }
 
     @Test
+    void shouldUseJpaEnumDefaultsWhenHibernateMappingsAreUnavailable() {
+        jpaContextRunner.run(context -> {
+            // given.
+            EntityManagerFactory factory = mock(EntityManagerFactory.class);
+            when(factory.getMetamodel())
+                    .thenReturn(context.getBean(EntityManagerFactory.class).getMetamodel());
+            when(factory.unwrap(SessionFactoryImplementor.class)).thenThrow(PersistenceException.class);
+
+            // when.
+            JpaEntities profile = new EntityMappingScanner(factory).scan();
+
+            // then.
+            assertThat(entity(profile, "Order").getOrdinalEnumAttributes())
+                    .containsExactly("ordinalStatus", "status", "unannotatedStatus");
+        });
+    }
+
+    @Test
     void shouldScanEveryEntityWithItsExpectedProblems() {
         jpaContextRunner.run(context -> {
             // given.
@@ -206,7 +231,8 @@ class AssociationInspectorTest {
             // Order carries exactly the problems detected across its associations.
             MappedEntity order = entity(profile, "Order");
             assertThat(order.getTable()).isEqualTo("orders");
-            assertThat(order.getOrdinalEnumAttributes()).containsExactly("ordinalStatus", "status");
+            assertThat(order.getOrdinalEnumAttributes())
+                    .containsExactly("ordinalStatus", "status", "unannotatedStatus");
             assertThat(order.getAssociationsCount()).isEqualTo(11);
             assertThat(order.getFlaggedAssociations())
                     .extracting(
@@ -248,6 +274,7 @@ class AssociationInspectorTest {
             assertThat(shipment.getFlaggedAssociations()).isEmpty();
             assertThat(shipment.getOrdinalEnumAttributes()).containsExactly("status");
             assertThat(entity(profile, "Tag").getFlaggedAssociations()).isEmpty();
+            assertThat(entity(profile, "Tag").getOrdinalEnumAttributes()).isEmpty();
         });
     }
 
@@ -273,6 +300,24 @@ class AssociationInspectorTest {
         CREATED
     }
 
+    enum Priority {
+        HIGH
+    }
+
+    @Converter(autoApply = true)
+    public static class PriorityConverter implements AttributeConverter<Priority, Integer> {
+
+        @Override
+        public Integer convertToDatabaseColumn(Priority priority) {
+            return priority == null ? null : 10;
+        }
+
+        @Override
+        public Priority convertToEntityAttribute(Integer code) {
+            return code == null ? null : Priority.HIGH;
+        }
+    }
+
     @Entity
     @Table(name = "orders")
     static class Order {
@@ -290,6 +335,9 @@ class AssociationInspectorTest {
         private Status stringStatus;
 
         private Status unannotatedStatus;
+
+        @Convert(converter = PriorityConverter.class)
+        private Priority priority;
 
         private java.sql.Date deliveryDate;
         private Time pickupTime;
@@ -429,6 +477,8 @@ class AssociationInspectorTest {
 
         @Id
         private Long id;
+
+        private Priority priority;
     }
 
     @Entity

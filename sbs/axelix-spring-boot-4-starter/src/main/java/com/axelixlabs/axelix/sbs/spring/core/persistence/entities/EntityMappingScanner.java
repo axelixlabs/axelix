@@ -19,13 +19,17 @@ package com.axelixlabs.axelix.sbs.spring.core.persistence.entities;
 
 import java.lang.reflect.AnnotatedElement;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiPredicate;
 
+import jakarta.persistence.Convert;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.EnumeratedValue;
 import jakarta.persistence.Table;
 import jakarta.persistence.metamodel.Attribute;
 import jakarta.persistence.metamodel.EntityType;
@@ -43,8 +47,8 @@ import com.axelixlabs.axelix.sbs.spring.core.persistence.entities.EntityInspecto
  * Scans the JPA metamodel of an {@link EntityManagerFactory} to build the {@link JpaEntities}: every
  * mapped entity together with the problems detected in its mappings.
  *
- * <p>The scan works with any JPA provider. Hibernate mappings receive an additional check for
- * ineffective lazy one-to-one associations.
+ * <p>The scan works with any JPA provider. With Hibernate, it uses the resolved mappings to
+ * identify ordinal enums and ineffective lazy one-to-one associations.
  *
  * @author Mikhail Polivakha
  * @author Nikita Kirillov
@@ -60,15 +64,19 @@ public class EntityMappingScanner {
 
     private final EntityManagerFactory entityManagerFactory;
     private final EntityInspector entityInspector;
+    private final BiPredicate<EntityType<?>, Attribute<?, ?>> ordinalEnum;
 
     public EntityMappingScanner(EntityManagerFactory entityManagerFactory) {
         this.entityManagerFactory = entityManagerFactory;
+        HibernateMappingChecks hibernate = ClassUtils.isPresent(
+                        "org.hibernate.engine.spi.SessionFactoryImplementor",
+                        getClass().getClassLoader())
+                ? HibernateMappingChecks.create(entityManagerFactory)
+                : null;
         this.entityInspector = new EntityInspector(
-                ClassUtils.isPresent(
-                                "org.hibernate.engine.spi.SessionFactoryImplementor",
-                                getClass().getClassLoader())
-                        ? HibernateLazyOneToOne.check(entityManagerFactory)
-                        : (entity, attribute) -> false);
+                hibernate == null ? (entity, attribute) -> false : hibernate::isIneffectiveLazyOneToOne);
+        this.ordinalEnum =
+                hibernate == null ? (entity, attribute) -> isOrdinalByJpaRules(attribute) : hibernate::isOrdinal;
     }
 
     /**
@@ -116,18 +124,29 @@ public class EntityMappingScanner {
                 .toList();
     }
 
-    private static List<String> findOrdinalEnumAttributes(EntityType<?> entityType) {
+    private List<String> findOrdinalEnumAttributes(EntityType<?> entityType) {
         return entityType.getAttributes().stream()
-                .filter(attribute -> {
-                    if (!(attribute.getJavaMember() instanceof AnnotatedElement member)) {
-                        return false;
-                    }
-                    Enumerated enumerated = member.getAnnotation(Enumerated.class);
-                    return enumerated != null && enumerated.value() == EnumType.ORDINAL;
-                })
+                .filter(attribute -> attribute.getJavaType().isEnum())
+                .filter(attribute -> ordinalEnum.test(entityType, attribute))
                 .map(Attribute::getName)
                 .sorted()
                 .toList();
+    }
+
+    private static boolean isOrdinalByJpaRules(Attribute<?, ?> attribute) {
+        if (!(attribute.getJavaMember() instanceof AnnotatedElement member)) {
+            return false;
+        }
+        if (Arrays.stream(attribute.getJavaType().getDeclaredFields())
+                .anyMatch(field -> field.isAnnotationPresent(EnumeratedValue.class))) {
+            return false;
+        }
+        Enumerated enumerated = member.getAnnotation(Enumerated.class);
+        if (enumerated != null) {
+            return enumerated.value() == EnumType.ORDINAL;
+        }
+        Convert convert = member.getAnnotation(Convert.class);
+        return convert == null || convert.disableConversion();
     }
 
     private static String resolveTable(Class<?> javaType, String entityName) {
