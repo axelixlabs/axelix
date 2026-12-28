@@ -1,27 +1,75 @@
 ---
 title: AXLX-1024. Hibernate batch fetching is disabled by default
-description: "How a loop over lazy associations can issue one extra query per parent."
+description: "How batching a second lazy collection avoids both N+1 queries and the cost of joining two collections."
 ---
 
 <UpcomingReleaseNotice />
 
-Axelix flags `spring.jpa.properties.hibernate.default_batch_fetch_size` when its effective value is `0` or `1`.
-Neither value allows Hibernate to group multiple loads by default.
+Axelix flags `spring.jpa.properties.hibernate.default_batch_fetch_size` when its effective value is `0` or
+`1`. Both values disable batch fetching by default. Axelix skips missing and masked values.
 
 ## Why it matters
+
+**TL;DR** Without batching, reading lazy collections can turn one query for 40 orders into 41 database
+round trips.
 
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Performance | 2 (Low) |
 
-Suppose you load 40 orders and then read their lines inside a transaction. Without batch fetching, Hibernate
-can issue one query for the orders and another 40 for their collections. This is the N+1 query problem.
+A support engineer selects 40 orders for a report that lists each order's items and status history.
+The service uses this default batch fetch size.
 
-An explicit batch size on an individual mapping can still change how Hibernate loads it.
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+spring.jpa.properties.hibernate.default_batch_fetch_size=1
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+spring:
+  jpa:
+    properties:
+      hibernate.default_batch_fetch_size: 1
+```
+
+  </Tab>
+</Tabs>
+
+The repository already fetches the order lines in the **report query**.
+
+```java
+@Query("""
+    select o from PurchaseOrder o
+    left join fetch o.lines
+    where o.id in :orderIds
+    """)
+List<PurchaseOrder> findForReport(@Param("orderIds") Collection<Long> orderIds);
+```
+
+In the same transaction, the service loops over the orders and reads each order's lazy `events`
+collection to build the status history. With uncached events and the batch size above, Hibernate can
+issue one query per order. The report looks correct, but a check with one order misses the **N+1
+query problem**. For 40 orders, Hibernate runs the initial query plus 40 more for events.
 
 ## What to change
 
-If several lazy associations are usually read together, try a batch size of `32` as a starting point.
+Prefer an entity graph or `JOIN FETCH` for associations you know the query needs. Here, the query
+already fetches `lines`. Adding `LEFT JOIN FETCH o.events` would fetch two independent collections
+at once.
+
+- If Hibernate maps both collections as bags, as it does by default for `List` associations without
+  an `@OrderColumn`, it rejects the query with `MultipleBagFetchException`.
+- With two `Set` associations, Hibernate allows the query, but the database pairs every line with
+  every event for the same order. For 10 lines and 5 events, that Cartesian product returns **50 rows
+  per order**. Hibernate has to read and process all those rows, which can increase memory use and CPU time.
+
+Keep the fetch join for `lines` and **load `events` lazily in batches**. A batch size of `32` is a
+starting point for this report.
 
 <Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
   <Tab value="application.properties">
@@ -43,12 +91,20 @@ spring:
   </Tab>
 </Tabs>
 
-Compare query counts for the same workload before and after the change. Check [Transaction
-Control](../../features/spring-framework/transaction-control.mdx#detected-problems) for repeated lazy loads. If
-the caller always needs the association, consider fetching it in the original query.
+When the loop first reads `events`, Hibernate can fetch the history for up to 32 orders in the same
+session. The remaining eight can share a second query. For 40 orders with 10 lines and 5 events each,
+the same report can then take **3 queries instead of 41**.
+
+| Fetch strategy | SQL queries | Rows returned by the database |
+|---|---|---|
+| Join lines, load events one order at a time | 41 | 400 lines + 200 events = 600 |
+| Join both collections as sets | 1 | 40 × 10 × 5 = 2,000 |
+| Join lines, load events in batches of 32 | 3 | 400 lines + 200 events = 600 |
+
+An explicit `@BatchSize` on the collection takes precedence over this default.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [AXLX-1100. The association uses eager fetching](../jpa/axlx-1100.mdx)
+- [Hibernate association fetching](https://github.com/hibernate/hibernate-orm/blob/6.6/documentation/src/main/asciidoc/querylanguage/From.adoc#explicit-fetch-join)
