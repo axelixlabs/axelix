@@ -29,12 +29,22 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import org.springframework.batch.core.BatchStatus;
+import org.springframework.batch.core.Job;
 import org.springframework.batch.core.JobExecution;
 import org.springframework.batch.core.JobParameters;
 import org.springframework.batch.core.JobParametersBuilder;
+import org.springframework.batch.core.Step;
+import org.springframework.batch.core.job.builder.JobBuilder;
+import org.springframework.batch.core.repository.JobRepository;
+import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.repeat.RepeatStatus;
+import org.springframework.beans.factory.FactoryBean;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import com.axelixlabs.axelix.common.contract.batch.BatchJob;
 import com.axelixlabs.axelix.common.contract.batch.BatchJobType;
@@ -124,6 +134,7 @@ class AxelixSpringBatchEndpointTest extends AbstractSpringBatchSharedContextTest
     }
 
     @Nested
+    @Import(FactoryJobConfiguration.class)
     class ExecuteJob {
 
         private static final String EXECUTE_PATH = ENDPOINT + "/execute";
@@ -161,6 +172,29 @@ class AxelixSpringBatchEndpointTest extends AbstractSpringBatchSharedContextTest
         }
 
         @Test
+        void shouldLaunchJobProducedBySingletonFactoryBean() {
+            // given.
+            String runId = UUID.randomUUID().toString();
+            JobParameters parameters =
+                    new JobParametersBuilder().addString("runId", runId).toJobParameters();
+            SpringBatchJobExecuteRequest request = new SpringBatchJobExecuteRequest()
+                    .beanName("factoryJob")
+                    .parameters(
+                            List.of(new SpringBatchJobParameter().name("runId").value(runId)));
+
+            // when.
+            ResponseEntity<Void> response = restTemplate.asMaster().postForEntity(EXECUTE_PATH, request, Void.class);
+
+            // then.
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+            JobExecution execution = await().atMost(Duration.ofSeconds(5))
+                    .until(
+                            () -> jobRepository.getLastJobExecution("factoryBatchJob", parameters),
+                            current -> current != null && current.getStatus() == BatchStatus.COMPLETED);
+            jobRepository.deleteJobInstance(execution.getJobInstance());
+        }
+
+        @Test
         void shouldRejectInvalidDateParameter() {
             // given.
             SpringBatchJobExecuteRequest request = new SpringBatchJobExecuteRequest()
@@ -191,5 +225,28 @@ class AxelixSpringBatchEndpointTest extends AbstractSpringBatchSharedContextTest
 
         @ProtectedEndpointTests(method = HttpMethod.POST, path = EXECUTE_PATH)
         void negativeAuthTests() {}
+    }
+
+    @TestConfiguration
+    static class FactoryJobConfiguration {
+
+        @Bean
+        FactoryBean<Job> factoryJob(JobRepository repository, PlatformTransactionManager transactionManager) {
+            Step step = new StepBuilder("factoryStep", repository)
+                    .tasklet((contribution, context) -> RepeatStatus.FINISHED, transactionManager)
+                    .build();
+            Job job = new JobBuilder("factoryBatchJob", repository).start(step).build();
+            return new FactoryBean<>() {
+                @Override
+                public Job getObject() {
+                    return job;
+                }
+
+                @Override
+                public Class<?> getObjectType() {
+                    return Job.class;
+                }
+            };
+        }
     }
 }
