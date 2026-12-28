@@ -4,22 +4,80 @@ description: "Why an Actuator configuration report can contain passwords and tok
 ---
 
 Axelix flags `management.endpoint.configprops.show-values` when its effective value is `always`.
+If Axelix masks the setting for the caller, it skips the check.
+
+On Spring Boot 3 and later, this setting controls how Actuator masks bound values. The endpoint
+must still be exposed and accessible to the caller. A custom `SanitizingFunction` can hide individual values.
 
 ## Why it matters
+
+**TL;DR** The Actuator `configprops` response can reveal credentials bound to configuration beans.
 
 | Category | Concern | Severity |
 |---|---|---|
 | Configuration | Security | 4 (High) |
 
-The `configprops` endpoint describes beans populated through `@ConfigurationProperties`. A payment client can
-have both a timeout and an API key in the same bean. Anyone with access to the endpoint could see both values
-when inspecting the timeout.
+A checkout team wants to see which timeout its payment client actually uses. It exposes `configprops`
+to support staff and enables the display of bound values.
 
-Masking the `env` endpoint alone leaves this separate setting unchanged.
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+management.endpoint.configprops.show-values=always
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+management:
+  endpoint:
+    configprops:
+      show-values: always
+```
+
+  </Tab>
+</Tabs>
+
+Spring Boot binds `payments.timeout-ms` from the deployment configuration and `PAYMENTS_TOKEN` from the
+environment to the same Java object.
+
+```java
+@ConfigurationProperties("payments")
+record Payments(String token, int timeoutMs) {}
+```
+
+A support engineer calls `GET /actuator/configprops/payments`. The **bean entry in the response** shows
+the 500 ms timeout alongside the API token (abridged, with a sample token).
+
+```json
+{
+  "prefix": "payments",
+  "properties": {
+    "timeoutMs": 500,
+    "token": "example-token"
+  }
+}
+```
+
+Payments still succeed. Even if `/actuator/env` masks the environment variable, anyone with access to
+this response can read the token the client uses to authenticate with the provider.
 
 ## What to change
 
-Keep the bean structure visible while masking the values returned by the standard `configprops` endpoint.
+**Use Axelix instead.** The [Axelix UI](../../features/spring-framework/configuration-properties.mdx)
+shows every `@ConfigurationProperties` bean on the running instance, its prefix and its bound values.
+AI agents can inspect the same beans through
+[`getInstanceConfigProps`](../../setting-up-master-ui/mcp/mcp-tools.mdx#instance-introspection)
+on Axelix Master's built-in MCP server.
+
+Axelix applies the same [role-based access control (RBAC)](../../setting-up-master-ui/authentication/authentication.mdx#roles-and-authorities)
+to both. By default, callers can see the `payments` prefix and field names, but only callers with
+`config-properties.values:read` can read the 500 ms timeout and the API token.
+
+Axelix reads the beans through its own endpoint. Keep values masked on the standard Actuator
+`configprops` endpoint.
 
 <Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
   <Tab value="application.properties">
@@ -41,13 +99,12 @@ management:
   </Tab>
 </Tabs>
 
-Verify the result with a test bean that contains no secrets. For values shown inside Axelix, see [Configuration
-Properties](../../features/spring-framework/configuration-properties.mdx#value-sanitization).
+With `never`, the property names remain visible, but Actuator replaces both values with `******`.
+The payment client continues to use the original token and timeout.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [Properties](../../features/spring-framework/properties.mdx#dangerous-property-values)
 - [AXLX-1015. The Actuator env endpoint shows unmasked values](./axlx-1015.mdx)
 - [AXLX-1017. Actuator HTTP exposure includes all endpoints](./axlx-1017.mdx)
 - [Spring Boot Actuator endpoints](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html)
