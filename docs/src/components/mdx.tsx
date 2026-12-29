@@ -6,6 +6,7 @@ import type { MDXComponents } from "mdx/types";
 import NextImage, { type ImageProps } from "next/image";
 import type { ImgHTMLAttributes } from "react";
 
+import { EnterpriseChip } from "@/components/EnterpriseChip";
 import { FindingSummary } from "@/components/FindingSummary";
 import { LegacyNotice, ReleasedInNotice, ScreenshotsNotice, UpcomingReleaseNotice } from "@/components/ReleaseNotices";
 import { BASE_PATH } from "@/lib/constants.mjs";
@@ -54,6 +55,7 @@ export function getMDXComponents(components?: MDXComponents) {
         Tab,
         img: MarkdownImage,
         Image,
+        EnterpriseChip,
         ReleasedInNotice,
         UpcomingReleaseNotice,
         LegacyNotice,

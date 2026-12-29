@@ -1,0 +1,128 @@
+---
+title: ABAC
+description: "Axelix Enterprise'daki ABAC, her kullanıcının hangi uygulamaları görebileceğini ve yönetebileceğini sınırlar. Erişim, uygulamalara ve kullanıcılara atadığınız etiketlerle denetlenir."
+enterprise: true
+---
+
+<UpcomingReleaseNotice />
+
+:::important[Yalnızca Axelix Enterprise]
+ABAC, ücretli **Axelix Enterprise** sürümünün parçasıdır ve etkin bir Enterprise lisansı gerektirir. Axelix OSS'te bulunmaz. Bkz. [Axelix OSS ve Enterprise](../../product/introduction.mdx#axelix-oss-and-enterprise).
+:::
+
+Roller kullanıcının neler yapabileceğini belirler, ancak tüm uygulamalar için aynı anda geçerlidir. Örneğin bir `EDITOR`, başka ekiplere ait olanlar dahil her servisin önbelleklerini temizleyebilir. ABAC (öznitelik tabanlı erişim denetimi) eksik kalan kısmı tamamlar: kullanıcının hangi uygulamalarla çalışabileceğini belirler. Bunun için uygulamalara ve kullanıcılara etiket atarsınız.
+
+Etiketleri yönetmek için hesabın `access-tags:manage` yetkisine sahip olması gerekir. Bu yetki yerleşik süper yöneticide bulunur; `ADMIN`, `EDITOR` ve `VIEWER` rollerinde bulunmaz. Bu yetki olmadan **Administration** altındaki **ABAC** ekranı gizlenir.
+
+## Etiketler nasıl erişim verir? [#how-tags-grant-access]
+
+Kullanıcı bir uygulamaya ancak o uygulamanın **tüm** etiketlerine sahipse erişebilir. Kullanıcıdaki fazladan etiketler sonucu değiştirmez. Örneğin `payments-api` uygulamasında `payments` ve `production` etiketleri olsun:
+
+| Kullanıcının etiketleri             | `payments-api` erişimi     |
+| ----------------------------------- | -------------------------- |
+| `payments`, `production`            | ✅ Var                     |
+| `payments`, `production`, `billing` | ✅ Var                     |
+| `payments`                          | ❌ Yok, `production` eksik |
+| Etiket yok                          | ❌ Yok                     |
+
+Bu nedenle bir uygulamaya eklediğiniz her etiket, onu görebilen kişilerin çevresini daraltır.
+
+:::warning[Etiketsiz uygulamalar gizlenir]
+ABAC açıkken etiketsiz bir uygulamayı yalnızca süper yönetici görür. Etiketi olmayan kullanıcılar hiçbir uygulamayı göremez. Önce etiketleri atayın, ancak ondan sonra [ABAC'ı etkinleştirin](#enabling-abac).
+:::
+
+Yerleşik [süper yönetici](../../setting-up-master-ui/authentication/authentication.mdx#super-admin) her zaman tüm uygulamaları görür; bu yüzden yanlış bir etiket erişiminizi tamamen kapatamaz. Bu istisna yalnızca o hesap için geçerlidir. `ADMIN` rolündeki kullanıcılar dahil diğer herkes için etiketler denetlenir.
+
+### Kullanıcı ne görür? [#what-the-user-sees]
+
+Kullanıcının erişemediği uygulamalar listelerden kaybolur ve panolar yalnızca erişilebilenleri sayar. Kullanıcı gizli bir servisin doğrudan bağlantısını açarsa Master isteği reddeder. Aynısı önbellek temizleme veya çöp toplamayı başlatma gibi işlemler için de geçerlidir.
+
+Etiketler rollerin yerini almaz. Gerekli tüm etiketlere sahip bir `VIEWER` uygulamayı görür, ancak yine de içinde hiçbir şeyi değiştiremez. Her rolün neye izin verdiği için [Roller ve izinler](./roles.mdx) sayfasına bakın.
+
+Etiket değişiklikleri kullanıcının bir sonraki isteğinde geçerli olur, bu yüzden yeniden giriş yapması gerekmez.
+
+## ABAC'ı etkinleştirme [#enabling-abac]
+
+ABAC varsayılan olarak kapalıdır. Kapalıyken de etiket oluşturup atayabilirsiniz, ancak etiketler kimseyi kısıtlamaz. **ABAC** ekranı bunu **ABAC is currently disabled** iletisiyle hatırlatır.
+
+ABAC'ı kimsenin erişimini kesmeden devreye almak için:
+
+1. [Etiketleri oluşturun](#creating-a-tag) ve tüm uygulamalara ve kullanıcılara atayın.
+2. Etiketsiz uygulama kalmadığını kontrol edin.
+3. Aşağıdaki özelliği ayarlayın ve Master'ı yeniden başlatın.
+
+| Özellik                                 | Varsayılan | Açıklama                                                                                                     |
+| --------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------ |
+| `axelix.master.enterprise.abac.enabled` | `false`    | Kullanıcıları, etiketlerine sahip oldukları uygulamalarla sınırlar. Etkin bir Enterprise lisansı gerektirir. |
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+axelix.master.enterprise.abac.enabled=true
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+axelix:
+  master:
+    enterprise:
+      abac:
+        enabled: true
+```
+
+  </Tab>
+</Tabs>
+
+Konteynerde bunun yerine `AXELIX_MASTER_ENTERPRISE_ABAC_ENABLED=true` ortam değişkenini kullanabilirsiniz.
+
+:::warning[Lisansın süresi dolarsa ABAC devre dışı kalır]
+Etkin bir Enterprise lisansı yoksa özellik ayarlanmış olsa bile etiketler erişimi kısıtlamaz. Bu durumda tüm kullanıcılar, rollerinin sınırları içinde, yine bütün uygulamaları görür. Lisansı süresi dolmadan yenileyin.
+:::
+
+## Sayfa neleri gösterir? [#what-the-page-shows]
+
+**ABAC** ekranı tüm etiketleri listeler. Her etiketin açıklamasını ve kaç uygulamada ve kullanıcıda bulunduğunu görürsünüz. Arama, uygulamaları ve kullanıcı adlarını da kapsar; böylece bir servisin veya kişinin tüm etiketlerini hızla bulursunuz.
+
+Henüz etkisi olmayan etiketleri bulmak için listeyi **No applications** veya **No users** ile filtreleyin. Hiçbir kullanıcıda bulunmayan bir etikete sahip uygulamayı yalnızca süper yönetici görür.
+
+Uygulamalarını ve kullanıcılarını görmek için etiketi açın.
+
+## Etiket oluşturma [#creating-a-tag]
+
+1. **Create Tag** seçin.
+2. Bir ad girin, örneğin `payments`. Ad, en fazla 255 karakterlik, benzersiz tek bir sözcük olmalıdır. Axelix adı küçük harfe çevirir.
+3. İsterseniz bir açıklama ekleyin ve renk seçin. Bunlar etiketi tanımayı kolaylaştırır ve erişimi etkilemez.
+
+Yeni bir etiket, siz onu atayana kadar etkisizdir.
+
+## Etiket atama [#assigning-a-tag]
+
+Etiketi açın ve **Manage applications** veya **Manage users** seçin. Etiketin kimde olması gerektiğini işaretleyin, **Done** seçin ve değişiklikleri onaylayın.
+
+Bir kişiden de başlayabilirsiniz. Kişinin [profilini](./users.mdx#user-profile) açın ve tüm etiketlerini tek yerden düzenlemek için **Change tags** seçin.
+
+### Uygulamalar [#applications]
+
+Etiket tek bir örneğe değil, uygulamanın tamamına aittir. Axelix uygulamayı `groupId` ve `artifactId` değerleriyle tanır. Yeni örnekler aynı etiketleri otomatik olarak alır ve etiketler yeniden başlatmadan sonra da korunur.
+
+Bir uygulamayı ilk kez çalıştırmadan önce de etiketleyebilirsiniz. Koordinatlarını aramaya yazın, örneğin `com.acme:payments-api`, ve uygulamayı ekleyin. Uygulama Master'a kaydolana kadar **Not found in Axelix** olarak işaretlenir. İşaret uygulama başladıktan sonra da kaybolmazsa koordinatlarda yazım hatası olup olmadığını kontrol edin.
+
+## Etiketi düzenleme ve silme [#editing-and-deleting-a-tag]
+
+Adı, açıklamayı veya rengi değiştirmek için etiketi açın ve **Edit tag** seçin. Etiket aynı uygulamalara ve kullanıcılara atanmış kalır; bu yüzden yeniden adlandırmak kimsenin erişimini değiştirmez.
+
+**Delete tag**, etiketi tüm uygulamalardan ve kullanıcılardan kaldırır. Bu, erişimi iki yönde de değiştirebilir:
+
+- Uygulamanın başka etiketleri varsa yalnızca silinen etiketi eksik olan kullanıcılar da onu görmeye başlar.
+- Uygulamanın tek etiketi buysa uygulama etiketsiz kalır. Bu durumda onu yalnızca süper yönetici görür.
+
+Bir etiketi silmeden önce açın ve hangi uygulamaların onu kullandığını kontrol edin.
+
+## İlgili sayfalar [#related]
+
+- [Kullanıcılar](./users.mdx)
+- [Roller ve izinler](./roles.mdx)
+- [Kimlik doğrulama](../../setting-up-master-ui/authentication/authentication.mdx)

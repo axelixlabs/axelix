@@ -506,6 +506,23 @@ without an explicit Axelix role are not silently granted access.
 
 </div>
 
+### Authorization — ABAC
+
+<EnterpriseChip />
+
+<UpcomingReleaseNotice />
+
+Limits each user to the applications whose tags they have. Assign the tags before you turn this on, because applications
+without tags become visible only to the super-admin. See [Enabling ABAC](../../ui-guide/administration/abac.mdx#enabling-abac).
+
+<div className={styles.ConfigTable}>
+
+| Property                                | Default | Description                                                                                |
+|-----------------------------------------|---------|--------------------------------------------------------------------------------------------|
+| `axelix.master.enterprise.abac.enabled` | `false` | Set to `true` to limit access to applications by tags. Needs an active Enterprise license. |
+
+</div>
+
 ### Discovery — auto-discovery
 
 Auto-discovery lets Master find Spring Boot Starter–equipped applications without each one having to call in. On the

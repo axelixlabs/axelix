@@ -235,9 +235,27 @@ What each authority gates:
 - **`heap-dump:read`**: download heap dumps directly or include them in an exported application state.
 - **`users:read`**: read the Users feed.
 - **`users:manage`**: create, update, and delete local users.
+- **`access-tags:manage`** <EnterpriseChip />: manage the tags that limit access to applications. See [ABAC](#limiting-access-by-application).
 
 `users:read` and `users:manage` are reserved for `SUPER_ADMIN` today, `ADMIN` cannot manage users without being
 escalated.
+
+### Limiting access by application
+
+<EnterpriseChip />
+
+<UpcomingReleaseNotice />
+
+Roles apply to every application at once: an `EDITOR` can clear caches in any service. With ABAC, you also define which
+applications a user can work with. You assign tags to applications and users, and a user gets access to an application
+only when they have all of its tags.
+
+ABAC doesn't replace roles. The tags decide which applications the user sees, and the role decides what they can do
+there. The super-admin always sees every application.
+
+Managing tags requires the `access-tags:manage` authority. Of the built-in roles, only `SUPER_ADMIN` has it.
+
+ABAC is off by default. See [ABAC](../../ui-guide/administration/abac.mdx) for how to set up tags and enable it.
 
 ## MCP server authentication
 

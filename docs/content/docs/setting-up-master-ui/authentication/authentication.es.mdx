@@ -235,9 +235,27 @@ Qué controla cada permiso:
 - **`heap-dump:read`**: descargar volcados del heap directamente o incluirlos en un estado de aplicación exportado.
 - **`users:read`**: leer la lista de usuarios.
 - **`users:manage`**: crear, actualizar y eliminar usuarios locales.
+- **`access-tags:manage`** <EnterpriseChip />: gestionar las etiquetas que limitan el acceso a las aplicaciones. Consulte [ABAC](#limiting-access-by-application).
 
 Actualmente, `users:read` y `users:manage` están reservados para `SUPER_ADMIN`; `ADMIN` no puede gestionar usuarios sin que se eleven
 sus privilegios.
+
+### Limitar el acceso por aplicación [#limiting-access-by-application]
+
+<EnterpriseChip />
+
+<UpcomingReleaseNotice />
+
+Los roles se aplican a todas las aplicaciones a la vez: un `EDITOR` puede vaciar las cachés de cualquier servicio. Con ABAC también se define
+con qué aplicaciones puede trabajar cada usuario. Se asignan etiquetas a aplicaciones y usuarios, y un usuario solo obtiene acceso a una
+aplicación cuando tiene todas sus etiquetas.
+
+ABAC no sustituye a los roles. Las etiquetas determinan qué aplicaciones ve el usuario y el rol determina qué puede hacer en ellas.
+El superadministrador siempre ve todas las aplicaciones.
+
+Para gestionar etiquetas se necesita el permiso `access-tags:manage`. De los roles integrados, solo lo tiene `SUPER_ADMIN`.
+
+ABAC está desactivado de forma predeterminada. Consulte [ABAC](../../ui-guide/administration/abac.mdx) para saber cómo configurar las etiquetas y activarlo.
 
 ## Autenticación del servidor MCP [#mcp-server-authentication]
 

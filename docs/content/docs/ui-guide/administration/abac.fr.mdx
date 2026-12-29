@@ -1,0 +1,128 @@
+---
+title: ABAC
+description: "Dans Axelix Enterprise, ABAC limite les applications que chaque utilisateur peut voir et gérer. L’accès est contrôlé par des tags que vous attribuez aux applications et aux utilisateurs."
+enterprise: true
+---
+
+<UpcomingReleaseNotice />
+
+:::important[Uniquement dans Axelix Enterprise]
+ABAC fait partie de l’édition payante **Axelix Enterprise** et nécessite une licence Enterprise active. La fonctionnalité n’est pas disponible dans Axelix OSS. Voir [Axelix OSS et Enterprise](../../product/introduction.mdx#axelix-oss-et-enterprise).
+:::
+
+Les rôles définissent ce qu’un utilisateur peut faire, mais ils s’appliquent à toutes les applications à la fois. Par exemple, un `EDITOR` peut vider les caches de n’importe quel service, y compris ceux d’autres équipes. ABAC (contrôle d’accès basé sur les attributs) apporte ce qui manque : il définit avec quelles applications l’utilisateur peut travailler. Pour cela, vous attribuez des tags aux applications et aux utilisateurs.
+
+Pour gérer les tags, un compte doit disposer de l’autorité `access-tags:manage`. Le super-admin intégré la possède, contrairement à `ADMIN`, `EDITOR` et `VIEWER`. Sans cette autorité, l’écran **ABAC** de la section **Administration** est masqué.
+
+## Comment les tags donnent accès
+
+Un utilisateur n’accède à une application que s’il possède **tous** les tags de cette application. Les tags supplémentaires de l’utilisateur n’ont pas d’importance. Supposons par exemple que `payments-api` porte les tags `payments` et `production` :
+
+| Tags de l’utilisateur               | Accès à `payments-api`         |
+| ----------------------------------- | ------------------------------ |
+| `payments`, `production`            | ✅ Oui                         |
+| `payments`, `production`, `billing` | ✅ Oui                         |
+| `payments`                          | ❌ Non, il manque `production` |
+| Aucun tag                           | ❌ Non                         |
+
+Chaque tag ajouté à une application réduit donc le cercle des personnes qui peuvent la voir.
+
+:::warning[Les applications sans tag sont masquées]
+Lorsque ABAC est activé, seul le super-admin voit une application sans tag. Les utilisateurs sans tag ne voient aucune application. Attribuez d’abord les tags, puis seulement [activez ABAC](#activer-abac).
+:::
+
+Le [super-admin](../../setting-up-master-ui/authentication/authentication.mdx#super-admin) intégré voit toujours toutes les applications : un mauvais tag ne peut donc pas vous priver d’accès. Cette exception ne concerne que ce compte. Pour tous les autres, y compris les utilisateurs `ADMIN`, les tags sont vérifiés.
+
+### Ce que voit l’utilisateur
+
+Les applications auxquelles l’utilisateur n’a pas accès disparaissent des listes, et les tableaux de bord ne comptent que celles qui lui sont accessibles. S’il ouvre un lien direct vers un service masqué, Master refuse la requête. Il en va de même pour les actions, comme vider un cache ou déclencher le ramasse-miettes.
+
+Les tags ne remplacent pas les rôles. Un `VIEWER` qui possède tous les tags requis voit l’application, mais ne peut toujours rien y modifier. Consultez [Rôles et permissions](./roles.mdx) pour savoir ce que permet chaque rôle.
+
+Les changements de tags prennent effet dès la requête suivante de l’utilisateur, qui n’a donc pas besoin de se reconnecter.
+
+## Activer ABAC
+
+ABAC est désactivé par défaut. Tant qu’il l’est, vous pouvez déjà créer et attribuer des tags, mais ils ne limitent personne. L’écran **ABAC** le rappelle avec le message **ABAC est actuellement désactivé**.
+
+Pour déployer ABAC sans priver personne de son accès :
+
+1. [Créez les tags](#créer-un-tag) et attribuez-les à toutes les applications et à tous les utilisateurs.
+2. Vérifiez qu’aucune application ne reste sans tag.
+3. Définissez la propriété ci-dessous et redémarrez Master.
+
+| Propriété                               | Valeur par défaut | Description                                                                                                    |
+| --------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------- |
+| `axelix.master.enterprise.abac.enabled` | `false`           | Limite les utilisateurs aux applications dont ils possèdent les tags. Nécessite une licence Enterprise active. |
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+axelix.master.enterprise.abac.enabled=true
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+axelix:
+  master:
+    enterprise:
+      abac:
+        enabled: true
+```
+
+  </Tab>
+</Tabs>
+
+Dans un conteneur, vous pouvez utiliser à la place la variable d’environnement `AXELIX_MASTER_ENTERPRISE_ABAC_ENABLED=true`.
+
+:::warning[Une licence expirée désactive ABAC]
+Sans licence Enterprise active, les tags ne limitent pas l’accès, même si la propriété est définie. Tous les utilisateurs voient alors de nouveau toutes les applications, dans les limites de leur rôle. Renouvelez la licence avant son expiration.
+:::
+
+## Contenu de la page
+
+L’écran **ABAC** liste tous les tags. Pour chacun, vous voyez sa description et le nombre d’applications et d’utilisateurs qui le portent. La recherche porte aussi sur les applications et les noms d’utilisateur, ce qui permet de retrouver rapidement tous les tags d’un service ou d’une personne.
+
+Pour trouver les tags encore sans effet, filtrez la liste sur **Aucune application** ou **Aucun utilisateur**. Une application dont un tag n’est attribué à aucun utilisateur n’est visible que du super-admin.
+
+Ouvrez un tag pour voir ses applications et ses utilisateurs.
+
+## Créer un tag
+
+1. Choisissez **Créer un tag**.
+2. Saisissez un nom, par exemple `payments`. Il doit s’agir d’un seul mot, unique, de 255 caractères au maximum. Axelix le convertit en minuscules.
+3. Si vous le souhaitez, ajoutez une description et choisissez une couleur. Elles aident à reconnaître le tag et n’ont aucun effet sur l’accès.
+
+Un nouveau tag n’a aucun effet tant que vous ne l’avez pas attribué.
+
+## Attribuer un tag
+
+Ouvrez le tag et choisissez **Gérer les applications** ou **Gérer les utilisateurs**. Sélectionnez qui doit porter le tag, choisissez **Terminé** et confirmez les modifications.
+
+Vous pouvez aussi partir d’une personne. Ouvrez son [profil](./users.mdx#profil-utilisateur) et choisissez **Modifier les tags** pour modifier tous ses tags au même endroit.
+
+### Applications
+
+Un tag s’applique à toute l’application, et non à une seule instance. Axelix identifie l’application par son `groupId` et son `artifactId`. Les nouvelles instances reçoivent automatiquement les mêmes tags, qui sont conservés après un redémarrage.
+
+Vous pouvez aussi attribuer un tag à une application avant son premier lancement. Saisissez ses coordonnées dans la recherche, par exemple `com.acme:payments-api`, puis ajoutez-la. Tant que l’application ne s’est pas enregistrée auprès de Master, elle porte la mention **Introuvable dans Axelix**. Si la mention persiste après le lancement, vérifiez que les coordonnées ne contiennent pas de faute de frappe.
+
+## Modifier et supprimer un tag
+
+Pour modifier le nom, la description ou la couleur, ouvrez le tag et choisissez **Modifier le tag**. Le tag reste attribué aux mêmes applications et utilisateurs : le renommer ne change donc l’accès de personne.
+
+**Supprimer le tag** retire le tag de toutes les applications et de tous les utilisateurs, ce qui peut modifier l’accès dans les deux sens :
+
+- Si l’application a d’autres tags, elle devient visible pour les utilisateurs à qui il ne manquait que le tag supprimé.
+- Si c’était son seul tag, l’application se retrouve sans tag. Seul le super-admin peut alors la voir.
+
+Avant de supprimer un tag, ouvrez-le et vérifiez quelles applications l’utilisent.
+
+## Voir aussi
+
+- [Utilisateurs](./users.mdx)
+- [Rôles et permissions](./roles.mdx)
+- [Authentification](../../setting-up-master-ui/authentication/authentication.mdx)

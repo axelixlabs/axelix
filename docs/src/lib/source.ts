@@ -2,6 +2,7 @@ import { llms, loader } from "fumadocs-core/source";
 import { lucideIconsPlugin } from "fumadocs-core/source/lucide-icons";
 import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
 import { defineDocs } from "fumadocs-mdx/macro";
+import { z } from "zod";
 
 import { BASE_PATH, DEFAULT_LOCALE } from "./constants.mjs";
 import { i18n } from "./i18n";
@@ -10,7 +11,8 @@ import { PLACEHOLDER, getLatestVersion } from "./remark-axelix-version";
 const docs = defineDocs({
     dir: "content/docs",
     docs: {
-        schema: pageSchema,
+        // `enterprise: true` marks a page about an Axelix Enterprise feature with a chip by its title.
+        schema: pageSchema.extend({ enterprise: z.boolean().optional() }),
         // Resolves each page's git commit date into `page.data.lastModified` (typed via the
         // macro), consumed by the sitemap's <lastmod>. Needs full git history at build (CI:
         // fetch-depth 0); a shallow clone makes every date equal to checkout time.

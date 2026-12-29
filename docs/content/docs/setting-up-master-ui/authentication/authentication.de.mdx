@@ -168,8 +168,23 @@ Was die einzelnen Berechtigungen erlauben:
 - **`heap-dump:read`**: Heap-Dumps direkt herunterladen oder in einen exportierten Anwendungszustand aufnehmen.
 - **`users:read`**: Den Users-Feed lesen.
 - **`users:manage`**: Lokale Benutzer anlegen, aktualisieren und löschen.
+- **`access-tags:manage`** <EnterpriseChip />: Die Tags verwalten, die den Zugriff auf Anwendungen begrenzen. Siehe [ABAC](#zugriff-auf-anwendungen-begrenzen).
 
 `users:read` und `users:manage` sind derzeit `SUPER_ADMIN` vorbehalten. `ADMIN` kann ohne eine Rechteerhöhung keine Benutzer verwalten.
+
+### Zugriff auf Anwendungen begrenzen
+
+<EnterpriseChip />
+
+<UpcomingReleaseNotice />
+
+Rollen gelten für alle Anwendungen zugleich: Ein `EDITOR` kann Caches in jedem Service leeren. Mit ABAC legen Sie zusätzlich fest, mit welchen Anwendungen ein Benutzer arbeiten kann. Sie weisen Anwendungen und Benutzern Tags zu, und ein Benutzer erhält nur dann Zugriff auf eine Anwendung, wenn er alle ihre Tags hat.
+
+ABAC ersetzt keine Rollen. Die Tags bestimmen, welche Anwendungen der Benutzer sieht, und die Rolle bestimmt, was er dort tun darf. Der Super-Admin sieht immer alle Anwendungen.
+
+Zum Verwalten der Tags ist die Berechtigung `access-tags:manage` nötig. Von den integrierten Rollen hat sie nur `SUPER_ADMIN`.
+
+ABAC ist standardmäßig deaktiviert. Wie Sie Tags einrichten und ABAC aktivieren, steht unter [ABAC](../../ui-guide/administration/abac.mdx).
 
 ## Authentifizierung am MCP-Server
 

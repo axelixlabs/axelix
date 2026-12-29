@@ -230,8 +230,27 @@ Her yetkinin denetlediği işlemler:
 - **`heap-dump:read`**: heap dökümlerini doğrudan indirme veya dışa aktarılan uygulama durumuna dahil etme.
 - **`users:read`**: Users kullanıcı listesini okuma.
 - **`users:manage`**: yerel kullanıcı oluşturma, güncelleme ve silme.
+- **`access-tags:manage`** <EnterpriseChip />: uygulamalara erişimi sınırlayan etiketleri yönetme. Bkz. [ABAC](#limiting-access-by-application).
 
 `users:read` ve `users:manage` şu anda `SUPER_ADMIN` rolüne ayrılmıştır; `ADMIN`, daha yüksek yetki verilmeden kullanıcıları yönetemez.
+
+### Erişimi uygulamaya göre sınırlama [#limiting-access-by-application]
+
+<EnterpriseChip />
+
+<UpcomingReleaseNotice />
+
+Roller tüm uygulamalar için aynı anda geçerlidir: bir `EDITOR` her servisin önbelleklerini temizleyebilir. ABAC ile
+kullanıcının hangi uygulamalarla çalışabileceğini de belirlersiniz. Uygulamalara ve kullanıcılara etiket atarsınız;
+kullanıcı bir uygulamaya ancak o uygulamanın tüm etiketlerine sahipse erişebilir.
+
+ABAC rollerin yerini almaz. Kullanıcının hangi uygulamaları göreceğini etiketler, bu uygulamalarda neler yapabileceğini
+rol belirler. Süper yönetici her zaman tüm uygulamaları görür.
+
+Etiketleri yönetmek için `access-tags:manage` yetkisi gerekir. Yerleşik roller arasında bu yetki yalnızca
+`SUPER_ADMIN` rolünde bulunur.
+
+ABAC varsayılan olarak kapalıdır. Etiketleri ayarlamak ve ABAC'ı etkinleştirmek için [ABAC](../../ui-guide/administration/abac.mdx) sayfasına bakın.
 
 ## MCP sunucusu kimlik doğrulaması [#mcp-server-authentication]
 

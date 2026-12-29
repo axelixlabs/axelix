@@ -1,0 +1,128 @@
+---
+title: ABAC
+description: "ABAC in Axelix Enterprise begrenzt, welche Anwendungen jeder Benutzer sehen und verwalten kann. Gesteuert wird der Zugriff über Tags, die Sie Anwendungen und Benutzern zuweisen."
+enterprise: true
+---
+
+<UpcomingReleaseNotice />
+
+:::important[Nur in Axelix Enterprise]
+ABAC gehört zur kostenpflichtigen Edition **Axelix Enterprise** und benötigt eine aktive Enterprise-Lizenz. In Axelix OSS ist die Funktion nicht verfügbar. Siehe [Axelix OSS und Enterprise](../../product/introduction.mdx#axelix-oss-und-enterprise).
+:::
+
+Rollen legen fest, was ein Benutzer tun darf, gelten aber für alle Anwendungen zugleich. Ein `EDITOR` kann zum Beispiel Caches in jedem Service leeren, auch in denen anderer Teams. ABAC (attributbasierte Zugriffskontrolle) ergänzt den fehlenden Teil: Es legt fest, mit welchen Anwendungen der Benutzer arbeiten kann. Dafür weisen Sie Anwendungen und Benutzern Tags zu.
+
+Um Tags zu verwalten, braucht ein Konto die Berechtigung `access-tags:manage`. Der integrierte Super-Admin hat sie, `ADMIN`, `EDITOR` und `VIEWER` dagegen nicht. Ohne diese Berechtigung ist der Bildschirm **ABAC** unter **Verwaltung** ausgeblendet.
+
+## Wie Tags Zugriff gewähren
+
+Ein Benutzer erhält nur dann Zugriff auf eine Anwendung, wenn er **alle** Tags dieser Anwendung hat. Zusätzliche Tags des Benutzers spielen keine Rolle. Angenommen, `payments-api` hat die Tags `payments` und `production`:
+
+| Tags des Benutzers                  | Zugriff auf `payments-api`  |
+| ----------------------------------- | --------------------------- |
+| `payments`, `production`            | ✅ Ja                       |
+| `payments`, `production`, `billing` | ✅ Ja                       |
+| `payments`                          | ❌ Nein, `production` fehlt |
+| Keine Tags                          | ❌ Nein                     |
+
+Jeder weitere Tag an einer Anwendung verkleinert also den Kreis der Personen, die sie sehen.
+
+:::warning[Anwendungen ohne Tags sind ausgeblendet]
+Ist ABAC aktiviert, sieht nur der Super-Admin eine Anwendung ohne Tags. Benutzer ohne Tags sehen gar keine Anwendungen. Weisen Sie zuerst die Tags zu und [aktivieren Sie ABAC](#abac-aktivieren) erst danach.
+:::
+
+Der integrierte [Super-Admin](../../setting-up-master-ui/authentication/authentication.mdx#super-admin) sieht immer alle Anwendungen, sodass Sie sich durch einen falschen Tag nicht aussperren können. Diese Ausnahme gilt nur für dieses eine Konto. Bei allen anderen, auch bei Benutzern mit der Rolle `ADMIN`, werden die Tags geprüft.
+
+### Was der Benutzer sieht
+
+Anwendungen ohne Zugriff verschwinden aus den Listen, und die Dashboards berücksichtigen nur die zugänglichen. Öffnet der Benutzer einen direkten Link zu einem ausgeblendeten Service, lehnt Master die Anfrage ab. Dasselbe gilt für Aktionen, etwa das Leeren eines Caches oder das Auslösen der Garbage Collection.
+
+Tags ersetzen keine Rollen. Ein `VIEWER` mit allen passenden Tags sieht die Anwendung, kann darin aber weiterhin nichts ändern. Was jede Rolle erlaubt, steht unter [Rollen und Berechtigungen](./roles.mdx).
+
+Änderungen an Tags wirken ab der nächsten Anfrage des Benutzers. Er muss sich also nicht neu anmelden.
+
+## ABAC aktivieren
+
+ABAC ist standardmäßig deaktiviert. Solange das so ist, können Sie bereits Tags erstellen und zuweisen, sie schränken aber niemanden ein. Der Bildschirm **ABAC** erinnert mit der Meldung **ABAC ist derzeit deaktiviert** daran.
+
+So führen Sie ABAC ein, ohne jemanden auszusperren:
+
+1. [Erstellen Sie die Tags](#einen-tag-erstellen) und weisen Sie sie allen Anwendungen und Benutzern zu.
+2. Prüfen Sie, dass keine Anwendung ohne Tag bleibt.
+3. Setzen Sie die folgende Eigenschaft und starten Sie Master neu.
+
+| Eigenschaft                             | Standard | Beschreibung                                                                                           |
+| --------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------ |
+| `axelix.master.enterprise.abac.enabled` | `false`  | Beschränkt Benutzer auf die Anwendungen, deren Tags sie haben. Benötigt eine aktive Enterprise-Lizenz. |
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+axelix.master.enterprise.abac.enabled=true
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+axelix:
+  master:
+    enterprise:
+      abac:
+        enabled: true
+```
+
+  </Tab>
+</Tabs>
+
+In einem Container können Sie stattdessen die Umgebungsvariable `AXELIX_MASTER_ENTERPRISE_ABAC_ENABLED=true` verwenden.
+
+:::warning[Eine abgelaufene Lizenz schaltet ABAC ab]
+Ohne aktive Enterprise-Lizenz schränken Tags den Zugriff nicht ein, auch wenn die Eigenschaft gesetzt ist. Alle Benutzer sehen dann im Rahmen ihrer Rolle wieder alle Anwendungen. Verlängern Sie die Lizenz, bevor sie abläuft.
+:::
+
+## Was die Seite zeigt
+
+Der Bildschirm **ABAC** listet alle Tags auf. Zu jedem Tag sehen Sie die Beschreibung und wie viele Anwendungen und Benutzer ihn haben. Die Suche berücksichtigt auch Anwendungen und Benutzernamen, sodass Sie schnell alle Tags eines Service oder einer Person finden.
+
+Um Tags zu finden, die noch nichts bewirken, filtern Sie die Liste nach **Keine Anwendungen** oder **Keine Benutzer**. Eine Anwendung mit einem Tag, den kein Benutzer hat, sieht nur der Super-Admin.
+
+Öffnen Sie einen Tag, um seine Anwendungen und Benutzer zu sehen.
+
+## Einen Tag erstellen
+
+1. Wählen Sie **Tag erstellen**.
+2. Geben Sie einen Namen ein, zum Beispiel `payments`. Er muss ein einzelnes, eindeutiges Wort mit höchstens 255 Zeichen sein. Axelix wandelt ihn in Kleinbuchstaben um.
+3. Fügen Sie bei Bedarf eine Beschreibung hinzu und wählen Sie eine Farbe. Beides macht den Tag leichter erkennbar und hat keinen Einfluss auf den Zugriff.
+
+Ein neuer Tag bewirkt nichts, bis Sie ihn zuweisen.
+
+## Einen Tag zuweisen
+
+Öffnen Sie den Tag und wählen Sie **Anwendungen verwalten** oder **Benutzer verwalten**. Wählen Sie aus, wer den Tag erhalten soll, klicken Sie auf **Fertig** und bestätigen Sie die Änderungen.
+
+Sie können auch von einer Person ausgehen. Öffnen Sie ihr [Profil](./users.mdx#benutzerprofil) und wählen Sie **Tags ändern**, um alle ihre Tags an einer Stelle zu bearbeiten.
+
+### Anwendungen
+
+Ein Tag gehört zur gesamten Anwendung, nicht zu einer einzelnen Instanz. Axelix erkennt die Anwendung an `groupId` und `artifactId`. Neue Instanzen erhalten automatisch dieselben Tags, und nach einem Neustart bleiben die Tags erhalten.
+
+Sie können eine Anwendung auch schon vor dem ersten Start mit einem Tag versehen. Geben Sie ihre Koordinaten in die Suche ein, zum Beispiel `com.acme:payments-api`, und fügen Sie sie hinzu. Bis sich die Anwendung bei Master registriert, ist sie als **In Axelix nicht gefunden** markiert. Verschwindet die Markierung nach dem Start nicht, prüfen Sie die Koordinaten auf Tippfehler.
+
+## Einen Tag bearbeiten und löschen
+
+Um Name, Beschreibung oder Farbe zu ändern, öffnen Sie den Tag und wählen **Tag bearbeiten**. Der Tag bleibt denselben Anwendungen und Benutzern zugewiesen, sodass eine Umbenennung niemandes Zugriff ändert.
+
+**Tag löschen** entfernt den Tag von allen Anwendungen und Benutzern. Dadurch kann sich der Zugriff in beide Richtungen ändern:
+
+- Hat die Anwendung weitere Tags, sehen sie nun auch Benutzer, denen nur der gelöschte gefehlt hat.
+- War es der einzige Tag der Anwendung, bleibt sie ohne Tags zurück. Dann sieht nur noch der Super-Admin sie.
+
+Öffnen Sie den Tag vor dem Löschen und prüfen Sie, welche Anwendungen ihn verwenden.
+
+## Verwandte Themen
+
+- [Benutzer](./users.mdx)
+- [Rollen und Berechtigungen](./roles.mdx)
+- [Authentifizierung](../../setting-up-master-ui/authentication/authentication.mdx)
