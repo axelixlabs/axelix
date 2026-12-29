@@ -14,7 +14,14 @@ import { PageActionsBasePathFix } from "@/components/PageActionsBasePathFix";
 import { TocPageActions } from "@/components/TocPageActions";
 import { getMDXComponents } from "@/components/mdx";
 import { DEFAULT_LOCALE, prefixedLocales } from "@/lib/constants.mjs";
-import { GITHUB_REPO_URL, getCanonicalUrl, getPageImageUrl, getPageMarkdownUrl, gitConfig } from "@/lib/shared";
+import {
+    DOCS_ROOT_DUPLICATE,
+    GITHUB_REPO_URL,
+    getCanonicalUrl,
+    getPageImageUrl,
+    getPageMarkdownUrl,
+    gitConfig,
+} from "@/lib/shared";
 import { source } from "@/lib/source";
 
 const siteUrl = new URL(process.env.SITE_URL ?? "https://axelix.io/docs");
@@ -102,14 +109,17 @@ export async function generateMetadata(props: PageProps<"/[lang]/[[...slug]]">):
     const page = source.getPage(params.slug, params.lang);
     if (!page) notFound();
 
+    const canonicalSlug = page.slugs.join("/") === DOCS_ROOT_DUPLICATE ? [] : params.slug;
+    const canonicalPage = source.getPage(canonicalSlug, params.lang) ?? page;
+
     return {
         metadataBase: siteUrl,
         // the docs root is what a search for "axelix docs" should surface
         title: page.slugs.length === 0 ? `Axelix Docs — ${page.data.title}` : `${page.data.title} | Axelix Docs`,
         description: page.data.description,
         alternates: {
-            canonical: getCanonicalUrl(page.url),
-            languages: getLanguageAlternates(params.slug),
+            canonical: getCanonicalUrl(canonicalPage.url),
+            languages: getLanguageAlternates(canonicalSlug),
         },
         openGraph: {
             // already carries `BASE_PATH`, so it is resolved against the origin only
