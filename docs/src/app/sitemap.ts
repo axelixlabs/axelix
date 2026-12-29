@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { DEFAULT_LOCALE, prefixedLocales } from "@/lib/constants.mjs";
-import { getCanonicalUrl } from "@/lib/shared";
+import { DOCS_ROOT_DUPLICATE, getCanonicalUrl } from "@/lib/shared";
 import { source } from "@/lib/source";
 
 /**
@@ -31,9 +31,12 @@ function languageAlternates(slug: string[] | undefined) {
 export default function sitemap(): MetadataRoute.Sitemap {
     // `getPages()` yields a page per locale, so every localized URL is a
     // first-class entry; `languageAlternates` makes their hreflang sets reciprocal.
-    return source.getPages().map((page) => ({
-        url: getCanonicalUrl(page.url),
-        lastModified: page.data.lastModified,
-        alternates: languageAlternates(page.slugs),
-    }));
+    return source
+        .getPages()
+        .filter((page) => page.slugs.join("/") !== DOCS_ROOT_DUPLICATE)
+        .map((page) => ({
+            url: getCanonicalUrl(page.url),
+            lastModified: page.data.lastModified,
+            alternates: languageAlternates(page.slugs),
+        }));
 }
