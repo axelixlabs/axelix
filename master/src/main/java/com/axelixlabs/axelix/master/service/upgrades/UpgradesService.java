@@ -17,8 +17,8 @@
  */
 package com.axelixlabs.axelix.master.service.upgrades;
 
-import com.axelixlabs.axelix.master.api.external.response.upgrades.UpgradeImpactResponse;
-import com.axelixlabs.axelix.master.api.external.response.upgrades.UpgradesResponse;
+import com.axelixlabs.axelix.master.api.external.contract.UpgradeImpactResponse;
+import com.axelixlabs.axelix.master.api.external.contract.UpgradesResponse;
 import com.axelixlabs.axelix.master.service.transport.BadRequestException;
 
 /**

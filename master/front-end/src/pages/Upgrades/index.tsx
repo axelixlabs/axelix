@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 
 import { EmptyHandler, Loader, PagesFirstSection } from "@/components";
 import { fetchData } from "@/helpers";
-import { type IUpgradesData, StatefulRequest } from "@/models";
+import { StatefulRequest, type UpgradesResponse } from "@/models";
 import { getUpgradesData } from "@/services";
 
 import { UpgradesEmptyState } from "./UpgradesEmptyState";
@@ -31,7 +31,7 @@ import styles from "./styles.module.css";
 const Upgrades = () => {
     const { t, i18n } = useTranslation();
 
-    const [upgradesData, setUpgradesData] = useState(StatefulRequest.loading<IUpgradesData>());
+    const [upgradesData, setUpgradesData] = useState(StatefulRequest.loading<UpgradesResponse>());
 
     useEffect(() => {
         fetchData(setUpgradesData, () => getUpgradesData());

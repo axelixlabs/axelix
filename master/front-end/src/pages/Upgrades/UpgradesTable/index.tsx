@@ -21,12 +21,12 @@ import type { TFunction } from "i18next";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { IObservedService } from "@/models";
+import type { ObservedService } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    services: IObservedService[];
+    services: ObservedService[];
 }
 
 const formatLastSeen = (lastSeen: string, t: TFunction): string => {

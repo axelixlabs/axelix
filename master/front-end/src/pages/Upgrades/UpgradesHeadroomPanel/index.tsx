@@ -19,13 +19,13 @@ import { useTranslation } from "react-i18next";
 
 import { HintTooltip } from "@/components";
 import { getOldestStarterVersion, getTotalServiceCount, getUnsupportedServiceCount } from "@/helpers";
-import type { IUpgradesData } from "@/models";
+import type { UpgradesResponse } from "@/models";
 
 import { StarterVersionBars } from "./StarterVersionBars";
 import styles from "./styles.module.css";
 
 interface IProps {
-    data: IUpgradesData;
+    data: UpgradesResponse;
 }
 
 export const UpgradesHeadroomPanel = ({ data }: IProps) => {

@@ -29,10 +29,10 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 
 import com.axelixlabs.axelix.common.domain.version.AxelixVersionDiscoverer;
-import com.axelixlabs.axelix.master.api.external.response.upgrades.ObservedService;
-import com.axelixlabs.axelix.master.api.external.response.upgrades.StarterVersionUsage;
-import com.axelixlabs.axelix.master.api.external.response.upgrades.UpgradeImpactResponse;
-import com.axelixlabs.axelix.master.api.external.response.upgrades.UpgradesResponse;
+import com.axelixlabs.axelix.master.api.external.contract.ObservedService;
+import com.axelixlabs.axelix.master.api.external.contract.StarterVersionUsage;
+import com.axelixlabs.axelix.master.api.external.contract.UpgradeImpactResponse;
+import com.axelixlabs.axelix.master.api.external.contract.UpgradesResponse;
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.LatestStarterVersion;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
 import com.axelixlabs.axelix.master.service.discovery.WindowCompatibilityDetectionStrategy;
@@ -45,6 +45,7 @@ import static com.axelixlabs.axelix.master.service.discovery.WindowCompatibility
  * Default implementation of {@link UpgradesService}.
  *
  * @author Nikita Kirillov
+ * @author Mahendra M R
  */
 @Service
 public class DefaultUpgradesService implements UpgradesService {
@@ -79,16 +80,24 @@ public class DefaultUpgradesService implements UpgradesService {
 
             serviceCountByVersion.merge(version.majorMinor(), 1, Integer::sum);
 
-            services.add(new ObservedService(
-                    snapshot.artifactId(), snapshot.groupId(), snapshot.starterVersion(), snapshot.date()));
+            services.add(new ObservedService()
+                    .artifactId(snapshot.artifactId())
+                    .groupId(snapshot.groupId())
+                    .starterVersion(snapshot.starterVersion())
+                    .lastSeen(snapshot.date()));
         }
 
-        services.sort(Comparator.comparing((ObservedService service) -> SemanticVersion.parse(service.starterVersion()))
-                .thenComparing(ObservedService::lastSeen)
-                .thenComparing(ObservedService::groupId)
-                .thenComparing(ObservedService::artifactId));
+        services.sort(
+                Comparator.comparing((ObservedService service) -> SemanticVersion.parse(service.getStarterVersion()))
+                        .thenComparing(ObservedService::getLastSeen)
+                        .thenComparing(ObservedService::getGroupId)
+                        .thenComparing(ObservedService::getArtifactId));
 
-        return new UpgradesResponse(masterVersion, WINDOW_SIZE, buildStarterVersions(serviceCountByVersion), services);
+        return new UpgradesResponse()
+                .masterVersion(masterVersion)
+                .compatibilityWindow(WINDOW_SIZE)
+                .starterVersions(buildStarterVersions(serviceCountByVersion))
+                .services(services);
     }
 
     @Override
@@ -109,13 +118,14 @@ public class DefaultUpgradesService implements UpgradesService {
             }
         }
 
-        return new UpgradeImpactResponse(targetVersion, lostApplications);
+        return new UpgradeImpactResponse().targetVersion(targetVersion).lostApplications(lostApplications);
     }
 
     private static List<StarterVersionUsage> buildStarterVersions(Map<String, Integer> serviceCountByVersion) {
         List<StarterVersionUsage> starterVersions = new ArrayList<>();
         for (Map.Entry<String, Integer> entry : serviceCountByVersion.entrySet()) {
-            starterVersions.add(new StarterVersionUsage(entry.getKey(), entry.getValue()));
+            starterVersions.add(
+                    new StarterVersionUsage().version(entry.getKey()).serviceCount(entry.getValue()));
         }
 
         starterVersions.sort(DefaultUpgradesService::compareVersionsDescending);
@@ -127,8 +137,8 @@ public class DefaultUpgradesService implements UpgradesService {
      * A plain string comparison would sort {@code 1.10} before {@code 1.9}.
      */
     private static int compareVersionsDescending(StarterVersionUsage a, StarterVersionUsage b) {
-        String[] partsA = a.version().split("\\.", 2);
-        String[] partsB = b.version().split("\\.", 2);
+        String[] partsA = a.getVersion().split("\\.", 2);
+        String[] partsB = b.getVersion().split("\\.", 2);
 
         int majorCompare = Integer.compare(Integer.parseInt(partsB[0]), Integer.parseInt(partsA[0]));
         if (majorCompare != 0) {

@@ -1,0 +1,88 @@
+openapi: 3.1.0
+info:
+  title: upgrades
+  version: ""
+  description: |
+    Schemas for the Upgrades endpoints served by Axelix Master.
+components:
+  schemas:
+    UpgradesResponse:
+      type: object
+      description: |
+        How far Axelix Master can be safely upgraded without any service in the fleet falling out of the starter
+        compatibility window.
+      required:
+        - masterVersion
+        - compatibilityWindow
+        - starterVersions
+        - services
+      properties:
+        masterVersion:
+          type: string
+          description: The version of Axelix Master currently running, as major.minor.
+        compatibilityWindow:
+          type: integer
+          format: int32
+          description: The number of consecutive minor releases (inclusive) a starter stays compatible with Master for.
+        starterVersions:
+          type: array
+          description: The fleet's starter versions, grouped by major.minor, newest first.
+          items:
+            $ref: '#/components/schemas/StarterVersionUsage'
+        services:
+          type: array
+          description: The observed services, ordered from the oldest to the newest starter version.
+          items:
+            $ref: '#/components/schemas/ObservedService'
+    StarterVersionUsage:
+      type: object
+      description: How many services in the fleet currently run a given major.minor starter version.
+      required:
+        - version
+        - serviceCount
+      properties:
+        version:
+          type: string
+          description: The starter version, as major.minor, e.g. 1.2.
+        serviceCount:
+          type: integer
+          format: int32
+          description: The number of services currently on this version.
+    ObservedService:
+      type: object
+      description: A service whose starter version was observed within the observation window.
+      required:
+        - artifactId
+        - groupId
+        - starterVersion
+        - lastSeen
+      properties:
+        artifactId:
+          type: string
+          description: The artifact id of the service.
+        groupId:
+          type: string
+          description: The group id of the service.
+        starterVersion:
+          type: string
+          description: The exact starter version the service was last seen running, e.g. 1.2.1.
+        lastSeen:
+          type: string
+          format: date
+          description: The date the service was last seen on.
+    UpgradeImpactResponse:
+      type: object
+      description: The impact of upgrading Axelix Master to a given version on the fleet.
+      required:
+        - targetVersion
+        - lostApplications
+      properties:
+        targetVersion:
+          type: string
+          description: The version Axelix Master is going to be upgraded to.
+        lostApplications:
+          type: integer
+          format: int32
+          description: |
+            The number of applications whose starter version falls out of the compatibility window of the target
+            version, i.e. that Axelix Master would no longer serve.
