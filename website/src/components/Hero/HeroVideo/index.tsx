@@ -25,9 +25,10 @@ import styles from "./styles.module.css";
 interface IProps {
     youtubeId: string;
     posterSrc: string;
+    title?: string;
 }
 
-export const HeroVideo = ({ youtubeId, posterSrc }: IProps) => {
+export const HeroVideo = ({ youtubeId, posterSrc, title = "Axelix product preview" }: IProps) => {
     const videoSrc =
         `https://www.youtube-nocookie.com/embed/${youtubeId}` +
         `?autoplay=1&loop=1&playlist=${youtubeId}&rel=0&modestbranding=1&playsinline=1`;
@@ -87,7 +88,7 @@ export const HeroVideo = ({ youtubeId, posterSrc }: IProps) => {
                             <iframe
                                 className={styles.Player}
                                 src={videoSrc}
-                                title="Axelix product preview"
+                                title={title}
                                 allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
                                 allowFullScreen
                             />
@@ -95,7 +96,7 @@ export const HeroVideo = ({ youtubeId, posterSrc }: IProps) => {
                             <button
                                 className={styles.PosterButton}
                                 type="button"
-                                aria-label="Play the Axelix product preview"
+                                aria-label={`Play ${title}`}
                                 onClick={() => setPlaying(true)}
                             >
                                 <img

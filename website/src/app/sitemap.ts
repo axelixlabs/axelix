@@ -22,6 +22,5 @@ import type { MetadataRoute } from "next";
 export default function sitemap(): MetadataRoute.Sitemap {
     return ["/", QUARTZ_DASHBOARD_HREF, "/enterprise", "/about", "/community", "/contact"].map((path) => ({
         url: new URL(path, SITE_URL).toString(),
-        lastModified: new Date(),
     }));
 }

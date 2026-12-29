@@ -29,23 +29,60 @@ import styles from "./styles.module.css";
 
 const title = "Open-source Quartz Dashboard for Spring Boot";
 const description =
-    "Track Quartz job executions across Spring Boot instances, investigate failures, rerun jobs and edit schedules without redeploying your application.";
+    "Monitor Quartz Scheduler jobs across Spring Boot instances. View execution history, rerun failed jobs and edit cron schedules in Axelix’s open-source UI.";
+const pageUrl = new URL(QUARTZ_DASHBOARD_HREF, SITE_URL).href;
 const dashboard = "/solutions/quartz-dashboard.png";
 const guide = `${SITE_URL}/docs/features/spring-framework/quartz`;
+const youtubeId = "Dfm8vtqUAlk";
+const videoTitle = "Axelix: Manage Quartz Jobs in Spring Boot";
 
 export const metadata: Metadata = {
     title,
     description,
-    alternates: { canonical: QUARTZ_DASHBOARD_HREF },
+    alternates: { canonical: pageUrl },
     openGraph: {
         title,
         description,
         type: "website",
         siteName: "Axelix",
-        url: QUARTZ_DASHBOARD_HREF,
+        url: pageUrl,
         images: [
             { url: "/solutions/quartz-management-og.png", width: 1200, height: 630, alt: "Axelix Quartz Management" },
         ],
+    },
+};
+
+const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    url: pageUrl,
+    name: title,
+    description,
+    breadcrumb: {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Axelix", item: SITE_URL },
+            { "@type": "ListItem", position: 2, name: "Quartz Dashboard", item: pageUrl },
+        ],
+    },
+    mainEntity: {
+        "@type": "SoftwareApplication",
+        name: "Axelix OSS",
+        url: SITE_URL,
+        applicationCategory: "DeveloperApplication",
+        featureList: ["Quartz job execution history", "Manual job execution", "Quartz trigger management"],
+        screenshot: `${SITE_URL}${dashboard}`,
+        license: "https://www.gnu.org/licenses/lgpl-3.0.html",
+        offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+    },
+    video: {
+        "@type": "VideoObject",
+        name: videoTitle,
+        description: "See how to pause a Quartz trigger, run a job on demand and edit its cron schedule in Axelix.",
+        thumbnailUrl: `${SITE_URL}${dashboard}`,
+        embedUrl: `https://www.youtube-nocookie.com/embed/${youtubeId}`,
+        uploadDate: "2026-12-29T06:43:51-08:00",
+        duration: "PT35S",
     },
 };
 
@@ -109,6 +146,7 @@ const questions = [
 export default function Page() {
     return (
         <>
+            <script type="application/ld+json">{JSON.stringify(structuredData).replace(/</g, "\\u003c")}</script>
             <section className={styles.Hero}>
                 <HeroBackground />
                 <div className="MainContainer">
@@ -116,14 +154,14 @@ export default function Page() {
                         Quartz Dashboard <span>for Spring Boot</span>
                     </h1>
                     <p className={styles.Lead}>
-                        See which Quartz jobs failed across your instances. Find the error, run the job again and adjust
-                        its schedule without redeploying.
+                        Monitor Quartz Scheduler jobs across your Spring Boot instances. See why a job failed, run it
+                        again or change its schedule without redeploying.
                     </p>
                     <div className={styles.Actions}>
                         <a href="#install">Get started free</a>
                         <a href="#example">See an example</a>
                     </div>
-                    <HeroVideo youtubeId="Dfm8vtqUAlk" posterSrc={dashboard} />
+                    <HeroVideo youtubeId={youtubeId} posterSrc={dashboard} title={videoTitle} />
                 </div>
             </section>
 
@@ -160,7 +198,7 @@ export default function Page() {
 
             <section className={`MainContainer ${styles.Section}`}>
                 <SectionLabel index="02" label="Job controls" />
-                <h2>Manage jobs between deployments.</h2>
+                <h2>Manage Quartz jobs and triggers.</h2>
                 <div className={styles.Columns}>
                     <div>
                         <h3>Pause a trigger</h3>
@@ -193,6 +231,26 @@ export default function Page() {
                 <a className={styles.Link} href={guide}>
                     Explore the Quartz controls
                 </a>
+                <div className={styles.Comparison}>
+                    <h3>What does Axelix add to Spring Boot Actuator?</h3>
+                    <div>
+                        <p>
+                            The{" "}
+                            <a
+                                className={styles.Link}
+                                href="https://docs.spring.io/spring-boot/api/rest/actuator/quartz.html"
+                            >
+                                Actuator Quartz endpoint
+                            </a>{" "}
+                            lists jobs and triggers, shows when a trigger last fired and lets you request a run.
+                        </p>
+                        <p>
+                            A trigger can fire on time and the job can still fail. Axelix shows the execution history
+                            across all instances. See which instance ran the job, how long it took and which exception
+                            it threw. Filter by launch type to compare scheduled runs with manual reruns.
+                        </p>
+                    </div>
+                </div>
             </section>
 
             <section className={`${styles.Section} ${styles.Paper}`} id="install">
