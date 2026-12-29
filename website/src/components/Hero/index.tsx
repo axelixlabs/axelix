@@ -42,7 +42,7 @@ export const Hero = () => {
                     </div>
                 </div>
 
-                <HeroVideo />
+                <HeroVideo youtubeId="qlq7HRxeEDg" posterSrc="/hero-video-poster.jpg" />
             </div>
         </header>
     );

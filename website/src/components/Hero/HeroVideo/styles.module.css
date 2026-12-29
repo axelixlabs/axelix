@@ -1,7 +1,7 @@
 .MainWrapper {
     width: 100%;
     max-width: 960px;
-    margin-top: 24px;
+    margin: 24px auto 0;
 }
 
 .Frame {

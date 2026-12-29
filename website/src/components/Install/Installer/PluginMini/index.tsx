@@ -15,13 +15,13 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { useAxelixVersion } from "@/hooks/useAxelixVersion";
+import { FALLBACK_VERSION, useAxelixVersion } from "@/hooks/useAxelixVersion";
 
 import { BuildSnippets, IBuildToolProps } from "../Snippets/BuildSnippet";
 
 export const PluginMini = ({ buildTool, setBuildTool }: IBuildToolProps) => {
     const { version } = useAxelixVersion();
-    const axelixActualVersion = version ?? "1.2.2";
+    const axelixActualVersion = version ?? FALLBACK_VERSION;
 
     const blocks: { label: string; code: string }[] = [
         {

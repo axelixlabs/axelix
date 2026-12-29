@@ -22,7 +22,7 @@ import { EInstallConfigurationVariant, EInstallMethod, ESpringBootVariant } from
 export interface IHeaderMenuLink {
     title: string;
     description: string;
-    href: string;
+    href?: string;
     external?: boolean;
 }
 

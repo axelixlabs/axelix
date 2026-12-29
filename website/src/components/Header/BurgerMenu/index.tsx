@@ -68,17 +68,23 @@ export const BurgerMenu = () => {
                         {MOBILE_MENUS.map(({ key, label, links }) => (
                             <div key={key} className={styles.Group}>
                                 <span className={styles.GroupHeading}>{label}</span>
-                                {links.map(({ title, href, external }) => (
-                                    <a
-                                        key={title}
-                                        href={href}
-                                        className={styles.NavLink}
-                                        onClick={closeMenu}
-                                        {...getLinkTargetProps(external)}
-                                    >
-                                        {title}
-                                    </a>
-                                ))}
+                                {links.map(({ title, href, external }) =>
+                                    href ? (
+                                        <a
+                                            key={title}
+                                            href={href}
+                                            className={styles.NavLink}
+                                            onClick={closeMenu}
+                                            {...getLinkTargetProps(external)}
+                                        >
+                                            {title}
+                                        </a>
+                                    ) : (
+                                        <span key={title} className={styles.NavLink}>
+                                            {title} <small>Coming soon</small>
+                                        </span>
+                                    ),
+                                )}
                             </div>
                         ))}
                         <a href={ENTERPRISE_HREF} className={styles.NavLink} onClick={closeMenu}>

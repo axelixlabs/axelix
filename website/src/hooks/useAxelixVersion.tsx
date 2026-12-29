@@ -20,6 +20,8 @@ import { IAxelixVersionData, IGithubReleaseResponseBody } from "@/models";
 
 import { ReactNode, createContext, useContext, useEffect, useState } from "react";
 
+export const FALLBACK_VERSION = "1.4.2";
+
 const AxelixVersionContext = createContext<IAxelixVersionData>({
     version: null,
     loading: true,
@@ -58,7 +60,7 @@ export const AxelixVersionProvider = ({ children }: { children: ReactNode }) => 
             } catch {
                 setAxelixVersionData((prev) => ({
                     ...prev,
-                    version: "1.2.2",
+                    version: FALLBACK_VERSION,
                 }));
             } finally {
                 setAxelixVersionData((prev) => ({

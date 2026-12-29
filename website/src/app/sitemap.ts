@@ -15,12 +15,12 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { SITE_URL } from "@/utils";
+import { QUARTZ_DASHBOARD_HREF, SITE_URL } from "@/utils";
 
 import type { MetadataRoute } from "next";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-    return ["/", "/enterprise", "/about", "/community", "/contact"].map((path) => ({
+    return ["/", QUARTZ_DASHBOARD_HREF, "/enterprise", "/about", "/community", "/contact"].map((path) => ({
         url: new URL(path, SITE_URL).toString(),
         lastModified: new Date(),
     }));

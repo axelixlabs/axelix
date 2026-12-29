@@ -38,7 +38,7 @@
         background-color 0.2s,
         color 0.2s;
 
-    &:hover {
+    &:any-link:hover {
         background-color: color-mix(in srgb, var(--axelix-green-100) 60%, transparent);
         color: var(--axelix-ink);
     }
@@ -65,3 +65,14 @@
     margin-block: 4px;
 }
 
+
+span.NavLink {
+    color: var(--axelix-ink-3);
+
+    small {
+        margin-left: 4px;
+        font-size: 11px;
+        font-weight: 400;
+        white-space: nowrap;
+    }
+}

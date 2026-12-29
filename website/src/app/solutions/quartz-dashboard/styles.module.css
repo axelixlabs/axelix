@@ -1,0 +1,241 @@
+.Preview {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 16px;
+    border: 1px solid var(--axelix-line-2);
+    box-shadow: 0 16px 48px -16px rgb(23 52 4 / 20%);
+    cursor: zoom-in;
+
+    img {
+        width: 100%;
+        height: auto;
+    }
+}
+
+html:has(.Lightbox) {
+    scrollbar-gutter: stable;
+}
+
+html:has(.Lightbox[open]) {
+    overflow: hidden;
+}
+
+.Lightbox {
+    position: fixed;
+    margin: auto;
+    border: 0;
+    background: transparent;
+    max-width: calc(100vw - 24px);
+
+    &::backdrop {
+        background: rgb(15 20 16 / 55%);
+        backdrop-filter: blur(8px);
+    }
+
+    img {
+        width: auto;
+        height: auto;
+        max-height: calc(100dvh - 128px);
+        border-radius: 12px;
+    }
+
+    button {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: var(--axelix-paper);
+        color: var(--axelix-ink);
+        font-size: 28px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .Lightbox,
+    .Lightbox::backdrop {
+        opacity: 0;
+        transition:
+            opacity 200ms ease,
+            display 200ms allow-discrete,
+            overlay 200ms allow-discrete;
+    }
+
+    .Lightbox img {
+        scale: 0.96;
+        transition: scale 200ms ease;
+    }
+
+    .Lightbox[open],
+    .Lightbox[open]::backdrop {
+        opacity: 1;
+    }
+
+    .Lightbox[open] img {
+        scale: 1;
+    }
+
+    @starting-style {
+        .Lightbox[open],
+        .Lightbox[open]::backdrop {
+            opacity: 0;
+        }
+
+        .Lightbox[open] img {
+            scale: 0.96;
+        }
+    }
+}
+
+.Hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding-block: calc(64px + clamp(48px, 5vw, 80px)) 64px;
+    text-align: center;
+    background: linear-gradient(var(--axelix-paper), var(--axelix-green-50) 60%, var(--axelix-bg));
+
+    h1 {
+        font-size: clamp(32px, 10vw, 40px);
+        font-weight: 500;
+        line-height: 1.04;
+        letter-spacing: -0.035em;
+        text-wrap: balance;
+
+        @media (width > 640px) {
+            font-size: clamp(40px, 5vw, 72px);
+        }
+
+        span {
+            color: var(--axelix-green-600);
+        }
+    }
+}
+
+.Lead {
+    max-width: 680px;
+    margin: 24px auto 0;
+    font-size: clamp(17px, 1.5vw, 20px);
+    color: var(--axelix-ink-2);
+    text-wrap: pretty;
+}
+
+.Actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 32px;
+
+    a {
+        border-radius: 10px;
+        padding: 14px 22px;
+        color: var(--axelix-ink);
+        background-color: var(--axelix-paper);
+        border: 1px solid var(--axelix-line-3);
+        font-size: 15px;
+        font-weight: 500;
+        transition: background-color 0.2s;
+
+        &:hover {
+            background-color: var(--axelix-green-100);
+        }
+
+        @media (width <= 480px) {
+            padding-inline: 14px;
+            font-size: 14px;
+        }
+
+        &:first-child {
+            color: white;
+            background-color: var(--axelix-green-600);
+            border-color: transparent;
+
+            &:hover {
+                background-color: var(--axelix-green-700);
+            }
+        }
+    }
+}
+
+.Paper {
+    background-color: var(--axelix-paper);
+}
+
+.Section {
+    padding-block: clamp(48px, 6vw, 88px);
+    scroll-margin-top: 64px;
+
+    h2 {
+        margin-block: 24px 32px;
+        font-size: clamp(32px, 3.4vw, 48px);
+        font-weight: 500;
+        letter-spacing: -0.028em;
+        line-height: 1.08;
+        text-wrap: balance;
+    }
+
+    :is(.Steps, .Columns) h3 {
+        margin-bottom: 8px;
+        font-size: 20px;
+        font-weight: 500;
+        letter-spacing: -0.015em;
+        color: var(--axelix-ink);
+    }
+
+    :global(.MainContainer) > p {
+        max-width: 65ch;
+        margin-bottom: 32px;
+        color: var(--axelix-ink-2);
+    }
+}
+
+.Example {
+    display: grid;
+    grid-template-columns: 0.85fr 1fr;
+    align-items: center;
+    gap: clamp(32px, 6vw, 88px);
+
+    @media (width <= 960px) {
+        grid-template-columns: 1fr;
+        max-width: 720px;
+    }
+}
+
+.Steps {
+    margin: 32px 0;
+    padding-left: 24px;
+    list-style: decimal-leading-zero;
+    color: var(--axelix-ink-2);
+
+    li {
+        padding-left: 16px;
+        margin-bottom: 24px;
+    }
+
+    li::marker {
+        color: var(--axelix-green-600);
+        font: 14px var(--axelix-code);
+    }
+}
+
+.Columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 32px;
+    margin-bottom: 32px;
+    color: var(--axelix-ink-2);
+}
+
+.Link {
+    color: var(--axelix-green-700);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+
+    &:hover {
+        color: var(--axelix-green-900);
+    }
+}
