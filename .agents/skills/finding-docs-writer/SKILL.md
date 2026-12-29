@@ -64,8 +64,8 @@ Check that each translated page is reachable through its localized sidebar.
   Define the problem and state the exact condition under which Axelix reports it. Include exceptions
   that change the diagnosis. Use release notices only when verified.
 - **Why it matters.** Directly under the heading, write `**TL;DR**` followed by one short sentence
-  explaining what happens at runtime and why it matters. Keep it clear without the example. Preserve
-  conditions that change the outcome and use “can” for a risk that depends on the application's behavior.
+  explaining the general runtime risk. Preserve conditions that change the outcome and use “can”
+  for a risk that depends on the application's behavior.
   Follow with the category, concern, and severity table, including the score and label such as `2 (Low)`,
   then one concrete production example.
 - **What to change.** Give the smallest safe change at the source of the problem. Include any prerequisite
@@ -74,6 +74,15 @@ Check that each translated page is reachable through its localized sidebar.
   consequence, then stop.
 - **See also.** Link to `../what-is-a-finding.mdx#anatomy-of-an-axelix-finding` and only the related pages
   that help diagnose or resolve this finding.
+
+### Make the TL;DR stand on its own
+
+Read the sentence in isolation. Can a reader tell what can go wrong, under what conditions,
+and whether to read on? Keep the technical cause and consequence. Save the example's business
+scenario, such as a webhook retry, for the explanation below the table.
+
+- **TL;DR** When rows store enum positions, reordering constants can silently change the meaning of existing rows.
+- **TL;DR** Deleting one parent can make Hibernate load every child into memory and delete them one by one.
 
 ## Show the cause and the fix
 
@@ -169,7 +178,7 @@ out of the initial request. Reviewers report findings only. They do not edit the
 
 Ask the reviewer to challenge both the finding and the example.
 
-- Does the TL;DR explain the runtime risk on its own without overstating what always happens?
+- Would the TL;DR still explain the risk accurately if you replaced the example with a different use case?
 - Can the reported condition occur in a running production service? What evidence supports the trigger,
   the required configuration, and the claimed impact? Could framework defaults prevent this scenario?
 - Would a team plausibly write this code or deploy these settings? Why? A passing reproduction proves
