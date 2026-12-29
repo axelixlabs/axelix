@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.batch;
 
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -47,6 +49,44 @@ import static org.mockito.Mockito.when;
  * @author Nikita Kirillov
  */
 class SpringBatchJobLauncherTest {
+
+    @Test
+    void shouldOnlyMarkTheLaunchedExecutionAsManualOnTheWorkerThread() throws Exception {
+        // given.
+        SpringBatchJobLauncher launcher = new SpringBatchJobLauncher();
+        Job job = mock(Job.class, CALLS_REAL_METHODS);
+        when(job.getName()).thenReturn("testJob");
+        JobParameters parameters = new JobParameters();
+        JobInstance instance = new JobInstance(1L, "testJob");
+        JobExecution manual = new JobExecution(1L, instance, parameters);
+        JobExecution nested = new JobExecution(1L, new JobInstance(2L, "nestedJob"), parameters);
+        JobRepository repository = mock(JobRepository.class);
+        when(repository.createJobInstance("testJob", parameters)).thenReturn(instance);
+        when(repository.createJobExecution(any(JobInstance.class), any(JobParameters.class), any()))
+                .thenReturn(manual);
+        CompletableFuture<List<JobExecution>> manualExecutions = new CompletableFuture<>();
+        doAnswer(invocation -> {
+                    manualExecutions.complete(List.of(manual, nested).stream()
+                            .filter(launcher::isManualExecution)
+                            .toList());
+                    return null;
+                })
+                .when(job)
+                .execute(manual);
+
+        try {
+            // when.
+            launcher.launch(job, repository, parameters);
+
+            // then.
+            assertThat(manualExecutions.get(5, TimeUnit.SECONDS))
+                    .singleElement()
+                    .isSameAs(manual);
+            assertThat(manual.getExecutionContext().isEmpty()).isTrue();
+        } finally {
+            launcher.destroy();
+        }
+    }
 
     /**
      * @see SpringBatchJobLauncher#SpringBatchJobLauncher()

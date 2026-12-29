@@ -20,7 +20,6 @@ package com.axelixlabs.axelix.sbs.spring.core.batch;
 import java.util.concurrent.CompletableFuture;
 
 import org.springframework.batch.core.Job;
-import org.springframework.batch.core.JobExecution;
 import org.springframework.batch.core.JobParameters;
 import org.springframework.batch.core.JobParametersInvalidException;
 import org.springframework.batch.core.launch.support.SimpleJobLauncher;
@@ -55,13 +54,13 @@ public final class SpringBatchJobLauncher implements DisposableBean {
     }
 
     /**
-     * Submits the job to the executor and returns the execution created by Batch.
+     * Submits the job for asynchronous execution.
      *
      * @throws InvalidSpringBatchJobParametersException if the job rejects the parameters
      * @throws SpringBatchJobLaunchConflictException if the job instance is already running, has completed, or cannot be restarted
      * @throws SpringBatchLaunchRejectedException if a worker cannot be reserved before creating the execution
      */
-    public JobExecution launch(Job job, JobRepository repository, JobParameters parameters)
+    public void launch(Job job, JobRepository repository, JobParameters parameters)
             throws InvalidSpringBatchJobParametersException, SpringBatchJobLaunchConflictException,
                     SpringBatchLaunchRejectedException {
         CompletableFuture<Runnable> launchTask = new CompletableFuture<>();
@@ -72,7 +71,7 @@ public final class SpringBatchJobLauncher implements DisposableBean {
         }
 
         try {
-            return createLauncher(repository, launchTask::complete).run(job, parameters);
+            createLauncher(repository, launchTask::complete).run(job, parameters);
         } catch (JobParametersInvalidException e) {
             throw new InvalidSpringBatchJobParametersException("The job rejected the parameters", e);
         } catch (JobExecutionAlreadyRunningException | JobInstanceAlreadyCompleteException | JobRestartException e) {

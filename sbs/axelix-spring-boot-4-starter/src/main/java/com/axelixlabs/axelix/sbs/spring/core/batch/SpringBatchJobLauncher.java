@@ -19,6 +19,8 @@ package com.axelixlabs.axelix.sbs.spring.core.batch;
 
 import java.util.concurrent.CompletableFuture;
 
+import org.jspecify.annotations.Nullable;
+
 import org.springframework.batch.core.configuration.support.MapJobRegistry;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.JobExecution;
@@ -41,6 +43,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
  */
 public final class SpringBatchJobLauncher implements DisposableBean {
 
+    private final ThreadLocal<@Nullable JobExecution> manualExecution = new ThreadLocal<>();
     private final ThreadPoolTaskExecutor executor;
 
     public SpringBatchJobLauncher() {
@@ -56,13 +59,13 @@ public final class SpringBatchJobLauncher implements DisposableBean {
     }
 
     /**
-     * Submits the job to the executor and returns the execution created by Batch.
+     * Submits the job for asynchronous execution.
      *
      * @throws InvalidSpringBatchJobParametersException if the job rejects the parameters
      * @throws SpringBatchJobLaunchConflictException if the job instance is already running, has completed, or cannot be restarted
      * @throws SpringBatchLaunchRejectedException if a worker cannot be reserved before creating the execution
      */
-    public JobExecution launch(Job job, JobRepository repository, JobParameters parameters)
+    public void launch(Job job, JobRepository repository, JobParameters parameters)
             throws InvalidSpringBatchJobParametersException, SpringBatchJobLaunchConflictException,
                     SpringBatchLaunchRejectedException {
         CompletableFuture<Runnable> launchTask = new CompletableFuture<>();
@@ -73,7 +76,8 @@ public final class SpringBatchJobLauncher implements DisposableBean {
         }
 
         try {
-            return createOperator(repository, launchTask::complete).start(job, parameters);
+            TaskExecutorJobOperator jobOperator = createOperator(repository, launchTask::complete);
+            jobOperator.start(job, parameters);
         } catch (InvalidJobParametersException e) {
             throw new InvalidSpringBatchJobParametersException("The job rejected the parameters", e);
         } catch (JobExecutionAlreadyRunningException | JobInstanceAlreadyCompleteException | JobRestartException e) {
@@ -84,16 +88,31 @@ public final class SpringBatchJobLauncher implements DisposableBean {
         }
     }
 
+    boolean isManualExecution(JobExecution execution) {
+        return manualExecution.get() == execution;
+    }
+
     @Override
     public void destroy() {
         executor.destroy();
     }
 
-    private TaskExecutorJobOperator createOperator(JobRepository repository, TaskExecutor taskExecutor) {
-        TaskExecutorJobOperator operator = new TaskExecutorJobOperator();
+    private TaskExecutorJobOperator createOperator(JobRepository repository, TaskExecutor reservedWorker) {
+        TaskExecutorJobOperator operator = new TaskExecutorJobOperator() {
+            @Override
+            protected void launchJobExecution(Job job, JobExecution execution) {
+                reservedWorker.execute(() -> {
+                    manualExecution.set(execution);
+                    try {
+                        super.launchJobExecution(job, execution);
+                    } finally {
+                        manualExecution.remove();
+                    }
+                });
+            }
+        };
         operator.setJobRepository(repository);
         operator.setJobRegistry(new MapJobRegistry());
-        operator.setTaskExecutor(taskExecutor);
         try {
             operator.afterPropertiesSet();
         } catch (Exception e) {

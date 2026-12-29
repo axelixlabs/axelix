@@ -33,6 +33,7 @@ import org.springframework.batch.core.job.JobExecution;
 import org.springframework.batch.core.step.StepExecution;
 
 import com.axelixlabs.axelix.common.contract.metadata.BatchJobExecution;
+import com.axelixlabs.axelix.common.contract.metadata.BatchJobExecutionType;
 import com.axelixlabs.axelix.common.contract.metadata.BatchStepExecution;
 
 /**
@@ -50,10 +51,15 @@ final class SpringBatchExecutionMapper {
     private SpringBatchExecutionMapper() {}
 
     static BatchJobExecution toJobExecution(
-            String beanName, JobExecution execution, @Nullable Instant startedAt, @Nullable Long durationMillis) {
+            String beanName,
+            JobExecution execution,
+            BatchJobExecutionType type,
+            @Nullable Instant startedAt,
+            @Nullable Long durationMillis) {
         Collection<StepExecution> steps = execution.getStepExecutions();
         return new BatchJobExecution()
                 .observationId(UUID.randomUUID().toString())
+                .type(type)
                 .beanName(beanName)
                 .executionId(execution.getId())
                 .jobInstanceId(execution.getJobInstanceId())

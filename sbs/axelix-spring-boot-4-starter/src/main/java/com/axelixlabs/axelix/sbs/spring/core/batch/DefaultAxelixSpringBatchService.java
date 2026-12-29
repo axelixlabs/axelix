@@ -58,6 +58,7 @@ import com.axelixlabs.axelix.common.contract.batch.InstanceSpringBatchJobs;
 import com.axelixlabs.axelix.common.contract.batch.SpringBatchJobExecuteRequest;
 import com.axelixlabs.axelix.common.contract.batch.SpringBatchJobParameter;
 import com.axelixlabs.axelix.common.contract.batch.SpringBatchJobParameterType;
+import com.axelixlabs.axelix.common.contract.metadata.BatchJobExecutionType;
 
 /**
  * Default implementation of {@link AxelixSpringBatchService}.
@@ -120,6 +121,9 @@ public final class DefaultAxelixSpringBatchService implements AxelixSpringBatchS
 
     @Override
     public void finished(String beanName, JobExecution execution) {
+        BatchJobExecutionType type = jobLauncher.isManualExecution(execution)
+                ? BatchJobExecutionType.MANUAL
+                : BatchJobExecutionType.EXTERNAL;
         TrackedJob job = jobs.get(beanName);
         if (job != null) {
             RunningExecution running = job.runningExecutions().stream()
@@ -129,13 +133,13 @@ public final class DefaultAxelixSpringBatchService implements AxelixSpringBatchS
             if (running != null && job.runningExecutions().remove(running)) {
                 long durationMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - running.startedAtNanos());
                 executionHistory.record(SpringBatchExecutionMapper.toJobExecution(
-                        beanName, execution, running.startedAt(), durationMillis));
+                        beanName, execution, type, running.startedAt(), durationMillis));
                 return;
             }
         }
 
         log.warn("No start time was captured for Spring Batch job execution {}", execution.getId());
-        executionHistory.record(SpringBatchExecutionMapper.toJobExecution(beanName, execution, null, null));
+        executionHistory.record(SpringBatchExecutionMapper.toJobExecution(beanName, execution, type, null, null));
     }
 
     @Override
