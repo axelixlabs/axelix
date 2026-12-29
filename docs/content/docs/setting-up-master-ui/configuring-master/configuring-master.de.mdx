@@ -408,6 +408,22 @@ Ein nicht gesetzter `role-attribute-path` ist für einen ersten Blick praktisch.
 
 </div>
 
+### Autorisierung — ABAC
+
+<EnterpriseChip />
+
+<UpcomingReleaseNotice />
+
+Beschränkt jeden Benutzer auf die Anwendungen, deren Tags er vollständig hat. Weisen Sie die Tags vor dem Aktivieren zu, denn Anwendungen ohne Tags sieht danach nur noch der Super-Admin. Siehe [ABAC aktivieren](../../ui-guide/administration/abac.mdx#abac-aktivieren).
+
+<div className={styles.ConfigTable}>
+
+| Eigenschaft                             | Standard | Beschreibung                                                                                                              |
+|-----------------------------------------|----------|---------------------------------------------------------------------------------------------------------------------------|
+| `axelix.master.enterprise.abac.enabled` | `false`  | Auf `true` setzen, um den Zugriff auf Anwendungen anhand von Tags zu beschränken. Benötigt eine aktive Enterprise-Lizenz. |
+
+</div>
+
 ### Diensterkennung — automatische Erkennung
 
 Die automatische Erkennung findet Anwendungen mit Spring Boot Starter, ohne dass diese sich selbst melden müssen. Nach dem Zeitplan `broadcast.schedule` fragt Master die Kubernetes-API nach Services in den konfigurierten Namespaces ab, filtert nach Labels und prüft bei Treffern `/actuator/axelix-metadata`. Dazu stellt Master selbst ein JWT mit `axelix.master.auth.jwt.signing-key` aus. Eine erfolgreiche Prüfung registriert die Instanz; bei einem Fehler wird sie aus der Liste entfernt. Seit 1.3.0 aktualisiert Master bereits bekannte Instanzen stattdessen über den leichtgewichtigeren Endpunkt `axelix-ping`. Den gesamten Ablauf beschreibt [So funktioniert die Diensterkennung](../../product/discovery.mdx).

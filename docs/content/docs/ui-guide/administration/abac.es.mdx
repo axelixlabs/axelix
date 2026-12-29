@@ -1,0 +1,128 @@
+---
+title: ABAC
+description: "ABAC en Axelix Enterprise limita qué aplicaciones puede ver y gestionar cada usuario. El acceso se controla con etiquetas que se asignan a aplicaciones y usuarios."
+enterprise: true
+---
+
+<UpcomingReleaseNotice />
+
+:::important[Solo en Axelix Enterprise]
+ABAC forma parte de la edición de pago **Axelix Enterprise** y necesita una licencia Enterprise activa. No está disponible en Axelix OSS. Consulte [Axelix OSS y Enterprise](../../product/introduction.mdx#axelix-oss-and-enterprise).
+:::
+
+Los roles definen qué puede hacer un usuario, pero se aplican a todas las aplicaciones a la vez. Por ejemplo, un `EDITOR` puede vaciar las cachés de cualquier servicio, incluidos los de otros equipos. ABAC (control de acceso basado en atributos) añade la parte que falta: define con qué aplicaciones puede trabajar el usuario. Para ello, se asignan etiquetas a aplicaciones y usuarios.
+
+Para gestionar etiquetas, una cuenta necesita el permiso `access-tags:manage`. El superadministrador integrado lo tiene, mientras que `ADMIN`, `EDITOR` y `VIEWER` no. Sin este permiso, la pantalla **ABAC** de **Administration** está oculta.
+
+## Cómo dan acceso las etiquetas [#how-tags-grant-access]
+
+Un usuario solo obtiene acceso a una aplicación cuando tiene **todas** las etiquetas de esa aplicación. Las etiquetas adicionales del usuario no influyen. Por ejemplo, supongamos que `payments-api` tiene las etiquetas `payments` y `production`:
+
+| Etiquetas del usuario               | Acceso a `payments-api`   |
+| ----------------------------------- | ------------------------- |
+| `payments`, `production`            | ✅ Sí                     |
+| `payments`, `production`, `billing` | ✅ Sí                     |
+| `payments`                          | ❌ No, falta `production` |
+| Sin etiquetas                       | ❌ No                     |
+
+Por tanto, cada etiqueta que se añade a una aplicación reduce el círculo de personas que pueden verla.
+
+:::warning[Las aplicaciones sin etiquetas quedan ocultas]
+Cuando ABAC está activado, solo el superadministrador ve una aplicación sin etiquetas. Los usuarios sin etiquetas no ven ninguna aplicación. Asigne primero las etiquetas y solo después [active ABAC](#enabling-abac).
+:::
+
+El [superadministrador](../../setting-up-master-ui/authentication/authentication.mdx#super-admin) integrado siempre ve todas las aplicaciones, así que una etiqueta incorrecta no puede dejarle sin acceso. Esta excepción solo se aplica a esa cuenta. A todos los demás, incluidos los usuarios con el rol `ADMIN`, se les comprueban las etiquetas.
+
+### Qué ve el usuario [#what-the-user-sees]
+
+Las aplicaciones a las que el usuario no tiene acceso desaparecen de las listas, y los paneles solo cuentan las accesibles. Si el usuario abre un enlace directo a un servicio oculto, Master rechaza la solicitud. Lo mismo ocurre con las acciones, como vaciar una caché o lanzar la recolección de basura.
+
+Las etiquetas no sustituyen a los roles. Un `VIEWER` con todas las etiquetas necesarias ve la aplicación, pero sigue sin poder cambiar nada en ella. Consulte [Roles y permisos](./roles.mdx) para saber qué permite cada rol.
+
+Los cambios de etiquetas surten efecto en la siguiente solicitud del usuario, por lo que no necesita volver a iniciar sesión.
+
+## Activar ABAC [#enabling-abac]
+
+ABAC está desactivado de forma predeterminada. Mientras lo esté, ya se pueden crear y asignar etiquetas, pero no limitan a nadie. La pantalla **ABAC** lo recuerda con el mensaje **ABAC is currently disabled**.
+
+Para implantar ABAC sin dejar a nadie sin acceso:
+
+1. [Cree las etiquetas](#creating-a-tag) y asígnelas a todas las aplicaciones y usuarios.
+2. Compruebe que ninguna aplicación se quede sin etiqueta.
+3. Establezca la propiedad siguiente y reinicie Master.
+
+| Propiedad                               | Valor predeterminado | Descripción                                                                                               |
+| --------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------- |
+| `axelix.master.enterprise.abac.enabled` | `false`              | Limita a los usuarios a las aplicaciones cuyas etiquetas tienen. Necesita una licencia Enterprise activa. |
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+axelix.master.enterprise.abac.enabled=true
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+axelix:
+  master:
+    enterprise:
+      abac:
+        enabled: true
+```
+
+  </Tab>
+</Tabs>
+
+En un contenedor puede usar en su lugar la variable de entorno `AXELIX_MASTER_ENTERPRISE_ABAC_ENABLED=true`.
+
+:::warning[Una licencia caducada desactiva ABAC]
+Sin una licencia Enterprise activa, las etiquetas no limitan el acceso, aunque la propiedad esté establecida. Todos los usuarios vuelven a ver todas las aplicaciones, dentro de los límites de su rol. Renueve la licencia antes de que caduque.
+:::
+
+## Qué muestra la página [#what-the-page-shows]
+
+La pantalla **ABAC** enumera todas las etiquetas. De cada una se ve la descripción y cuántas aplicaciones y usuarios la tienen. La búsqueda también tiene en cuenta las aplicaciones y los nombres de usuario, de modo que es fácil encontrar todas las etiquetas de un servicio o una persona.
+
+Para encontrar etiquetas que todavía no tienen efecto, filtre la lista por **No applications** o **No users**. Si una aplicación tiene una etiqueta que no tiene ningún usuario, solo la ve el superadministrador.
+
+Abra una etiqueta para ver sus aplicaciones y usuarios.
+
+## Crear una etiqueta [#creating-a-tag]
+
+1. Elija **Create Tag**.
+2. Introduzca un nombre, por ejemplo `payments`. Debe ser una sola palabra, única y de 255 caracteres como máximo. Axelix la convierte a minúsculas.
+3. Si lo desea, añada una descripción y elija un color. Ayudan a reconocer la etiqueta y no afectan al acceso.
+
+Una etiqueta nueva no tiene efecto hasta que se asigna.
+
+## Asignar una etiqueta [#assigning-a-tag]
+
+Abra la etiqueta y elija **Manage applications** o **Manage users**. Seleccione quién debe tenerla, elija **Done** y confirme los cambios.
+
+También puede partir de una persona. Abra su [perfil](./users.mdx#user-profile) y elija **Change tags** para editar todas sus etiquetas en un solo lugar.
+
+### Aplicaciones [#applications]
+
+Una etiqueta pertenece a toda la aplicación, no a una instancia concreta. Axelix identifica la aplicación por su `groupId` y su `artifactId`. Las instancias nuevas reciben automáticamente las mismas etiquetas, que se conservan tras un reinicio.
+
+También puede etiquetar una aplicación antes de su primer arranque. Escriba sus coordenadas en la búsqueda, por ejemplo `com.acme:payments-api`, y añádala. Hasta que la aplicación se registre en Master, aparece marcada como **Not found in Axelix**. Si la marca no desaparece después del arranque, compruebe que las coordenadas no tengan erratas.
+
+## Editar y eliminar una etiqueta [#editing-and-deleting-a-tag]
+
+Para cambiar el nombre, la descripción o el color, abra la etiqueta y elija **Edit tag**. La etiqueta sigue asignada a las mismas aplicaciones y usuarios, así que cambiarle el nombre no altera el acceso de nadie.
+
+**Delete tag** quita la etiqueta de todas las aplicaciones y usuarios, lo que puede cambiar el acceso en ambos sentidos:
+
+- Si la aplicación tiene otras etiquetas, pasan a verla los usuarios a los que solo les faltaba la eliminada.
+- Si era la única etiqueta de la aplicación, esta se queda sin etiquetas. Entonces solo la ve el superadministrador.
+
+Antes de eliminar una etiqueta, ábrala y compruebe qué aplicaciones la usan.
+
+## Relacionado [#related]
+
+- [Usuarios](./users.mdx)
+- [Roles y permisos](./roles.mdx)
+- [Autenticación](../../setting-up-master-ui/authentication/authentication.mdx)

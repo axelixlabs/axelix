@@ -407,6 +407,22 @@ OAuth2 / OIDC giriş akışının uçtan uca işleyişi [Kimlik doğrulama](../.
 
 </div>
 
+### Yetkilendirme — ABAC [#authorization--abac]
+
+<EnterpriseChip />
+
+<UpcomingReleaseNotice />
+
+Her kullanıcıyı, tüm etiketlerine sahip olduğu uygulamalarla sınırlar. Etkinleştirmeden önce etiketleri atayın, çünkü etiketsiz uygulamaları bundan sonra yalnızca süper yönetici görür. Bkz. [ABAC'ı etkinleştirme](../../ui-guide/administration/abac.mdx#enabling-abac).
+
+<div className={styles.ConfigTable}>
+
+| Özellik | Varsayılan | Açıklama |
+| --- | --- | --- |
+| `axelix.master.enterprise.abac.enabled` | `false` | Uygulamalara erişimi etiketlerle sınırlamak için `true` olarak ayarlayın. Etkin bir Enterprise lisansı gerektirir. |
+
+</div>
+
 ### Keşif — otomatik keşif [#discovery--auto-discovery]
 
 Otomatik keşif, Spring Boot Starter içeren uygulamaların tek tek bildirim yapmasına gerek kalmadan Master'ın bunları bulmasını sağlar. `broadcast.schedule` ile belirlenen zamanlamada Master, yapılandırılmış ad alanlarındaki Service nesneleri için Kubernetes API'sini sorgular, bunları etiketlere göre süzer ve her eşleşmede `axelix.master.auth.jwt.signing-key` ile kendisinin ürettiği JWT'yi kullanarak `/actuator/axelix-metadata` uç noktasını yoklar. Başarılı yoklama örneği kaydeder; başarısız yoklama listeden çıkarır. 1.3.0 itibarıyla Master, zaten bildiği örnekleri bunun yerine daha hafif `axelix-ping` uç noktasıyla yeniler. Tüm döngü için [Keşif nasıl çalışır?](../../product/discovery.mdx) sayfasına bakın.

@@ -505,6 +505,23 @@ sans rôle Axelix explicite ne reçoivent pas silencieusement un accès.
 
 </div>
 
+### Autorisation — ABAC
+
+<EnterpriseChip />
+
+<UpcomingReleaseNotice />
+
+Limite chaque utilisateur aux applications dont il possède tous les tags. Attribuez les tags avant l’activation, car les applications
+sans tag ne seront ensuite visibles que du super-admin. Voir [Activer ABAC](../../ui-guide/administration/abac.mdx#activer-abac).
+
+<div className={styles.ConfigTable}>
+
+| Propriété                               | Valeur par défaut | Description                                                                                                                  |
+|-----------------------------------------|-------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `axelix.master.enterprise.abac.enabled` | `false`           | Définissez la valeur `true` pour limiter l’accès aux applications à l’aide de tags. Nécessite une licence Enterprise active. |
+
+</div>
+
 ### Découverte — découverte automatique
 
 La découverte automatique permet à Master de trouver les applications équipées du Spring Boot Starter sans que chacune doive le contacter. Selon la

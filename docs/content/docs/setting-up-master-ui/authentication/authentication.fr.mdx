@@ -237,9 +237,27 @@ Actions contrôlées par chaque autorité :
 - **`heap-dump:read`** : télécharger directement des dumps de heap ou les inclure dans un état d’application exporté.
 - **`users:read`** : consulter le flux Users.
 - **`users:manage`** : créer, modifier et supprimer des utilisateurs locaux.
+- **`access-tags:manage`** <EnterpriseChip /> : gérer les tags qui limitent l’accès aux applications. Voir [ABAC](#limiter-laccès-par-application).
 
 `users:read` et `users:manage` sont aujourd’hui réservées à `SUPER_ADMIN` ; `ADMIN` ne peut pas gérer les utilisateurs sans élévation de
 privilèges.
+
+### Limiter l’accès par application
+
+<EnterpriseChip />
+
+<UpcomingReleaseNotice />
+
+Les rôles s’appliquent à toutes les applications à la fois : un `EDITOR` peut vider les caches de n’importe quel service. Avec ABAC, vous
+définissez aussi avec quelles applications un utilisateur peut travailler. Vous attribuez des tags aux applications et aux utilisateurs, et
+un utilisateur n’accède à une application que s’il possède tous ses tags.
+
+ABAC ne remplace pas les rôles. Les tags déterminent quelles applications l’utilisateur voit, et le rôle détermine ce qu’il peut y faire.
+Le super-admin voit toujours toutes les applications.
+
+La gestion des tags nécessite l’autorité `access-tags:manage`. Parmi les rôles intégrés, seul `SUPER_ADMIN` la possède.
+
+ABAC est désactivé par défaut. Consultez [ABAC](../../ui-guide/administration/abac.mdx) pour savoir comment configurer les tags et l’activer.
 
 ## Authentification du serveur MCP
 

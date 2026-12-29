@@ -10,6 +10,7 @@ import { createRelativeLink } from "fumadocs-ui/mdx";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { EnterpriseChip } from "@/components/EnterpriseChip";
 import { PageActionsBasePathFix } from "@/components/PageActionsBasePathFix";
 import { TocPageActions } from "@/components/TocPageActions";
 import { getMDXComponents } from "@/components/mdx";
@@ -78,7 +79,10 @@ export default async function Page(props: PageProps<"/[lang]/[[...slug]]">) {
             className="xl:pt-8"
         >
             <div className="flex flex-col gap-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-                <DocsTitle>{page.data.title}</DocsTitle>
+                <div className="flex flex-wrap items-center gap-3">
+                    <DocsTitle>{page.data.title}</DocsTitle>
+                    {page.data.enterprise && <EnterpriseChip />}
+                </div>
 
                 <PageActionsBasePathFix>
                     <div className="flex shrink-0 items-center gap-2">

@@ -1,0 +1,151 @@
+---
+title: ABAC
+description: "ABAC in Axelix Enterprise limits which applications each user can see and manage. Access is controlled
+    with tags that you assign to applications and users."
+enterprise: true
+---
+
+<UpcomingReleaseNotice />
+
+:::important[Axelix Enterprise only]
+ABAC is part of the paid **Axelix Enterprise** edition and needs an active Enterprise license. It is not available in
+Axelix OSS. See [Axelix OSS and Enterprise](../../product/introduction.mdx#axelix-oss-and-enterprise).
+:::
+
+Roles define what a user can do, but they apply to every application at once. For example, an `EDITOR` can clear caches
+in any service, including the ones that belong to other teams. ABAC (attribute-based access control) adds the missing
+part: it defines which applications the user can work with. For this, you assign tags to applications and users.
+
+To manage tags, an account needs the `access-tags:manage` authority. The built-in super-admin has it, while `ADMIN`,
+`EDITOR`, and `VIEWER` don't. Without this authority, the **ABAC** screen under **Administration** is hidden.
+
+## How tags grant access
+
+A user gets access to an application only when they have **every** tag of that application. Extra tags on the user don't
+matter. For example, suppose `payments-api` has the tags `payments` and `production`:
+
+| User tags                           | Access to `payments-api`       |
+| ----------------------------------- | ------------------------------ |
+| `payments`, `production`            | ✅ Yes                         |
+| `payments`, `production`, `billing` | ✅ Yes                         |
+| `payments`                          | ❌ No, `production` is missing |
+| No tags                             | ❌ No                          |
+
+Each tag you add to an application therefore narrows the circle of people who can see it.
+
+:::warning[Applications without tags are hidden]
+When ABAC is on, an application without tags is visible only to the super-admin. Users without tags see no
+applications at all. Assign the tags first, and only then [enable ABAC](#enabling-abac).
+:::
+
+The built-in [super-admin](../../setting-up-master-ui/authentication/authentication.mdx#super-admin) always sees every
+application, so you can't lock yourself out with a wrong tag. This exception covers only that account. Everyone else,
+including `ADMIN` users, goes through the tag check.
+
+### What the user sees
+
+Applications the user has no access to disappear from the lists, and the dashboards count only the accessible ones. If
+the user opens a direct link to a hidden service, Master refuses the request. The same goes for actions, such as
+clearing a cache or triggering garbage collection.
+
+Tags don't replace roles. A `VIEWER` with all the right tags can see the application, but still can't change anything in
+it. See [Roles & permissions](./roles.mdx) for what each role allows.
+
+Tag changes take effect on the user's next request, so they don't need to sign in again.
+
+## Enabling ABAC
+
+ABAC is off by default. While it is off, you can already create tags and assign them, but they don't limit anyone. The
+**ABAC** screen reminds you about this with the **ABAC is currently disabled** message.
+
+To roll ABAC out without cutting anyone off:
+
+1. [Create the tags](#creating-a-tag) and assign them to all applications and users.
+2. Check that no application is left without a tag.
+3. Set the property below and restart Master.
+
+| Property                                | Default | Description                                                                                |
+| --------------------------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `axelix.master.enterprise.abac.enabled` | `false` | Limits users to the applications whose tags they have. Needs an active Enterprise license. |
+
+<Tabs groupId="spring-config" items={['application.properties', 'application.yaml']}>
+  <Tab value="application.properties">
+
+```properties
+axelix.master.enterprise.abac.enabled=true
+```
+
+  </Tab>
+  <Tab value="application.yaml">
+
+```yaml
+axelix:
+  master:
+    enterprise:
+      abac:
+        enabled: true
+```
+
+  </Tab>
+</Tabs>
+
+In a container, you can use the `AXELIX_MASTER_ENTERPRISE_ABAC_ENABLED=true` environment variable instead.
+
+:::warning[An expired license turns ABAC off]
+Without an active Enterprise license, tags are not enforced, even if the property is set. Every user then sees all
+applications again, within the limits of their role. Renew the license before it expires.
+:::
+
+## What the page shows
+
+The **ABAC** screen lists all tags. For each tag, you can see its description and how many applications and users have
+it. Search also looks through applications and usernames, so you can quickly find all tags of one service or person.
+
+To find tags that don't work yet, filter the list by **No applications** or **No users**. An application with a tag
+that no user has is visible only to the super-admin.
+
+Open a tag to see the applications and users behind it.
+
+## Creating a tag
+
+1. Choose **Create Tag**.
+2. Enter a name, for example `payments`. It must be a unique single word of up to 255 characters. Axelix converts it to
+   lowercase.
+3. If you like, add a description and pick a color. They help people recognize the tag and don't affect access.
+
+A new tag has no effect until you assign it.
+
+## Assigning a tag
+
+Open the tag and choose **Manage applications** or **Manage users**. Select who should have the tag, choose **Done**, and
+confirm the changes.
+
+You can also start from a person. Open their [profile](./users.mdx#user-profile) and choose **Change tags** to edit all
+their tags in one place.
+
+### Applications
+
+A tag belongs to the whole application, not to a single instance. Axelix identifies the application by its `groupId` and
+`artifactId`. New instances get the same tags automatically, and the tags stay in place after a restart.
+
+You can also tag an application before its first launch. Type its coordinates into the search, for example
+`com.acme:payments-api`, and add it. Until the application registers in Master, it is marked **Not found in Axelix**. If
+the mark doesn't go away after the launch, check the coordinates for a typo.
+
+## Editing and deleting a tag
+
+To change the name, description, or color, open the tag and choose **Edit tag**. The tag stays assigned to the same
+applications and users, so renaming it doesn't change anyone's access.
+
+**Delete tag** removes the tag from all applications and users, which can change access in both directions:
+
+- If the application has other tags, it becomes visible to users who lacked only the deleted one.
+- If it was the application's only tag, the application is left without tags. Only the super-admin can see it then.
+
+Before you delete a tag, open it and check which applications use it.
+
+## Related
+
+- [Users](./users.mdx)
+- [Roles & permissions](./roles.mdx)
+- [Authentication](../../setting-up-master-ui/authentication/authentication.mdx)

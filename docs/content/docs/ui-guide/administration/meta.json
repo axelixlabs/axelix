@@ -1,5 +1,5 @@
 {
     "title": "Administration",
     "defaultOpen": false,
-    "pages": ["upgrades", "users", "roles"]
+    "pages": ["upgrades", "users", "roles", "abac"]
 }
