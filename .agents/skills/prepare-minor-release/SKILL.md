@@ -1,6 +1,6 @@
 ---
 name: prepare-minor-release
-description: Prepare an Axelix minor lockstep release — the pre-release housekeeping changes, a hand-editable release-notes draft, and the post-release bump to the next -SNAPSHOT. Use this skill whenever the user says they are cutting, preparing, or shipping a release ("we're releasing 1.1.0", "prepare the minor release", "release housekeeping"), asks to draft or write release notes for a version, or asks to move master to the next snapshot / development version after a release. Also use it for the docs part alone ("swap the upcoming notices for released notices") — that swap is a post-release-housekeeping step.
+description: Prepare an Axelix minor lockstep release — pre-release housekeeping including the OSS support catalogs, a hand-editable release-notes draft, and the post-release bump to the next -SNAPSHOT. Use this skill when the user is cutting a minor ("we're releasing 1.1.0", "prepare the minor release", "release housekeeping"), asks to draft release notes for a minor, or asks to move master to the next snapshot after a release. Also use it for the docs notice swap alone. For a nonzero patch version use prepare-patch-release.
 ---
 
 # Prepare a minor release
@@ -14,7 +14,7 @@ This skill covers three phases. Figure out from the conversation which one the u
 version is not stated, derive it from `axelixVersion` in the root `gradle.properties` (strip `-SNAPSHOT`) and
 confirm it with the user before editing anything.
 
-1. **Pre-release housekeeping** — version, playgrounds.
+1. **Pre-release housekeeping** — version, playgrounds, OSS support catalogs.
 2. **Release notes draft & docs truth audit** — diff against the previous minor tag, and verify the docs
    still tell the truth for the new version.
 3. **Post-release housekeeping** — move `master` to the next minor's `-SNAPSHOT`, swap the docs notices.
@@ -29,12 +29,12 @@ the developer pulls the trigger.
   Leave every change in the working tree and show a summary.
 - **Never create tags.** The release pipeline creates `vX.Y.0` after its pre-release checks pass; a hand-made
   tag bypasses those checks.
-- **Never launch the pipeline.** `.github/workflows/release-lockstep.yaml` is a `workflow_dispatch` the
+- **Never launch the pipeline.** `.github/workflows/release.yaml` is a `workflow_dispatch` the
   developer triggers manually. Do not run it via `gh workflow run` or otherwise.
 
 ## Phase 1 — Pre-release housekeeping
 
-All of the following becomes one commit (made by the user). Two groups of edits:
+All three steps belong in one commit made by the user.
 
 ### 1. Fleet version
 
@@ -64,11 +64,16 @@ Afterwards verify no Axelix `-SNAPSHOT` or stale pin survived:
 `grep -rn "com.axelixlabs" playgrounds/ --include="build.gradle*" --include="pom.xml" | grep -v "X.Y.0"`
 should only return lines that carry no version at all (e.g. Maven `<artifactId>` lines).
 
+### 3. OSS support catalogs
+
+On every minor release, run the [OSS support catalog check](references/oss-support-catalogs.md)
+on `master` before wrapping up. Include the results for both catalogs in the housekeeping summary.
+
 ### Wrap-up
 
 Show `git status` and a short per-group summary of what changed, plus the verification grep results. Remind
 the user this is meant to be a **single housekeeping commit on `master`**, and that after it lands they launch
-`release-lockstep.yaml` themselves.
+`release.yaml` themselves.
 
 ## Phase 2 — Release notes draft
 
