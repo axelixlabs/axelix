@@ -1,6 +1,6 @@
 ---
 title: AXLX-1019. Hibernate drops the schema on shutdown
-description: "How a rolling deployment can erase committed orders and take order processing offline."
+description: "How shutting down one application instance can drop database tables that other instances still use."
 ---
 
 Axelix flags `spring.jpa.hibernate.ddl-auto` when its effective value is `create-drop`.
