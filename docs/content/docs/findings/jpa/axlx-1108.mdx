@@ -1,38 +1,114 @@
 ---
 title: AXLX-1108. An entity attribute uses a mutable date or time type
-description: "How a caller can change a persisted date or time by modifying an object it received from an entity."
+description: "How a Java timestamp can lose precision when the database column stores fewer fractional digits."
 ---
 
 <UpcomingReleaseNotice />
 
-[Entities Map](../../features/spring-framework/entities-map.mdx) reports **Legacy date or time type** for
-persistent attributes of type `java.util.Date`, `java.util.Calendar`, `java.sql.Date`, `java.sql.Time`, or
-`java.sql.Timestamp`.
+Legacy Java date and time types are mutable. A caller can change an entity's `java.util.Date`
+through a reference returned by a getter. Equality can also be asymmetric. For a `java.util.Date`
+and a `java.sql.Timestamp` representing the same millisecond, `date.equals(timestamp)` can return
+`true` while `timestamp.equals(date)` returns `false`.
+
+Storing these values in a relational database introduces another risk. A `Date` represents time
+down to the millisecond, but the database column might store only whole seconds. A successful
+write can then lose part of the timestamp.
+
+Axelix flags persistent attributes of type `java.util.Date`, `java.util.Calendar`, `java.sql.Date`,
+`java.sql.Time` or `java.sql.Timestamp`. It checks the Java type alone. It doesn't inspect the
+column's precision or determine whether a value has lost precision.
 
 ## Why it matters
+
+**TL;DR** When a Java timestamp is more precise than its database column, the time you read
+back can differ from the time you wrote.
 
 | Category | Concern | Severity |
 |---|---|---|
 | JPA | Reliability | 2 (Low) |
 
-If `getDueDate()` returns the entity's own `java.util.Date`, a caller can modify that date in place.
+A webhook delivery service waits 400 milliseconds before retrying a failed request. The
+`Notification` entity records when the next attempt is due. The service passes the failure
+time to `scheduleRetry` as an `Instant`.
 
 ```java
-Date dueDate = invoice.getDueDate();
-dueDate.setTime(newDueDateMillis);
+@Temporal(TemporalType.TIMESTAMP)
+@Column(name = "retry_at")
+private Date retryAt;
+
+public void scheduleRetry(Instant failedAt) {
+    retryAt = Date.from(failedAt.plusMillis(400));
+}
+
+public Date getRetryAt() {
+    return retryAt;
+}
 ```
 
-The invoice now has a different due date even though the caller never invoked `setDueDate()`.
+Suppose a monitoring job groups upcoming retries by second. If it calls `setTime()` on the
+`Date` returned by `getRetryAt()` to round down to a whole second, it also changes the managed
+notification's deadline. Hibernate can persist that earlier deadline at flush.
+
+Even when no caller changes the deadline, the database can round it. This service originally
+scheduled retries in whole seconds, so its PostgreSQL table has the following column.
+
+```sql
+retry_at timestamp(0) with time zone
+```
+
+`@Temporal(TemporalType.TIMESTAMP)` tells Hibernate to store the date and time. The `0` in
+`timestamp(0)` tells PostgreSQL to keep zero fractional digits. When a delivery fails at
+`10:00:00.000` UTC, Hibernate writes the new deadline and the transaction commits successfully.
+
+| Event | Time (UTC) |
+|---|---|
+| Delivery fails | 10:00:00.000 |
+| Retry scheduled in Java | 10:00:00.400 |
+| Retry time stored by PostgreSQL | 10:00:00.000 |
+
+The Java object still holds the intended deadline. Another worker polls the database
+100 milliseconds after the failure.
+
+```sql
+SELECT id FROM notification WHERE retry_at <= :now
+```
+
+At `10:00:00.100`, the stored deadline has already passed. The worker can retry the webhook
+**300 milliseconds early**. Checking the Java value before reloading it misses the rounding.
 
 ## What to change
 
-Choose an immutable type that preserves the meaning of the value. For example, use `LocalDate` for an invoice
-due date, `LocalTime` for a daily opening time, or `Instant` for a point in time.
+Match the column's precision to the delay the service needs. For millisecond retries, migrate
+the PostgreSQL column to `timestamp(3)` while keeping its time zone semantics.
 
-Before migrating, read and write representative values against the existing database column. Check time zone
-conversions and fractional seconds where they matter.
+```sql
+ALTER TABLE notification
+    ALTER COLUMN retry_at TYPE timestamp(3) with time zone;
+```
+
+Use `Instant` for the deadline and remove `@Temporal`. A caller can safely round the value
+returned by the getter because `Instant` is immutable. Changing the Java type alone would
+still leave PostgreSQL rounding the deadline to whole seconds.
+
+```java
+@Column(name = "retry_at")
+private Instant retryAt;
+
+public void scheduleRetry(Instant failedAt) {
+    retryAt = failedAt.plusMillis(400);
+}
+
+public Instant getRetryAt() {
+    return retryAt;
+}
+```
+
+The same failure now produces a stored deadline of `10:00:00.400`. The poll at `10:00:00.100`
+skips the notification. Increasing precision cannot recover milliseconds lost in earlier writes.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
-- [AXLX-1107. Enum values are stored by position](./axlx-1107.mdx)
+- [Java's Timestamp documentation on equality with Date](https://docs.oracle.com/en/java/javase/21/docs/api/java.sql/java/sql/Timestamp.html)
+- [Jakarta Persistence 3.2 guidance on @Temporal](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/Temporal.html)
+- [PostgreSQL timestamp precision](https://www.postgresql.org/docs/17/datatype-datetime.html)

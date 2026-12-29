@@ -1,6 +1,6 @@
 ---
 title: AXLX-1104. The @OneToMany association is unidirectional
-description: "Why Hibernate can update every order line just after inserting it and how to save each line in one write."
+description: "Why Hibernate can issue an extra update for each child when only the parent maps a one-to-many relationship."
 ---
 
 Axelix flags `@OneToMany` when `mappedBy` is missing or empty. By default, JPA uses a join table
