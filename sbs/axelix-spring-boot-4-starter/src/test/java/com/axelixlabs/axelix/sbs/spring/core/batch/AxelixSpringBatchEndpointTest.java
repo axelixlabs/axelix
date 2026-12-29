@@ -61,6 +61,7 @@ import org.springframework.jdbc.support.JdbcTransactionManager;
 import com.axelixlabs.axelix.common.contract.batch.SpringBatchJobExecuteRequest;
 import com.axelixlabs.axelix.common.contract.batch.SpringBatchJobParameter;
 import com.axelixlabs.axelix.common.contract.batch.SpringBatchJobParameterType;
+import com.axelixlabs.axelix.common.contract.metadata.BatchJobExecutionType;
 import com.axelixlabs.axelix.common.domain.http.HttpMethod;
 import com.axelixlabs.axelix.sbs.spring.core.auth.JwtAuthTestConfiguration;
 import com.axelixlabs.axelix.sbs.spring.core.batch.AxelixSpringBatchEndpointTest.BatchTestConfiguration;
@@ -154,6 +155,9 @@ class AxelixSpringBatchEndpointTest {
     class ExecuteJob {
 
         @Autowired
+        private SpringBatchExecutionHistory history;
+
+        @Autowired
         private JobRepository repository;
 
         @Test
@@ -199,6 +203,10 @@ class AxelixSpringBatchEndpointTest {
                 JobExecution currentExecution = repository.getJobExecution(execution.getId());
                 assertThat(currentExecution).isNotNull();
                 assertThat(currentExecution.isRunning()).isFalse();
+                assertThat(history.getExecutions())
+                        .filteredOn(saved -> saved.getExecutionId().equals(execution.getId()))
+                        .singleElement()
+                        .satisfies(saved -> assertThat(saved.getType()).isEqualTo(BatchJobExecutionType.MANUAL));
             });
         }
 

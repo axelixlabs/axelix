@@ -60,13 +60,13 @@ public final class SpringBatchJobLauncher implements DisposableBean {
     }
 
     /**
-     * Submits the job to the executor and returns the execution created by Batch.
+     * Submits the job for asynchronous execution.
      *
      * @throws InvalidSpringBatchJobParametersException if the job rejects the parameters
      * @throws SpringBatchJobLaunchConflictException if the job instance is already running, has completed, or cannot be restarted
      * @throws SpringBatchLaunchRejectedException if a worker cannot be reserved before creating the execution
      */
-    public JobExecution launch(Job job, JobRepository repository, JobParameters parameters)
+    public void launch(Job job, JobRepository repository, JobParameters parameters)
             throws InvalidSpringBatchJobParametersException, SpringBatchJobLaunchConflictException,
                     SpringBatchLaunchRejectedException {
         CompletableFuture<Runnable> launchTask = new CompletableFuture<>();
@@ -81,7 +81,7 @@ public final class SpringBatchJobLauncher implements DisposableBean {
             JobParameters launchParameters = incrementer == null
                     ? parameters
                     : incrementer.getNext(findLastParameters(job.getName(), repository));
-            return createLauncher(repository, launchTask::complete).run(job, launchParameters);
+            createLauncher(repository, launchTask::complete).run(job, launchParameters);
         } catch (JobParametersInvalidException e) {
             throw new InvalidSpringBatchJobParametersException("The job rejected the parameters", e);
         } catch (JobExecutionAlreadyRunningException | JobInstanceAlreadyCompleteException | JobRestartException e) {

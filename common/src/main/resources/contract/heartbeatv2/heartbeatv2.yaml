@@ -403,6 +403,14 @@ components:
         - RECOVERY
         - RETRY
         - UNKNOWN
+    BatchJobExecutionType:
+      x-axelix-produced-by: starter
+      x-axelix-introduced-in: 1.5.0
+      type: string
+      description: MANUAL for launches through Axelix. EXTERNAL for launches outside Axelix.
+      enum:
+        - MANUAL
+        - EXTERNAL
     BatchJobExecution:
       x-axelix-produced-by: starter
       x-axelix-introduced-in: 1.5.0
@@ -421,6 +429,10 @@ components:
         - stepExecutionCount
         - steps
       properties:
+        type:
+          description: How the job execution was launched, when reported by the starter.
+          x-axelix-introduced-in: 1.5.0
+          $ref: '#/components/schemas/BatchJobExecutionType'
         observationId:
           description: UUID identifying this observation, stable across reports.
           x-axelix-introduced-in: 1.5.0

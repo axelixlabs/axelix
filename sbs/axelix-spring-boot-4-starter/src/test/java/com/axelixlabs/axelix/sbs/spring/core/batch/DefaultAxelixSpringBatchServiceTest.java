@@ -33,6 +33,7 @@ import com.axelixlabs.axelix.common.contract.batch.BatchJob;
 import com.axelixlabs.axelix.common.contract.batch.BatchJobCurrentExecution;
 import com.axelixlabs.axelix.common.contract.batch.BatchJobType;
 import com.axelixlabs.axelix.common.contract.batch.InstanceSpringBatchJobs;
+import com.axelixlabs.axelix.common.contract.metadata.BatchJobExecutionType;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doAnswer;
@@ -169,6 +170,7 @@ class DefaultAxelixSpringBatchServiceTest {
 
             // then.
             assertThat(history.getExecutions()).singleElement().satisfies(saved -> {
+                assertThat(saved.getType()).isEqualTo(BatchJobExecutionType.EXTERNAL);
                 assertThat(saved.getStartedAt()).matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{9}Z");
                 assertThat(saved.getDurationMillis()).isNotNull();
             });
@@ -184,6 +186,7 @@ class DefaultAxelixSpringBatchServiceTest {
 
             // then.
             assertThat(history.getExecutions()).singleElement().satisfies(saved -> {
+                assertThat(saved.getType()).isEqualTo(BatchJobExecutionType.EXTERNAL);
                 assertThat(saved.getStartedAt()).isEqualTo(STARTED_AT.toString());
                 assertThat(saved.getDurationMillis()).isNull();
             });
