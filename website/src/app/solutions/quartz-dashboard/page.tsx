@@ -34,6 +34,7 @@ const pageUrl = new URL(QUARTZ_DASHBOARD_HREF, SITE_URL).href;
 const dashboard = "/solutions/quartz-dashboard.png";
 const guide = `${SITE_URL}/docs/features/spring-framework/quartz`;
 const youtubeId = "Dfm8vtqUAlk";
+const videoPoster = "/solutions/quartz-video-poster.jpg";
 const videoTitle = "Axelix: Manage Quartz Jobs in Spring Boot";
 
 export const metadata: Metadata = {
@@ -79,7 +80,7 @@ const structuredData = {
         "@type": "VideoObject",
         name: videoTitle,
         description: "See how to pause a Quartz trigger, run a job on demand and edit its cron schedule in Axelix.",
-        thumbnailUrl: `${SITE_URL}${dashboard}`,
+        thumbnailUrl: `${SITE_URL}${videoPoster}`,
         embedUrl: `https://www.youtube-nocookie.com/embed/${youtubeId}`,
         uploadDate: "2026-12-29T06:43:51-08:00",
         duration: "PT35S",
@@ -161,7 +162,7 @@ export default function Page() {
                         <a href="#install">Get started free</a>
                         <a href="#example">See an example</a>
                     </div>
-                    <HeroVideo youtubeId={youtubeId} posterSrc={dashboard} title={videoTitle} />
+                    <HeroVideo youtubeId={youtubeId} posterSrc={videoPoster} title={videoTitle} />
                 </div>
             </section>
 
