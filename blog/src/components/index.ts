@@ -3,7 +3,7 @@ export { SiteFooter } from "./SiteFooter";
 export { Toolbar } from "./Toolbar";
 export { Pagination } from "./Pagination";
 export { PostRow } from "./PostRow";
-export { BlogHomeClient } from "./BlogHomeClient";
+export { BlogFeed, BlogHomeClient } from "./BlogHomeClient";
 export { BlogShare } from "./BlogShare";
 export { ReadProgress } from "./ReadProgress";
 export { ReadingTime } from "./ReadingTime";

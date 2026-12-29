@@ -14,10 +14,9 @@ import { PageActionsBasePathFix } from "@/components/PageActionsBasePathFix";
 import { TocPageActions } from "@/components/TocPageActions";
 import { getMDXComponents } from "@/components/mdx";
 import { DEFAULT_LOCALE, prefixedLocales } from "@/lib/constants.mjs";
-import { GITHUB_REPO_URL, getPageImageUrl, getPageMarkdownUrl, gitConfig } from "@/lib/shared";
+import { GITHUB_REPO_URL, getCanonicalUrl, getPageImageUrl, getPageMarkdownUrl, gitConfig } from "@/lib/shared";
 import { source } from "@/lib/source";
 
-// Includes `BASE_PATH`, so paths handed to `alternates` are written without it.
 const siteUrl = new URL(process.env.SITE_URL ?? "https://axelix.io/docs");
 
 /**
@@ -31,15 +30,16 @@ function getLanguageAlternates(slug: string[] | undefined) {
     const defaultPage = source.getPage(slug, DEFAULT_LOCALE);
     if (!defaultPage) return undefined;
 
+    const defaultUrl = getCanonicalUrl(defaultPage.url);
     const languages: Record<string, string> = {
-        [DEFAULT_LOCALE]: defaultPage.url,
-        "x-default": defaultPage.url,
+        [DEFAULT_LOCALE]: defaultUrl,
+        "x-default": defaultUrl,
     };
 
     for (const locale of prefixedLocales) {
         const page = source.getPage(slug, locale);
 
-        if (page && page.path !== defaultPage.path) languages[locale] = page.url;
+        if (page && page.path !== defaultPage.path) languages[locale] = getCanonicalUrl(page.url);
     }
 
     return languages;
@@ -104,10 +104,11 @@ export async function generateMetadata(props: PageProps<"/[lang]/[[...slug]]">):
 
     return {
         metadataBase: siteUrl,
-        title: page.data.title,
+        // the docs root is what a search for "axelix docs" should surface
+        title: page.slugs.length === 0 ? `Axelix Docs — ${page.data.title}` : `${page.data.title} | Axelix Docs`,
         description: page.data.description,
         alternates: {
-            canonical: page.url,
+            canonical: getCanonicalUrl(page.url),
             languages: getLanguageAlternates(params.slug),
         },
         openGraph: {

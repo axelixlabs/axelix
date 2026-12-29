@@ -48,13 +48,18 @@ interface IProps {
   items: BlogCardItem[];
 }
 
-export const BlogHomeClient = ({ items }: IProps) => {
-  const searchParams = useSearchParams();
+interface IBlogFeedProps extends IProps {
+  /** Raw `tag` and `page` URL parameters; omitted means the first page, unfiltered. */
+  tag?: string | null;
+  page?: string | null;
+}
 
+/** The feed itself. Takes the URL state as props, so it can be prerendered. */
+export const BlogFeed = ({ items, tag = null, page = null }: IBlogFeedProps) => {
   // Tags are open: the filter vocabulary is just the union of tags across posts.
   const allTags = Array.from(new Set(items.flatMap((item) => item.tags))).sort();
 
-  const tagParam = searchParams.get("tag") ?? "";
+  const tagParam = tag ?? "";
   const currentTag = allTags.includes(tagParam) ? tagParam : SHOW_ALL;
 
   const byTag =
@@ -64,7 +69,7 @@ export const BlogHomeClient = ({ items }: IProps) => {
 
   const isDefault = currentTag === SHOW_ALL;
   const totalPages = Math.max(1, Math.ceil(byTag.length / PAGE_SIZE));
-  const currentPage = Math.max(1, Math.min(parsePage(searchParams.get("page")), totalPages));
+  const currentPage = Math.max(1, Math.min(parsePage(page), totalPages));
 
   const showFeatured = isDefault && currentPage === 1 && byTag.length > 0;
   const featured = showFeatured ? byTag[0] : undefined;
@@ -110,4 +115,10 @@ export const BlogHomeClient = ({ items }: IProps) => {
       </main>
     </>
   );
+};
+
+export const BlogHomeClient = ({ items }: IProps) => {
+  const searchParams = useSearchParams();
+
+  return <BlogFeed items={items} tag={searchParams.get("tag")} page={searchParams.get("page")} />;
 };
