@@ -59,7 +59,7 @@ Die Seite zeigt außerdem die aktiven und die Standardprofile der Instanz (`spri
 Manche Eigenschaftswerte sind auf einem Entwicklungsrechner unproblematisch, führen im Produktivbetrieb jedoch häufig
 zu Datenverlust, offengelegten Interna oder langsamen Abfragen. Axelix markiert Eigenschaften mit solchen Werten und
 zeigt jeweils, warum der Wert riskant ist und welcher Wert stattdessen verwendet werden sollte. Beispielsweise erlaubt
-`spring.jpa.hibernate.ddl-auto=update` Hibernate, das Datenbankschema selbstständig zu ändern.
+`spring.jpa.hibernate.ddl-auto=update` Hibernate, das Datenbankschema selbstständig zu ändern. Die vollständige Liste markierter Werte und ihrer Korrekturen finden Sie im Abschnitt [Findings](../../findings/what-is-a-finding.mdx), zum Beispiel [AXLX-1020](../../findings/configuration/axlx-1020.mdx).
 
 Axelix prüft nur den tatsächlich von der Anwendung verwendeten Wert. Ein gefährlicher Wert in einer verdrängten
 Eigenschaftsquelle wird daher nicht markiert. Der gesamte Wert muss übereinstimmen, unabhängig von Groß- und

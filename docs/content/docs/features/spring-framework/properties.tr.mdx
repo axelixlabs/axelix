@@ -48,7 +48,7 @@ Sayfa ayrıca örneğin etkin ve varsayılan profillerini (`spring.profiles.acti
 
 ## Tehlikeli özellik değerleri [#dangerous-property-values]
 
-Bazı özellik değerleri geliştiricinin makinesinde uygundur ancak üretimde sıklıkla sorun çıkarır: veri kaybı, dahili bilgilerin sızması veya yavaş sorgular. Axelix bu değerlere ayarlanmış özellikleri işaretler. Her biri için değerin neden riskli olduğunu ve yerine hangi değerin kullanılması gerektiğini gösterir. Örneğin `spring.jpa.hibernate.ddl-auto=update`, Hibernate'in veritabanı şemasını kendi başına değiştirmesine izin verir.
+Bazı özellik değerleri geliştiricinin makinesinde uygundur ancak üretimde sıklıkla sorun çıkarır: veri kaybı, dahili bilgilerin sızması veya yavaş sorgular. Axelix bu değerlere ayarlanmış özellikleri işaretler. Her biri için değerin neden riskli olduğunu ve yerine hangi değerin kullanılması gerektiğini gösterir. Örneğin `spring.jpa.hibernate.ddl-auto=update`, Hibernate'in veritabanı şemasını kendi başına değiştirmesine izin verir. İşaretlenen değerlerin ve düzeltme yollarının tam listesi için [Findings](../../findings/what-is-a-finding.mdx) bölümüne bakın; örneğin [AXLX-1020](../../findings/configuration/axlx-1020.mdx).
 
 Axelix yalnızca uygulamanın kullandığı değeri denetler; dolayısıyla bastırılmış bir özellik kaynağındaki tehlikeli değer işaretlenmez. Büyük/küçük harfe bakılmaksızın değerin tamamı eşleşmelidir: `management.endpoints.web.exposure.include=*` işaretlenir, ancak `health,*` işaretlenmez. Maskelenmiş değerler de denetlenmez; bu nedenle `environment.values:read` yetkiniz yoksa maskelenen anahtarların işaretlerini göremezsiniz (bkz. [Değer maskeleme](#value-sanitization)).
 

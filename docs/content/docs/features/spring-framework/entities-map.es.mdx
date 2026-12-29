@@ -29,12 +29,8 @@ Para acotar la lista, busque por nombre de entidad o de tabla, o elija una o var
 
 - **EAGER fetching**: una asociación con `FetchType.EAGER`, incluidas `@ManyToOne` y `@OneToOne` sin un `fetch` explícito, ya que JPA utiliza carga anticipada de forma predeterminada para ellas. La asociación se carga cada vez que se lee la entidad, aunque los datos no se utilicen.
 - **List for @ManyToMany**: una `@ManyToMany` declarada como `List`. Al quitar un elemento, Hibernate puede eliminar todas las filas de esta entidad de la tabla de unión y volver a insertar las restantes.
-- **Cascade REMOVE or ALL**: una `@OneToMany` o `@ManyToMany` con `CascadeType.REMOVE` o `CascadeType.ALL`. Hibernate elimina las entidades relacionadas una a una, lo que genera consultas N+1.
-- **Unidirectional @OneToMany**: una `@OneToMany` sin `mappedBy`. Hibernate necesita una tabla de unión adicional o un `UPDATE` independiente para cada registro.
-- **Read by toString()** (desde 1.3.0): el `toString()` de la entidad lee una asociación, por lo que registrar la entidad en el log puede cargar una asociación diferida o lanzar una `LazyInitializationException`. También se comprueban los métodos generados por Lombok. No se detecta una lectura dentro de una lambda o de un método por defecto de una interfaz.
-- **Read by equals() or hashCode()** (desde 1.4.0): `equals()` o `hashCode()` de la entidad lee una asociación, por lo que comparar entidades o añadirlas a un `HashSet` puede cargar una asociación diferida. La detección funciona igual que para `toString()`.
-- **Ineffective lazy @OneToOne** (desde 1.4.0): una `@OneToOne(fetch = FetchType.LAZY)` que Hibernate carga de todos modos junto con la entidad, por ejemplo en el lado con `mappedBy`. No se informa de una asociación que la mejora de bytecode (bytecode enhancement) hace diferida.
-- **Ordinal enum mapping** (desde 1.4.0) — La base de datos guarda la posición de cada constante del enum. Axelix también detecta este mapeo cuando se aplica de forma predeterminada sin `@Enumerated`. Cambiar el orden de las constantes puede alterar el significado de las filas existentes. La página muestra este hallazgo como **Attribute**.
+
+Consulte la sección [Findings](../../findings/what-is-a-finding.mdx) para ver la lista completa de comprobaciones y cómo corregirlas, incluidas [AXLX-1100](../../findings/jpa/axlx-1100.mdx) y [AXLX-1102](../../findings/jpa/axlx-1102.mdx).
 
 ## Cómo funciona [#how-it-works]
 

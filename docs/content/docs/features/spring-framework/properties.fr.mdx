@@ -61,7 +61,7 @@ Certaines valeurs de propriétés conviennent au poste d’un développeur, mais
 production : perte de données, divulgation d’informations internes ou requêtes lentes. Axelix signale les propriétés
 définies avec de telles valeurs. Pour chacune, il explique pourquoi la valeur présente un risque et quelle valeur
 utiliser à la place. Par exemple, `spring.jpa.hibernate.ddl-auto=update` permet à Hibernate de modifier lui-même le
-schéma de la base de données.
+schéma de la base de données. Consultez la section [Findings](../../findings/what-is-a-finding.mdx) pour obtenir la liste complète des valeurs signalées et de leurs corrections, par exemple [AXLX-1020](../../findings/configuration/axlx-1020.mdx).
 
 Axelix vérifie uniquement la valeur utilisée par l’application : une valeur dangereuse dans une source de propriétés
 supplantée par une source prioritaire n’est donc pas signalée. La valeur doit correspondre dans son intégralité, quelle que soit la casse :

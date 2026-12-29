@@ -60,7 +60,9 @@ The page also shows the active and default profiles of the instance (`spring.pro
 Some property values are fine on a developer's machine but often cause trouble in production: lost data, leaked
 internals, or slow queries. Axelix marks properties set to such values. For each of them, it shows why the value is
 risky and which value to use instead. For example, `spring.jpa.hibernate.ddl-auto=update` lets Hibernate change the
-database schema on its own.
+database schema on its own. See the [Findings](../../findings/what-is-a-finding.mdx) section for the full list of
+flagged values and how to fix them, for example [AXLX-1020. Hibernate updates the schema
+automatically](../../findings/configuration/axlx-1020.mdx).
 
 Axelix checks only the value the application uses, so a dangerous value in a suppressed property source is not marked.
 The value must match as a whole, in any letter case: `management.endpoints.web.exposure.include=*` is marked,

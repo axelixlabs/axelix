@@ -29,12 +29,8 @@ Listeyi daraltmak için varlık veya tablo adına göre arayın ya da **Check** 
 
 - **EAGER fetching**: `FetchType.EAGER` kullanan bir ilişki. JPA varsayılan olarak eager yüklediğinden, açık bir `fetch` belirtmeyen `@ManyToOne` ve `@OneToOne` ilişkileri de buna dâhildir. İlişki, veriler kullanılmasa bile varlık her okunduğunda yüklenir.
 - **List for @ManyToMany**: `List` olarak tanımlanmış bir `@ManyToMany`. Bir öğe çıkarıldığında Hibernate, bu varlığa ait tüm satırları birleştirme tablosundan silip kalanları yeniden ekleyebilir.
-- **Cascade REMOVE or ALL**: `CascadeType.REMOVE` veya `CascadeType.ALL` kullanan bir `@OneToMany` ya da `@ManyToMany`. Hibernate ilişkili varlıkları tek tek siler ve bu da N+1 sorgu oluşturur.
-- **Unidirectional @OneToMany**: `mappedBy` içermeyen bir `@OneToMany`. Hibernate ek bir birleştirme tablosuna veya her kayıt için ayrı bir `UPDATE` sorgusuna ihtiyaç duyar.
-- **Read by toString()** (1.3.0 sürümünden itibaren): Varlığın `toString()` metodu bir ilişkiyi okur; bu nedenle varlığı loglamak lazy bir ilişkiyi yükleyebilir veya `LazyInitializationException` fırlatabilir. Lombok tarafından üretilen metotlar da denetlenir. Bir lambda veya arayüzün default metodu içindeki okuma tespit edilmez.
-- **Read by equals() or hashCode()** (1.4.0 sürümünden itibaren): Varlığın `equals()` veya `hashCode()` metodu bir ilişkiyi okur; bu nedenle varlıkları karşılaştırmak veya bir `HashSet` içine eklemek lazy bir ilişkiyi yükleyebilir. Tespit, `toString()` ile aynı şekilde çalışır.
-- **Ineffective lazy @OneToOne** (1.4.0 sürümünden itibaren): Hibernate’in yine de varlıkla birlikte yüklediği bir `@OneToOne(fetch = FetchType.LAZY)`; örneğin `mappedBy` bulunan tarafta. Bytecode enhancement ile lazy hâle getirilen bir ilişki raporlanmaz.
-- **Ordinal enum mapping** (1.4.0 sürümünden itibaren) — Veritabanı her enum sabitinin sıra numarasını saklar. Axelix, `@Enumerated` olmadan varsayılan olarak uygulanan bu eşlemeyi de bildirir. Sabitlerin sırasını değiştirmek mevcut satırların anlamını değiştirebilir. Sayfa bu bulguyu **Attribute** olarak gösterir.
+
+Denetimlerin ve düzeltme yollarının tam listesi için [Findings](../../findings/what-is-a-finding.mdx) bölümüne bakın; örnekler arasında [AXLX-1100](../../findings/jpa/axlx-1100.mdx) ve [AXLX-1102](../../findings/jpa/axlx-1102.mdx) yer alır.
 
 ## Nasıl çalışır? [#how-it-works]
 

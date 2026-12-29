@@ -49,23 +49,8 @@ cette vérification.
   les données ne sont pas utilisées.
 - **List pour @ManyToMany** : une relation `@ManyToMany` déclarée comme `List`. Lorsqu’un élément est retiré, Hibernate
   peut supprimer toutes les lignes de cette entité dans la table de jointure et réinsérer les lignes restantes.
-- **Cascade REMOVE ou ALL** : une relation `@OneToMany` ou `@ManyToMany` avec `CascadeType.REMOVE` ou
-  `CascadeType.ALL`. Hibernate supprime les entités associées une par une, ce qui produit des requêtes N+1.
-- **@OneToMany unidirectionnel** : une relation `@OneToMany` sans `mappedBy`. Hibernate a besoin d’une table de
-  jointure supplémentaire ou d’une instruction `UPDATE` distincte pour chaque enregistrement.
-- **Lue par toString()** (depuis 1.3.0) : le `toString()` de l’entité lit une association, si bien que la
-  journalisation de l’entité peut charger une association différée ou lever une `LazyInitializationException`. Les
-  méthodes générées par Lombok sont aussi vérifiées. Une lecture dans une lambda ou dans une méthode par défaut d’une
-  interface n’est pas détectée.
-- **Lue par equals() ou hashCode()** (depuis 1.4.0) : `equals()` ou `hashCode()` de l’entité lit une association, si
-  bien que comparer des entités ou les ajouter à un `HashSet` peut charger une association différée. La détection
-  fonctionne de la même façon que pour `toString()`.
-- **Chargement différé inefficace pour @OneToOne** (depuis 1.4.0) : un `@OneToOne(fetch = FetchType.LAZY)` que
-  Hibernate charge quand même avec l’entité, par exemple du côté qui porte `mappedBy`. Une association rendue différée
-  par l’amélioration du bytecode (bytecode enhancement) n’est pas signalée.
-- **Mappage ordinal d’une énumération** (depuis 1.4.0) — La base de données stocke la position de chaque constante
-  dans l’énumération. Axelix signale aussi ce mappage lorsqu’il s’applique par défaut en l’absence de `@Enumerated`.
-  Réordonner les constantes peut changer le sens des lignes existantes. La page affiche ce problème comme **Attribut**.
+
+Consultez la section [Findings](../../findings/what-is-a-finding.mdx) pour obtenir la liste complète des vérifications et de leurs corrections, dont [AXLX-1100](../../findings/jpa/axlx-1100.mdx) et [AXLX-1102](../../findings/jpa/axlx-1102.mdx).
 
 ## Fonctionnement
 

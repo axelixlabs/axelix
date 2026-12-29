@@ -43,24 +43,8 @@ Filter **Prüfung** aus. Ist eine Prüfung ausgewählt, zeigt die Seite nur die 
   Daten nicht verwendet werden.
 - **List bei @ManyToMany**: Ein `@ManyToMany`, das als `List` deklariert ist. Wird ein Element entfernt, kann Hibernate
   alle Zeilen dieser Entität aus der Zuordnungstabelle löschen und die verbleibenden neu einfügen.
-- **Kaskadierung mit REMOVE oder ALL**: Ein `@OneToMany` oder `@ManyToMany` mit `CascadeType.REMOVE` oder
-  `CascadeType.ALL`. Hibernate löscht die zugehörigen Entitäten einzeln, wodurch N+1-Abfragen entstehen.
-- **Unidirektionales @OneToMany**: Ein `@OneToMany` ohne `mappedBy`. Hibernate benötigt eine zusätzliche
-  Zuordnungstabelle oder ein separates `UPDATE` für jeden Datensatz.
-- **Zugriff durch toString()** (ab 1.3.0): Das `toString()` der Entität liest eine Beziehung, sodass das Protokollieren
-  der Entität eine verzögert geladene Beziehung laden oder eine `LazyInitializationException` auslösen kann. Von Lombok
-  generierte Methoden werden ebenfalls geprüft. Ein Lesezugriff innerhalb eines Lambdas oder einer Default-Methode
-  eines Interfaces wird nicht erkannt.
-- **Zugriff durch equals() oder hashCode()** (ab 1.4.0): `equals()` oder `hashCode()` der Entität liest eine
-  Beziehung, sodass das Vergleichen von Entitäten oder das Hinzufügen zu einem `HashSet` eine verzögert geladene
-  Beziehung laden kann. Die Erkennung funktioniert genauso wie bei `toString()`.
-- **Verzögertes Laden bei @OneToOne unwirksam** (ab 1.4.0): Ein `@OneToOne(fetch = FetchType.LAZY)`, das Hibernate
-  trotzdem zusammen mit der Entität lädt, etwa auf der Seite mit `mappedBy`. Eine Beziehung, die durch
-  Bytecode-Enhancement verzögert geladen wird, wird nicht gemeldet.
-- **Enum-Mapping über die Ordinalzahl** (ab 1.4.0) — Die Datenbank speichert die Position jeder Enum-Konstante.
-  Axelix meldet dieses Mapping auch dann, wenn es ohne `@Enumerated` standardmäßig gilt.
-  Eine andere Reihenfolge der Konstanten kann die Bedeutung vorhandener Zeilen ändern.
-  Die Seite zeigt diesen Befund als **Attribut**.
+
+Die vollständige Liste der Prüfungen und ihrer Korrekturen finden Sie im Abschnitt [Findings](../../findings/what-is-a-finding.mdx), darunter [AXLX-1100](../../findings/jpa/axlx-1100.mdx) und [AXLX-1102](../../findings/jpa/axlx-1102.mdx).
 
 ## Funktionsweise
 
