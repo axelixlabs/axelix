@@ -75,11 +75,17 @@ Check that each translated page is reachable through its localized sidebar.
 - **See also.** Link to `../what-is-a-finding.mdx#anatomy-of-an-axelix-finding` and only the related pages
   that help diagnose or resolve this finding.
 
-### Make the TL;DR stand on its own
+### Make the subtitle and TL;DR stand on their own
 
-Read the sentence in isolation. Can a reader tell what can go wrong, under what conditions,
-and whether to read on? Keep the technical cause and consequence. Save the example's business
-scenario, such as a webhook retry, for the explanation below the table.
+The frontmatter `description` appears as the page subtitle. Read it without the title or body.
+It should tell readers what can go wrong and help them decide whether to read on. Name the
+technical cause and consequence. Save the example's business scenario, such as a webhook retry,
+for the explanation below the table.
+
+- How reordering Java enum constants can change the meaning of existing database rows.
+- How logging an entity can trigger queries for data the application never requested.
+
+Read the TL;DR on its own too. State the risk directly and keep the conditions that make it possible.
 
 - **TL;DR** When rows store enum positions, reordering constants can silently change the meaning of existing rows.
 - **TL;DR** Deleting one parent can make Hibernate load every child into memory and delete them one by one.
@@ -178,7 +184,8 @@ out of the initial request. Reviewers report findings only. They do not edit the
 
 Ask the reviewer to challenge both the finding and the example.
 
-- Would the TL;DR still explain the risk accurately if you replaced the example with a different use case?
+- Can you understand the subtitle and the TL;DR independently? Would each still explain the risk
+  accurately if you replaced the example with a different use case?
 - Can the reported condition occur in a running production service? What evidence supports the trigger,
   the required configuration, and the claimed impact? Could framework defaults prevent this scenario?
 - Would a team plausibly write this code or deploy these settings? Why? A passing reproduction proves
