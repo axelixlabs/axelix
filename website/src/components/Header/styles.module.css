@@ -73,8 +73,15 @@
 
 .ExternalLinksWrapper {
   justify-self: end;
+  white-space: nowrap;
 
   @media (width <= 1024px) {
     display: none;
+  }
+}
+
+@media (1024px < width <= 1180px) {
+  .NavItem {
+    padding-inline: 6px;
   }
 }

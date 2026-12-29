@@ -1,0 +1,218 @@
+/*
+ * Copyright (C) 2025-2026 Axelix Labs
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with this program; if not, write to the Free Software Foundation,
+ * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+ */
+import { SectionLabel } from "@/components";
+import { FAQList } from "@/components/FAQ/FAQList";
+import { HeroBackground } from "@/components/Hero/HeroBackground";
+import { HeroVideo } from "@/components/Hero/HeroVideo";
+import { Installer } from "@/components/Install/Installer";
+import { BLOG_URL, GITHUB_URL, QUARTZ_DASHBOARD_HREF, SITE_URL } from "@/utils";
+
+import type { Metadata } from "next";
+
+import { ExamplePreview } from "./ExamplePreview";
+import styles from "./styles.module.css";
+
+const title = "Open-source Quartz Dashboard for Spring Boot";
+const description =
+    "Track Quartz job executions across Spring Boot instances, investigate failures, rerun jobs and edit schedules without redeploying your application.";
+const dashboard = "/solutions/quartz-dashboard.png";
+const guide = `${SITE_URL}/docs/features/spring-framework/quartz`;
+
+export const metadata: Metadata = {
+    title,
+    description,
+    alternates: { canonical: QUARTZ_DASHBOARD_HREF },
+    openGraph: {
+        title,
+        description,
+        type: "website",
+        siteName: "Axelix",
+        url: QUARTZ_DASHBOARD_HREF,
+        images: [{ url: dashboard, width: 1612, height: 967, alt: "Quartz job execution history in Axelix" }],
+    },
+};
+
+const questions = [
+    {
+        question: "Do I need to change my Quartz jobs or job store?",
+        answer: (
+            <p>
+                Keep your existing jobs, triggers and job store. Axelix reads the Quartz Scheduler bean in your Spring
+                Boot application and stores execution history in its own database. This works with both RAMJobStore and
+                JDBCJobStore.
+            </p>
+        ),
+    },
+    {
+        question: "What happens when I run a job on a Quartz cluster?",
+        answer: (
+            <p>
+                Axelix sends one request. Quartz picks the node that runs the job. The execution history shows which
+                instance handled it. If the job disallows concurrent runs, the new run waits for the current one to
+                finish.
+            </p>
+        ),
+    },
+    {
+        question: "Can I give someone read-only access?",
+        answer: (
+            <p>
+                Yes. The Viewer role can inspect jobs, triggers and execution history. Running a job, changing a trigger
+                or deleting history requires the <code>quartz:write</code> permission.
+            </p>
+        ),
+    },
+    {
+        question: "How much execution history does Axelix keep?",
+        answer: (
+            <p>
+                By default, Axelix Master keeps up to 50 runs per job for up to 30 days. You can change both limits in
+                the{" "}
+                <a className={styles.Link} href={`${guide}#execution-history-retention`}>
+                    retention settings
+                </a>
+                .
+            </p>
+        ),
+    },
+    {
+        question: "Is the Quartz dashboard free?",
+        answer: (
+            <p>
+                Yes. The dashboard and Quartz MCP tools are part of{" "}
+                <a className={styles.Link} href={GITHUB_URL}>
+                    Axelix OSS
+                </a>
+                , available under the LGPL-3.0 license. You host it on your own infrastructure.
+            </p>
+        ),
+    },
+];
+
+export default function Page() {
+    return (
+        <>
+            <section className={styles.Hero}>
+                <HeroBackground />
+                <div className="MainContainer">
+                    <h1>
+                        Quartz Dashboard <span>for Spring Boot</span>
+                    </h1>
+                    <p className={styles.Lead}>
+                        See which Quartz jobs failed across your instances. Find the error, run the job again and adjust
+                        its schedule without redeploying.
+                    </p>
+                    <div className={styles.Actions}>
+                        <a href="#install">Get started free</a>
+                        <a href="#example">See an example</a>
+                    </div>
+                    <HeroVideo youtubeId="qlq7HRxeEDg" posterSrc={dashboard} />
+                </div>
+            </section>
+
+            <section className={`${styles.Section} ${styles.Paper}`} id="example">
+                <div className={`MainContainer ${styles.Example}`}>
+                    <div>
+                        <SectionLabel index="01" label="Execution history" />
+                        <h2>The order import failed. Can it run again today?</h2>
+                        <p>
+                            The nightly job expects <code>orders.csv</code> at 2:15 AM. The file arrives late. The next
+                            scheduled run is tomorrow.
+                        </p>
+                        <ol className={styles.Steps}>
+                            <li>
+                                <h3>Find the failed run</h3>Filter by <b>Failed</b> to see which instance ran the import
+                                and why it failed. Here, the exception names the missing file.
+                            </li>
+                            <li>
+                                <h3>Run the import once</h3>Once the file arrives and you know the job is safe to
+                                repeat, select <b>Run now</b>. The nightly trigger keeps its schedule.
+                            </li>
+                            <li>
+                                <h3>Check the result</h3>Refresh the history after Axelix collects the run. The new{" "}
+                                <b>Manual</b> entry shows whether the import succeeded.
+                            </li>
+                        </ol>
+                        <a className={styles.Link} href={`${BLOG_URL}/quartz-scheduler-from-scratch-part-2`}>
+                            Follow the Spring Boot tutorial
+                        </a>
+                    </div>
+                    <ExamplePreview />
+                </div>
+            </section>
+
+            <section className={`MainContainer ${styles.Section}`}>
+                <SectionLabel index="02" label="Job controls" />
+                <h2>Manage jobs between deployments.</h2>
+                <div className={styles.Columns}>
+                    <div>
+                        <h3>Pause a trigger</h3>
+                        <p>
+                            Stop new runs during maintenance. Check the misfire policy before resuming so you know how
+                            Quartz will handle missed runs.
+                        </p>
+                    </div>
+                    <div>
+                        <h3>Change a schedule</h3>
+                        <p>
+                            Edit a cron expression and preview the next fire time, or change the interval of a simple
+                            trigger that repeats indefinitely.
+                        </p>
+                    </div>
+                    <div>
+                        <h3>Ask your AI agent</h3>
+                        <p>
+                            Ask which jobs failed and on which instances. The{" "}
+                            <a
+                                className={styles.Link}
+                                href={`${SITE_URL}/docs/setting-up-master-ui/mcp/mcp-tools#quartz`}
+                            >
+                                Quartz MCP tools
+                            </a>{" "}
+                            use the same permissions as the dashboard.
+                        </p>
+                    </div>
+                </div>
+                <a className={styles.Link} href={guide}>
+                    Explore the Quartz controls
+                </a>
+            </section>
+
+            <section className={`${styles.Section} ${styles.Paper}`} id="install">
+                <div className="MainContainer">
+                    <SectionLabel index="03" label="Install" />
+                    <h2>Connect your Quartz application.</h2>
+                    <p>
+                        Run Axelix Master and add the matching starter and build plugin to your service. Use Axelix 1.4
+                        or later. Once your service connects, open its instance and select <b>Quartz</b>.
+                    </p>
+                    <Installer />
+                </div>
+            </section>
+
+            <section className={`MainContainer ${styles.Section}`} id="faq">
+                <SectionLabel index="04" label="FAQ" />
+                <h2>Quartz dashboard questions</h2>
+                <FAQList items={questions} />
+                <a className={styles.Link} href={`${BLOG_URL}/quartz-scheduler-from-scratch-part-1`}>
+                    New to Quartz? Learn how jobs and triggers work
+                </a>
+            </section>
+        </>
+    );
+}

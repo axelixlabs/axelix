@@ -20,15 +20,15 @@ import { PlusIcon } from "@/assets";
 
 import { useState } from "react";
 
-import { FAQ_ITEMS } from "./items";
+import { FAQ_ITEMS, type IFAQItem } from "./items";
 import styles from "./styles.module.css";
 
-export const FAQList = () => {
+export const FAQList = ({ items = FAQ_ITEMS }: { items?: IFAQItem[] }) => {
     const [open, setOpen] = useState<number | null>(null);
 
     return (
         <ol className={styles.MainWrapper}>
-            {FAQ_ITEMS.map(({ question, answer }, index) => {
+            {items.map(({ question, answer }, index) => {
                 const isOpen = open === index;
 
                 return (
@@ -36,6 +36,7 @@ export const FAQList = () => {
                         <button
                             className={styles.WrapperButton}
                             type="button"
+                            aria-expanded={isOpen}
                             onClick={() => setOpen(isOpen ? null : index)}
                         >
                             <span className={styles.Number}>{String(index + 1).padStart(2, "0")}</span>
@@ -44,7 +45,7 @@ export const FAQList = () => {
                                 <PlusIcon height="16" width="16" />
                             </span>
                         </button>
-                        <div className={styles.Answer}>
+                        <div className={styles.Answer} inert={!isOpen}>
                             <div className={styles.AccordionContentWrapper}>{answer}</div>
                         </div>
                     </li>

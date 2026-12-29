@@ -31,7 +31,7 @@
   border-radius: 10px;
   transition: background-color 0.2s;
 
-  &:hover {
+  &:any-link:hover {
     background-color: var(--axelix-bg);
   }
 }
@@ -44,4 +44,15 @@
 .LinkDescription {
   font-size: 13px;
   color: var(--axelix-ink-3);
+}
+
+span.Link {
+  color: var(--axelix-ink-3);
+
+  small {
+    margin-left: 4px;
+    font-size: 11px;
+    font-weight: 400;
+    white-space: nowrap;
+  }
 }

@@ -22,15 +22,15 @@ import { useEffect, useRef, useState } from "react";
 
 import styles from "./styles.module.css";
 
-const YOUTUBE_ID = "qlq7HRxeEDg";
+interface IProps {
+    youtubeId: string;
+    posterSrc: string;
+}
 
-const POSTER_SRC = "/hero-video-poster.jpg";
-
-const VIDEO_SRC =
-    `https://www.youtube-nocookie.com/embed/${YOUTUBE_ID}` +
-    `?autoplay=1&loop=1&playlist=${YOUTUBE_ID}&rel=0&modestbranding=1&playsinline=1`;
-
-export const HeroVideo = () => {
+export const HeroVideo = ({ youtubeId, posterSrc }: IProps) => {
+    const videoSrc =
+        `https://www.youtube-nocookie.com/embed/${youtubeId}` +
+        `?autoplay=1&loop=1&playlist=${youtubeId}&rel=0&modestbranding=1&playsinline=1`;
     const [playing, setPlaying] = useState<boolean>(false);
     const wrapperRef = useRef<HTMLDivElement>(null);
     const frameRef = useRef<HTMLDivElement>(null);
@@ -80,13 +80,13 @@ export const HeroVideo = () => {
     return (
         <div ref={wrapperRef} className={styles.MainWrapper}>
             <div ref={frameRef} className={styles.Frame}>
-                <img className={styles.Glow} src={POSTER_SRC} alt="" loading="lazy" decoding="async" />
+                <img className={styles.Glow} src={posterSrc} alt="" loading="lazy" decoding="async" />
                 <div className={`ShimmerBorder ${styles.Bezel}`}>
                     <div className={styles.Screen}>
                         {playing ? (
                             <iframe
                                 className={styles.Player}
-                                src={VIDEO_SRC}
+                                src={videoSrc}
                                 title="Axelix product preview"
                                 allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
                                 allowFullScreen
@@ -100,7 +100,7 @@ export const HeroVideo = () => {
                             >
                                 <img
                                     className={styles.Poster}
-                                    src={POSTER_SRC}
+                                    src={posterSrc}
                                     alt=""
                                     width={1280}
                                     height={720}

@@ -31,18 +31,27 @@ export const CompactMenu = ({ menu: { columns }, onLinkClick }: IProps) => {
         <div className={styles.MainWrapper}>
             {columns
                 .flatMap(({ links }) => links)
-                .map(({ title, description, href, external }) => (
-                    <a
-                        key={title}
-                        href={href}
-                        className={styles.Link}
-                        onClick={onLinkClick}
-                        {...getLinkTargetProps(external)}
-                    >
-                        <span className={styles.LinkTitle}>{title}</span>
-                        <span className={styles.LinkDescription}>{description}</span>
-                    </a>
-                ))}
+                .map(({ title, description, href, external }) =>
+                    href ? (
+                        <a
+                            key={title}
+                            href={href}
+                            className={styles.Link}
+                            onClick={onLinkClick}
+                            {...getLinkTargetProps(external)}
+                        >
+                            <span className={styles.LinkTitle}>{title}</span>
+                            <span className={styles.LinkDescription}>{description}</span>
+                        </a>
+                    ) : (
+                        <span key={title} className={styles.Link}>
+                            <span className={styles.LinkTitle}>
+                                {title} <small>Coming soon</small>
+                            </span>
+                            <span className={styles.LinkDescription}>{description}</span>
+                        </span>
+                    ),
+                )}
         </div>
     );
 };

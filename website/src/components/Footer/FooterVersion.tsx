@@ -16,10 +16,10 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 "use client";
-import { useAxelixVersion } from "@/hooks/useAxelixVersion";
+import { FALLBACK_VERSION, useAxelixVersion } from "@/hooks/useAxelixVersion";
 
 export const FooterVersion = () => {
     const { version } = useAxelixVersion();
 
-    return <span>v{version ?? "1.2.2"}</span>;
+    return <span>v{version ?? FALLBACK_VERSION}</span>;
 };

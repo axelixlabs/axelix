@@ -24,7 +24,7 @@ interface IProps {
 
 export const BurgerButton = ({ isOpen, onClick }: IProps) => {
     return (
-        <button className={styles.Button} onClick={onClick}>
+        <button type="button" aria-label="Menu" aria-expanded={isOpen} className={styles.Button} onClick={onClick}>
             <span className={`${styles.Line} ${isOpen ? styles.Line1Open : ""}`} />
             <span className={`${styles.Line} ${isOpen ? styles.Line2Open : ""}`} />
             <span className={`${styles.Line} ${isOpen ? styles.Line3Open : ""}`} />
