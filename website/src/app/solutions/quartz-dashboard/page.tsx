@@ -123,7 +123,7 @@ export default function Page() {
                         <a href="#install">Get started free</a>
                         <a href="#example">See an example</a>
                     </div>
-                    <HeroVideo youtubeId="qlq7HRxeEDg" posterSrc={dashboard} />
+                    <HeroVideo youtubeId="Dfm8vtqUAlk" posterSrc={dashboard} />
                 </div>
             </section>
 
