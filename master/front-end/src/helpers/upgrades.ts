@@ -15,13 +15,13 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { IStarterVersion } from "@/models";
+import type { StarterVersionUsage } from "@/models";
 
 const parseMinorVersion = (version: string): number[] => version.split(".", 2).map(Number);
 
 export const getUnsupportedServiceCount = (
     targetVersion: string,
-    starterVersions: IStarterVersion[],
+    starterVersions: StarterVersionUsage[],
     compatibilityWindow: number,
 ): number => {
     const [targetMajor, targetMinor] = parseMinorVersion(targetVersion);
@@ -35,7 +35,7 @@ export const getUnsupportedServiceCount = (
     }, 0);
 };
 
-export const getOldestStarterVersion = (starterVersions: IStarterVersion[]): string | undefined => {
+export const getOldestStarterVersion = (starterVersions: StarterVersionUsage[]): string | undefined => {
     const versions = starterVersions.map(({ version }) => version);
 
     const sortedVersions = versions.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
@@ -44,6 +44,6 @@ export const getOldestStarterVersion = (starterVersions: IStarterVersion[]): str
     return oldestVersion;
 };
 
-export const getTotalServiceCount = (starterVersions: IStarterVersion[]): number => {
+export const getTotalServiceCount = (starterVersions: StarterVersionUsage[]): number => {
     return starterVersions.reduce((summary, { serviceCount }) => summary + serviceCount, 0);
 };

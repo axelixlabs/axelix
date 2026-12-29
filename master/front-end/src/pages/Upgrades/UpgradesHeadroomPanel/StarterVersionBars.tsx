@@ -17,13 +17,13 @@
  */
 import { useTranslation } from "react-i18next";
 
-import type { IStarterVersion } from "@/models";
+import type { StarterVersionUsage } from "@/models";
 import { DONUT_COLORS } from "@/utils";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    starterVersions: IStarterVersion[];
+    starterVersions: StarterVersionUsage[];
     total: number;
 }
 

@@ -16,7 +16,8 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { apiFetch } from "@/api";
+import type { UpgradesResponse } from "@/models";
 
 export const getUpgradesData = () => {
-    return apiFetch.get("upgrades");
+    return apiFetch.get<UpgradesResponse>("upgrades");
 };

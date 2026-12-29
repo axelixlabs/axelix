@@ -32,10 +32,10 @@ import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
 import com.axelixlabs.axelix.common.domain.insights.GarbageCollector;
 import com.axelixlabs.axelix.common.domain.version.AxelixVersionDiscoverer;
-import com.axelixlabs.axelix.master.api.external.response.upgrades.ObservedService;
-import com.axelixlabs.axelix.master.api.external.response.upgrades.StarterVersionUsage;
-import com.axelixlabs.axelix.master.api.external.response.upgrades.UpgradeImpactResponse;
-import com.axelixlabs.axelix.master.api.external.response.upgrades.UpgradesResponse;
+import com.axelixlabs.axelix.master.api.external.contract.ObservedService;
+import com.axelixlabs.axelix.master.api.external.contract.StarterVersionUsage;
+import com.axelixlabs.axelix.master.api.external.contract.UpgradeImpactResponse;
+import com.axelixlabs.axelix.master.api.external.contract.UpgradesResponse;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot.SnapshotId;
 import com.axelixlabs.axelix.master.domain.Insights;
@@ -86,10 +86,10 @@ class DefaultUpgradesServiceTest {
         UpgradesResponse response = subject.getUpgrades();
 
         // then.
-        assertThat(response.masterVersion()).isEqualTo(masterVersion);
-        assertThat(response.compatibilityWindow()).isEqualTo(WindowCompatibilityDetectionStrategy.WINDOW_SIZE);
-        assertThat(response.starterVersions()).isEmpty();
-        assertThat(response.services()).isEmpty();
+        assertThat(response.getMasterVersion()).isEqualTo(masterVersion);
+        assertThat(response.getCompatibilityWindow()).isEqualTo(WindowCompatibilityDetectionStrategy.WINDOW_SIZE);
+        assertThat(response.getStarterVersions()).isEmpty();
+        assertThat(response.getServices()).isEmpty();
     }
 
     @Test
@@ -106,18 +106,18 @@ class DefaultUpgradesServiceTest {
         UpgradesResponse response = subject.getUpgrades();
 
         // then.
-        assertThat(response.masterVersion()).isEqualTo(masterVersion);
+        assertThat(response.getMasterVersion()).isEqualTo(masterVersion);
 
-        assertThat(response.starterVersions())
-                .extracting(StarterVersionUsage::version, StarterVersionUsage::serviceCount)
+        assertThat(response.getStarterVersions())
+                .extracting(StarterVersionUsage::getVersion, StarterVersionUsage::getServiceCount)
                 .containsExactly(Tuple.tuple("1.10", 1), Tuple.tuple("1.3", 1), Tuple.tuple("1.2", 2));
 
-        assertThat(response.services())
+        assertThat(response.getServices())
                 .extracting(
-                        ObservedService::artifactId,
-                        ObservedService::groupId,
-                        ObservedService::starterVersion,
-                        ObservedService::lastSeen)
+                        ObservedService::getArtifactId,
+                        ObservedService::getGroupId,
+                        ObservedService::getStarterVersion,
+                        ObservedService::getLastSeen)
                 .containsExactly(
                         Tuple.tuple("app-c", "com.example", "1.2.1", today),
                         Tuple.tuple("app-d", "com.example", "1.2.10", today.minusDays(5)),
@@ -137,10 +137,12 @@ class DefaultUpgradesServiceTest {
         UpgradesResponse response = subject.getUpgrades();
 
         // then.
-        assertThat(response.starterVersions())
-                .extracting(StarterVersionUsage::version)
+        assertThat(response.getStarterVersions())
+                .extracting(StarterVersionUsage::getVersion)
                 .containsExactly("1.4");
-        assertThat(response.services()).extracting(ObservedService::artifactId).containsExactly("current");
+        assertThat(response.getServices())
+                .extracting(ObservedService::getArtifactId)
+                .containsExactly("current");
     }
 
     @Test
@@ -154,8 +156,8 @@ class DefaultUpgradesServiceTest {
         UpgradesResponse response = subject.getUpgrades();
 
         // then.
-        assertThat(response.services())
-                .extracting(ObservedService::starterVersion, ObservedService::lastSeen)
+        assertThat(response.getServices())
+                .extracting(ObservedService::getStarterVersion, ObservedService::getLastSeen)
                 .containsExactly(Tuple.tuple("1.4.0", today));
     }
 
@@ -170,10 +172,12 @@ class DefaultUpgradesServiceTest {
         UpgradesResponse response = subject.getUpgrades();
 
         // then. the unparseable service is ignored everywhere.
-        assertThat(response.starterVersions())
-                .extracting(StarterVersionUsage::version)
+        assertThat(response.getStarterVersions())
+                .extracting(StarterVersionUsage::getVersion)
                 .containsExactly("1.4");
-        assertThat(response.services()).extracting(ObservedService::artifactId).containsExactly("valid");
+        assertThat(response.getServices())
+                .extracting(ObservedService::getArtifactId)
+                .containsExactly("valid");
     }
 
     @Test
@@ -182,8 +186,8 @@ class DefaultUpgradesServiceTest {
         UpgradeImpactResponse response = subject.getUpgradeImpact("1.6");
 
         // then.
-        assertThat(response.targetVersion()).isEqualTo("1.6");
-        assertThat(response.lostApplications()).isZero();
+        assertThat(response.getTargetVersion()).isEqualTo("1.6");
+        assertThat(response.getLostApplications()).isZero();
     }
 
     @Test
@@ -201,7 +205,7 @@ class DefaultUpgradesServiceTest {
         UpgradeImpactResponse response = subject.getUpgradeImpact("1.6");
 
         // then.
-        assertThat(response.lostApplications()).isEqualTo(3);
+        assertThat(response.getLostApplications()).isEqualTo(3);
     }
 
     @Test
@@ -215,8 +219,8 @@ class DefaultUpgradesServiceTest {
         UpgradeImpactResponse response = subject.getUpgradeImpact("1.6");
 
         // then. the unparseable service is ignored, while the incompatible valid service is counted.
-        assertThat(response.targetVersion()).isEqualTo("1.6");
-        assertThat(response.lostApplications()).isEqualTo(1);
+        assertThat(response.getTargetVersion()).isEqualTo("1.6");
+        assertThat(response.getLostApplications()).isEqualTo(1);
     }
 
     @Test
@@ -230,8 +234,8 @@ class DefaultUpgradesServiceTest {
         UpgradeImpactResponse response = subject.getUpgradeImpact("1.6");
 
         // then.
-        assertThat(response.targetVersion()).isEqualTo("1.6");
-        assertThat(response.lostApplications()).isZero();
+        assertThat(response.getTargetVersion()).isEqualTo("1.6");
+        assertThat(response.getLostApplications()).isZero();
     }
 
     @Test
@@ -246,7 +250,7 @@ class DefaultUpgradesServiceTest {
         UpgradeImpactResponse response = subject.getUpgradeImpact("1.6");
 
         // then.
-        assertThat(response.lostApplications()).isZero();
+        assertThat(response.getLostApplications()).isZero();
     }
 
     @Test
@@ -260,7 +264,7 @@ class DefaultUpgradesServiceTest {
         UpgradeImpactResponse response = subject.getUpgradeImpact("1.6");
 
         // then.
-        assertThat(response.lostApplications()).isZero();
+        assertThat(response.getLostApplications()).isZero();
     }
 
     @Test
