@@ -16,7 +16,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { DiscordIcon, EmailIcon, ExternalLinkIcon, GithubIcon, LinkedinIcon, LogoIcon, XTwitterIcon } from "@/assets";
-import { QUARTZ_DASHBOARD_HREF } from "@/utils";
+import { QUARTZ_DASHBOARD_HREF, SCHEDULED_TASKS_HREF } from "@/utils";
 
 import Link from "next/link";
 
@@ -65,6 +65,9 @@ const Footer = () => {
                                 </li>
                                 <li>
                                     <Link href={QUARTZ_DASHBOARD_HREF}>Quartz Dashboard</Link>
+                                </li>
+                                <li>
+                                    <Link href={SCHEDULED_TASKS_HREF}>Scheduled Tasks</Link>
                                 </li>
                                 <li>
                                     <a href="#install">Install</a>

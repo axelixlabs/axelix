@@ -16,29 +16,23 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 "use client";
-import Image from "next/image";
+import Image, { type ImageProps } from "next/image";
 import { useRef } from "react";
 
 import styles from "./styles.module.css";
 
-export const ExamplePreview = () => {
+type PreviewProps = Pick<ImageProps, "src" | "width" | "height" | "alt"> & { label: string };
+
+export const ExamplePreview = ({ label, alt, ...image }: PreviewProps) => {
     const dialog = useRef<HTMLDialogElement>(null);
-    const screenshot = (
-        <Image
-            src="/solutions/quartz-orders.png"
-            width={2380}
-            height={2130}
-            unoptimized
-            alt="Quartz execution history showing a missing orders.csv file and a successful manual rerun"
-        />
-    );
+    const screenshot = <Image {...image} alt={alt} unoptimized />;
 
     return (
         <>
             <button
                 type="button"
                 className={styles.Preview}
-                aria-label="Enlarge the execution history screenshot"
+                aria-label={`Enlarge ${label}`}
                 aria-haspopup="dialog"
                 onClick={() => dialog.current?.showModal()}
             >
@@ -47,7 +41,7 @@ export const ExamplePreview = () => {
             <dialog
                 ref={dialog}
                 className={styles.Lightbox}
-                aria-label="Quartz execution history"
+                aria-label={label}
                 onClick={(event) => {
                     if (event.target === event.currentTarget) {
                         event.currentTarget.close();

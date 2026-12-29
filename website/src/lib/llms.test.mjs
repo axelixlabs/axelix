@@ -30,6 +30,16 @@ test("LLM index links to the prerendered Markdown and the other Axelix apps", ()
     }
 });
 
+test("the sitemap and both LLM exports link to the canonical solution pages", () => {
+    for (const slug of ["scheduled-tasks", "quartz-dashboard"]) {
+        const url = `https://axelix.io/solutions/${slug}`;
+        for (const file of ["sitemap.xml.body", "llms.txt.body", "llms-full.txt.body"]) {
+            assert.ok(readOutput(file).includes(url), `${file} is missing ${url}`);
+        }
+        assert.ok(readOutput(`solutions/${slug}.html`).includes(`rel="canonical" href="${url}"`));
+    }
+});
+
 test("full export embeds the same homepage Markdown", () => {
     assert.ok(readOutput("llms-full.txt.body").includes(readOutput("index.md.body")));
 });

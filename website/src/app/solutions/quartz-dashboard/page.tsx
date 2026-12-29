@@ -24,8 +24,8 @@ import { BLOG_URL, GITHUB_URL, QUARTZ_DASHBOARD_HREF, SITE_URL } from "@/utils";
 
 import type { Metadata } from "next";
 
-import { ExamplePreview } from "./ExamplePreview";
-import styles from "./styles.module.css";
+import { ExamplePreview } from "../ExamplePreview";
+import styles from "../styles.module.css";
 
 const title = "Open-source Quartz Dashboard for Spring Boot";
 const description =
@@ -193,7 +193,13 @@ export default function Page() {
                             Follow the Spring Boot tutorial
                         </a>
                     </div>
-                    <ExamplePreview />
+                    <ExamplePreview
+                        label="Quartz execution history"
+                        src="/solutions/quartz-orders.png"
+                        width={2380}
+                        height={2130}
+                        alt="Quartz execution history showing a missing orders.csv file and a successful manual rerun"
+                    />
                 </div>
             </section>
 

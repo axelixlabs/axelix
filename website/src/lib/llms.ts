@@ -24,7 +24,15 @@ import { INSTALLATION_METHODS } from "@/components/Install/Installer/installatio
 import { metrics } from "@/components/ReferenceApp/ResultMetrics";
 import { DESCRIPTION, HEADLINE, INTRO } from "@/content/overview";
 import { EInstallMethod } from "@/models";
-import { BLOG_URL, DEMO_APP_URL, DOCS_URL, GITHUB_URL, SITE_URL } from "@/utils";
+import {
+    BLOG_URL,
+    DEMO_APP_URL,
+    DOCS_URL,
+    GITHUB_URL,
+    QUARTZ_DASHBOARD_HREF,
+    SCHEDULED_TASKS_HREF,
+    SITE_URL,
+} from "@/utils";
 
 import { type ReactElement, type ReactNode, isValidElement } from "react";
 
@@ -58,6 +66,11 @@ function markdownElement(node: ReactElement): string {
     }
 }
 
+const solutions = `## Spring Boot solutions
+
+- [Scheduled Tasks](${SITE_URL}${SCHEDULED_TASKS_HREF}): View @Scheduled execution history across instances. Run a task manually, pause it or change its schedule on one instance.
+- [Quartz Dashboard](${SITE_URL}${QUARTZ_DASHBOARD_HREF}): Inspect Quartz job history, rerun failed jobs and manage triggers.`;
+
 export function buildLlmsIndex(): string {
     return `# Axelix
 
@@ -67,6 +80,8 @@ export function buildLlmsIndex(): string {
 
 - [Axelix homepage](${SITE_URL}/index.md): ${INTRO}
 - [Full website content](${SITE_URL}/llms-full.txt): Product overview, capabilities, installation, Enterprise and FAQ.
+
+${solutions}
 
 ## Documentation and blog
 
@@ -169,5 +184,7 @@ Website: ${SITE_URL}/
 Documentation: ${SITE_URL}/docs/llms.txt
 Blog: ${BLOG_URL}/llms.txt
 
-${buildHomepageMarkdown()}`;
+${buildHomepageMarkdown()}
+${solutions}
+`;
 }

@@ -36,6 +36,7 @@ export const ENTERPRISE_EMAIL = "enterprise@axelix.io";
 // Landing anchors are root-relative so they keep working from sub-pages.
 export const ENTERPRISE_HREF = "/enterprise";
 export const QUARTZ_DASHBOARD_HREF = "/solutions/quartz-dashboard";
+export const SCHEDULED_TASKS_HREF = "/solutions/scheduled-tasks";
 export const ABOUT_HREF = "/about";
 export const COMMUNITY_HREF = "/community";
 export const CONTACT_HREF = "/contact";
@@ -78,7 +79,11 @@ export const HEADER_MENUS: IHeaderMenu[] = [
                         href: QUARTZ_DASHBOARD_HREF,
                     },
                     { title: "Runtime Debugging", description: "Inspect running Spring Boot services." },
-                    { title: "Scheduled Tasks", description: "Track and control @Scheduled tasks." },
+                    {
+                        title: "Scheduled Tasks",
+                        description: "Run @Scheduled tasks and see past runs.",
+                        href: SCHEDULED_TASKS_HREF,
+                    },
                     { title: "JPA & Hibernate", description: "Find costly queries and mappings." },
                     { title: "AI-assisted Debugging", description: "Inspect live services with MCP." },
                 ],
