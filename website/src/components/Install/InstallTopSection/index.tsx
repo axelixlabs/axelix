@@ -24,7 +24,10 @@ export const InstallTopSection = () => {
         <div className={styles.MainWrapper}>
             <div>
                 <SectionLabel index="04" label="Install" />
-                <h2 className={styles.Title}>Install Axelix Master. Add library & plugin - that&#39;s all you need</h2>
+                <h2 className={styles.Title}>
+                    Install Axelix
+                    <span className={styles.Details}> Master. Add library & plugin - that&#39;s all you need</span>
+                </h2>
             </div>
             <p className={styles.IntroText}>
                 Pick how you run things - Docker Compose, Kubernetes or even on just VMs or bare metal. Install the

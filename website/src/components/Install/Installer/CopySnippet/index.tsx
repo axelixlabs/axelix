@@ -18,10 +18,12 @@
 import { CheckIcon, CopyIcon } from "@/assets";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 
+import { RefObject } from "react";
+
 import styles from "./styles.module.css";
 
 interface IProps {
-    activeSnippetRef: any;
+    activeSnippetRef: RefObject<HTMLElement | null>;
 }
 
 export const CopySnippet = ({ activeSnippetRef }: IProps) => {
@@ -35,20 +37,18 @@ export const CopySnippet = ({ activeSnippetRef }: IProps) => {
     }
 
     return (
-        <div className={styles.MainWrapper}>
-            <button className={styles.CopyFloat} type="button" title="Copy" onClick={copyMain}>
-                {copied ? (
-                    <>
-                        <CheckIcon />
-                        <span>Copied!</span>
-                    </>
-                ) : (
-                    <>
-                        <CopyIcon />
-                        <span>Copy</span>
-                    </>
-                )}
-            </button>
-        </div>
+        <button className={styles.CopyFloat} type="button" title="Copy" onClick={copyMain}>
+            {copied ? (
+                <>
+                    <CheckIcon />
+                    <span>Copied!</span>
+                </>
+            ) : (
+                <>
+                    <CopyIcon />
+                    <span>Copy</span>
+                </>
+            )}
+        </button>
     );
 };

@@ -40,7 +40,10 @@ export const InstallerBoardFooter = ({ installStep, setInstallStep, installSteps
                     }
                 }}
             >
-                ← {installStep > 1 ? installStepNames[(installStep - 1) as 1 | 2 | 3 | 4] : "Previous"}
+                ← <span className={styles.MobileLabel}>Back</span>
+                <span className={styles.PreviousLabel}>
+                    {installStep > 1 ? installStepNames[(installStep - 1) as 1 | 2 | 3 | 4] : "Previous"}
+                </span>
             </button>
             <div className={styles.Status}>
                 Step {installStep} of {installStepsCount}
@@ -53,6 +56,7 @@ export const InstallerBoardFooter = ({ installStep, setInstallStep, installSteps
                     setInstallStep((installStep + 1) as 1 | 2 | 3 | 4);
                 }}
             >
+                <span className={styles.MobileLabel}>Next · </span>
                 {installStep < installStepsCount ? installStepNames[(installStep + 1) as 1 | 2 | 3 | 4] : ""} →
             </button>
         </div>

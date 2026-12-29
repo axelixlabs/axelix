@@ -6,8 +6,12 @@
     border-top: 1px solid color-mix(in srgb, var(--axelix-green-400) 14%, transparent);
     background-color: rgb(6 20 10 / 55%);
 
-    @media (width <=550px) {
-        grid-template-columns: repeat(2, 1fr);
+    @media (width <= 950px) {
+        display: flex;
+        margin-top: 24px;
+        padding: 0;
+        border: none;
+        background: none;
     }
 }
 
@@ -57,9 +61,37 @@
         background-color: var(--axelix-green-400);
         box-shadow: 0 0 0 2px color-mix(in srgb, var(--axelix-green-400) 22%, transparent);
     }
+}
 
-    @media (width <=550px) {
-        order: 1;
-        grid-column: 1 / -1;
+.MobileLabel {
+    display: none;
+}
+
+@media (width <= 950px) {
+    .MobileLabel {
+        display: inline;
+    }
+
+    .NavButton {
+        min-height: 48px;
+        font-size: 15px;
+        color: white;
+    }
+
+    .PreviousLabel,
+    .Status,
+    .NavButton:disabled {
+        display: none;
+    }
+
+    .NextButton {
+        flex: 1;
+        background-color: var(--axelix-green-300);
+        color: var(--axelix-ink);
+
+        &:hover {
+            color: var(--axelix-ink);
+            background-color: var(--axelix-green-200);
+        }
     }
 }

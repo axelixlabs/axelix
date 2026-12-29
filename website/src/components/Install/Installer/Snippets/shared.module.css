@@ -78,3 +78,47 @@
 .Cm {
     color: #f4f7ec;
 }
+
+@container (width < 840px) {
+    .Snippet {
+        padding-inline: 10px;
+        font-size: 13px;
+    }
+
+    .Line {
+        padding-left: 26px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+
+        &::before {
+            width: 18px;
+        }
+    }
+
+    .At {
+        word-break: break-all;
+    }
+
+    .Tg {
+        display: inline-block;
+    }
+}
+
+@media (width <= 950px) {
+    .Snippet {
+        padding-inline: 12px;
+    }
+
+    .Line {
+        padding-left: 0;
+
+        &::before,
+        &:has(.Co):not(:has(.ClickableLink)) {
+            display: none;
+        }
+    }
+
+    .Nl {
+        color: var(--axelix-green-200);
+    }
+}

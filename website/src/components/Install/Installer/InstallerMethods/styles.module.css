@@ -94,3 +94,89 @@
         transform: translateX(3px);
     }
 }
+
+.MethodPicker {
+    display: none;
+}
+
+@media (width <= 950px) {
+    .MainWrapper {
+        padding: 0;
+    }
+
+    .MainWrapper > :not(.MethodPicker) {
+        display: none;
+    }
+
+    .MethodPicker {
+        position: relative;
+        display: block;
+
+        & summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            border-radius: 10px;
+            background: var(--axelix-paper);
+            font: 500 16px var(--axelix-font);
+            cursor: pointer;
+            list-style: none;
+        }
+
+        & summary::-webkit-details-marker {
+            display: none;
+        }
+
+        & summary svg {
+            width: 18px;
+        }
+
+        &[open] summary svg {
+            transform: rotate(180deg);
+        }
+    }
+
+    .MethodList {
+        position: absolute;
+        inset: calc(100% + 6px) 0 auto;
+        z-index: 6;
+        padding: 6px;
+        background: var(--axelix-paper);
+        border-radius: 12px;
+        box-shadow: 0 12px 32px rgb(6 20 10 / 30%);
+
+        & button {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            min-height: 52px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 500;
+            text-align: left;
+        }
+
+        & button span {
+            color: var(--axelix-green-600);
+        }
+
+        & button:hover,
+        & button:focus-visible {
+            background: var(--axelix-green-50);
+        }
+
+        & button[aria-pressed="true"] {
+            color: var(--axelix-green-800);
+            background: var(--axelix-green-100);
+        }
+    }
+
+    .Check {
+        width: 18px;
+        margin-left: auto;
+        color: var(--axelix-green-700);
+    }
+}

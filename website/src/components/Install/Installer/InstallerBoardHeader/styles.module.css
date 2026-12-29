@@ -1,4 +1,5 @@
 .MainWrapper {
+    position: relative;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -7,8 +8,9 @@
     border-bottom: 1px solid color-mix(in srgb, var(--axelix-green-400) 14%, transparent);
     background-color: rgb(6 20 10 / 70%);
 
-    @media (width <=650px) {
-        flex-direction: column;
+    @container (width < 760px) {
+        flex-wrap: wrap;
+        row-gap: 8px;
     }
 }
 
@@ -16,12 +18,12 @@
     display: flex;
     gap: 4px;
 
-    @media (width <=650px) {
+    @container (width < 760px) {
         width: 100%;
     }
 
-    @media (width <=470px) {
-        flex-direction: column;
+    @media (width <= 950px) {
+        display: none;
     }
 }
 
@@ -35,8 +37,9 @@
     border-radius: 8px;
     transition: background-color 0.3s, color 0.3s, border-color 0.3s;
 
-    @media (width <=650px) {
+    @container (width < 760px) {
         flex: 1;
+        padding-inline: 4px;
     }
 
     &:hover {
@@ -54,7 +57,8 @@
     padding-inline: 10px;
     border-left: 1px solid color-mix(in srgb, var(--axelix-green-400) 14%, transparent);
 
-    @media (width <=650px) {
+    @container (width < 760px) {
+        padding-inline: 0;
         border-left: none;
     }
 }
@@ -64,4 +68,25 @@
     font-size: 12.5px;
     color: rgb(231 238 224 / 75%);
     padding: 6px 8px;
+}
+
+@media (width <= 950px) {
+    .MainWrapper {
+        padding: 8px 12px;
+        background: none;
+    }
+
+    .MainWrapper[data-step="3"] {
+        display: none;
+    }
+
+    .FileInfo {
+        padding: 0;
+        border: none;
+    }
+
+    .Label {
+        padding: 0;
+        font-size: 14px;
+    }
 }

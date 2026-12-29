@@ -12,8 +12,12 @@
         0 24px 60px -28px rgb(15 30 5 / 45%);
 
     @media (width <= 950px) {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         min-height: auto;
+        scroll-margin-top: 80px;
+        padding: clamp(12px, 5vw, 24px);
+        gap: 12px;
+        background: var(--axelix-green-900);
     }
 }
 
@@ -21,21 +25,73 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+
+    @media (width > 950px) {
+        border-radius: 14px;
+        background-color: rgb(10 28 4 / 85%);
+        border: 1px solid color-mix(in srgb, var(--axelix-green-400) 18%, transparent);
+        overflow: hidden;
+    }
 }
 
 .InstallerBoardInnerWrapper {
+    container-type: inline-size;
     flex: 1;
-    border-radius: 14px;
-    background-color: rgb(10 28 4 / 85%);
-    border: 1px solid color-mix(in srgb, var(--axelix-green-400) 18%, transparent);
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+
+    @media (width <= 950px) {
+        border-radius: 12px;
+        background-color: rgb(6 20 10 / 80%);
+    }
 }
 
 .InstallerBoard {
-    position: relative;
     flex: 1;
     padding-block: 16px;
     overflow: auto;
+}
+
+.StepHeading,
+.TrialNote,
+.Guide {
+    display: none;
+}
+
+@media (width <= 950px) {
+    .StepHeading {
+        display: block;
+        margin-block: 16px;
+        font-size: 23px;
+        font-weight: 500;
+        line-height: 1.25;
+        color: white;
+        outline: none;
+
+        & span {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--axelix-green-200);
+            font: 13px var(--axelix-code);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+    }
+
+    .Guide {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 40px;
+        font-size: 14px;
+        color: var(--axelix-green-100);
+    }
+
+    .TrialNote {
+        display: block;
+        margin-top: 16px;
+        font-size: 14px;
+        line-height: 1.55;
+        color: var(--axelix-green-100);
+    }
 }

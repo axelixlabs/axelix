@@ -1,6 +1,6 @@
 .CopyFloat {
     position: absolute;
-    top: 10px;
+    top: calc(100% + 10px);
     right: 12px;
     z-index: 2;
     display: inline-flex;
@@ -16,6 +16,11 @@
     font-size: 12px;
     transition: opacity 0.3s, color 0.3s, background-color 0.3s;
 
+    @container (width < 760px) {
+        position: static;
+        padding: 8px 12px;
+    }
+
     &:hover {
         color: var(--axelix-green-400);
         background-color: color-mix(in srgb, var(--axelix-green-400) 14%, transparent);
@@ -25,4 +30,16 @@
 .CopyFloat svg {
     width: 14px;
     height: 14px;
+}
+
+@media (width <= 950px) {
+    .CopyFloat {
+        position: static;
+        padding: 8px 4px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--axelix-green-300);
+        border: none;
+        background: none;
+    }
 }

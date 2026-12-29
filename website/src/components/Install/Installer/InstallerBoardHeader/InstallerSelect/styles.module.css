@@ -59,6 +59,11 @@
     box-shadow:
         0 16px 36px -16px rgb(0 0 0 / 55%),
         0 0 0 1px color-mix(in srgb, var(--axelix-green-400) 8%, transparent);
+
+    @container (width < 760px) {
+        right: auto;
+        left: 0;
+    }
 }
 
 .ActiveWrapper .Menu {
@@ -100,4 +105,16 @@
 
 .ActiveOption .CheckIcon {
     opacity: 1;
+}
+
+@media (width <= 950px) {
+    .Menu {
+        right: auto;
+        left: 0;
+    }
+
+    .Trigger,
+    .Option {
+        min-height: 40px;
+    }
 }

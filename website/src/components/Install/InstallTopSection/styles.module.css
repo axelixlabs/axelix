@@ -27,3 +27,14 @@
   color: var(--axelix-ink-2);
   text-wrap: pretty;
 }
+
+@media (width <= 950px) {
+  .MainWrapper {
+    margin-bottom: 24px;
+  }
+
+  .Details,
+  .IntroText {
+    display: none;
+  }
+}

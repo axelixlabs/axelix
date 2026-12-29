@@ -18,16 +18,18 @@
 import { EInstallConfigurationVariant, EInstallOpenSelect, ESpringBootVariant } from "@/models";
 import { installConfigurationOptions, installSpringBootOptions, installStepNames } from "@/utils";
 
-import { Dispatch, SetStateAction } from "react";
+import { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 
 import { InstallerSelect } from "./InstallerSelect";
 import styles from "./styles.module.css";
 
 interface IProps {
+    children: ReactNode;
     installStep: 1 | 2 | 3 | 4;
     setInstallStep: Dispatch<SetStateAction<1 | 2 | 3 | 4>>;
     installStepsCount: 3 | 4;
-    selectRef: any;
+    selectRef: RefObject<HTMLDivElement | null>;
+    fileLabel: string;
     openSelect: EInstallOpenSelect;
     setOpenSelect: Dispatch<SetStateAction<EInstallOpenSelect>>;
     setInstallConfiguration: Dispatch<SetStateAction<EInstallConfigurationVariant>>;
@@ -37,10 +39,12 @@ interface IProps {
 }
 
 export const InstallerBoardHeader = ({
+    children,
     installStep,
     setInstallStep,
     installStepsCount,
     selectRef,
+    fileLabel,
     openSelect,
     setOpenSelect,
     setInstallConfiguration,
@@ -49,7 +53,7 @@ export const InstallerBoardHeader = ({
     installConfiguration,
 }: IProps) => {
     return (
-        <div className={styles.MainWrapper}>
+        <div className={styles.MainWrapper} data-step={installStep}>
             <div className={styles.TabsWrapper}>
                 {([1, 2, 3, 4] as const).slice(0, installStepsCount).map((step) => (
                     <button
@@ -63,7 +67,7 @@ export const InstallerBoardHeader = ({
                 ))}
             </div>
             <div className={styles.FileInfo} ref={selectRef}>
-                {installStep === 1 && <span className={styles.Label}>Shell</span>}
+                {installStep === 1 && <span className={styles.Label}>{fileLabel}</span>}
                 {installStep === 3 && <span className={styles.Label}>Build File</span>}
                 {installStep === 2 && (
                     <InstallerSelect
@@ -104,6 +108,7 @@ export const InstallerBoardHeader = ({
                     />
                 )}
             </div>
+            {children}
         </div>
     );
 };

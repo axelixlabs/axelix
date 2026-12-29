@@ -15,8 +15,10 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { ComposeIcon, DockerIcon, K8sIcon, ServerIcon } from "@/assets";
+import { CheckIcon, ChevronDownIcon, ComposeIcon, DockerIcon, K8sIcon, ServerIcon } from "@/assets";
 import { EInstallMethod, IInstallMethods } from "@/models";
+
+import { useEffect, useRef } from "react";
 
 import { AiInstallPrompt } from "../../../AiInstallPrompt";
 import { INSTALLATION_METHODS } from "../installationMethods";
@@ -48,12 +50,72 @@ const METHODS: IInstallMethods[] = [
 
 interface IProps {
     installMethod: EInstallMethod;
-    setInstallMethod: (method: EInstallMethod) => void;
+    setInstallMethod: (method: EInstallMethod, restart?: boolean) => void;
 }
 
 export const InstallerMethods = ({ installMethod, setInstallMethod }: IProps) => {
+    const picker = useRef<HTMLDetailsElement>(null);
+    const trigger = useRef<HTMLElement>(null);
+    const selected = METHODS.find(({ key }) => key === installMethod)!;
+
+    useEffect(() => {
+        const closeOutside = (event: Event) => {
+            const menu = picker.current;
+            if (menu?.open && !menu.contains(event.target as Node)) {
+                menu.open = false;
+            }
+        };
+        document.addEventListener("pointerdown", closeOutside);
+        document.addEventListener("focusin", closeOutside);
+        return () => {
+            document.removeEventListener("pointerdown", closeOutside);
+            document.removeEventListener("focusin", closeOutside);
+        };
+    }, []);
+
+    const closePicker = () => {
+        if (picker.current) {
+            picker.current.open = false;
+        }
+        trigger.current?.focus({ preventScroll: true });
+    };
+
     return (
         <aside className={styles.MainWrapper}>
+            <details
+                ref={picker}
+                className={styles.MethodPicker}
+                onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                        closePicker();
+                    }
+                }}
+            >
+                <summary ref={trigger} aria-label={`Installation method: ${selected.label}`}>
+                    {selected.label}
+                    <ChevronDownIcon aria-hidden="true" />
+                </summary>
+                <div className={styles.MethodList}>
+                    {METHODS.map(({ key, label, icon }) => (
+                        <button
+                            key={key}
+                            type="button"
+                            aria-pressed={key === installMethod}
+                            onClick={() => {
+                                if (key !== installMethod) {
+                                    setInstallMethod(key, true);
+                                }
+                                closePicker();
+                            }}
+                        >
+                            <span aria-hidden="true">{icon}</span>
+                            {label}
+                            {key === installMethod && <CheckIcon className={styles.Check} aria-hidden="true" />}
+                        </button>
+                    ))}
+                </div>
+            </details>
+
             {METHODS.map(({ key, icon, label }) => (
                 <button
                     key={key}

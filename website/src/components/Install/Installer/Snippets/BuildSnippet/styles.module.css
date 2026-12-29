@@ -85,3 +85,85 @@
         transform: none;
     }
 }
+
+@container (width < 840px) {
+    .Snippet {
+        padding-inline: 8px;
+    }
+
+    .MiniHead {
+        padding: 8px;
+        gap: 6px;
+    }
+
+    .MiniCode {
+        padding-inline: 8px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+}
+
+.BuildTool {
+    display: none;
+}
+
+@media (width <= 950px) {
+    .Snippet {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding-inline: 12px;
+        gap: 12px 8px;
+        align-items: center;
+    }
+
+    .Mini,
+    .MiniHead {
+        display: contents;
+    }
+
+    .Mini[data-selected="false"],
+    .MiniLabel {
+        display: none;
+    }
+
+    .BuildTool {
+        display: block;
+        position: relative;
+        max-width: 180px;
+        color: var(--axelix-green-100);
+
+        & select {
+            appearance: none;
+            width: 100%;
+            padding: 10px 24px 10px 8px;
+            border: none;
+            border-radius: 6px;
+            background-color: var(--axelix-green-900);
+            color: inherit;
+            font: 16px var(--axelix-font);
+        }
+
+        & svg {
+            position: absolute;
+            top: 50%;
+            right: 6px;
+            translate: 0 -50%;
+            width: 14px;
+            pointer-events: none;
+        }
+    }
+
+    .MiniCopy {
+        min-height: 40px;
+        padding-inline: 4px;
+        font-size: 14px;
+        color: var(--axelix-green-300);
+        border: none;
+    }
+
+    .MiniCode {
+        grid-column: 1 / -1;
+        border-top: 1px solid color-mix(in srgb, var(--axelix-green-400) 14%, transparent);
+        padding: 16px 0 0;
+    }
+}

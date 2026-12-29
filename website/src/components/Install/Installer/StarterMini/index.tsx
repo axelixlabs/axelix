@@ -15,24 +15,11 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { CopyIcon } from "@/assets";
 import { useAxelixVersion } from "@/hooks/useAxelixVersion";
 
-import { useRef, useState } from "react";
+import { BuildSnippets, IBuildToolProps } from "../Snippets/BuildSnippet";
 
-import { BuildSnippet } from "../Snippets/BuildSnippet";
-
-import styles from "./styles.module.css";
-
-interface IProps {
-    artifact: string;
-    activeSnippetRef: any;
-}
-
-export const StarterMini = ({ artifact, activeSnippetRef }: IProps) => {
-    const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
-    const timers = useRef<Array<ReturnType<typeof setTimeout> | null>>([null, null, null]);
-
+export const StarterMini = ({ artifact, buildTool, setBuildTool }: IBuildToolProps & { artifact: string }) => {
     const { version } = useAxelixVersion();
     const axelixActualVersion = version ?? "1.2.2";
 
@@ -55,46 +42,5 @@ export const StarterMini = ({ artifact, activeSnippetRef }: IProps) => {
         },
     ];
 
-    async function copy(idx: number, text: string) {
-        try {
-            await navigator.clipboard.writeText(text);
-            setCopiedIdx(idx);
-            if (timers.current[idx]) clearTimeout(timers.current[idx]!);
-            timers.current[idx] = setTimeout(() => setCopiedIdx(null), 1200);
-        } catch {
-            /* clipboard blocked */
-        }
-    }
-
-    return (
-        <>
-            <div
-                className={`${styles.Snippet} ${styles.Active}`}
-                ref={(el) => {
-                    activeSnippetRef.current = el;
-                }}
-            >
-                {blocks.map((b, i) => (
-                    <div key={b.label} className={styles.Mini}>
-                        <div className={styles.MiniHead}>
-                            <span className={styles.MiniLabel}>{b.label}</span>
-                            <button type="button" className={styles.MiniCopy} onClick={() => copy(i, b.code)}>
-                                {copiedIdx === i ? (
-                                    <span>Copied</span>
-                                ) : (
-                                    <>
-                                        <CopyIcon />
-                                        Copy
-                                    </>
-                                )}
-                            </button>
-                        </div>
-                        <pre className={styles.MiniCode}>
-                            <BuildSnippet code={b.code} language={b.label === "Maven" ? "xml" : "gradle"} />
-                        </pre>
-                    </div>
-                ))}
-            </div>
-        </>
-    );
+    return <BuildSnippets blocks={blocks} buildTool={buildTool} setBuildTool={setBuildTool} />;
 };

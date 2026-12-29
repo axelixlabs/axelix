@@ -15,7 +15,12 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
+import { ChevronDownIcon, CopyIcon } from "@/assets";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
+
 import styles from "../shared.module.css";
+
+import blockStyles from "./styles.module.css";
 
 interface IProps {
     code: string;
@@ -23,7 +28,7 @@ interface IProps {
 }
 
 // These patterns cover the Maven and Gradle examples shown by the installer.
-export const BuildSnippet = ({ code, language }: IProps) => {
+const BuildSnippet = ({ code, language }: IProps) => {
     const pattern =
         language === "xml" ? /(<\/?[\w.-]+>)/g : /("[^"\n]*"|'[^'\n]*'|\b(?:implementation|plugins|id|version)\b)/g;
 
@@ -42,5 +47,64 @@ export const BuildSnippet = ({ code, language }: IProps) => {
                 );
             })}
         </code>
+    );
+};
+
+interface IBlock {
+    label: string;
+    code: string;
+}
+
+export interface IBuildToolProps {
+    buildTool: string;
+    setBuildTool: (tool: string) => void;
+}
+
+const BuildBlock = ({ label, code, selected }: IBlock & { selected: boolean }) => {
+    const [copied, copy] = useCopyToClipboard();
+
+    return (
+        <div className={blockStyles.Mini} data-selected={selected}>
+            <div className={blockStyles.MiniHead}>
+                <span className={blockStyles.MiniLabel}>{label}</span>
+                <button type="button" className={blockStyles.MiniCopy} onClick={() => copy(code)}>
+                    {copied ? (
+                        "Copied"
+                    ) : (
+                        <>
+                            <CopyIcon />
+                            Copy
+                        </>
+                    )}
+                </button>
+            </div>
+            <pre className={blockStyles.MiniCode}>
+                <BuildSnippet code={code} language={label === "Maven" ? "xml" : "gradle"} />
+            </pre>
+        </div>
+    );
+};
+
+export const BuildSnippets = ({ blocks, buildTool, setBuildTool }: IBuildToolProps & { blocks: IBlock[] }) => {
+    return (
+        <div className={blockStyles.Snippet}>
+            <div className={blockStyles.BuildTool}>
+                <select
+                    aria-label="Build tool"
+                    value={buildTool}
+                    onChange={(event) => setBuildTool(event.target.value)}
+                >
+                    {blocks.map(({ label }) => (
+                        <option key={label} value={label}>
+                            {label.replace(" DSL", "")}
+                        </option>
+                    ))}
+                </select>
+                <ChevronDownIcon aria-hidden="true" />
+            </div>
+            {blocks.map((block) => (
+                <BuildBlock key={block.label} {...block} selected={block.label === buildTool} />
+            ))}
+        </div>
     );
 };

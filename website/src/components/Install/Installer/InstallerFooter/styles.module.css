@@ -6,8 +6,8 @@
     flex-wrap: wrap;
     margin-top: 32px;
 
-    @media (width <=540px) {
-        flex-direction: column;
+    @media (width <= 950px) {
+        display: none;
     }
 }
 
