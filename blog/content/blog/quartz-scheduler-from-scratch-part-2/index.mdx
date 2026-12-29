@@ -322,7 +322,7 @@ That's why I had to put `.storeDurably()` before `.build()`. If you tried the ex
 
 On my laptop, I can put a breakpoint in the `ImportJob` constructor and see who called it. On a test server, I'd like to pull up the list of Spring beans and see right there which ones made it into Quartz.
 
-Let me show you how to do that in [Axelix](https://github.com/axelixlabs/axelix). I'm the tech lead on the project, and we added Quartz support in [1.4.0](https://github.com/axelixlabs/axelix/releases/tag/v1.4.0). Everything I'll show you below is available for free under our open source license.
+Let me show you how to do that in [Axelix](https://github.com/axelixlabs/axelix). I'm the tech lead on the project, and we added the [Quartz dashboard](https://axelix.io/solutions/quartz-dashboard) in [1.4.0](https://github.com/axelixlabs/axelix/releases/tag/v1.4.0). Everything I'll show you below is available for free under our open source license.
 
 First, if you did put `@Component` on `ImportJob`, take it off again. We've seen why we don't need it.
 

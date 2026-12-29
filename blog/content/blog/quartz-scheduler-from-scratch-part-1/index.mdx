@@ -182,7 +182,7 @@ The scheduler takes the `orders-nightly` trigger, which is ready to run, from th
 
 Next, Quartz creates an instance of `ImportJob` (there are nuances when working with Spring here, we'll discuss them in the next articles), and a worker thread calls its `execute(ctx)`. That's the whole process at a high level.
 
-One more point that is important to state clearly: **Quartz by itself does not store the execution history of its Triggers, their results, etc**. For that, you need to write your own logic. Axelix stores the execution history (both scheduled and manual, unscheduled ones).
+One more point that is important to state clearly: **Quartz by itself does not store the execution history of its Triggers, their results, etc**. For that, you need to write your own logic. [Axelix](https://axelix.io/solutions/quartz-dashboard) stores the execution history (both scheduled and manual, unscheduled ones).
 
 ### JobStore. Where is the schedule stored?
 

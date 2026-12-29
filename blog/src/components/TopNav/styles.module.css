@@ -97,7 +97,16 @@
   border-radius: 10px;
   transition: background-color 0.2s;
 }
-.MenuLink:hover {
+span.MenuLink, span.MobileLink {
+  color: var(--ink-3);
+}
+.Soon {
+  margin-left: 8px;
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+a.MenuLink:hover {
   background: var(--bg);
 }
 .MenuLinkTitle {
@@ -235,7 +244,7 @@
   border-radius: 8px;
   transition: background-color 0.2s, color 0.2s;
 }
-.MobileLink:hover {
+a.MobileLink:hover {
   background: color-mix(in srgb, var(--c-green-100) 60%, transparent);
   color: var(--ink);
 }
@@ -268,5 +277,11 @@
   }
   .Burger {
     display: flex;
+  }
+}
+
+@media (1024px < width <= 1180px) {
+  .NavItem {
+    padding-inline: 6px;
   }
 }

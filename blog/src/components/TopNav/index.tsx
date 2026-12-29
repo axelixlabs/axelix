@@ -16,7 +16,7 @@ const ENTERPRISE_HREF = `${SITE_URL}/enterprise`;
 interface MenuLink {
   title: string;
   description: string;
-  href: string;
+  href?: string;
   internal?: boolean;
 }
 
@@ -39,6 +39,17 @@ const MENUS: Menu[] = [
       },
       { title: "Install", description: "Add Axelix to a Spring Boot service.", href: GET_STARTED_HREF },
       { title: "FAQ", description: "License, safety and platform support.", href: `${SITE_URL}/#faq` },
+    ],
+  },
+  {
+    key: "solutions",
+    label: "Solutions",
+    links: [
+      { title: "Quartz Dashboard", description: "Track failures and rerun Quartz jobs.", href: `${SITE_URL}/solutions/quartz-dashboard` },
+      { title: "Runtime Debugging", description: "Inspect running Spring Boot services." },
+      { title: "Scheduled Tasks", description: "Run @Scheduled tasks and see past runs.", href: `${SITE_URL}/solutions/scheduled-tasks` },
+      { title: "JPA & Hibernate", description: "Find costly queries and mappings." },
+      { title: "AI-assisted Debugging", description: "Inspect live services with MCP." },
     ],
   },
   {
@@ -69,7 +80,9 @@ const MenuLinkItem = ({ link, className, onClick, children }: {
   onClick: () => void;
   children: ReactNode;
 }) =>
-  link.internal ? (
+  !link.href ? (
+    <span className={className}>{children}</span>
+  ) : link.internal ? (
     <Link href={link.href} className={className} onClick={onClick}>
       {children}
     </Link>
@@ -172,6 +185,7 @@ const BurgerMenu = () => {
                 {links.map((link) => (
                   <MenuLinkItem key={link.title} link={link} className={styles.MobileLink} onClick={close}>
                     {link.title}
+                    {!link.href && <small className={styles.Soon}>Coming soon</small>}
                   </MenuLinkItem>
                 ))}
               </div>
@@ -273,7 +287,10 @@ export const TopNav = () => {
                         className={styles.MenuLink}
                         onClick={() => setOpenKey(null)}
                       >
-                        <span className={styles.MenuLinkTitle}>{link.title}</span>
+                        <span className={styles.MenuLinkTitle}>
+                          {link.title}
+                          {!link.href && <small className={styles.Soon}>Coming soon</small>}
+                        </span>
                         <span className={styles.MenuLinkDescription}>{link.description}</span>
                       </MenuLinkItem>
                     ))}
