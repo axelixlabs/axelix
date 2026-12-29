@@ -43,7 +43,9 @@ export const metadata: Metadata = {
         type: "website",
         siteName: "Axelix",
         url: QUARTZ_DASHBOARD_HREF,
-        images: [{ url: dashboard, width: 1612, height: 967, alt: "Quartz job execution history in Axelix" }],
+        images: [
+            { url: "/solutions/quartz-management-og.png", width: 1200, height: 630, alt: "Axelix Quartz Management" },
+        ],
     },
 };
 
