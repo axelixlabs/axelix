@@ -1,28 +1,28 @@
 ---
 title: AXLX-1201. Spring beans have a circular dependency
-description: "How a Spring bean can cache incomplete data during initialization and return incorrect results long after startup."
+description: "How a circular dependency can leave a bean using incomplete data long after startup."
 ---
 
 <UpcomingReleaseNotice />
 
-`AXLX-1201` describes a circular dependency between Spring beans. A cycle forms when a bean's chain of
-dependencies leads back to that same bean. The cycle can exist even when the application starts successfully.
+`AXLX-1201` describes a cycle in which a Spring bean depends on itself through one or more
+other beans. Spring Boot has disabled circular references by default since 2.6. In applications
+that allow them, Spring can resolve some cycles by injecting a bean before it finishes initializing.
 
 ## Why it matters
 
-**TL;DR** A bean in a cycle can cache incomplete data before another bean finishes initializing and
-keep returning incorrect results after startup.
+**TL;DR** A bean that reads a partially initialized dependency can cache the wrong values for the
+life of the application.
 
 | Category | Concern | Severity |
 |---|---|---|
 | Spring Boot | Reliability | 3 (Moderate) |
 
-Shipping should cost $5 for standard addresses and $15 for remote areas. The store's delivery page
-lists the right rates, but checkout quotes $5 for both. The store loses $10 on each remote shipment.
+A store charges $5 for standard delivery and $15 for remote areas. Its delivery page lists the
+zones from `ShippingService`. At checkout, the same service asks `RateCalculator` for a quote.
 
-`ShippingService` lists the delivery zones and delegates quotes to `RateCalculator`. To avoid scanning
-every zone on each request, the calculator builds a postal code index from the service's list.
-That creates the cycle `ShippingService → RateCalculator → ShippingService`.
+The calculator indexes the zones by postal code once at startup so it can quote a rate without
+scanning the list on every request. It gets that list from `ShippingService`, completing the cycle.
 
 ```java
 record Zone(String name, Set<String> postalCodes, int rate) {}
@@ -73,44 +73,69 @@ class RateCalculator {
 }
 ```
 
-Spring Boot disables circular references by default. This example applies to a service that already
-sets `spring.main.allow-circular-references=true`. If Spring starts creating `ShippingService` first,
-for example to supply a checkout controller, the following happens.
+This example assumes the service already sets `spring.main.allow-circular-references=true`.
+If Spring starts creating `ShippingService` first, it needs a calculator before it can call
+`loadZones()`.
 
-1. Spring injects the partially initialized `ShippingService` into `RateCalculator`.
-   `indexRates()` sees an empty list and adds no rates.
-2. Spring injects the calculator into `ShippingService` and calls `loadZones()`. The delivery page can
-   now list every zone. The calculator never rebuilds its index.
+1. Spring creates `RateCalculator` and injects the unfinished `ShippingService` into it.
+   `indexRates()` reads the empty list and builds an empty index.
+2. Spring injects the calculator into `ShippingService` and calls `loadZones()`. The delivery page
+   now lists both rates, but the calculator never rebuilds its index.
 
-Checkout now falls back to $5 for every postal code. If Spring starts creating `RateCalculator` first,
-the zones load before it builds the index. That order can hide the bug in tests.
+Every lookup falls back to $5. A standard delivery costs exactly what the customer expects,
+while the store loses $10 on each remote shipment. Tests that create `RateCalculator` first can
+miss the problem entirely because `loadZones()` then runs before `indexRates()`.
 
 ## What to change
 
-Move the zone list into a separate bean that both classes can use.
+Give the calculator the repository directly and let it own both the zone list and the index.
+The service can still offer the same two operations.
 
 ```java
 @Service
-class ZoneCatalog {
+class RateCalculator {
 
     private final List<Zone> zones;
 
-    ZoneCatalog(ZoneRepository repository) {
+    private final Map<String, Integer> rates = new HashMap<>();
+
+    RateCalculator(ZoneRepository repository) {
         zones = List.copyOf(repository.findAll());
+        for (Zone zone : zones) {
+            zone.postalCodes().forEach(code -> rates.put(code, zone.rate()));
+        }
     }
 
     List<Zone> zones() {
         return zones;
     }
+
+    int quote(String postalCode) {
+        return rates.getOrDefault(postalCode, 5);
+    }
+}
+
+@Service
+class ShippingService {
+
+    private final RateCalculator rates;
+
+    ShippingService(RateCalculator rates) {
+        this.rates = rates;
+    }
+
+    List<Zone> zones() {
+        return rates.zones();
+    }
+
+    int quote(String postalCode) {
+        return rates.quote(postalCode);
+    }
 }
 ```
 
-In `ShippingService`, replace the repository, zone list, and `loadZones()` with a `ZoneCatalog` dependency.
-Return `catalog.zones()` from `zones()`. In `RateCalculator`, inject `ZoneCatalog` in place of
-`ShippingService` and build the index from `catalog.zones()`.
-
-The catalog loads the zones before the calculator builds its index. Checkout now quotes $15 for
-remote addresses and $5 for standard addresses, whichever bean Spring starts creating first.
+The calculator now loads the zones before indexing them, whichever bean Spring creates first.
+Checkout quotes $15 for remote addresses and $5 for standard ones.
 
 ## See also
 
