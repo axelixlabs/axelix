@@ -15,7 +15,7 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { ISpringBatchJob } from "@/models";
+import type { ISpringBatchItemCounts, ISpringBatchJob } from "@/models";
 
 export const filterSpringBatchJobs = (jobs: ISpringBatchJob[], search: string): ISpringBatchJob[] => {
     const formattedSearch = search.toLowerCase().trim();
@@ -24,3 +24,8 @@ export const filterSpringBatchJobs = (jobs: ISpringBatchJob[], search: string): 
 };
 
 export const abbreviatePackages = (className: string): string => className.replace(/(\w)\w*\./g, "$1.");
+
+export const formatItemCounts = (
+    { readCount, writeCount, skipCount }: Pick<ISpringBatchItemCounts, "readCount" | "writeCount" | "skipCount">,
+    language: string,
+): string => [readCount, writeCount, skipCount].map((count) => count.toLocaleString(language)).join(" / ");

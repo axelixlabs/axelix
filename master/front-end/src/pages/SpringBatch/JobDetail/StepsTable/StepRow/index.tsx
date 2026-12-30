@@ -20,6 +20,7 @@ import { useTranslation } from "react-i18next";
 import { StyledTag } from "@/components";
 import { ESpringBatchStepType, type ISpringBatchStep } from "@/models";
 
+import shared from "../../../shared.module.css";
 import styles from "../styles.module.css";
 
 interface IProps {
@@ -38,13 +39,13 @@ export const StepRow = ({ step }: IProps) => {
         <tr>
             <td className={styles.StepName}>{step.name}</td>
             <td>
-                <StyledTag color={TYPE_TAG_COLORS[step.type]} className={styles.Chip}>
+                <StyledTag color={TYPE_TAG_COLORS[step.type]} className={shared.Chip}>
                     {t(`SpringBatch.stepType.${step.type}`)}
                 </StyledTag>
             </td>
             <td className={styles.Code}>{step.startLimit ?? t("SpringBatch.unlimited")}</td>
             <td>
-                <StyledTag className={`${styles.Chip} ${styles.Code}`}>{String(step.allowStartIfComplete)}</StyledTag>
+                <StyledTag className={`${shared.Chip} ${styles.Code}`}>{String(step.allowStartIfComplete)}</StyledTag>
             </td>
         </tr>
     );

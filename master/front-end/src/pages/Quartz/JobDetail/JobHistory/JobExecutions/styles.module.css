@@ -4,7 +4,7 @@
 }
 
 .Grid {
-    grid-template-columns: 170px 90px 100px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
+    grid-template-columns: 150px 110px 100px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
 }
 
 .Mono {

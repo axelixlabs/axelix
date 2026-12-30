@@ -15,7 +15,6 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { Space } from "antd";
 import { useTranslation } from "react-i18next";
 
 import { Copy, StyledTag } from "@/components";
@@ -26,7 +25,6 @@ import { BeanName } from "../../BeanName";
 
 import { JobBehaviorPopover } from "./JobBehaviorPopover";
 import { LaunchJobButton } from "./LaunchJobButton";
-import { StopJobButton } from "./StopJobButton";
 import styles from "./styles.module.css";
 
 interface IProps {
@@ -51,10 +49,7 @@ export const JobHeader = ({ job, onChange }: IProps) => {
                 </div>
             </div>
             <div className={styles.Controls}>
-                <Space.Compact>
-                    <JobBehaviorPopover job={job} />
-                    <StopJobButton job={job} onChange={onChange} />
-                </Space.Compact>
+                <JobBehaviorPopover job={job} />
                 <LaunchJobButton job={job} onChange={onChange} />
             </div>
         </div>

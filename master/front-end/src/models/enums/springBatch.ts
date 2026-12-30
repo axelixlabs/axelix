@@ -34,12 +34,25 @@ export enum ESpringBatchStepType {
 }
 
 /**
- * The status of a running job execution, named after the Spring Batch BatchStatus constants.
+ * The status of a job or step execution, named after the Spring Batch BatchStatus constants.
  */
 export enum ESpringBatchStatus {
+    COMPLETED = "COMPLETED",
     STARTING = "STARTING",
     STARTED = "STARTED",
     STOPPING = "STOPPING",
+    STOPPED = "STOPPED",
+    FAILED = "FAILED",
+    ABANDONED = "ABANDONED",
+    UNKNOWN = "UNKNOWN",
+}
+
+/**
+ * How a Spring Batch job execution was launched.
+ */
+export enum ESpringBatchLaunchType {
+    MANUAL = "MANUAL",
+    EXECUTE = "EXECUTE",
 }
 
 /**

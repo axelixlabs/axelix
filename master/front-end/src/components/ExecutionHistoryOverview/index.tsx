@@ -26,11 +26,12 @@ interface IProps {
     executions: IExecutionHistoryRecord[];
     enabled: boolean;
     durationHint: string;
+    successLabel?: string;
 }
 
-export const ExecutionHistoryOverview = ({ summary, executions, enabled, durationHint }: IProps) => (
+export const ExecutionHistoryOverview = ({ summary, executions, enabled, durationHint, successLabel }: IProps) => (
     <div className={styles.Panel}>
         <ExecutionStats summary={summary} enabled={enabled} />
-        {summary && <DurationChart executions={executions} durationHint={durationHint} />}
+        {summary && <DurationChart executions={executions} durationHint={durationHint} successLabel={successLabel} />}
     </div>
 );

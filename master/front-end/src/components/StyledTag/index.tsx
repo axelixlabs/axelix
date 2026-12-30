@@ -29,6 +29,7 @@ interface IProps {
     onClose?: () => void;
 }
 
+// TODO: Add size="small" and remove the Chip class from the shared.module.css of Quartz and Spring Batch
 export const StyledTag = ({ children, color, className, closeIcon, variant = "outlined", onClose }: IProps) => {
     return (
         <>

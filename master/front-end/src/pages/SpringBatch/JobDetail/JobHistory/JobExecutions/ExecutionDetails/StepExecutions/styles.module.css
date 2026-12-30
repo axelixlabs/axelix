@@ -1,0 +1,27 @@
+.MainWrapper {
+    overflow: hidden;
+    border: 1px solid var(--axelix-grey-200);
+    border-radius: var(--axelix-border-radius-large);
+}
+
+.Grid {
+    grid-template-columns: minmax(0, 3fr) 110px minmax(0, 2.2fr) minmax(80px, 1.4fr) minmax(80px, 1.4fr);
+}
+
+.Details {
+    background-color: var(--axelix-grey-50);
+    border-top: 1px solid var(--axelix-grey-100);
+}
+
+.StepInfo {
+    padding-top: var(--axelix-space-2);
+}
+
+.Mono {
+    font-family: var(--axelix-font-family-code);
+    overflow-wrap: anywhere;
+}
+
+.Name {
+    font-weight: var(--axelix-font-weight-semibold);
+}

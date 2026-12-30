@@ -1,0 +1,54 @@
+.Trigger {
+    display: flex;
+    max-width: 100%;
+    cursor: pointer;
+}
+
+.Tag.Tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--axelix-space-1);
+    min-width: 0;
+    font-family: var(--axelix-font-family-code);
+}
+
+.StepName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.Title {
+    color: var(--axelix-grey-400);
+}
+
+.Steps {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--axelix-space-2);
+    max-height: 252px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--axelix-grey-500) transparent;
+    font-family: var(--axelix-font-family-code);
+    font-size: var(--axelix-font-size-caption);
+}
+
+.Step {
+    display: flex;
+    align-items: baseline;
+    column-gap: var(--axelix-space-2);
+    overflow-wrap: anywhere;
+}
+
+.Step::before {
+    content: "";
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--axelix-blue-500);
+}

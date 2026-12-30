@@ -77,6 +77,7 @@ export const JobHistory = ({ job, onChange }: IProps) => {
                 executions={executions.slice(0, DURATION_CHART_RUNS)}
                 enabled
                 durationHint={t("SpringBatch.durationHint")}
+                successLabel={t("SpringBatch.completed")}
             />
             {summary ? (
                 <>

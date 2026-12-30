@@ -1,0 +1,6 @@
+.Chip.Chip {
+    margin-inline-end: 0;
+    padding: 0 6px;
+    font-size: var(--axelix-font-size-caption);
+    line-height: var(--axelix-line-height-normal);
+}

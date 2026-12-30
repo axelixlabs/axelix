@@ -16,6 +16,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import type { EQuartzLaunchType } from "../enums/quartz";
+import type { ESpringBatchLaunchType } from "../enums/springBatch";
 
 export interface IExecutionHistorySummary {
     /**
@@ -84,9 +85,9 @@ export interface IExecutionHistoryRecord {
     success: boolean;
 
     /**
-     * How Quartz launched the execution, when applicable
+     * How Quartz or Spring Batch launched the execution, when applicable
      */
-    type?: EQuartzLaunchType;
+    type?: EQuartzLaunchType | ESpringBatchLaunchType;
 
     /**
      * The simple name of the class of the exception, null when the execution succeeded

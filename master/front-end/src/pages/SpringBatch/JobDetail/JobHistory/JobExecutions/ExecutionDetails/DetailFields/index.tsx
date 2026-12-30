@@ -26,18 +26,27 @@ interface IDetailField {
 }
 
 interface IProps {
+    title: string;
     fields: IDetailField[];
+    emptyText?: string;
 }
 
-export const DetailFields = ({ fields }: IProps) => {
+export const DetailFields = ({ title, fields, emptyText }: IProps) => {
     return (
-        <dl className={styles.Fields}>
-            {fields.map(({ label, value, highlighted }, index) => (
-                <div key={index} className={styles.Field}>
-                    <dt className={`TextCaps ${styles.Label}`}>{label}</dt>
-                    <dd className={`${styles.Value} ${highlighted ? styles.Highlighted : ""}`}>{value}</dd>
-                </div>
-            ))}
-        </dl>
+        <section>
+            <h4 className={styles.Title}>{title}</h4>
+            {fields.length > 0 ? (
+                <dl className={styles.Fields}>
+                    {fields.map(({ label, value, highlighted }, index) => (
+                        <div key={index} className={styles.Field}>
+                            <dt className={`TextCaps ${styles.Label}`}>{label}</dt>
+                            <dd className={`${styles.Value} ${highlighted ? styles.Highlighted : ""}`}>{value}</dd>
+                        </div>
+                    ))}
+                </dl>
+            ) : (
+                emptyText
+            )}
+        </section>
     );
 };

@@ -18,8 +18,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ExecutionsHeader, ExecutionsTable, type TExecutionResultFilter } from "@/components";
-import type { ISpringBatchJobExecutionRecord } from "@/models";
+import { ExecutionsHeader, ExecutionsTable, MultiSelectFilter, type TExecutionResultFilter } from "@/components";
+import { ESpringBatchLaunchType, type ISpringBatchJobExecutionRecord } from "@/models";
 
 import { ExecutionCells } from "./ExecutionCells";
 import { ExecutionDetails } from "./ExecutionDetails";
@@ -34,29 +34,48 @@ export const JobExecutions = ({ executions }: IProps) => {
 
     const [page, setPage] = useState(1);
     const [filter, setFilter] = useState<TExecutionResultFilter>("all");
+    const [launchTypes, setLaunchTypes] = useState<ESpringBatchLaunchType[]>([]);
 
-    const failedExecutions = executions.filter(({ success }) => !success);
+    const filteredExecutions = executions.filter(({ type }) => launchTypes.length === 0 || launchTypes.includes(type));
+    const failedExecutions = filteredExecutions.filter(({ success }) => !success);
 
     return (
         <div className={styles.MainWrapper}>
             <ExecutionsHeader
                 filter={filter}
-                total={executions.length}
+                total={filteredExecutions.length}
                 failed={failedExecutions.length}
                 onFilterChange={(next) => {
                     setFilter(next);
                     setPage(1);
                 }}
+                filters={
+                    <MultiSelectFilter
+                        label={t("ExecutionHistory.launchType")}
+                        allLabel={t("SpringBatch.allLaunchTypes")}
+                        options={Object.values(ESpringBatchLaunchType).map((launchType) => ({
+                            value: launchType,
+                            label: t(`ExecutionHistory.launchTypes.${launchType}`),
+                        }))}
+                        selected={launchTypes}
+                        onChange={(next) => {
+                            setLaunchTypes(next);
+                            setPage(1);
+                        }}
+                        hideSelectedTags
+                    />
+                }
             />
             <ExecutionsTable
-                executions={filter === "failed" ? failedExecutions : executions}
+                executions={filter === "failed" ? failedExecutions : filteredExecutions}
                 page={page}
                 onPageChange={setPage}
                 columns={[
                     t("ExecutionHistory.startedFinished"),
                     t("ExecutionHistory.duration"),
+                    t("ExecutionHistory.launchType"),
                     t("ExecutionHistory.instance"),
-                    t("ExecutionHistory.result"),
+                    t("SpringBatch.status"),
                 ]}
                 gridClassName={styles.Grid}
                 renderCells={(execution) => <ExecutionCells execution={execution} />}

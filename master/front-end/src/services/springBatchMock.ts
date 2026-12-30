@@ -17,6 +17,7 @@
  */
 import {
     ESpringBatchJobType,
+    ESpringBatchLaunchType,
     ESpringBatchParameterType,
     ESpringBatchStatus,
     ESpringBatchStepType,
@@ -28,6 +29,7 @@ import {
     type ISpringBatchJobsResponseBody,
     type ISpringBatchLaunchRequestBody,
     type ISpringBatchStep,
+    type ISpringBatchStepExecution,
 } from "@/models";
 
 const runId = (value: number): ISpringBatchJobParameter => ({
@@ -56,7 +58,7 @@ const secondsAgo = (seconds: number): string => new Date(Date.now() - seconds * 
 const runningExecution = (
     executionId: number,
     startedSecondsAgo: number,
-    stepName: string,
+    runningStepNames: string[],
     readCount: number,
     writeCount: number,
     updatedSecondsAgo: number,
@@ -64,8 +66,8 @@ const runningExecution = (
     executionId: executionId,
     status: ESpringBatchStatus.STARTED,
     startedAt: secondsAgo(startedSecondsAgo),
-    currentStep: {
-        name: stepName,
+    runningStepNames: runningStepNames,
+    progress: {
         readCount: readCount,
         writeCount: writeCount,
         skipCount: 0,
@@ -84,6 +86,12 @@ const taskletStep = (name: string): ISpringBatchStep => ({
     ...chunkStep(name),
     type: ESpringBatchStepType.TASKLET,
 });
+
+const twentySteps = (firstSteps: ISpringBatchStep[], lastStep: ISpringBatchStep): ISpringBatchStep[] => [
+    ...firstSteps,
+    ...Array.from({ length: 19 - firstSteps.length }, (_, index) => chunkStep(`processPartition${index + 1}Step`)),
+    lastStep,
+];
 
 const SIMPLE_JOB = {
     className: "org.springframework.batch.core.job.SimpleJob",
@@ -106,14 +114,16 @@ const jobs: ISpringBatchJob[] = [
         beanName: "settlementJob",
         successRate: 92,
         validator: "DefaultJobParametersValidator",
-        steps: [
-            chunkStep("loadTransactionsStep"),
-            { ...chunkStep("settleStep"), startLimit: 3 },
-            { ...taskletStep("notifyStep"), allowStartIfComplete: true },
-            chunkStep("reconcileStep"),
-            chunkStep("exportReportStep"),
+        steps: twentySteps(
+            [
+                chunkStep("loadTransactionsStep"),
+                { ...chunkStep("settleStep"), startLimit: 3 },
+                { ...taskletStep("notifyStep"), allowStartIfComplete: true },
+                chunkStep("reconcileStep"),
+                chunkStep("exportReportStep"),
+            ],
             taskletStep("cleanupTempStep"),
-        ],
+        ),
         nextParameters: [
             date("2026-12-18"),
             runId(413),
@@ -137,7 +147,7 @@ const jobs: ISpringBatchJob[] = [
         name: "invoiceGenerationJob",
         beanName: "com.axelixlabs.playground.batch.InvoiceJobConfig",
         successRate: 100,
-        steps: [chunkStep("collectUsageStep"), chunkStep("renderInvoicesStep")],
+        steps: twentySteps([chunkStep("collectUsageStep")], chunkStep("renderInvoicesStep")),
         nextParameters: [runId(97)],
         runningExecutions: [],
     },
@@ -158,22 +168,28 @@ const jobs: ISpringBatchJob[] = [
         successRate: 100,
         steps: [chunkStep("readOrdersStep"), chunkStep("enrichOrdersStep")],
         nextParameters: [runId(2918)],
-        runningExecutions: [runningExecution(3105, 192, "enrichOrdersStep", 5400, 5200, 5)],
+        runningExecutions: [runningExecution(3105, 192, ["enrichOrdersStep"], 5400, 5200, 5)],
     },
     {
         ...FLOW_JOB,
         name: "paymentReconciliationJob",
         beanName: "org.springframework.boot.autoconfigure.batch.BatchAutoConfiguration$ReconciliationConfiguration",
         successRate: 96,
-        steps: [
-            taskletStep("fetchBankStatementsStep"),
-            chunkStep("matchPaymentsStep"),
+        steps: twentySteps(
+            [taskletStep("fetchBankStatementsStep"), chunkStep("matchPaymentsStep")],
             chunkStep("reportMismatchesStep"),
-        ],
+        ),
         nextParameters: [runId(414)],
         runningExecutions: [
-            runningExecution(413, 8, "fetchBankStatementsStep", 0, 0, 2),
-            runningExecution(412, 46, "matchPaymentsStep", 4600, 4580, 3),
+            runningExecution(413, 8, ["fetchBankStatementsStep"], 0, 0, 2),
+            runningExecution(
+                412,
+                46,
+                ["matchPaymentsStep", ...Array.from({ length: 17 }, (_, index) => `processPartition${index + 1}Step`)],
+                4600,
+                4580,
+                3,
+            ),
         ],
     },
     {
@@ -181,7 +197,7 @@ const jobs: ISpringBatchJob[] = [
         name: "userSyncJob",
         beanName: "userSyncJob",
         successRate: 93.75,
-        steps: [chunkStep("readLdapUsersStep"), chunkStep("updateProfilesStep")],
+        steps: twentySteps([chunkStep("readLdapUsersStep")], chunkStep("updateProfilesStep")),
         nextParameters: [runId(77)],
         runningExecutions: [],
     },
@@ -201,7 +217,7 @@ const jobs: ISpringBatchJob[] = [
         className: "com.axelixlabs.playground.batch.PartitionedExportJob",
         type: ESpringBatchJobType.OTHER,
         successRate: 100,
-        steps: [chunkStep("exportLedgerStep"), taskletStep("writeArchiveStep")],
+        steps: twentySteps([chunkStep("exportLedgerStep")], taskletStep("writeArchiveStep")),
         nextParameters: [runId(41)],
         runningExecutions: [],
     },
@@ -228,7 +244,7 @@ const jobs: ISpringBatchJob[] = [
             runningExecution(
                 5,
                 266_400,
-                "synchronizeCustomerTransactionsWithRegionalDataWarehousePartitionsStep",
+                ["synchronizeCustomerTransactionsWithRegionalDataWarehousePartitionsStep"],
                 128_456_789_000,
                 128_456_123_000,
                 7200,
@@ -242,6 +258,62 @@ const DAY = 24 * 60 * MINUTE;
 
 const INTERRUPTED = { errorType: "JobInterruptedException", errorMessage: "Stopped" };
 
+const getStatus = (errorType?: string | null): ESpringBatchStatus => {
+    if (!errorType) {
+        return ESpringBatchStatus.COMPLETED;
+    }
+
+    return errorType === INTERRUPTED.errorType ? ESpringBatchStatus.STOPPED : ESpringBatchStatus.FAILED;
+};
+
+const getLaunchType = (executionId: number): ESpringBatchLaunchType =>
+    executionId % 6 === 0 ? ESpringBatchLaunchType.MANUAL : ESpringBatchLaunchType.EXECUTE;
+
+const splitEvenly = (total: number, parts: number, index: number): number =>
+    Math.floor(total / parts) + (index < total % parts ? 1 : 0);
+
+const withStepExecutions = (
+    execution: Omit<ISpringBatchJobExecutionRecord, "stepExecutions">,
+    steps: ISpringBatchStep[],
+    firstStepName = steps[0].name,
+): ISpringBatchJobExecutionRecord => {
+    const { stepName, startedAt, durationMillis, itemCounts, success, errorType, attempt } = execution;
+    const names = steps.map(({ name }) => name);
+    const reachedSteps = steps.slice(names.indexOf(firstStepName), names.indexOf(stepName!) + 1);
+    const chunkSteps = reachedSteps.filter(({ type }) => type === ESpringBatchStepType.CHUNK);
+    const itemSteps = chunkSteps.length > 0 ? chunkSteps : reachedSteps;
+    const stepDuration = Math.floor(durationMillis / reachedSteps.length);
+
+    return {
+        ...execution,
+        stepExecutions: reachedSteps.map((step, index): ISpringBatchStepExecution => {
+            const itemIndex = itemSteps.indexOf(step);
+            const readCount = itemIndex < 0 ? 0 : splitEvenly(itemCounts.readCount, itemSteps.length, itemIndex);
+            const skipCount = itemIndex === itemSteps.length - 1 ? itemCounts.skipCount : 0;
+            const last = index === reachedSteps.length - 1;
+            const status = getStatus(last ? errorType : null);
+
+            return {
+                name: step.name,
+                startedAt: new Date(new Date(startedAt).getTime() + index * stepDuration).toISOString(),
+                durationMillis: stepDuration,
+                status: status,
+                success: success || !last,
+                exitCode: status,
+                attempt: step.name === firstStepName ? attempt : 1,
+                itemCounts: {
+                    readCount: readCount,
+                    writeCount: readCount - skipCount,
+                    skipCount: skipCount,
+                    filterCount: 0,
+                    commitCount: splitEvenly(itemCounts.commitCount, reachedSteps.length, index),
+                    rollbackCount: last ? itemCounts.rollbackCount : 0,
+                },
+            };
+        }),
+    };
+};
+
 const executionRecord = (
     executionId: number,
     startedAt: string,
@@ -253,15 +325,19 @@ const executionRecord = (
     const readCount = Math.round(durationMillis / 10);
     const skipCount = executionId % 5 === 0 ? 3 : 0;
 
-    return {
+    const status = getStatus(failure?.errorType);
+
+    const execution = {
         executionId: executionId,
+        status: status,
+        type: getLaunchType(executionId),
         jobInstanceId: executionId,
         createdAt: new Date(new Date(startedAt).getTime() - 40 * (executionId % 4)).toISOString(),
         attempt: 1,
         attemptCount: 1,
         restartOf: null,
         stepCount: steps.length,
-        failedStepCount: failure && failure.errorType !== INTERRUPTED.errorType ? 1 : 0,
+        failedStepCount: status === ESpringBatchStatus.FAILED ? 1 : 0,
         parameters: nextParameters.map((parameter) => {
             if (parameter.name === "run.id") {
                 return runId(executionId);
@@ -283,10 +359,12 @@ const executionRecord = (
         durationMillis: durationMillis,
         success: !failure,
         stepName: stepName,
-        exitCode: failure ? "FAILED" : "COMPLETED",
+        exitCode: status,
         errorType: failure?.errorType ?? null,
         errorMessage: failure?.errorMessage ?? null,
     };
+
+    return withStepExecutions(execution, steps);
 };
 
 const finishedExecutions = (
@@ -314,9 +392,8 @@ const histories: Record<string, ISpringBatchJobExecutionRecord[]> = {
         errorMessage: "Deadlock found when trying to get lock; try restarting transaction",
     }).map((execution, index, executions) => {
         if (index === 3) {
-            const { executionId, jobInstanceId, startedAt, parameters } = executions[4];
-
-            return {
+            const { executionId, jobInstanceId, startedAt, parameters, stepName } = executions[4];
+            const restart = {
                 ...execution,
                 jobInstanceId: jobInstanceId,
                 parameters: parameters,
@@ -324,6 +401,8 @@ const histories: Record<string, ISpringBatchJobExecutionRecord[]> = {
                 attemptCount: 2,
                 restartOf: { executionId: executionId, startedAt: startedAt },
             };
+
+            return withStepExecutions(restart, jobs[0].steps, stepName!);
         }
 
         if (index === 4) {
@@ -331,12 +410,15 @@ const histories: Record<string, ISpringBatchJobExecutionRecord[]> = {
         }
 
         return index === 5
-            ? {
-                  ...execution,
-                  stepName: "notifyStep",
-                  errorType: "SocketTimeoutException",
-                  errorMessage: "Read timed out",
-              }
+            ? withStepExecutions(
+                  {
+                      ...execution,
+                      stepName: "notifyStep",
+                      errorType: "SocketTimeoutException",
+                      errorMessage: "Read timed out",
+                  },
+                  jobs[0].steps,
+              )
             : execution;
     }),
     customerReportJob: finishedExecutions(30, "2026-12-18T13:30:00", 7 * DAY, 41, "buildReportStep").map(
@@ -438,19 +520,8 @@ export const getMockJobs = (): ISpringBatchJobsResponseBody => structuredClone({
 export const launchMockJob = ({ beanName, parameters }: ISpringBatchLaunchRequestBody): void => {
     const job = jobs.find((item) => item.beanName === beanName)!;
 
-    job.runningExecutions.unshift(runningExecution(Date.now(), 0, job.steps[0].name, 0, 0, 0));
+    job.runningExecutions.unshift(runningExecution(Date.now(), 0, [job.steps[0].name], 0, 0, 0));
     job.nextParameters = parameters.map((parameter) =>
         parameter.name === "run.id" ? runId(Number(parameter.value) + 1) : parameter,
     );
-};
-
-export const stopMockExecution = (stoppedId: number): void => {
-    const job = jobs.find(({ runningExecutions }) =>
-        runningExecutions.some(({ executionId }) => executionId === stoppedId),
-    )!;
-    const { startedAt, currentStep } = job.runningExecutions.find(({ executionId }) => executionId === stoppedId)!;
-
-    job.runningExecutions = job.runningExecutions.filter(({ executionId }) => executionId !== stoppedId);
-    histories[job.beanName].unshift(executionRecord(stoppedId, startedAt, MINUTE, currentStep!.name, INTERRUPTED));
-    job.successRate = getMockJobHistory(job.beanName).summary!.successRate;
 };

@@ -17,6 +17,7 @@
  */
 import type {
     ESpringBatchJobType,
+    ESpringBatchLaunchType,
     ESpringBatchParameterType,
     ESpringBatchStatus,
     ESpringBatchStepType,
@@ -43,10 +44,9 @@ export interface ISpringBatchJobParameter {
 }
 
 /**
- * The step a running Spring Batch job execution is currently at
+ * The progress of a running Spring Batch job execution
  */
-export interface ISpringBatchCurrentStep {
-    name: string;
+export interface ISpringBatchExecutionProgress {
     readCount: number;
     writeCount: number;
 
@@ -56,7 +56,7 @@ export interface ISpringBatchCurrentStep {
     skipCount: number;
 
     /**
-     * The last time the step saved its progress, in ISO-8601 format
+     * The last time the execution saved its progress, in ISO-8601 format
      */
     lastUpdatedAt: string;
 }
@@ -74,9 +74,15 @@ export interface ISpringBatchJobExecution {
     startedAt: string;
 
     /**
+     * The names of the steps running right now, several when the steps run in parallel, empty when the execution has
+     * not reached the first step yet
+     */
+    runningStepNames: string[];
+
+    /**
      * Null when the execution has not reached the first step yet
      */
-    currentStep: ISpringBatchCurrentStep | null;
+    progress: ISpringBatchExecutionProgress | null;
 }
 
 /**
@@ -173,7 +179,7 @@ export interface ISpringBatchRestartedExecution {
 }
 
 /**
- * The item counters of a job execution, summed up over its steps by the server
+ * The item counters of a job or a step execution
  */
 export interface ISpringBatchItemCounts {
     /**
@@ -208,6 +214,51 @@ export interface ISpringBatchItemCounts {
 }
 
 /**
+ * An execution of a step within a finished job execution
+ */
+export interface ISpringBatchStepExecution {
+    /**
+     * The name of the step
+     */
+    name: string;
+
+    /**
+     * The start time in ISO-8601 format
+     */
+    startedAt: string;
+
+    /**
+     * The duration of the step in milliseconds
+     */
+    durationMillis: number;
+
+    /**
+     * The status the step finished with
+     */
+    status: ESpringBatchStatus;
+
+    /**
+     * Whether the step succeeded
+     */
+    success: boolean;
+
+    /**
+     * The exit code of the step, COMPLETED unless the step failed, was stopped or sets a custom one
+     */
+    exitCode: string;
+
+    /**
+     * The ordinal number of the step start within the job instance, starting from 1
+     */
+    attempt: number;
+
+    /**
+     * The item counters of the step
+     */
+    itemCounts: ISpringBatchItemCounts;
+}
+
+/**
  * A finished execution of a Spring Batch job
  */
 export interface ISpringBatchJobExecutionRecord extends IExecutionHistoryRecord {
@@ -215,6 +266,16 @@ export interface ISpringBatchJobExecutionRecord extends IExecutionHistoryRecord 
      * The id Spring Batch assigned to the execution
      */
     executionId: number;
+
+    /**
+     * The status the execution finished with
+     */
+    status: ESpringBatchStatus;
+
+    /**
+     * MANUAL when launched from Axelix, EXECUTE when launched by the application itself
+     */
+    type: ESpringBatchLaunchType;
 
     /**
      * The id of the job instance, shared by the first execution and its restarts
@@ -262,12 +323,17 @@ export interface ISpringBatchJobExecutionRecord extends IExecutionHistoryRecord 
     itemCounts: ISpringBatchItemCounts;
 
     /**
+     * The executions of the steps the job reached, in the order they started
+     */
+    stepExecutions: ISpringBatchStepExecution[];
+
+    /**
      * The name of the last step the execution reached, null when it ended before the first step
      */
     stepName: string | null;
 
     /**
-     * The exit code of the execution, COMPLETED unless the job sets a custom one
+     * The exit code of the execution, COMPLETED unless the job failed, was stopped or sets a custom one
      */
     exitCode: string;
 }
@@ -328,11 +394,4 @@ export interface ISpringBatchJobHistoryResponseBody {
 export interface ISpringBatchLaunchRequestBody {
     beanName: string;
     parameters: ISpringBatchJobParameter[];
-}
-
-/**
- * Identifies a running job execution to stop
- */
-export interface ISpringBatchStopRequestBody {
-    executionId: number;
 }

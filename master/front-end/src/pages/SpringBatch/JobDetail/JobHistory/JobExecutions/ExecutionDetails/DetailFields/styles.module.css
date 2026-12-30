@@ -1,15 +1,22 @@
+.Title {
+    margin: 0 0 var(--axelix-space-2);
+    font-size: var(--axelix-font-size-body);
+    font-weight: var(--axelix-font-weight-semibold);
+    color: var(--axelix-grey-900);
+}
+
 .Fields {
-    display: flex;
-    flex-direction: column;
-    gap: var(--axelix-space-3);
+    display: grid;
+    grid-template-columns: fit-content(180px) minmax(0, 1fr);
+    gap: var(--axelix-space-2) var(--axelix-space-3);
     margin: 0;
 }
 
 .Field {
     display: grid;
-    grid-template-columns: 170px minmax(0, 1fr);
-    column-gap: var(--axelix-space-4);
-    align-items: center;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
 }
 
 .Label {

@@ -1,0 +1,25 @@
+.JobSections > * {
+    flex-grow: 1;
+}
+
+.Steps {
+    display: flex;
+    align-items: center;
+    column-gap: var(--axelix-space-2);
+    white-space: nowrap;
+}
+
+.Steps .StepsBar {
+    width: 60px;
+}
+
+.Secondary {
+    font-weight: var(--axelix-font-weight-regular);
+    color: var(--axelix-grey-500);
+}
+
+.ParameterName {
+    font-family: var(--axelix-font-family-code);
+    letter-spacing: normal;
+    text-transform: none;
+}

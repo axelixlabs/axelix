@@ -18,16 +18,15 @@
 import { useTranslation } from "react-i18next";
 
 import { RunningExecutionBanners } from "@/components";
-import { formatRelativeTime } from "@/helpers";
+import { formatItemCounts, formatRelativeTime } from "@/helpers";
 import { useNow } from "@/hooks";
-import type { ISpringBatchCurrentStep, ISpringBatchJob } from "@/models";
+import type { ISpringBatchJob } from "@/models";
+
+import { RunningSteps } from "./RunningSteps";
 
 interface IProps {
     job: ISpringBatchJob;
 }
-
-const formatCounts = ({ readCount, writeCount, skipCount }: ISpringBatchCurrentStep, language: string): string =>
-    [readCount, writeCount, skipCount].map((count) => count.toLocaleString(language)).join(" / ");
 
 export const RunningExecutions = ({ job }: IProps) => {
     const { t, i18n } = useTranslation();
@@ -36,17 +35,18 @@ export const RunningExecutions = ({ job }: IProps) => {
 
     return (
         <RunningExecutionBanners
-            executions={job.runningExecutions.map(({ executionId, startedAt, status, currentStep }) => ({
+            executions={job.runningExecutions.map(({ executionId, startedAt, status, runningStepNames, progress }) => ({
                 id: executionId,
                 startedAt: startedAt,
+                headingExtra: runningStepNames.length > 0 && <RunningSteps steps={runningStepNames} />,
                 fields: [
                     {
                         label: t("SpringBatch.readWriteSkip"),
-                        value: currentStep ? formatCounts(currentStep, i18n.language) : "—",
+                        value: progress ? formatItemCounts(progress, i18n.language) : "—",
                     },
                     {
                         label: t("SpringBatch.lastUpdate"),
-                        value: currentStep ? formatRelativeTime(currentStep.lastUpdatedAt, i18n.language, now) : "—",
+                        value: progress ? formatRelativeTime(progress.lastUpdatedAt, i18n.language, now) : "—",
                     },
                     { label: t("SpringBatch.status"), value: status, highlighted: true },
                 ],

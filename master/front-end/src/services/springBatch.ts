@@ -22,16 +22,9 @@ import type {
     ISpringBatchJobHistoryResponseBody,
     ISpringBatchJobsResponseBody,
     ISpringBatchLaunchRequestBody,
-    ISpringBatchStopRequestBody,
 } from "@/models";
 
-import {
-    deleteMockJobHistory,
-    getMockJobHistory,
-    getMockJobs,
-    launchMockJob,
-    stopMockExecution,
-} from "./springBatchMock";
+import { deleteMockJobHistory, getMockJobHistory, getMockJobs, launchMockJob } from "./springBatchMock";
 
 const mockAdapter =
     (getData: () => unknown): AxiosAdapter =>
@@ -61,11 +54,5 @@ export const deleteSpringBatchJobHistory = (instanceId: string, beanName: string
 export const launchSpringBatchJob = (instanceId: string, body: ISpringBatchLaunchRequestBody) => {
     return apiFetch.post(`spring-batch/${instanceId}/launch`, body, {
         adapter: mockAdapter(() => launchMockJob(body)),
-    });
-};
-
-export const stopSpringBatchExecution = (instanceId: string, body: ISpringBatchStopRequestBody) => {
-    return apiFetch.post(`spring-batch/${instanceId}/stop`, body, {
-        adapter: mockAdapter(() => stopMockExecution(body.executionId)),
     });
 };

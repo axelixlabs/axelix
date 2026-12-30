@@ -54,7 +54,7 @@ export const ExecutionCells = ({ execution }: IProps) => {
             <span>
                 {execution.type ? (
                     <StyledTag color={LAUNCH_TYPE_TAG_COLORS[execution.type]} className={shared.Chip}>
-                        {t(`Quartz.launchType.${execution.type}`)}
+                        {t(`ExecutionHistory.launchTypes.${execution.type}`)}
                     </StyledTag>
                 ) : (
                     <span className={styles.Muted}>—</span>

@@ -17,7 +17,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { abbreviatePackages, filterSpringBatchJobs } from "@/helpers";
+import { abbreviatePackages, filterSpringBatchJobs, formatItemCounts } from "@/helpers";
 import { ESpringBatchJobType, type ISpringBatchJob } from "@/models";
 
 const job = (name: string, beanName: string): ISpringBatchJob => ({
@@ -56,5 +56,13 @@ describe("abbreviatePackages", () => {
 
     it("leaves a plain bean name as is", () => {
         expect(abbreviatePackages("settlementJob")).toBe("settlementJob");
+    });
+});
+
+describe("formatItemCounts", () => {
+    it("joins the read, write and skip counts, formatted for the language", () => {
+        expect(formatItemCounts({ readCount: 13312, writeCount: 13309, skipCount: 3 }, "en")).toBe(
+            "13,312 / 13,309 / 3",
+        );
     });
 });

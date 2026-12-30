@@ -26,9 +26,10 @@ import styles from "./styles.module.css";
 interface IProps {
     run: IExecutionHistoryRecord;
     launchType?: string;
+    successLabel?: string;
 }
 
-export const ExecutionBarHint = ({ run, launchType }: IProps) => {
+export const ExecutionBarHint = ({ run, launchType, successLabel }: IProps) => {
     const { t } = useTranslation();
 
     return (
@@ -37,14 +38,18 @@ export const ExecutionBarHint = ({ run, launchType }: IProps) => {
             <dd>{dayjs(run.startedAt).format("DD.MM HH:mm:ss")}</dd>
             {launchType && (
                 <>
-                    <dt>{t("Quartz.type")}</dt>
+                    <dt>{t("ExecutionHistory.launchType")}</dt>
                     <dd>{launchType}</dd>
                 </>
             )}
             <dt>{t("ExecutionHistory.howLong")}</dt>
             <dd>{formatTransactionDuration(run.durationMillis)}</dd>
             <dt>{t("ExecutionHistory.result")}</dt>
-            <dd>{run.success ? t("ExecutionHistory.succeeded") : (run.errorType ?? t("ExecutionHistory.failed"))}</dd>
+            <dd>
+                {run.success
+                    ? (successLabel ?? t("ExecutionHistory.succeeded"))
+                    : (run.errorType ?? t("ExecutionHistory.failed"))}
+            </dd>
         </dl>
     );
 };

@@ -1,0 +1,25 @@
+.Status {
+    font-family: var(--axelix-font-family-code);
+    font-weight: var(--axelix-font-weight-semibold);
+    overflow-wrap: anywhere;
+}
+
+.Success {
+    color: var(--axelix-green-700);
+}
+
+.Active {
+    color: var(--axelix-blue-700);
+}
+
+.Warning {
+    color: var(--axelix-orange-700);
+}
+
+.Error {
+    color: var(--axelix-red-700);
+}
+
+.Neutral {
+    color: var(--axelix-grey-600);
+}

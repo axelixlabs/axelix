@@ -26,7 +26,9 @@ import { EmptyHandler } from "../EmptyHandler";
 
 import styles from "./styles.module.css";
 
-interface IProps<T extends IExecutionHistoryRecord> {
+type TTableRecord = Pick<IExecutionHistoryRecord, "startedAt" | "success">;
+
+interface IProps<T extends TTableRecord> {
     executions: T[];
     page: number;
     onPageChange: (page: number) => void;
@@ -34,11 +36,14 @@ interface IProps<T extends IExecutionHistoryRecord> {
     gridClassName: string;
     renderCells: (execution: T) => ReactNode;
     renderDetails?: (execution: T) => ReactNode;
+    detailsClassName?: string;
+    pageSize?: number;
+    recordsName?: "executions" | "steps";
 }
 
-const PAGE_SIZE = 7;
+const DEFAULT_PAGE_SIZE = 7;
 
-export const ExecutionsTable = <T extends IExecutionHistoryRecord>({
+export const ExecutionsTable = <T extends TTableRecord>({
     executions,
     page,
     onPageChange,
@@ -46,12 +51,15 @@ export const ExecutionsTable = <T extends IExecutionHistoryRecord>({
     gridClassName,
     renderCells,
     renderDetails,
+    detailsClassName = "",
+    pageSize = DEFAULT_PAGE_SIZE,
+    recordsName = "executions",
 }: IProps<T>) => {
     const { t } = useTranslation();
 
-    const currentPage = Math.min(page, Math.max(1, Math.ceil(executions.length / PAGE_SIZE)));
-    const firstIndex = (currentPage - 1) * PAGE_SIZE;
-    const pageExecutions = executions.slice(firstIndex, firstIndex + PAGE_SIZE);
+    const currentPage = Math.min(page, Math.max(1, Math.ceil(executions.length / pageSize)));
+    const firstIndex = (currentPage - 1) * pageSize;
+    const pageExecutions = executions.slice(firstIndex, firstIndex + pageSize);
 
     return (
         <>
@@ -72,7 +80,7 @@ export const ExecutionsTable = <T extends IExecutionHistoryRecord>({
                                 key={key}
                                 wrapperStyles={`${styles.ExpandableRow} ${resultClassName}`}
                                 headerStyles={`${rowClassName} ${styles.ExpandableHeader}`}
-                                contentStyles={`${styles.Details} ${styles.WithArrow}`}
+                                contentStyles={`${styles.Details} ${styles.WithArrow} ${detailsClassName}`}
                                 header={renderCells(execution)}
                             >
                                 {renderDetails(execution)}
@@ -88,18 +96,18 @@ export const ExecutionsTable = <T extends IExecutionHistoryRecord>({
             <div className={styles.Footer}>
                 <span>
                     {executions.length > 0
-                        ? t("ExecutionHistory.executionsShown", {
+                        ? t(`ExecutionHistory.${recordsName}Shown`, {
                               from: firstIndex + 1,
                               to: firstIndex + pageExecutions.length,
                               total: executions.length,
                           })
-                        : t("ExecutionHistory.executionsShownEmpty")}
+                        : t(`ExecutionHistory.${recordsName}ShownEmpty`)}
                 </span>
                 <Pagination
                     className={styles.Pagination}
                     size="small"
                     current={currentPage}
-                    pageSize={PAGE_SIZE}
+                    pageSize={pageSize}
                     total={executions.length}
                     showSizeChanger={false}
                     hideOnSinglePage

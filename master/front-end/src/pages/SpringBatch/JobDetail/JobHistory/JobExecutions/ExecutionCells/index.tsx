@@ -18,10 +18,12 @@
 import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 
-import { ExecutionResult, StyledBadge } from "@/components";
+import { StyledBadge, StyledTag } from "@/components";
 import { formatDateTime, formatTransactionDuration } from "@/helpers";
-import type { ISpringBatchJobExecutionRecord } from "@/models";
+import { ESpringBatchLaunchType, type ISpringBatchJobExecutionRecord } from "@/models";
 
+import shared from "../../../../shared.module.css";
+import { ExecutionStatus } from "../ExecutionStatus";
 import styles from "../styles.module.css";
 
 interface IProps {
@@ -30,10 +32,15 @@ interface IProps {
 
 const DEFAULT_EXIT_CODE = "COMPLETED";
 
+const LAUNCH_TYPE_TAG_COLORS: Record<ESpringBatchLaunchType, string> = {
+    [ESpringBatchLaunchType.MANUAL]: "blue",
+    [ESpringBatchLaunchType.EXECUTE]: "default",
+};
+
 export const ExecutionCells = ({ execution }: IProps) => {
     const { t, i18n } = useTranslation();
 
-    const { startedAt, durationMillis, instanceName, success, exitCode, errorType, errorMessage } = execution;
+    const { startedAt, durationMillis, type, instanceName, status, success, exitCode } = execution;
     const finishedAt = dayjs(startedAt).add(durationMillis, "millisecond").toISOString();
 
     return (
@@ -45,9 +52,14 @@ export const ExecutionCells = ({ execution }: IProps) => {
             <span>
                 <StyledBadge>{formatTransactionDuration(durationMillis)}</StyledBadge>
             </span>
+            <span>
+                <StyledTag color={LAUNCH_TYPE_TAG_COLORS[type]} className={shared.Chip}>
+                    {t(`ExecutionHistory.launchTypes.${type}`)}
+                </StyledTag>
+            </span>
             <span className={`${styles.Mono} ${styles.Muted}`}>{instanceName}</span>
             <span>
-                <ExecutionResult success={success} errorType={errorType} errorMessage={errorMessage} />
+                <ExecutionStatus status={status} />
                 {success && exitCode !== DEFAULT_EXIT_CODE && (
                     <span className={`${styles.Mono} ${styles.ExitCode}`}>
                         {t("SpringBatch.exitCode", { code: exitCode })}
