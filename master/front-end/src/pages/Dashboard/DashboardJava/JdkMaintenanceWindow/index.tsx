@@ -19,14 +19,14 @@ import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 
 import { parseIsoDate } from "@/helpers";
-import type { IJdkMaintenanceWindowVendor } from "@/models";
+import type { JdkVendorUsage } from "@/models";
 import { JDK_LINES_ANCHOR_ID } from "@/utils";
 
 import { JdkMaintenanceWindowRow } from "./JdkMaintenanceWindowRow";
 import styles from "./styles.module.css";
 
 interface IProps {
-    vendors: IJdkMaintenanceWindowVendor[];
+    vendors: JdkVendorUsage[];
 }
 
 export const JdkMaintenanceWindow = ({ vendors }: IProps) => {

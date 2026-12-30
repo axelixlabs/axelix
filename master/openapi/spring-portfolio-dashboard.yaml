@@ -1,0 +1,176 @@
+openapi: 3.1.0
+info:
+  title: spring-portfolio-dashboard
+  version: ""
+  description: |
+    Schemas for the Spring portfolio dashboard endpoints served by Axelix Master.
+components:
+  schemas:
+    SpringPortfolioResponse:
+      type: object
+      description: How applications are spread across the Spring Boot and Spring Framework release lines, and which are OSS supported.
+      required:
+        - applicationsTotal
+        - applicationsFullyOssSupported
+        - springBoot
+        - springFramework
+        - linesInUse
+        - computedAt
+      properties:
+        applicationsTotal:
+          type: integer
+          format: int32
+          description: The number of distinct applications considered.
+        applicationsFullyOssSupported:
+          type: integer
+          format: int32
+          description: The number of applications whose Spring Boot and Spring Framework lines are both still OSS supported.
+        springBoot:
+          description: The Spring Boot distribution.
+          $ref: '#/components/schemas/PlatformDistribution'
+        springFramework:
+          description: The Spring Framework distribution.
+          $ref: '#/components/schemas/PlatformDistribution'
+        linesInUse:
+          type: array
+          description: Every release line of either platform currently in use.
+          items:
+            $ref: '#/components/schemas/MaintenanceWindowEntry'
+        computedAt:
+          type: string
+          format: date-time
+          description: When the dashboard was computed.
+    SpringPlatform:
+      type: string
+      description: The Spring platform a release line belongs to.
+      enum:
+        - SPRING_BOOT
+        - SPRING_FRAMEWORK
+    PlatformDistribution:
+      type: object
+      description: How the fleet's applications are spread across a platform's release lines.
+      required:
+        - platform
+        - applicationsOnOssSupportedLine
+        - applicationsTotal
+        - majors
+      properties:
+        platform:
+          description: The platform this distribution is about.
+          $ref: '#/components/schemas/SpringPlatform'
+        applicationsOnOssSupportedLine:
+          type: integer
+          format: int32
+          description: The number of applications on a release line that is still OSS supported.
+        applicationsTotal:
+          type: integer
+          format: int32
+          description: The total number of applications considered.
+        majors:
+          type: array
+          description: |
+            The major generations in use, newest first. An application whose version does not resolve to any curated
+            release line is not represented here.
+          items:
+            $ref: '#/components/schemas/PlatformMajorGroup'
+    PlatformMajorGroup:
+      type: object
+      description: One major generation of a platform, and the release lines within it that are in use.
+      required:
+        - major
+        - applicationCount
+        - applicationPercentage
+        - lines
+      properties:
+        major:
+          type: string
+          description: The major generation.
+        applicationCount:
+          type: integer
+          format: int64
+          description: The number of applications on this major generation.
+        applicationPercentage:
+          type: integer
+          format: int32
+          description: The share of the fleet's applications on this major generation.
+        lines:
+          type: array
+          description: The release lines of this major generation in use, newest first.
+          items:
+            $ref: '#/components/schemas/PlatformLineUsage'
+    PlatformLineUsage:
+      type: object
+      description: How many applications run a given release line, and whether that line is still OSS supported.
+      required:
+        - line
+        - applicationCount
+        - applicationPercentage
+        - ossSupported
+      properties:
+        line:
+          type: string
+          description: The release line, e.g. 3.5.x.
+        applicationCount:
+          type: integer
+          format: int32
+          description: The number of applications on this line.
+        applicationPercentage:
+          type: integer
+          format: int32
+          description: The share of the fleet's applications on this line.
+        ossSupported:
+          type: boolean
+          description: Whether the line is still within its OSS maintenance window.
+    MaintenanceWindowEntry:
+      type: object
+      description: A release line currently in use, with its OSS maintenance window.
+      required:
+        - platform
+        - line
+        - releasedAt
+        - ossSupportEndsAt
+        - ossSupported
+        - applicationCount
+      properties:
+        platform:
+          description: The platform the line belongs to.
+          $ref: '#/components/schemas/SpringPlatform'
+        line:
+          type: string
+          description: The release line, e.g. 3.5.x.
+        releasedAt:
+          type: string
+          format: date
+          description: The date the line was first released.
+        ossSupportEndsAt:
+          type: string
+          format: date
+          description: The date OSS maintenance of the line ended, or ends.
+        ossSupported:
+          type: boolean
+          description: Whether the line is still within its OSS maintenance window.
+        applicationCount:
+          type: integer
+          format: int32
+          description: The number of applications on this line.
+    SpringPortfolioApplication:
+      type: object
+      description: An application with its Spring release lines.
+      required:
+        - name
+        - springBootLine
+        - springFrameworkLine
+        - ossSupported
+      properties:
+        name:
+          type: string
+          description: The name of the application, as groupId:artifactId, or just the artifact id when there is no group id.
+        springBootLine:
+          type: string
+          description: The Spring Boot release line the application runs on, e.g. 3.5.x.
+        springFrameworkLine:
+          type: string
+          description: The Spring Framework release line the application runs on, e.g. 6.2.x.
+        ossSupported:
+          type: boolean
+          description: Whether both lines are still within their OSS maintenance windows.

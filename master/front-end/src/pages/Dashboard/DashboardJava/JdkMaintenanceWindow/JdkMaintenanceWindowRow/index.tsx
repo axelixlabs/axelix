@@ -18,13 +18,13 @@
 import { useTranslation } from "react-i18next";
 
 import { formatMonthYear, getJdkVendorShortName, parseIsoDate } from "@/helpers";
-import type { IJdkMaintenanceWindowLine } from "@/models";
+import type { JdkReleaseLine } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
     vendor: string;
-    line: IJdkMaintenanceWindowLine;
+    line: JdkReleaseLine;
     position: (time: number) => number;
     rowClassName: string;
 }

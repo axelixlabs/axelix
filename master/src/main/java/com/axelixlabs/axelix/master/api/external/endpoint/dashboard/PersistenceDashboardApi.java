@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 import com.axelixlabs.axelix.master.api.external.ApiPaths;
 import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.PersistenceDashboardResponse;
+import com.axelixlabs.axelix.master.api.external.contract.PersistenceDashboardResponse;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
 
 /**

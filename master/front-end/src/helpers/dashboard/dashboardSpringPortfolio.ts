@@ -17,10 +17,10 @@
  */
 import {
     EFrameworkSupportStatus,
-    EPlatformName,
-    type IPlatformDistribution,
-    type ISpringPortfolioApplication,
     type ISpringSlice,
+    type PlatformDistribution,
+    SpringPlatform,
+    type SpringPortfolioApplication,
 } from "@/models";
 import { PLATFORM_ORDER } from "@/utils";
 
@@ -37,7 +37,7 @@ export const LINE_COLORS = [
     "#22D3EE",
 ];
 
-export const buildLineColorMap = (distribution: IPlatformDistribution): Map<string, string> => {
+export const buildLineColorMap = (distribution: PlatformDistribution): Map<string, string> => {
     const colors = new Map<string, string>();
     let index = 0;
 
@@ -67,32 +67,32 @@ export const formatMonthYear = (value: string | number[]): string => {
 const compareVersions = (left: string, right: string): number =>
     left.localeCompare(right, undefined, { numeric: true });
 
-export const springSliceVersionOf = (application: ISpringPortfolioApplication, platform: EPlatformName): string => {
-    const line = platform === EPlatformName.SPRING_BOOT ? application.springBootLine : application.springFrameworkLine;
+export const springSliceVersionOf = (application: SpringPortfolioApplication, platform: SpringPlatform): string => {
+    const line = platform === SpringPlatform.SpringBoot ? application.springBootLine : application.springFrameworkLine;
 
     return line.replace(/\.x$/, "");
 };
 
 export const getSpringSliceVersions = (
-    applications: ISpringPortfolioApplication[],
-    platform: EPlatformName,
+    applications: SpringPortfolioApplication[],
+    platform: SpringPlatform,
 ): string[] => {
     return [...new Set(applications.map((application) => springSliceVersionOf(application, platform)))].sort(
         compareVersions,
     );
 };
 
-export const getSpringSliceVersionsCount = (applications: ISpringPortfolioApplication[]): number => {
+export const getSpringSliceVersionsCount = (applications: SpringPortfolioApplication[]): number => {
     return Math.max(...PLATFORM_ORDER.map((platform) => getSpringSliceVersions(applications, platform).length));
 };
 
-const isInSpringSliceRange = (application: ISpringPortfolioApplication, slice: ISpringSlice): boolean => {
+const isInSpringSliceRange = (application: SpringPortfolioApplication, slice: ISpringSlice): boolean => {
     const version = springSliceVersionOf(application, slice.platform);
 
     return compareVersions(version, slice.from) >= 0 && compareVersions(version, slice.to) <= 0;
 };
 
-export const matchesSpringSlice = (application: ISpringPortfolioApplication, slice: ISpringSlice): boolean => {
+export const matchesSpringSlice = (application: SpringPortfolioApplication, slice: ISpringSlice): boolean => {
     const status = application.ossSupported
         ? EFrameworkSupportStatus.OSS_SUPPORTED
         : EFrameworkSupportStatus.OUT_OF_OSS_MAINTENANCE;
@@ -100,14 +100,14 @@ export const matchesSpringSlice = (application: ISpringPortfolioApplication, sli
     return isInSpringSliceRange(application, slice) && (slice.status === "ALL" || slice.status === status);
 };
 
-export const isSpringSliceFullRange = (applications: ISpringPortfolioApplication[], slice: ISpringSlice): boolean => {
+export const isSpringSliceFullRange = (applications: SpringPortfolioApplication[], slice: ISpringSlice): boolean => {
     const versions = getSpringSliceVersions(applications, slice.platform);
 
     return slice.from === versions[0] && slice.to === versions[versions.length - 1];
 };
 
 export const normalizeSpringSlice = (
-    applications: ISpringPortfolioApplication[],
+    applications: SpringPortfolioApplication[],
     slice: ISpringSlice,
 ): ISpringSlice | null => {
     return slice.status === "ALL" && isSpringSliceFullRange(applications, slice) ? null : slice;

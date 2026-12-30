@@ -22,14 +22,14 @@ import java.util.List;
 
 import org.springframework.cache.annotation.Cacheable;
 
+import com.axelixlabs.axelix.master.api.external.contract.LanguageApplication;
+import com.axelixlabs.axelix.master.api.external.contract.LanguagesProfileResponse;
+import com.axelixlabs.axelix.master.api.external.contract.PersistenceDashboardResponse;
+import com.axelixlabs.axelix.master.api.external.contract.SpringPortfolioApplication;
+import com.axelixlabs.axelix.master.api.external.contract.SpringPortfolioResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependenciesDashboardResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyApplicationsResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyLibrariesResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguageApplication;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.PersistenceDashboardResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioApplication;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.LatestStarterVersion;
 import com.axelixlabs.axelix.master.service.InstanceFilters;

@@ -22,11 +22,11 @@ import { t } from "i18next";
 import {
     EAuthorities,
     EMimeTypes,
-    EPlatformName,
     EWallboardFilterKey,
     EWallboardFilterOperator,
     type IConfigPropsBean,
     type IEnvironmentPropertySource,
+    SpringPlatform,
     StatefulRequest,
     type TSetRequestState,
 } from "@/models";
@@ -125,12 +125,12 @@ export const toFormattedTime = (value: number): string => {
     });
 };
 
-export const platformFullName = (platform: EPlatformName): string => {
-    return platform === EPlatformName.SPRING_BOOT ? "Spring Boot" : "Spring Framework";
+export const platformFullName = (platform: SpringPlatform): string => {
+    return platform === SpringPlatform.SpringBoot ? "Spring Boot" : "Spring Framework";
 };
 
-export const platformShortName = (platform: EPlatformName): string => {
-    return platform === EPlatformName.SPRING_BOOT ? "Boot" : "Framework";
+export const platformShortName = (platform: SpringPlatform): string => {
+    return platform === SpringPlatform.SpringBoot ? "Boot" : "Framework";
 };
 
 export const createWallboardFilterSearchParam = (

@@ -23,9 +23,9 @@ import { OssChip, SliceForm, VersionRange } from "@/components";
 import { getSpringSliceVersions, getSpringSliceVersionsCount, platformFullName } from "@/helpers";
 import {
     EFrameworkSupportStatus,
-    EPlatformName,
-    type ISpringPortfolioApplication,
     type ISpringSlice,
+    SpringPlatform,
+    type SpringPortfolioApplication,
     type TSpringSliceStatus,
 } from "@/models";
 import { PLATFORM_ORDER } from "@/utils";
@@ -33,7 +33,7 @@ import { PLATFORM_ORDER } from "@/utils";
 import styles from "./styles.module.css";
 
 interface IProps {
-    applications: ISpringPortfolioApplication[];
+    applications: SpringPortfolioApplication[];
     slice: ISpringSlice | null;
     onApply: (slice: ISpringSlice) => void;
     onClear: () => void;
@@ -44,11 +44,11 @@ export const SpringSliceForm = ({ applications, slice, onApply, onClear, onClose
     const { t } = useTranslation();
 
     const [draft, setDraft] = useState<ISpringSlice>(() => {
-        const versions = getSpringSliceVersions(applications, EPlatformName.SPRING_BOOT);
+        const versions = getSpringSliceVersions(applications, SpringPlatform.SpringBoot);
 
         return (
             slice ?? {
-                platform: EPlatformName.SPRING_BOOT,
+                platform: SpringPlatform.SpringBoot,
                 from: versions[0],
                 to: versions[versions.length - 1],
                 status: "ALL",
@@ -56,7 +56,7 @@ export const SpringSliceForm = ({ applications, slice, onApply, onClear, onClose
         );
     });
 
-    const changePlatform = (platform: EPlatformName): void => {
+    const changePlatform = (platform: SpringPlatform): void => {
         const versions = getSpringSliceVersions(applications, platform);
 
         setDraft({ ...draft, platform, from: versions[0], to: versions[versions.length - 1] });
@@ -76,7 +76,7 @@ export const SpringSliceForm = ({ applications, slice, onApply, onClear, onClose
                         key: "range",
                         content: (
                             <>
-                                <Segmented<EPlatformName>
+                                <Segmented<SpringPlatform>
                                     block
                                     value={draft.platform}
                                     onChange={changePlatform}

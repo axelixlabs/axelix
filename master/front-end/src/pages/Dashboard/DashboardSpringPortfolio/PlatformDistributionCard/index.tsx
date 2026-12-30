@@ -19,12 +19,12 @@ import { useTranslation } from "react-i18next";
 
 import { OssChip } from "@/components";
 import { buildLineColorMap, platformFullName, platformShortName } from "@/helpers";
-import type { IPlatformDistribution } from "@/models";
+import type { PlatformDistribution } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    distribution: IPlatformDistribution;
+    distribution: PlatformDistribution;
 }
 
 const RADIUS = 52;

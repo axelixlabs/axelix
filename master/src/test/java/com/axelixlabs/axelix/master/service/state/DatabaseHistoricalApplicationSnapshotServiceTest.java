@@ -39,8 +39,8 @@ import com.axelixlabs.axelix.common.contract.metadata.TransactionAggregatedProfi
 import com.axelixlabs.axelix.common.contract.metadata.TransactionOrigin;
 import com.axelixlabs.axelix.common.contract.metadata.TransactionalKey;
 import com.axelixlabs.axelix.common.domain.insights.GarbageCollector;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.PersistenceDashboardResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.PersistenceDashboardResponse.TreemapEntry;
+import com.axelixlabs.axelix.master.api.external.contract.PersistenceDashboardResponse;
+import com.axelixlabs.axelix.master.api.external.contract.TreemapEntry;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot.SnapshotId;
@@ -439,13 +439,13 @@ class DatabaseHistoricalApplicationSnapshotServiceTest {
                     persistenceDashboardService.getDashboard(subject.getApplications());
 
             // then.
-            assertThat(dashboard.nPlusOne())
-                    .extracting(TreemapEntry::appName, TreemapEntry::size)
+            assertThat(dashboard.getnPlusOne())
+                    .extracting(TreemapEntry::getAppName, TreemapEntry::getSize)
                     .containsExactlyInAnyOrder(tuple("service-both", 2), tuple("service-mixed", 1));
-            assertThat(dashboard.inMemoryPagination())
-                    .extracting(TreemapEntry::appName, TreemapEntry::size)
+            assertThat(dashboard.getInMemoryPagination())
+                    .extracting(TreemapEntry::getAppName, TreemapEntry::getSize)
                     .containsExactlyInAnyOrder(tuple("service-both", 2), tuple("service-pagination", 1));
-            assertThat(dashboard.computedAt()).isNotNull();
+            assertThat(dashboard.getComputedAt()).isNotNull();
         }
 
         @Test
@@ -468,11 +468,11 @@ class DatabaseHistoricalApplicationSnapshotServiceTest {
                     persistenceDashboardService.getDashboard(subject.getApplications());
 
             // then.
-            assertThat(dashboard.nPlusOne())
-                    .extracting(TreemapEntry::appName, TreemapEntry::size)
+            assertThat(dashboard.getnPlusOne())
+                    .extracting(TreemapEntry::getAppName, TreemapEntry::getSize)
                     .containsExactly(tuple("service-a", 1));
-            assertThat(dashboard.inMemoryPagination())
-                    .extracting(TreemapEntry::appName, TreemapEntry::size)
+            assertThat(dashboard.getInMemoryPagination())
+                    .extracting(TreemapEntry::getAppName, TreemapEntry::getSize)
                     .containsExactly(tuple("service-a", 1));
         }
 
@@ -483,9 +483,9 @@ class DatabaseHistoricalApplicationSnapshotServiceTest {
                     persistenceDashboardService.getDashboard(subject.getApplications());
 
             // then.
-            assertThat(dashboard.nPlusOne()).isEmpty();
-            assertThat(dashboard.inMemoryPagination()).isEmpty();
-            assertThat(dashboard.computedAt()).isNotNull();
+            assertThat(dashboard.getnPlusOne()).isEmpty();
+            assertThat(dashboard.getInMemoryPagination()).isEmpty();
+            assertThat(dashboard.getComputedAt()).isNotNull();
         }
     }
 

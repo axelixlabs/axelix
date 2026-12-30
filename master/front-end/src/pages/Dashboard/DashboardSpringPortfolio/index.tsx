@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 
 import { DashboardNoData, EmptyHandler, Loader, PagesFirstSection, PortfolioSummary } from "@/components";
 import { fetchData } from "@/helpers";
-import { type IDashboardSpringPortfolioResponseBody, StatefulRequest } from "@/models";
+import { type SpringPortfolioResponse, StatefulRequest } from "@/models";
 import { getDashboardSpringPortfolioData } from "@/services";
 
 import { ApplicationsInUse } from "./ApplicationsInUse";
@@ -31,7 +31,7 @@ import styles from "./styles.module.css";
 const DashboardSpringPortfolio = () => {
     const { t } = useTranslation();
     const [dashboardSpringPortfolioData, setDashboardSpringPortfolioData] = useState(
-        StatefulRequest.loading<IDashboardSpringPortfolioResponseBody>(),
+        StatefulRequest.loading<SpringPortfolioResponse>(),
     );
 
     useEffect(() => {

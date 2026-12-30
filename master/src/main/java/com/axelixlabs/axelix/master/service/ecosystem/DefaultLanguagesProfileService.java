@@ -29,9 +29,13 @@ import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 
-import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguageApplication;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse.JdkReleaseLine;
+import com.axelixlabs.axelix.master.api.external.contract.JavaReleaseUsage;
+import com.axelixlabs.axelix.master.api.external.contract.JdkReleaseLine;
+import com.axelixlabs.axelix.master.api.external.contract.JdkVendorUsage;
+import com.axelixlabs.axelix.master.api.external.contract.KotlinReleaseUsage;
+import com.axelixlabs.axelix.master.api.external.contract.LanguageApplication;
+import com.axelixlabs.axelix.master.api.external.contract.LanguageMix;
+import com.axelixlabs.axelix.master.api.external.contract.LanguagesProfileResponse;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.JdkVendor;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformReleaseLine;
@@ -39,11 +43,6 @@ import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepo
 import com.axelixlabs.axelix.master.service.ecosystem.platform.PlatformCatalog;
 import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
 import com.axelixlabs.axelix.master.utils.SemanticVersion;
-
-import static com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse.JavaReleaseUsage;
-import static com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse.JdkVendorUsage;
-import static com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse.KotlinReleaseUsage;
-import static com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse.LanguageMix;
 
 /**
  * Default implementation of {@link LanguagesProfileService}.
@@ -72,8 +71,8 @@ public class DefaultLanguagesProfileService implements LanguagesProfileService {
         List<JavaReleaseUsage> javaReleases = buildJavaReleaseUsage(applications);
 
         int applicationsOnLts = javaReleases.stream()
-                .filter(JavaReleaseUsage::lts)
-                .mapToInt(JavaReleaseUsage::applicationCount)
+                .filter(JavaReleaseUsage::getLts)
+                .mapToInt(JavaReleaseUsage::getApplicationCount)
                 .sum();
 
         List<JdkVendorUsage> jdkVendors = buildJdkVendorsUsage(applications, applicationsTotal);
@@ -96,25 +95,25 @@ public class DefaultLanguagesProfileService implements LanguagesProfileService {
         if (kotlinApplicationsCount > 0) {
             int javaOnlyApplications = applicationsTotal - kotlinApplicationsCount;
 
-            languageMix = new LanguageMix(
-                    javaOnlyApplications,
-                    percentageOf(javaOnlyApplications, applicationsTotal),
-                    kotlinApplicationsCount,
-                    percentageOf(kotlinApplicationsCount, applicationsTotal));
+            languageMix = new LanguageMix()
+                    .javaOnlyApplications(javaOnlyApplications)
+                    .javaOnlyPercentage(percentageOf(javaOnlyApplications, applicationsTotal))
+                    .kotlinApplications(kotlinApplicationsCount)
+                    .kotlinPercentage(percentageOf(kotlinApplicationsCount, applicationsTotal));
 
             kotlinReleases = buildKotlinReleaseUsage(kotlinReleasesPerApplication, kotlinApplicationsCount);
         }
 
         Instant computedAt = Instant.now();
 
-        return new LanguagesProfileResponse(
-                applicationsOnLts,
-                applicationsTotal - applicationsOnLts,
-                javaReleases,
-                jdkVendors,
-                languageMix,
-                kotlinReleases,
-                computedAt);
+        return new LanguagesProfileResponse()
+                .applicationsOnLts(applicationsOnLts)
+                .applicationsOnNonLts(applicationsTotal - applicationsOnLts)
+                .javaReleases(javaReleases)
+                .jdkVendors(jdkVendors)
+                .languageMix(languageMix)
+                .kotlinReleases(kotlinReleases)
+                .computedAt(computedAt);
     }
 
     private static List<KotlinReleaseUsage> buildKotlinReleaseUsage(
@@ -124,11 +123,11 @@ public class DefaultLanguagesProfileService implements LanguagesProfileService {
                 .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
 
         List<KotlinReleaseUsage> kotlinReleases = applicationsPerKotlinRelease.entrySet().stream()
-                .map(entry -> new KotlinReleaseUsage(
-                        entry.getKey(),
-                        entry.getValue().intValue(),
-                        percentageOf(entry.getValue(), kotlinApplicationsCount)))
-                .sorted(Comparator.comparing(KotlinReleaseUsage::release).reversed())
+                .map(entry -> new KotlinReleaseUsage()
+                        .release(entry.getKey())
+                        .applicationCount(entry.getValue().intValue())
+                        .applicationPercentage(percentageOf(entry.getValue(), kotlinApplicationsCount)))
+                .sorted(Comparator.comparing(KotlinReleaseUsage::getRelease).reversed())
                 .toList();
 
         return kotlinReleases;
@@ -148,27 +147,31 @@ public class DefaultLanguagesProfileService implements LanguagesProfileService {
                                     line.getKey(),
                                     line.getValue().intValue(),
                                     today))
-                            .sorted(Comparator.comparingInt(JdkReleaseLine::release)
+                            .sorted(Comparator.comparingInt(JdkReleaseLine::getRelease)
                                     .reversed())
                             .toList();
                     int count = entry.getValue().size();
-                    return new JdkVendorUsage(
-                            entry.getKey().getDisplayName(), count, percentageOf(count, total), lines);
+                    return new JdkVendorUsage()
+                            .vendor(entry.getKey().getDisplayName())
+                            .applicationCount(count)
+                            .applicationPercentage(percentageOf(count, total))
+                            .lines(lines);
                 })
-                .sorted(Comparator.comparingInt(JdkVendorUsage::applicationCount)
+                .sorted(Comparator.comparingInt(JdkVendorUsage::getApplicationCount)
                         .reversed()
-                        .thenComparing(JdkVendorUsage::vendor))
+                        .thenComparing(JdkVendorUsage::getVendor))
                 .toList();
     }
 
     private JdkReleaseLine releaseLine(JdkVendor vendor, int release, int count, LocalDate today) {
         var policy = policyFor(vendor, release);
-        return new JdkReleaseLine(
-                release,
-                policy.map(PlatformReleaseLine::releasedAt).orElse(null),
-                policy.map(PlatformReleaseLine::ossSupportEndsAt).orElse(null),
-                supportAt(policy, today),
-                count);
+        return new JdkReleaseLine()
+                .release(release)
+                .releasedAt(policy.map(PlatformReleaseLine::releasedAt).orElse(null))
+                .ossSupportEndsAt(
+                        policy.map(PlatformReleaseLine::ossSupportEndsAt).orElse(null))
+                .ossSupported(supportAt(policy, today))
+                .applicationCount(count);
     }
 
     private Optional<PlatformReleaseLine> policyFor(JdkVendor vendor, int release) {
@@ -189,16 +192,16 @@ public class DefaultLanguagesProfileService implements LanguagesProfileService {
         return snapshotService.getLanguages(applicationIds).stream()
                 .map(app -> {
                     int release = app.javaVersion().feature();
-                    return new LanguageApplication(
-                            app.groupId(),
-                            app.artifactId(),
-                            release,
-                            app.javaVersion().render(),
-                            app.jdkVendor().getDisplayName(),
-                            supportAt(policyFor(app.jdkVendor(), release), today));
+                    return new LanguageApplication()
+                            .groupId(app.groupId())
+                            .artifactId(app.artifactId())
+                            .javaRelease(release)
+                            .javaVersion(app.javaVersion().render())
+                            .jdkVendor(app.jdkVendor().getDisplayName())
+                            .ossSupported(supportAt(policyFor(app.jdkVendor(), release), today));
                 })
-                .sorted(Comparator.comparing(LanguageApplication::groupId)
-                        .thenComparing(LanguageApplication::artifactId))
+                .sorted(Comparator.comparing(LanguageApplication::getGroupId)
+                        .thenComparing(LanguageApplication::getArtifactId))
                 .toList();
     }
 
@@ -209,12 +212,12 @@ public class DefaultLanguagesProfileService implements LanguagesProfileService {
                 .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
 
         List<JavaReleaseUsage> javaReleases = applicationsPerJavaRelease.entrySet().stream()
-                .map(entry -> new JavaReleaseUsage(
-                        entry.getKey(),
-                        entry.getValue().intValue(),
-                        percentageOf(entry.getValue(), applications.size()),
-                        isLtsRelease(entry.getKey())))
-                .sorted(Comparator.comparingInt(JavaReleaseUsage::release).reversed())
+                .map(entry -> new JavaReleaseUsage()
+                        .release(entry.getKey())
+                        .applicationCount(entry.getValue().intValue())
+                        .applicationPercentage(percentageOf(entry.getValue(), applications.size()))
+                        .lts(isLtsRelease(entry.getKey())))
+                .sorted(Comparator.comparingInt(JavaReleaseUsage::getRelease).reversed())
                 .toList();
 
         return javaReleases;

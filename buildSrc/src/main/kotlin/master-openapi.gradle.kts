@@ -55,6 +55,10 @@ specDocuments.forEach { document ->
 
         globalProperties.set(mapOf("models" to "", "modelDocs" to "false", "modelTests" to "false"))
 
+        // The code works with Instant, while the generator maps date-time to OffsetDateTime by default.
+        typeMappings.set(mapOf("OffsetDateTime" to "Instant"))
+        importMappings.set(mapOf("OffsetDateTime" to "java.time.Instant"))
+
         configOptions.set(mapOf(
             "hideGenerationTimestamp" to "true",
             "openApiNullable" to "false",

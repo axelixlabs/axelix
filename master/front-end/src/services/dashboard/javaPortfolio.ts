@@ -16,11 +16,12 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { apiFetch } from "@/api";
+import type { LanguageApplication, LanguagesProfileResponse } from "@/models";
 
 export const getJavaPortfolioData = () => {
-    return apiFetch.get("/dashboard/languages");
+    return apiFetch.get<LanguagesProfileResponse>("/dashboard/languages");
 };
 
 export const getJavaPortfolioApplications = () => {
-    return apiFetch.get("/dashboard/languages/applications");
+    return apiFetch.get<LanguageApplication[]>("/dashboard/languages/applications");
 };

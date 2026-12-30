@@ -23,8 +23,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 import com.axelixlabs.axelix.master.api.external.ApiPaths;
 import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguageApplication;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse;
+import com.axelixlabs.axelix.master.api.external.contract.LanguageApplication;
+import com.axelixlabs.axelix.master.api.external.contract.LanguagesProfileResponse;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
 
 /**
