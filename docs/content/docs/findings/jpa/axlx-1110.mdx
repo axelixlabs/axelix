@@ -1,39 +1,89 @@
 ---
 title: AXLX-1110. A query fetches multiple collections in parallel
-description: "Why fetching two collections together can cost more than loading them separately."
+description: "Why two fetch joins can make Hibernate read far more rows than two separate queries."
 ---
 
 <UpcomingReleaseNotice />
 
-Axelix checks Hibernate queries for `JOIN FETCH` clauses that load independent collections. A fetch join can
-also combine with an entity graph to create the second branch.
+Axelix checks Hibernate JPQL and HQL queries, including named queries, with the Spring Data JPA
+repository entity as their only root. It flags `JOIN FETCH` clauses that fetch collections on
+separate branches. A method's `@EntityGraph` can supply the second branch.
+
+If the graph already has separate collection branches, Axelix reports `AXLX-1109` and only adds
+`AXLX-1110` when the fetch joins themselves span separate branches. Ordinary joins and native SQL
+don't trigger this check.
 
 ## Why it matters
+
+**TL;DR** Fetching independent collections in one query can make the database return a row
+for every combination of their elements.
 
 | Category | Concern | Severity |
 |---|---|---|
 | JPA | Performance | 3 (Moderate) |
 
-This query fetches a customer's orders and tags at the same time.
+A support team archives closed tickets in batches of 500. Each archive includes the conversation
+and the history of status changes and assignments. To avoid loading both collections separately
+for every ticket, the developer fetches them in one JPQL query. Both collections are mapped as sets.
 
 ```java
-@Query("select c from Customer c join fetch c.orders join fetch c.tags")
-List<Customer> history();
+@Query("""
+    select t from Ticket t
+    left join fetch t.messages
+    left join fetch t.events
+    where t.id in :ids
+    """)
+List<Ticket> findForArchive(@Param("ids") Collection<Long> ids);
 ```
 
-For one customer with 12 orders and 5 tags, the database can return 60 rows. Hibernate still has to process
-those rows even when the caller receives a single customer object.
+Messages and events both belong to the ticket. Nothing links a particular message to a particular
+event, so the database pairs every message with every event for that ticket. This is a
+**Cartesian product**.
+
+Consider a batch of long-running tickets with 40 messages and 50 events each.
+
+| Collections fetched | Rows per ticket | Rows for 500 tickets |
+|---|---:|---:|
+| Messages alone | 40 | 20,000 |
+| Events alone | 50 | 25,000 |
+| Messages and events together | 40 × 50 = 2,000 | 1,000,000 |
+
+Each message appears **50 times** in the result. If the message bodies average 1,000 bytes,
+that's **1 GB of message text** for just 20 MB of original text, before counting the ticket
+and event fields. Hibernate 6 reads all 1,000,000 rows and assembles 500 tickets. Each message
+appears once in the archive, so checking the file misses the extra work.
 
 ## What to change
 
-Fetch one collection in the main query. Load the other for the same customer IDs in a separate query within the
-same persistence context. Preserve the original query's filtering, including whether customers with empty
-collections should appear.
+Fetch one collection per query for the entire batch. Keep the left joins so the archive still
+includes tickets with no messages or no events.
 
-If only one fetch join appears in the query, check the method's `@EntityGraph` for the other collection.
+```java
+@Query("""
+    select t from Ticket t left join fetch t.messages
+    where t.id in :ids
+    """)
+List<Ticket> findWithMessages(@Param("ids") Collection<Long> ids);
+
+@Query("""
+    select t from Ticket t left join fetch t.events
+    where t.id in :ids
+    """)
+List<Ticket> findWithEvents(@Param("ids") Collection<Long> ids);
+```
+
+Call both methods with the same IDs in one transaction and persistence context.
+
+```java
+List<Ticket> tickets = repository.findWithMessages(ids);
+repository.findWithEvents(ids);
+```
+
+The second query fills `events` on the same `Ticket` instances already in `tickets`. The two
+queries return **45,000 rows in total** (20,000 + 25,000). Each message travels once, so the
+same archive now requires only 20 MB of message text.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
 - [AXLX-1109. An entity graph fetches collections on separate branches](./axlx-1109.mdx)
-- [AXLX-1111. A query combines a collection fetch with pagination or a result limit](./axlx-1111.mdx)
