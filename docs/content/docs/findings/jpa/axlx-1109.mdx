@@ -1,40 +1,78 @@
 ---
 title: AXLX-1109. An entity graph fetches collections on separate branches
-description: "How fetching two independent collections can multiply the rows returned for each entity."
+description: "How joining independent collections in one query can create a Cartesian product and multiply the rows Hibernate has to read."
 ---
 
 <UpcomingReleaseNotice />
 
-Axelix checks named entity graphs and the paths in `@EntityGraph`. It flags collections on separate branches,
-including branches that share part of a path.
+Axelix flags a Spring Data JPA repository method when its `@EntityGraph` requests collections
+on two or more separate branches. For example, `orders` and `orders.items` form one chain,
+but `orders.items` and `orders.payments` branch at `orders`.
+
+Axelix checks `attributePaths` when present and otherwise resolves the named graph. It skips
+native queries, custom implementations and methods whose persistence unit it can't identify.
+It inspects the graph without running the query.
 
 ## Why it matters
+
+**TL;DR** When Hibernate joins independent collections in one query, each additional collection
+can multiply the number of rows the database sends back.
 
 | Category | Concern | Severity |
 |---|---|---|
 | JPA | Performance | 3 (Moderate) |
 
-This graph requests both items and payments for each order.
+A catalog export processes 1,000 products at a time. To avoid a separate query for each product,
+the repository requests its images, tags and translated descriptions together. All three
+collections are mapped as sets.
 
 ```java
-@EntityGraph(attributePaths = {"orders.items", "orders.payments"})
-List<Customer> findByRegion(String region);
+@EntityGraph(attributePaths = {"images", "tags", "translations"})
+List<Product> findForExportByIdIn(Collection<Long> ids);
 ```
 
-If Hibernate joins both collections, one order with 10 items and 3 payments can produce 30 rows. The database
-sends the same order data for every combination.
+If Hibernate joins all three collections, the database pairs every image with every tag and
+every translation for the same product. This is a **Cartesian product**. With 10 entries in
+each collection, the row count grows exponentially with the number of branches joined.
 
-A path such as `orders.items` on its own forms a single chain. The second branch, `orders.payments`, creates
-the risk here.
+| Collections joined | Rows per product | Rows for 1,000 products |
+|---|---:|---:|
+| Images | 10 | 10,000 |
+| Images and tags | 10 × 10 = 100 | 100,000 |
+| Images, tags and translations | 10 × 10 × 10 = 1,000 | 1,000,000 |
+
+The database sends each translated description 100 times, once for every image and tag pair.
+Hibernate reads all **1,000,000 rows** to assemble 1,000 products. Each description appears
+only once in the exported product, so checking the file misses the extra work.
 
 ## What to change
 
-Keep the collection the caller needs first in the graph. If the caller also needs payments, fetch them
-separately for the selected orders in one query. Compare the number of rows read for a customer with several
-large orders.
+Fetch one collection per query for the whole batch.
+
+```java
+@EntityGraph(attributePaths = "images")
+List<Product> findWithImagesByIdIn(Collection<Long> ids);
+
+@EntityGraph(attributePaths = "tags")
+List<Product> findWithTagsByIdIn(Collection<Long> ids);
+
+@EntityGraph(attributePaths = "translations")
+List<Product> findWithTranslationsByIdIn(Collection<Long> ids);
+```
+
+Call all three methods with the same IDs in one transaction and persistence context.
+
+```java
+List<Product> products = repository.findWithImagesByIdIn(ids);
+repository.findWithTagsByIdIn(ids);
+repository.findWithTranslationsByIdIn(ids);
+```
+
+Hibernate fills the tags and translations on the same `Product` instances already in `products`.
+The export still has all three collections. Each query returns 10,000 rows, for **30,000 rows
+in total**.
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
 - [AXLX-1110. A query fetches multiple collections in parallel](./axlx-1110.mdx)
-- [AXLX-1111. A query combines a collection fetch with pagination or a result limit](./axlx-1111.mdx)
