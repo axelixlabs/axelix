@@ -1,35 +1,53 @@
 ---
 title: AXLX-1203. Open-source support has ended for this Spring Framework release line
-description: "How to check the Spring Framework version your application actually runs and restore community support."
+description: "Why a Spring Framework security fix can be unavailable to services on the last community patch of a release line."
 ---
 
 <ReleasedInNotice version="1.2.0" />
 
-Spring Portfolio shows support status by release line. Since 1.4.0, you can also check each application
-in the [Applications in use](../../ui-guide/dashboard/spring-portfolio.mdx#applications-in-use) table.
+Spring publishes an open-source support timeline for each Spring Framework release line.
+All patches with the same major and minor version share one support deadline. `AXLX-1203`
+applies when that deadline has passed for the Spring Framework version the application
+reports at runtime.
 
-Check the Spring Framework line separately from Spring Boot. An application can use a supported Spring Boot
-line while resolving an older Framework version through a dependency override.
+Axelix has shown support status by release line since 1.2.0 and by application since 1.4.0.
 
 ## Why it matters
+
+**TL;DR** When open-source support ends for a Spring Framework line, services on its final
+community patch can remain vulnerable to flaws discovered later.
 
 | Category | Concern | Severity |
 |---|---|---|
 | Spring Boot | Security | 4 (High) |
 
-A security fix for a Spring Framework component may ship only on supported lines. For example, if the build
-pins an older Framework version, upgrading Spring Boot alone can leave that component unchanged.
+After the deadline, Spring generally stops publishing community fixes for that Framework
+line. If a new CVE affects the version of `spring-web` your service uses, Spring may release
+a patch only for newer lines or for customers with commercial support.
+
+For example, a flaw in request handling could let a caller read files outside a public
+directory. Ordinary downloads would still work. Even with the last community patch installed,
+the service would remain vulnerable if that patch predates the fix.
 
 ## What to change
 
-Check the resolved versions of Spring Framework modules such as `spring-core` and `spring-web`. If Spring Boot
-manages them, choose a supported Boot release that includes a supported Framework line.
+Find your application's current Spring Framework line in
+[Spring Portfolio](../../ui-guide/dashboard/spring-portfolio.mdx#applications-in-use).
+Use the [Spring Framework support timeline](https://spring.io/projects/spring-framework#support)
+to find the nearest newer line that still receives open-source updates.
 
-Review explicit version overrides and verify the resolved versions again after the build. If you manage Spring
-Framework directly, upgrade its modules together and test the application before deploying.
+If Spring Boot manages your dependencies, migrate to a supported Boot release that uses
+that Framework line or a newer supported one. Remove any overrides that pin older Framework
+versions.
+
+If you manage Framework directly, migrate all its modules to the latest patch on the target
+line using the Spring Framework bill of materials (BOM).
+
+Check the versions in the packaged application against
+[Spring's security advisories](https://spring.io/security/).
 
 ## See also
 
 - [Anatomy of an Axelix finding](../what-is-a-finding.mdx#anatomy-of-an-axelix-finding)
 - [AXLX-1202. Open-source support has ended for this Spring Boot release line](./axlx-1202.mdx)
-- [Spring support policy](https://spring.io/support-policy)
+- [Spring support policy](https://spring.io/support-policy/)
