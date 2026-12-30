@@ -3,6 +3,8 @@ title: AXLX-1011. Error responses include exception class names
 description: "How an exception class can reveal which library and major version a service uses."
 ---
 
+<ReleasedInNotice version="1.4.0" />
+
 Axelix flags `spring.web.error.include-exception` (Spring Boot 4) or `server.error.include-exception`
 (Spring Boot 2.3 through 3.x) when the effective value is `true`. These settings govern Spring Boot's
 default error response. Custom exception handlers can build their own responses.

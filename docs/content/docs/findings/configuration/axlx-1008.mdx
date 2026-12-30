@@ -3,9 +3,12 @@ title: AXLX-1008. Error responses include stack traces
 description: "How a stack trace in an HTTP response can help an attacker identify server libraries and narrow down their versions."
 ---
 
-Axelix flags `spring.web.error.include-stacktrace` (Spring Boot 4) or `server.error.include-stacktrace`
-(Spring Boot 2.3 through 3.x) when the effective value is `always`. These settings govern Spring Boot's
-default error response. Custom exception handlers can build their own responses.
+<ReleasedInNotice version="1.2.0" />
+
+Axelix flags `server.error.include-stacktrace` (Spring Boot 2.3 through 3.x) when the effective value
+is `always`. Since 1.4.0, Axelix also checks `spring.web.error.include-stacktrace` (Spring Boot 4).
+These settings govern Spring Boot's default error response. Custom exception handlers can build their
+own responses.
 
 ## Why it matters
 

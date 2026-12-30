@@ -3,9 +3,14 @@ title: AXLX-1301. Dependency is dormant
 description: "How to assess a library with a long gap between releases and no announced end of life."
 ---
 
-In [Dependency Health](../../ui-guide/dashboard/dependency-health.mdx#finding-a-library), look for **Dormant**.
-Axelix uses this status when a project has gone a long time without a release and the maintainers have
-announced neither maintenance mode nor end of life.
+<ReleasedInNotice version="1.2.0" />
+
+Axelix marks a project as dormant when it has gone a long time without a release and the maintainers
+have announced neither maintenance mode nor end of life.
+
+The [Dependencies Analyzer](../../features/insights/dependencies-analyzer.mdx) shows this status for
+each instance. Since 1.3.0, [Dependency Health](../../ui-guide/dashboard/dependency-health.mdx#finding-a-library)
+also shows it across applications.
 
 ## Why it matters
 

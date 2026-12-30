@@ -3,6 +3,8 @@ title: AXLX-1022. Clients can request internal error messages
 description: "Why a caller can request internal exception text even when the default response looks safe."
 ---
 
+<ReleasedInNotice version="1.4.0" />
+
 Axelix flags `spring.web.error.include-message` (Spring Boot 4) or `server.error.include-message` (Spring
 Boot 2.3 through 3.x) when the effective value is `on-param`. These settings govern Spring Boot's default
 error response. Custom exception handlers can build their own responses.

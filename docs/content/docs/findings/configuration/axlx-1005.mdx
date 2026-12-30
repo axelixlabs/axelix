@@ -3,6 +3,8 @@ title: AXLX-1005. Hibernate logs SQL parameter values
 description: "How tokens and personal data can reach application logs even when SQL statements contain only placeholders."
 ---
 
+<ReleasedInNotice version="1.4.0" />
+
 Axelix flags `logging.level.org.hibernate.orm.jdbc.bind` when its effective value is `TRACE`.
 Axelix skips masked values and values that another property source overrides.
 

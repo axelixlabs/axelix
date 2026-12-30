@@ -3,6 +3,8 @@ title: AXLX-1006. Hibernate logs query result values
 description: "How data read from a database can reach logs even when the API omits it from the response."
 ---
 
+<ReleasedInNotice version="1.4.0" />
+
 Axelix flags `logging.level.org.hibernate.orm.jdbc.extract` when its effective value is `TRACE`.
 Axelix skips masked values and values that another property source overrides.
 

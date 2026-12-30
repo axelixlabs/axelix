@@ -3,6 +3,8 @@ title: AXLX-1010. Error responses include binding errors
 description: "How validation errors can reveal the application's internal data model and echo sensitive input."
 ---
 
+<ReleasedInNotice version="1.4.0" />
+
 Axelix flags `spring.web.error.include-binding-errors` (Spring Boot 4) or
 `server.error.include-binding-errors` (Spring Boot 2.3 through 3.x) when the effective value is `always`.
 These settings govern Spring Boot's default error response. Custom exception handlers can build their own

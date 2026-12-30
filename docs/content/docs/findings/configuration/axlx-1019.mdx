@@ -3,6 +3,8 @@ title: AXLX-1019. Hibernate drops the schema on shutdown
 description: "How shutting down one application instance can drop database tables that other instances still use."
 ---
 
+<ReleasedInNotice version="1.2.0" />
+
 Axelix flags `spring.jpa.hibernate.ddl-auto` when its effective value is `create-drop`.
 Axelix skips the check if it masks the setting for the caller.
 

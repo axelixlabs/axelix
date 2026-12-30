@@ -3,6 +3,8 @@ title: AXLX-1002. Liquibase drops database objects before migrations
 description: "How a Liquibase startup setting can erase data before the first change set runs."
 ---
 
+<ReleasedInNotice version="1.4.0" />
+
 Axelix flags `spring.liquibase.drop-first` when its effective value is `true`. The reset requires Liquibase
 to run at startup.
 

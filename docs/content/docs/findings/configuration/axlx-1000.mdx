@@ -3,9 +3,11 @@ title: AXLX-1000. Open Session in View is enabled
 description: "How rendering an HTTP response can trigger database queries after the service transaction ends."
 ---
 
-Axelix flags `spring.jpa.open-in-view` when the highest-priority environment entry is `true` or null.
-Axelix also checks the bound JPA configuration bean, where `openInView` can be null even when the key is
-absent from the environment.
+<ReleasedInNotice version="1.2.0" />
+
+Axelix flags `spring.jpa.open-in-view` when the highest-priority environment entry is `true`.
+Since 1.4.0, Axelix also flags null values and checks the bound JPA configuration bean.
+Its `openInView` value can be null even when the key is absent from the environment.
 
 Spring Boot enables Open Session in View by default in auto-configured Spring MVC applications with JPA.
 

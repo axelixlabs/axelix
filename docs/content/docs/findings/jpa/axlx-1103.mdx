@@ -3,6 +3,8 @@ title: AXLX-1103. A to-many association cascades removals
 description: "Why deleting a parent can load thousands of children and how to delete them in bulk with JPQL."
 ---
 
+<ReleasedInNotice version="1.0.0" />
+
 Axelix flags `@OneToMany` and `@ManyToMany` associations whose `cascade` includes `CascadeType.REMOVE`
 or `CascadeType.ALL`. Both settings propagate removal to the entities in the collection.
 

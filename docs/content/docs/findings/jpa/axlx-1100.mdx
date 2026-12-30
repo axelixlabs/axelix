@@ -3,6 +3,8 @@ title: AXLX-1100. The association uses eager fetching
 description: "Why eager fetching can cause extra queries and how to load only the associations each request needs."
 ---
 
+<ReleasedInNotice version="1.0.0" />
+
 Axelix flags an association when its mapping uses `FetchType.EAGER`. This includes `@ManyToOne` and
 `@OneToOne` without a `fetch` setting. For `@OneToMany` and `@ManyToMany`, the default is `LAZY`.
 

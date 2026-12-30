@@ -3,6 +3,8 @@ title: AXLX-1102. The @ManyToMany association uses a List
 description: "Why removing a single link can rewrite the rest of a many-to-many collection."
 ---
 
+<ReleasedInNotice version="1.0.0" />
+
 Axelix flags a `@ManyToMany` association when the JPA metamodel identifies the collection as a
 `List`. The check includes indexed lists and both sides of the association. The SQL depends on
 which side owns the links and how Hibernate stores their positions.

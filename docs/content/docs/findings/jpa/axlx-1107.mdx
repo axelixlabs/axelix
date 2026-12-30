@@ -5,10 +5,16 @@ description: "How reordering Java enum constants can change the meaning of exist
 
 <ReleasedInNotice version="1.4.0" />
 
-Axelix flags persistent enum fields and properties that Hibernate stores by position.
-This includes `@Enumerated(EnumType.ORDINAL)`, plain `@Enumerated`, and the default ordinal mapping
-when you omit the annotation. Axelix skips string mappings and stable codes supplied by an
-attribute converter or `@EnumeratedValue`.
+Axelix flags enum fields and properties mapped with `@Enumerated(EnumType.ORDINAL)` or plain
+`@Enumerated`. Both store the position of each enum constant by default.
+
+## Enum mappings without `@Enumerated`
+
+<UpcomingReleaseNotice />
+
+Axelix also flags enum fields and properties when you omit `@Enumerated` and Hibernate stores
+the enum by position. Axelix skips string mappings and stable codes supplied by an attribute
+converter or `@EnumeratedValue`.
 
 ## Why it matters
 

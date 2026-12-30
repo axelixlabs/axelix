@@ -3,6 +3,8 @@ title: AXLX-1201. Spring beans have a circular dependency
 description: "How a Spring bean can cache incomplete data during initialization and return incorrect results long after startup."
 ---
 
+<UpcomingReleaseNotice />
+
 `AXLX-1201` describes a circular dependency between Spring beans. A cycle forms when a bean's chain of
 dependencies leads back to that same bean. The cycle can exist even when the application starts successfully.
 

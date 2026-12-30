@@ -3,9 +3,12 @@ title: AXLX-1017. Actuator HTTP exposure includes all endpoints
 description: "How a Spring Boot upgrade or a new dependency can expose additional Actuator endpoints without review."
 ---
 
-Axelix flags `management.endpoints.web.exposure.include` when the effective value is `*` or a bound list
-element is `*`. The raw string `health,*` does not match on its own, but Axelix can flag the wildcard
-after Spring Boot binds the list. Axelix skips values it masks for the caller.
+<ReleasedInNotice version="1.2.0" />
+
+Axelix flags `management.endpoints.web.exposure.include` when the effective value is `*`.
+Since 1.4.0, Axelix also checks for `*` in bound list elements. The raw string `health,*` does not
+match on its own, but Axelix can flag the wildcard after Spring Boot binds the list.
+Axelix skips values it masks for the caller.
 
 ## Why it matters
 

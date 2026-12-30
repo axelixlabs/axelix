@@ -3,6 +3,8 @@ title: AXLX-1013. HTTP codec logging can expose unmasked values
 description: "How detailed codec logging can copy form data or HTTP headers into application logs."
 ---
 
+<ReleasedInNotice version="1.4.0" />
+
 Axelix flags `spring.http.codecs.log-request-details` or the older `spring.codec.log-request-details` when
 its effective value is `true`. The check looks at each key separately. Spring Boot 3.5 uses the old key
 only if the new one is unset.

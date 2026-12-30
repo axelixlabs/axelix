@@ -3,6 +3,8 @@ title: AXLX-1104. The @OneToMany association is unidirectional
 description: "Why Hibernate can issue an extra update for each child when only the parent maps a one-to-many relationship."
 ---
 
+<ReleasedInNotice version="1.0.0" />
+
 Axelix flags `@OneToMany` when `mappedBy` is missing or empty. By default, JPA uses a join table
 to link the parent to its children. Adding `@JoinColumn` to the collection moves the foreign key
 to the child table, but the parent still owns the relationship.

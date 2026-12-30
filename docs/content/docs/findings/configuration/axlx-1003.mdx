@@ -3,6 +3,8 @@ title: AXLX-1003. Flyway's clean command is enabled
 description: "Why a database reset command is available to the application and what happens if it runs."
 ---
 
+<ReleasedInNotice version="1.4.0" />
+
 Axelix flags `spring.flyway.clean-disabled` when its effective value is `false`. This permits cleaning on
 Spring Boot's auto-configured Flyway instance. The setting alone never calls `clean()`.
 
