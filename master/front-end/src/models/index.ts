@@ -70,6 +70,12 @@ export * from "./enums/beans";
 export * from "./enums/users";
 
 // Auto-generated OpenAPI models
+export * from "../../dist/generated/instance-details/models/instance-details-build";
+export * from "../../dist/generated/instance-details/models/instance-details-git";
+export * from "../../dist/generated/instance-details/models/instance-details-os";
+export * from "../../dist/generated/instance-details/models/instance-details-response";
+export * from "../../dist/generated/instance-details/models/instance-details-runtime";
+export * from "../../dist/generated/instance-details/models/instance-details-spring";
 export * from "../../dist/generated/mcp-tools-feed/models/mcp-tool";
 export * from "../../dist/generated/mcp-tools-feed/models/mcp-tool-annotations";
 export * from "../../dist/generated/mcp-tools-feed/models/mcp-tool-feed-response";

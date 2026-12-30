@@ -16,10 +16,10 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { apiFetch } from "@/api";
-import type { IStateExportRequest } from "@/models";
+import type { IStateExportRequest, InstanceDetailsResponse } from "@/models";
 
 export const getDetailsData = (instanceId: string) => {
-    return apiFetch.get(`details/${instanceId}`);
+    return apiFetch.get<InstanceDetailsResponse>(`details/${instanceId}`);
 };
 
 export const exportStateData = (request: IStateExportRequest, signal?: AbortSignal) => {

@@ -22,7 +22,7 @@ import { useParams } from "react-router";
 import { BranchIcon, ChipIcon, CommitIcon, LeafIcon, LogoIcon, PackageIcon, TerminalIcon } from "@/assets";
 import { Copy, EmptyHandler, Loader } from "@/components";
 import { fetchData } from "@/helpers";
-import { type IDetailsCardRecord, type IDetailsResponseBody, StatefulRequest } from "@/models";
+import { type IDetailsCardRecord, type InstanceDetailsResponse, StatefulRequest } from "@/models";
 import { getDetailsData } from "@/services";
 import { formatDetailsTimestamp } from "@/utils";
 
@@ -56,7 +56,7 @@ const Details = () => {
     const { instanceId } = useParams();
     const { t } = useTranslation();
 
-    const [dataState, setDataState] = useState(StatefulRequest.loading<IDetailsResponseBody>());
+    const [dataState, setDataState] = useState(StatefulRequest.loading<InstanceDetailsResponse>());
 
     useEffect(() => {
         fetchData(setDataState, () => getDetailsData(instanceId!));

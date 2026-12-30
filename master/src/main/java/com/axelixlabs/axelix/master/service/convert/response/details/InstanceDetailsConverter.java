@@ -27,12 +27,12 @@ import com.axelixlabs.axelix.common.contract.details.InstanceDetails;
 import com.axelixlabs.axelix.common.contract.details.OsDetails;
 import com.axelixlabs.axelix.common.contract.details.RuntimeDetails;
 import com.axelixlabs.axelix.common.contract.details.SpringDetails;
-import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse;
-import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse.BuildProfile;
-import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse.GitProfile;
-import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse.OSProfile;
-import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse.RuntimeProfile;
-import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse.SpringProfile;
+import com.axelixlabs.axelix.master.api.external.contract.InstanceDetailsBuild;
+import com.axelixlabs.axelix.master.api.external.contract.InstanceDetailsGit;
+import com.axelixlabs.axelix.master.api.external.contract.InstanceDetailsOs;
+import com.axelixlabs.axelix.master.api.external.contract.InstanceDetailsResponse;
+import com.axelixlabs.axelix.master.api.external.contract.InstanceDetailsRuntime;
+import com.axelixlabs.axelix.master.api.external.contract.InstanceDetailsSpring;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
@@ -73,59 +73,56 @@ public class InstanceDetailsConverter implements Converter<DetailsConversionRequ
         HistoricalApplicationSnapshot currentRecord =
                 applicationSnapshotService.getCurrentRecord(instance.applicationId());
 
-        String serviceName = instance.name();
-        GitProfile gitProfile = gitDetailsConverter(source.getGit());
-        RuntimeProfile runtimeProfile = runtimeDetailsConverter(source.getRuntime(), currentRecord);
-        SpringProfile springProfile = springDetailsConverter(source.getSpring());
-        BuildProfile buildProfile = buildDetailsConverter(source.getBuild());
-        OSProfile osProfile = osDetailsConverter(source.getOs());
-
-        return new InstanceDetailsResponse(
-                serviceName,
-                instance.starterVersion(),
-                gitProfile,
-                runtimeProfile,
-                springProfile,
-                buildProfile,
-                osProfile);
+        return new InstanceDetailsResponse()
+                .serviceName(instance.name())
+                .starterVersion(instance.starterVersion())
+                .git(gitDetailsConverter(source.getGit()))
+                .runtime(runtimeDetailsConverter(source.getRuntime(), currentRecord))
+                .spring(springDetailsConverter(source.getSpring()))
+                .build(buildDetailsConverter(source.getBuild()))
+                .os(osDetailsConverter(source.getOs()));
     }
 
-    private GitProfile gitDetailsConverter(GitDetails gitDetails) {
-        return new InstanceDetailsResponse.GitProfile(
-                gitDetails.getCommitShaShort(),
-                gitDetails.getBranch(),
-                gitDetails.getCommitAuthor().getName(),
-                gitDetails.getCommitAuthor().getEmail(),
-                gitDetails.getCommitTimestamp());
+    private InstanceDetailsGit gitDetailsConverter(GitDetails gitDetails) {
+        return new InstanceDetailsGit()
+                .commitShaShort(gitDetails.getCommitShaShort())
+                .branch(gitDetails.getBranch())
+                .authorName(gitDetails.getCommitAuthor().getName())
+                .authorEmail(gitDetails.getCommitAuthor().getEmail())
+                .commitTimestamp(gitDetails.getCommitTimestamp());
     }
 
-    private RuntimeProfile runtimeDetailsConverter(
+    private InstanceDetailsRuntime runtimeDetailsConverter(
             RuntimeDetails runtimeDetails, HistoricalApplicationSnapshot currentRecord) {
-        return new RuntimeProfile(
-                runtimeDetails.getJavaVersion(),
-                runtimeDetails.getKotlinVersion(),
-                runtimeDetails.getJdkVendor(),
-                currentRecord.insights().hotSpot().gc().gcInUse().name());
+        return new InstanceDetailsRuntime()
+                .javaVersion(runtimeDetails.getJavaVersion())
+                .kotlinVersion(runtimeDetails.getKotlinVersion())
+                .jdkVendor(runtimeDetails.getJdkVendor())
+                .garbageCollector(
+                        currentRecord.insights().hotSpot().gc().gcInUse().name());
     }
 
-    private SpringProfile springDetailsConverter(SpringDetails springDetails) {
-        return new SpringProfile(
-                springDetails.getSpringBootVersion(),
-                springDetails.getSpringFrameworkVersion(),
-                springDetails.getSpringCloudVersion());
+    private InstanceDetailsSpring springDetailsConverter(SpringDetails springDetails) {
+        return new InstanceDetailsSpring()
+                .springBootVersion(springDetails.getSpringBootVersion())
+                .springFrameworkVersion(springDetails.getSpringFrameworkVersion())
+                .springCloudVersion(springDetails.getSpringCloudVersion());
     }
 
-    private BuildProfile buildDetailsConverter(BuildDetails buildDetails) {
-        return new InstanceDetailsResponse.BuildProfile(
-                buildDetails.getArtifact(), buildDetails.getVersion(), buildDetails.getGroup(), buildDetails.getTime());
+    private InstanceDetailsBuild buildDetailsConverter(BuildDetails buildDetails) {
+        return new InstanceDetailsBuild()
+                .artifact(buildDetails.getArtifact())
+                .version(buildDetails.getVersion())
+                .group(buildDetails.getGroup())
+                .time(buildDetails.getTime());
     }
 
-    private OSProfile osDetailsConverter(OsDetails osDetails) {
-        return new OSProfile(
-                osDetails.getName(),
-                osDetails.getVersion(),
-                osDetails.getArch(),
-                osDetails.getPid(),
-                osDetails.getProcessUser());
+    private InstanceDetailsOs osDetailsConverter(OsDetails osDetails) {
+        return new InstanceDetailsOs()
+                .name(osDetails.getName())
+                .version(osDetails.getVersion())
+                .arch(osDetails.getArch())
+                .pid(osDetails.getPid())
+                .processUser(osDetails.getProcessUser());
     }
 }

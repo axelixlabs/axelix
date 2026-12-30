@@ -19,52 +19,6 @@ import type { JSX } from "react";
 
 import type { EExportableComponent } from "../enums/details";
 
-export interface IDetailsGit {
-    commitShaShort: string;
-    branch: string;
-    authorName: string;
-    authorEmail: string;
-    commitTimestamp: string;
-}
-
-export interface IDetailsRuntime {
-    javaVersion: string;
-    jdkVendor: string;
-    kotlinVersion?: string;
-    garbageCollector: string;
-}
-
-export interface IDetailsSpring {
-    springBootVersion: string;
-    springFrameworkVersion: string;
-    springCloudVersion?: string;
-}
-
-export interface IDetailsBuild {
-    artifact: string;
-    version: string;
-    group: string;
-    time: string;
-}
-
-export interface IDetailsOS {
-    name: string;
-    version: string;
-    arch: string;
-    pid?: number;
-    processUser?: string;
-}
-
-export interface IDetailsResponseBody {
-    serviceName: string;
-    starterVersion: string;
-    git: IDetailsGit;
-    runtime: IDetailsRuntime;
-    spring: IDetailsSpring;
-    build: IDetailsBuild;
-    os: IDetailsOS;
-}
-
 /**
  * Single Details Card Record
  */
