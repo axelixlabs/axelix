@@ -33,12 +33,12 @@ import com.axelixlabs.axelix.common.contract.details.OsDetails;
 import com.axelixlabs.axelix.common.contract.details.RuntimeDetails;
 import com.axelixlabs.axelix.common.contract.details.SpringDetails;
 import com.axelixlabs.axelix.common.contract.metadata.GarbageCollector;
-import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse;
-import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse.BuildProfile;
-import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse.GitProfile;
-import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse.OSProfile;
-import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse.RuntimeProfile;
-import com.axelixlabs.axelix.master.api.external.response.InstanceDetailsResponse.SpringProfile;
+import com.axelixlabs.axelix.master.api.external.contract.InstanceDetailsBuild;
+import com.axelixlabs.axelix.master.api.external.contract.InstanceDetailsGit;
+import com.axelixlabs.axelix.master.api.external.contract.InstanceDetailsOs;
+import com.axelixlabs.axelix.master.api.external.contract.InstanceDetailsResponse;
+import com.axelixlabs.axelix.master.api.external.contract.InstanceDetailsRuntime;
+import com.axelixlabs.axelix.master.api.external.contract.InstanceDetailsSpring;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.service.convert.response.details.DetailsConversionRequest;
@@ -83,40 +83,40 @@ public class InstanceDetailsConverterTest {
         InstanceDetailsResponse response = converter.convertNonNull(
                 new DetailsConversionRequest(getInstanceDetails(), InstanceId.of(activeInstanceId)));
 
-        assertThat(response.serviceName()).isEqualTo("test-object-factory-instance");
+        assertThat(response.getServiceName()).isEqualTo("test-object-factory-instance");
 
-        GitProfile git = response.git();
+        InstanceDetailsGit git = response.getGit();
         assertThat(git).isNotNull();
-        assertThat(git.commitShaShort()).isEqualTo("7a663cb");
-        assertThat(git.branch()).isEqualTo("local/local-test");
-        assertThat(git.authorName()).isEqualTo("sergeycherkasovv");
-        assertThat(git.authorEmail()).isEqualTo("sergeycherkasovv@github.com");
-        assertThat(git.commitTimestamp()).isEqualTo("2025-11-23T02:25:22Z");
+        assertThat(git.getCommitShaShort()).isEqualTo("7a663cb");
+        assertThat(git.getBranch()).isEqualTo("local/local-test");
+        assertThat(git.getAuthorName()).isEqualTo("sergeycherkasovv");
+        assertThat(git.getAuthorEmail()).isEqualTo("sergeycherkasovv@github.com");
+        assertThat(git.getCommitTimestamp()).isEqualTo("2025-11-23T02:25:22Z");
 
-        SpringProfile spring = response.spring();
-        assertThat(spring.springBootVersion()).isEqualTo("3.5.0");
-        assertThat(spring.springFrameworkVersion()).isEqualTo("7.0");
-        assertThat(spring.springCloudVersion()).isEqualTo("2023.0.1");
+        InstanceDetailsSpring spring = response.getSpring();
+        assertThat(spring.getSpringBootVersion()).isEqualTo("3.5.0");
+        assertThat(spring.getSpringFrameworkVersion()).isEqualTo("7.0");
+        assertThat(spring.getSpringCloudVersion()).isEqualTo("2023.0.1");
 
-        RuntimeProfile runtime = response.runtime();
-        assertThat(runtime.javaVersion()).isEqualTo("17.0.16");
-        assertThat(runtime.jdkVendor()).isEqualTo("Corretto-17.0.16.8.1");
-        assertThat(runtime.kotlinVersion()).isEqualTo(null);
-        assertThat(runtime.garbageCollector()).isEqualTo(GarbageCollector.G1.name());
+        InstanceDetailsRuntime runtime = response.getRuntime();
+        assertThat(runtime.getJavaVersion()).isEqualTo("17.0.16");
+        assertThat(runtime.getJdkVendor()).isEqualTo("Corretto-17.0.16.8.1");
+        assertThat(runtime.getKotlinVersion()).isEqualTo(null);
+        assertThat(runtime.getGarbageCollector()).isEqualTo(GarbageCollector.G1.name());
 
-        BuildProfile build = response.build();
+        InstanceDetailsBuild build = response.getBuild();
         assertThat(build).isNotNull();
-        assertThat(build.artifact()).isEqualTo("spring-petclinic");
-        assertThat(build.version()).isEqualTo("3.5.0-SNAPSHOT");
-        assertThat(build.group()).isEqualTo("org.springframework.samples");
-        assertThat(build.time()).isEqualTo("2025-10-29T15:10:54.770Z");
+        assertThat(build.getArtifact()).isEqualTo("spring-petclinic");
+        assertThat(build.getVersion()).isEqualTo("3.5.0-SNAPSHOT");
+        assertThat(build.getGroup()).isEqualTo("org.springframework.samples");
+        assertThat(build.getTime()).isEqualTo("2025-10-29T15:10:54.770Z");
 
-        OSProfile os = response.os();
-        assertThat(os.name()).isEqualTo("Windows 10");
-        assertThat(os.version()).isEqualTo("10.0");
-        assertThat(os.arch()).isEqualTo("amd64");
-        assertThat(os.pid()).isEqualTo(4821L);
-        assertThat(os.processUser()).isEqualTo("spring");
+        InstanceDetailsOs os = response.getOs();
+        assertThat(os.getName()).isEqualTo("Windows 10");
+        assertThat(os.getVersion()).isEqualTo("10.0");
+        assertThat(os.getArch()).isEqualTo("amd64");
+        assertThat(os.getPid()).isEqualTo(4821L);
+        assertThat(os.getProcessUser()).isEqualTo("spring");
     }
 
     private static InstanceDetails getInstanceDetails() {

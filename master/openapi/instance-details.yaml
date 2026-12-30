@@ -1,0 +1,155 @@
+openapi: 3.1.0
+info:
+  title: instance-details
+  version: ""
+  description: |
+    Schemas for the instance details endpoint served by Axelix Master.
+components:
+  schemas:
+    InstanceDetailsResponse:
+      type: object
+      description: The details of a given instance.
+      required:
+        - serviceName
+        - starterVersion
+        - git
+        - runtime
+        - spring
+        - build
+        - os
+      properties:
+        serviceName:
+          type: string
+          description: The name of the service providing information.
+        starterVersion:
+          type: string
+          description: The version of the Axelix Spring Boot starter registered by the instance.
+        git:
+          description: The git details of the instance.
+          $ref: '#/components/schemas/InstanceDetailsGit'
+        runtime:
+          description: The runtime details of the instance.
+          $ref: '#/components/schemas/InstanceDetailsRuntime'
+        spring:
+          description: The spring details of the instance.
+          $ref: '#/components/schemas/InstanceDetailsSpring'
+        build:
+          description: The build details of the instance.
+          $ref: '#/components/schemas/InstanceDetailsBuild'
+        os:
+          description: The OS details of the instance.
+          $ref: '#/components/schemas/InstanceDetailsOs'
+    InstanceDetailsGit:
+      type: object
+      description: The git details of a given instance.
+      required:
+        - commitShaShort
+        - branch
+        - authorName
+        - authorEmail
+        - commitTimestamp
+      properties:
+        commitShaShort:
+          type: string
+          description: The ID of the commit.
+        branch:
+          type: string
+          description: The name of the Git branch.
+        authorName:
+          type: string
+          description: The commit author name.
+        authorEmail:
+          type: string
+          description: The commit author email.
+        commitTimestamp:
+          type: string
+          description: The timestamp of the commit.
+    InstanceDetailsRuntime:
+      type: object
+      description: The runtime details of a given instance.
+      # Absent optional properties are left out of the JSON instead of being written as null.
+      x-class-extra-annotation: '@JsonInclude(JsonInclude.Include.NON_NULL)'
+      required:
+        - javaVersion
+        - jdkVendor
+        - garbageCollector
+      properties:
+        javaVersion:
+          type: string
+          description: The version of the java.
+        kotlinVersion:
+          type: string
+          description: The version of the kotlin, if any.
+        jdkVendor:
+          type: string
+          description: The name of the vendor.
+        garbageCollector:
+          type: string
+          description: The name of the garbage collector.
+    InstanceDetailsSpring:
+      type: object
+      description: The spring details of a given instance.
+      # Absent optional properties are left out of the JSON instead of being written as null.
+      x-class-extra-annotation: '@JsonInclude(JsonInclude.Include.NON_NULL)'
+      required:
+        - springBootVersion
+        - springFrameworkVersion
+      properties:
+        springBootVersion:
+          type: string
+          description: The version of the Spring Boot.
+        springFrameworkVersion:
+          type: string
+          description: The version of the Spring Framework.
+        springCloudVersion:
+          type: string
+          description: The version of the Spring Cloud, if any.
+    InstanceDetailsBuild:
+      type: object
+      description: The build details of a given instance.
+      required:
+        - artifact
+        - version
+        - group
+        - time
+      properties:
+        artifact:
+          type: string
+          description: The artifact ID of the application.
+        version:
+          type: string
+          description: The version of the application.
+        group:
+          type: string
+          description: The group ID of the application.
+        time:
+          type: string
+          description: The time the application was built.
+    InstanceDetailsOs:
+      type: object
+      description: The OS details of a given instance.
+      # Absent optional properties are left out of the JSON instead of being written as null.
+      x-class-extra-annotation: '@JsonInclude(JsonInclude.Include.NON_NULL)'
+      required:
+        - name
+        - version
+        - arch
+      properties:
+        name:
+          type: string
+          description: The name of the operating system.
+        version:
+          type: string
+          description: The version of the operating system.
+        arch:
+          type: string
+          description: The architecture of the CPU.
+        pid:
+          # TODO: make pid and processUser required once starters older than 1.3.0 leave the compatibility
+          #  window - every 1.3.0+ starter always reports both of them.
+          type: integer
+          format: int64
+          description: The ID of the application process. Always present since 1.3.0.
+        processUser:
+          type: string
+          description: The OS user the application process runs as. Always present since 1.3.0.
