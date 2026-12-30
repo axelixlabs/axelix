@@ -4,7 +4,7 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import NextImage, { type ImageProps } from "next/image";
-import type { ImgHTMLAttributes } from "react";
+import type { ImgHTMLAttributes, ReactNode } from "react";
 
 import { EnterpriseChip } from "@/components/EnterpriseChip";
 import { FindingSummary } from "@/components/FindingSummary";
@@ -41,6 +41,16 @@ function MarkdownImage({ src, alt = "", width, height, ...props }: MarkdownImage
     );
 }
 
+/** Keep the chip outside the heading's anchor and table of contents entry. */
+function EnterpriseHeading({ children }: { children: ReactNode }) {
+    return (
+        <div className="mt-8 mb-3 flex items-center gap-1 wrap-anywhere *:my-0 max-[360px]:text-sm">
+            {children}
+            <EnterpriseChip />
+        </div>
+    );
+}
+
 /**
  * Components every article can use without importing them. `Tabs`/`Tab` and the release notices
  * are used across most topics, so they are provided here rather than imported page by page.
@@ -55,7 +65,7 @@ export function getMDXComponents(components?: MDXComponents) {
         Tab,
         img: MarkdownImage,
         Image,
-        EnterpriseChip,
+        EnterpriseHeading,
         ReleasedInNotice,
         UpcomingReleaseNotice,
         LegacyNotice,

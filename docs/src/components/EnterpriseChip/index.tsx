@@ -5,7 +5,7 @@ import { useI18n } from "fumadocs-ui/contexts/i18n";
 import { Chip } from "@/components/Chip";
 import { translate } from "@/lib/translate";
 
-/** Marks an Axelix Enterprise feature: a page (`enterprise: true` in its frontmatter) or a part of an article. */
+/** Marks an Enterprise page (`enterprise: true`) or section (`<EnterpriseHeading>`). */
 export const EnterpriseChip = () => {
     const { locale } = useI18n();
     const tooltip = translate(

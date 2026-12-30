@@ -235,14 +235,16 @@ What each authority gates:
 - **`heap-dump:read`**: download heap dumps directly or include them in an exported application state.
 - **`users:read`**: read the Users feed.
 - **`users:manage`**: create, update, and delete local users.
-- **`access-tags:manage`** <EnterpriseChip />: manage the tags that limit access to applications. See [ABAC](#limiting-access-by-application).
+- **`access-tags:manage`** (Axelix Enterprise only): manage the tags that limit access to applications. See [ABAC](#limiting-access-by-application).
 
 `users:read` and `users:manage` are reserved for `SUPER_ADMIN` today, `ADMIN` cannot manage users without being
 escalated.
 
+<EnterpriseHeading>
+
 ### Limiting access by application
 
-<EnterpriseChip />
+</EnterpriseHeading>
 
 <UpcomingReleaseNotice />
 
