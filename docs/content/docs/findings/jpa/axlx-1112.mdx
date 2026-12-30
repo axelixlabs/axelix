@@ -5,37 +5,43 @@ description: "Why a delete method that returns only a count can still load thous
 
 <UpcomingReleaseNotice />
 
-Axelix checks derived Spring Data JPA delete methods such as `deleteByRegion` and `removeByName`. A method with
-an explicit modifying query follows a different execution path.
+Axelix flags repository methods that Spring Data JPA derives as delete queries, including
+`deleteBy…` and `removeBy…`. A matching name alone doesn't trigger the finding if Spring Data
+uses a declared query or a custom implementation.
 
 ## Why it matters
+
+**TL;DR** A derived delete can fill memory with every matching entity even when it returns only a count.
 
 | Category | Concern | Severity |
 |---|---|---|
 | JPA | Performance | 3 (Moderate) |
 
-This method returns the number of deleted customers.
+A nightly cleanup job deletes expired login sessions in a transaction. It only needs the number
+of sessions removed.
 
 ```java
-long deleteByRegion(String region);
+long deleteByExpiresAtBefore(Instant cutoff);
 ```
 
-Spring Data JPA loads the matching customers and removes them individually so that lifecycle callbacks can run.
-If a region has 50,000 customers, the persistence context can hold all 50,000 while the transaction runs.
+Spring Data JPA loads the matching sessions into a list and calls `EntityManager.remove()` on
+each one so removal callbacks can run. After a busy day, 50,000 expired sessions mean 50,000
+entities in memory and potentially one delete per session. The job still reports the right count.
 
 ## What to change
 
-If you need per-entity callbacks or cascades, process bounded batches. If the deletion is independent of those
-behaviors, consider a bulk query inside a transaction.
+If sessions have no dependent rows, removal callbacks or JPA cascades to run, use a bulk JPQL
+delete in a dedicated transaction with a fresh persistence context.
 
 ```java
 @Modifying
-@Query("delete from Customer c where c.region = :region")
-int deleteRegion(@Param("region") String region);
+@Query("delete from LoginSession s where s.expiresAt < :cutoff")
+int deleteExpired(@Param("cutoff") Instant cutoff);
 ```
 
-A bulk delete skips per-entity removal callbacks and can leave managed objects stale. Check foreign key
-constraints and avoid reusing affected entities in the same persistence context.
+The database deletes matching rows without loading sessions. A bulk delete leaves any previously
+loaded sessions stale. If the job needs per-entity removal behavior, load and remove a bounded
+batch in each transaction until no expired sessions remain.
 
 ## See also
 
