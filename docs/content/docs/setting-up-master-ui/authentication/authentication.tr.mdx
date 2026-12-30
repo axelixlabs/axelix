@@ -230,13 +230,15 @@ Her yetkinin denetlediği işlemler:
 - **`heap-dump:read`**: heap dökümlerini doğrudan indirme veya dışa aktarılan uygulama durumuna dahil etme.
 - **`users:read`**: Users kullanıcı listesini okuma.
 - **`users:manage`**: yerel kullanıcı oluşturma, güncelleme ve silme.
-- **`access-tags:manage`** <EnterpriseChip />: uygulamalara erişimi sınırlayan etiketleri yönetme. Bkz. [ABAC](#limiting-access-by-application).
+- **`access-tags:manage`** (yalnızca Axelix Enterprise): uygulamalara erişimi sınırlayan etiketleri yönetme. Bkz. [ABAC](#limiting-access-by-application).
 
 `users:read` ve `users:manage` şu anda `SUPER_ADMIN` rolüne ayrılmıştır; `ADMIN`, daha yüksek yetki verilmeden kullanıcıları yönetemez.
 
+<EnterpriseHeading>
+
 ### Erişimi uygulamaya göre sınırlama [#limiting-access-by-application]
 
-<EnterpriseChip />
+</EnterpriseHeading>
 
 <UpcomingReleaseNotice />
 

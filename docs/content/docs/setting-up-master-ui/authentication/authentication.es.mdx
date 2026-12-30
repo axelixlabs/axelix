@@ -235,14 +235,16 @@ Qué controla cada permiso:
 - **`heap-dump:read`**: descargar volcados del heap directamente o incluirlos en un estado de aplicación exportado.
 - **`users:read`**: leer la lista de usuarios.
 - **`users:manage`**: crear, actualizar y eliminar usuarios locales.
-- **`access-tags:manage`** <EnterpriseChip />: gestionar las etiquetas que limitan el acceso a las aplicaciones. Consulte [ABAC](#limiting-access-by-application).
+- **`access-tags:manage`** (solo en Axelix Enterprise): gestionar las etiquetas que limitan el acceso a las aplicaciones. Consulte [ABAC](#limiting-access-by-application).
 
 Actualmente, `users:read` y `users:manage` están reservados para `SUPER_ADMIN`; `ADMIN` no puede gestionar usuarios sin que se eleven
 sus privilegios.
 
+<EnterpriseHeading>
+
 ### Limitar el acceso por aplicación [#limiting-access-by-application]
 
-<EnterpriseChip />
+</EnterpriseHeading>
 
 <UpcomingReleaseNotice />
 

@@ -3,6 +3,8 @@
 import { useI18n } from "fumadocs-ui/contexts/i18n";
 import type { ReactNode } from "react";
 
+import { translate } from "@/lib/translate";
+
 /**
  * Metadata lines that mark the heading they sit under as released, not yet released, or no longer
  * applicable. Place one directly below the heading, before the section body.
@@ -12,10 +14,6 @@ import type { ReactNode } from "react";
  *
  * TODO: custom — no built-in Fumadocs notice/badge component.
  */
-
-/** Picks the current locale's variant, falling back to English. */
-const translate = (variants: Record<string, string>, locale: string | undefined) =>
-    variants[locale ?? "en"] ?? variants.en;
 
 type NoticeLineProps = {
     label: string;
