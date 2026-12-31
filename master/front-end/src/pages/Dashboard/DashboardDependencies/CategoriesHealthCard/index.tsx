@@ -18,7 +18,7 @@
 import { Trans, useTranslation } from "react-i18next";
 
 import { rankEcosystems, sumOfRisky } from "@/helpers";
-import type { EDependencyEcosystem, TEcosystemSupportStatusCounts, TSupportStatusCounts } from "@/models";
+import type { DependencyEcosystem, TEcosystemSupportStatusCounts, TSupportStatusCounts } from "@/models";
 
 import { HealthCard } from "../HealthCard";
 
@@ -30,8 +30,8 @@ interface IProps {
     totalLibraries: number;
     librariesByStatus: TSupportStatusCounts;
     riskyLibrariesByEcosystem: TEcosystemSupportStatusCounts;
-    activeEcosystems: EDependencyEcosystem[];
-    onToggle: (ecosystem: EDependencyEcosystem) => void;
+    activeEcosystems: DependencyEcosystem[];
+    onToggle: (ecosystem: DependencyEcosystem) => void;
     computedAtLabel: string;
 }
 

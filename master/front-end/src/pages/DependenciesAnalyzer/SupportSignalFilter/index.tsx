@@ -18,7 +18,7 @@
 import { useTranslation } from "react-i18next";
 
 import { matchesDependencyFilters } from "@/helpers";
-import type { EDependencyEcosystem, ESupportStatus, IResolvedDependency } from "@/models";
+import type { DependencyEcosystem, DependencySupportStatus, IResolvedDependency } from "@/models";
 import { RISKY_SUPPORT_STATUS_ORDER, supportSignalLabelKey } from "@/utils";
 
 import styles from "./styles.module.css";
@@ -37,11 +37,11 @@ interface IProps {
     /**
      * The selected ecosystem, which the chip counters take into account.
      */
-    activeEcosystem: EDependencyEcosystem | null;
+    activeEcosystem: DependencyEcosystem | null;
 
-    activeStatuses: ESupportStatus[];
+    activeStatuses: DependencySupportStatus[];
 
-    onToggle: (status: ESupportStatus) => void;
+    onToggle: (status: DependencySupportStatus) => void;
 
     onClear: () => void;
 }

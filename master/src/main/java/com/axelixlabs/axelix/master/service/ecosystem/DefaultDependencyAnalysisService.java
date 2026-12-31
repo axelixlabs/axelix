@@ -20,7 +20,6 @@ package com.axelixlabs.axelix.master.service.ecosystem;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -40,12 +39,18 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import com.axelixlabs.axelix.master.api.external.response.dashboard.DependenciesDashboardResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyApplicationsResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyApplicationsResponse.ApplicationUsage;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyLibrariesResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyLibrariesResponse.UsedLibrary;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyLibrariesResponse.VersionUsage;
+import com.axelixlabs.axelix.master.api.external.contract.ApplicationUsage;
+import com.axelixlabs.axelix.master.api.external.contract.DependenciesDashboardResponse;
+import com.axelixlabs.axelix.master.api.external.contract.DependencyApplicationsResponse;
+import com.axelixlabs.axelix.master.api.external.contract.DependencyCoordinates;
+import com.axelixlabs.axelix.master.api.external.contract.DependencyEcosystem;
+import com.axelixlabs.axelix.master.api.external.contract.DependencyLibrariesResponse;
+import com.axelixlabs.axelix.master.api.external.contract.DependencySupportStatus;
+import com.axelixlabs.axelix.master.api.external.contract.SoftwareProjectReference;
+import com.axelixlabs.axelix.master.api.external.contract.SoftwareProjectSuccession;
+import com.axelixlabs.axelix.master.api.external.contract.SuccessionKind;
+import com.axelixlabs.axelix.master.api.external.contract.UsedLibrary;
+import com.axelixlabs.axelix.master.api.external.contract.VersionUsage;
 import com.axelixlabs.axelix.master.api.external.response.dependencies.AnalyzedDependency;
 import com.axelixlabs.axelix.master.api.external.response.dependencies.AppFrameworkInfo;
 import com.axelixlabs.axelix.master.api.external.response.dependencies.DependencyAnalysisResponse;
@@ -56,7 +61,6 @@ import com.axelixlabs.axelix.master.domain.ecosystem.libraries.Library;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.Platform;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformName;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformReleaseLine;
-import com.axelixlabs.axelix.master.domain.ecosystem.projects.Ecosystem;
 import com.axelixlabs.axelix.master.domain.ecosystem.projects.SoftwareProject;
 import com.axelixlabs.axelix.master.domain.ecosystem.projects.SupportStatus;
 import com.axelixlabs.axelix.master.domain.http.NoHttpPayload;
@@ -194,28 +198,28 @@ public class DefaultDependencyAnalysisService implements DependencyAnalysisServi
     public DependenciesDashboardResponse getDashboard(List<ApplicationId> applications) {
         LibrariesUsage usage = aggregateLibrariesUsage(applications);
 
-        Map<SupportStatus, Long> librariesByStatus = new EnumMap<>(SupportStatus.class);
-        Map<Ecosystem, Map<SupportStatus, Long>> riskyLibrariesByEcosystem = new EnumMap<>(Ecosystem.class);
+        Map<String, Long> librariesByStatus = new HashMap<>();
+        Map<String, Map<String, Long>> riskyLibrariesByEcosystem = new HashMap<>();
 
         for (Library library : usage.applicationsCountByLibrary().keySet()) {
             softwareProjectsCatalog.resolve(library).ifPresent(project -> {
-                librariesByStatus.merge(project.status(), 1L, Long::sum);
+                librariesByStatus.merge(project.status().name(), 1L, Long::sum);
                 if (project.status() != SupportStatus.ACTIVE) {
                     riskyLibrariesByEcosystem
-                            .computeIfAbsent(project.ecosystem(), _ -> new EnumMap<>(SupportStatus.class))
-                            .merge(project.status(), 1L, Long::sum);
+                            .computeIfAbsent(project.ecosystem().name(), _ -> new HashMap<>())
+                            .merge(project.status().name(), 1L, Long::sum);
                 }
             });
         }
 
-        return new DependenciesDashboardResponse(
-                usage.totalApplicationsCount(),
-                usage.applicationsWithRiskyDependencies(),
-                usage.applicationsCountByStatus(),
-                usage.applicationsCountByLibrary().size(),
-                librariesByStatus,
-                riskyLibrariesByEcosystem,
-                Instant.now());
+        return new DependenciesDashboardResponse()
+                .totalApplications(usage.totalApplicationsCount())
+                .applicationsWithRiskyDependencies(usage.applicationsWithRiskyDependencies())
+                .applicationsByStatus(usage.applicationsCountByStatus())
+                .totalLibraries((long) usage.applicationsCountByLibrary().size())
+                .librariesByStatus(librariesByStatus)
+                .riskyLibrariesByEcosystem(riskyLibrariesByEcosystem)
+                .computedAt(Instant.now());
     }
 
     @Override
@@ -235,7 +239,11 @@ public class DefaultDependencyAnalysisService implements DependencyAnalysisServi
                 .limit(query.size())
                 .toList();
 
-        return new DependencyLibrariesResponse(page, matching.size(), query.page(), query.size());
+        return new DependencyLibrariesResponse()
+                .libraries(page)
+                .matchingLibraries((long) matching.size())
+                .page(query.page())
+                .size(query.size());
     }
 
     private static void validatePage(int page, int size) {
@@ -265,25 +273,34 @@ public class DefaultDependencyAnalysisService implements DependencyAnalysisServi
                             .distinct()
                             .sorted(MavenVersionComparator.INSTANCE.reversed().thenComparing(Comparator.naturalOrder()))
                             .toList();
-                    return new ApplicationUsage(application.applicationId(), versions);
+                    ApplicationId id = application.applicationId();
+                    return new ApplicationUsage()
+                            .applicationId(new DependencyCoordinates()
+                                    .groupId(id.groupId())
+                                    .artifactId(id.artifactId()))
+                            .resolvedVersions(versions);
                 }))
-                .filter(application -> !application.resolvedVersions().isEmpty())
+                .filter(application -> !application.getResolvedVersions().isEmpty())
                 .sorted(Comparator.comparing(
-                                (ApplicationUsage app) -> app.applicationId().groupId())
-                        .thenComparing(app -> app.applicationId().artifactId()))
+                                (ApplicationUsage app) -> app.getApplicationId().getGroupId())
+                        .thenComparing(app -> app.getApplicationId().getArtifactId()))
                 .toList();
         List<ApplicationUsage> page = matching.stream()
                 .skip((long) query.page() * query.size())
                 .limit(query.size())
                 .toList();
-        return new DependencyApplicationsResponse(page, matching.size(), query.page(), query.size());
+        return new DependencyApplicationsResponse()
+                .applications(page)
+                .matchingApplications((long) matching.size())
+                .page(query.page())
+                .size(query.size());
     }
 
     private static Comparator<UsedLibrary> sortResults() {
-        return Comparator.comparing((UsedLibrary library) -> !isRisky(library.status()))
-                .thenComparing(
-                        Comparator.comparingLong(UsedLibrary::applicationCount).reversed())
-                .thenComparing(library -> library.library().toString());
+        return Comparator.comparing((UsedLibrary library) -> !isRisky(library.getStatus()))
+                .thenComparing(Comparator.comparingLong(UsedLibrary::getApplicationCount)
+                        .reversed())
+                .thenComparing(DefaultDependencyAnalysisService::coordinatesOf);
     }
 
     private UsedLibrary toUsedLibrary(Library library, long applicationCount, LibrariesUsage usage) {
@@ -291,42 +308,51 @@ public class DefaultDependencyAnalysisService implements DependencyAnalysisServi
                 usage.applicationsCountByLibraryVersion().getOrDefault(library, Map.of()).entrySet().stream()
                         .sorted(Map.Entry.<String, Long>comparingByKey(MavenVersionComparator.INSTANCE)
                                 .reversed())
-                        .map(entry -> new VersionUsage(entry.getKey(), entry.getValue()))
+                        .map(entry -> new VersionUsage().version(entry.getKey()).applicationCount(entry.getValue()))
                         .toList();
         double share = (applicationCount * 100.0) / usage.totalApplicationsCount();
 
-        return softwareProjectsCatalog
-                .resolve(library)
-                .map(project -> new UsedLibrary(
-                        library,
-                        applicationCount,
-                        share,
-                        versions,
-                        project.status(),
-                        project.ecosystem(),
-                        project.summary(),
-                        project.succession(),
-                        project.reference()))
-                .orElseGet(() ->
-                        new UsedLibrary(library, applicationCount, share, versions, null, null, null, null, null));
+        UsedLibrary result = new UsedLibrary()
+                .library(new DependencyCoordinates().groupId(library.groupId()).artifactId(library.artifactId()))
+                .applicationCount(applicationCount)
+                .share(share)
+                .versions(versions);
+        softwareProjectsCatalog.resolve(library).ifPresent(project -> {
+            result.status(DependencySupportStatus.fromValue(project.status().name()))
+                    .ecosystem(DependencyEcosystem.fromValue(project.ecosystem().name()))
+                    .summary(project.summary())
+                    .reference(new SoftwareProjectReference()
+                            .label(project.reference().label())
+                            .url(project.reference().url()));
+            var succession = project.succession();
+            if (succession != null) {
+                result.succession(new SoftwareProjectSuccession()
+                        .kind(SuccessionKind.fromValue(succession.kind().name()))
+                        .value(succession.value()));
+            }
+        });
+        return result;
+    }
+
+    private static String coordinatesOf(UsedLibrary library) {
+        return library.getLibrary().getGroupId() + ":" + library.getLibrary().getArtifactId();
     }
 
     private static boolean matches(UsedLibrary library, DependencyLibrariesQuery query) {
         String search = query.search();
         boolean matchesSearch = search == null
                 || search.isBlank()
-                || library.library()
-                        .toString()
+                || coordinatesOf(library)
                         .toLowerCase(Locale.ROOT)
                         .contains(search.trim().toLowerCase(Locale.ROOT));
 
         return matchesSearch
-                && (query.statuses().isEmpty() || query.statuses().contains(library.status()))
-                && (query.ecosystems().isEmpty() || query.ecosystems().contains(library.ecosystem()));
+                && (query.statuses().isEmpty() || query.statuses().contains(library.getStatus()))
+                && (query.ecosystems().isEmpty() || query.ecosystems().contains(library.getEcosystem()));
     }
 
-    private static boolean isRisky(@Nullable SupportStatus status) {
-        return status != null && status != SupportStatus.ACTIVE;
+    private static boolean isRisky(@Nullable DependencySupportStatus status) {
+        return status != null && status != DependencySupportStatus.ACTIVE;
     }
 
     /**
@@ -342,7 +368,7 @@ public class DefaultDependencyAnalysisService implements DependencyAnalysisServi
 
         Map<Library, Long> applicationsCountByLibrary = new HashMap<>();
         Map<Library, Map<String, Long>> applicationsCountByLibraryVersion = new HashMap<>();
-        Map<SupportStatus, Long> applicationsCountByStatus = new EnumMap<>(SupportStatus.class);
+        Map<String, Long> applicationsCountByStatus = new HashMap<>();
         long applicationsWithRiskyDependencies = 0;
 
         for (ParsedSbom sbom : sboms) {
@@ -363,8 +389,8 @@ public class DefaultDependencyAnalysisService implements DependencyAnalysisServi
                     .flatMap(Optional::stream)
                     .map(SoftwareProject::status)
                     .collect(Collectors.toSet());
-            statuses.forEach(status -> applicationsCountByStatus.merge(status, 1L, Long::sum));
-            if (statuses.stream().anyMatch(DefaultDependencyAnalysisService::isRisky)) {
+            statuses.forEach(status -> applicationsCountByStatus.merge(status.name(), 1L, Long::sum));
+            if (statuses.stream().anyMatch(status -> status != SupportStatus.ACTIVE)) {
                 applicationsWithRiskyDependencies++;
             }
         }
@@ -380,7 +406,7 @@ public class DefaultDependencyAnalysisService implements DependencyAnalysisServi
     private record LibrariesUsage(
             long totalApplicationsCount,
             long applicationsWithRiskyDependencies,
-            Map<SupportStatus, Long> applicationsCountByStatus,
+            Map<String, Long> applicationsCountByStatus,
             Map<Library, Long> applicationsCountByLibrary,
             Map<Library, Map<String, Long>> applicationsCountByLibraryVersion) {}
 

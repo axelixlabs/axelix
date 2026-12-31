@@ -32,8 +32,8 @@ import org.springframework.core.env.Environment;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import com.axelixlabs.axelix.master.api.external.response.dashboard.DependenciesDashboardResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyLibrariesResponse;
+import com.axelixlabs.axelix.master.api.external.contract.DependenciesDashboardResponse;
+import com.axelixlabs.axelix.master.api.external.contract.DependencyLibrariesResponse;
 import com.axelixlabs.axelix.master.domain.ApplicationDependencies;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
@@ -203,13 +203,13 @@ class DefaultDependencyAnalysisServiceTest {
         DependenciesDashboardResponse dashboard = subject.getDashboard(snapshots.getApplications());
 
         // then.
-        assertThat(dashboard.totalApplications()).isZero();
-        assertThat(dashboard.applicationsWithRiskyDependencies()).isZero();
-        assertThat(dashboard.applicationsByStatus()).isEmpty();
-        assertThat(dashboard.totalLibraries()).isZero();
-        assertThat(dashboard.librariesByStatus()).isEmpty();
-        assertThat(dashboard.riskyLibrariesByEcosystem()).isEmpty();
-        assertThat(dashboard.computedAt()).isNotNull();
+        assertThat(dashboard.getTotalApplications()).isZero();
+        assertThat(dashboard.getApplicationsWithRiskyDependencies()).isZero();
+        assertThat(dashboard.getApplicationsByStatus()).isEmpty();
+        assertThat(dashboard.getTotalLibraries()).isZero();
+        assertThat(dashboard.getLibrariesByStatus()).isEmpty();
+        assertThat(dashboard.getRiskyLibrariesByEcosystem()).isEmpty();
+        assertThat(dashboard.getComputedAt()).isNotNull();
     }
 
     @Test
@@ -230,12 +230,12 @@ class DefaultDependencyAnalysisServiceTest {
                 new DependencyLibrariesQuery(null, Set.of(), Set.of(), 0, 10), snapshots.getApplications());
 
         // then. the dashboard is built from the remaining SBOMs only.
-        assertThat(dashboard.totalApplications()).isEqualTo(1);
-        assertThat(dashboard.applicationsWithRiskyDependencies()).isEqualTo(1);
-        assertThat(dashboard.computedAt()).isNotNull();
-        assertThat(libraries.libraries()).singleElement().satisfies(library -> {
-            assertThat(library.applicationCount()).isEqualTo(1);
-            assertThat(library.share()).isEqualTo(100.0);
+        assertThat(dashboard.getTotalApplications()).isEqualTo(1);
+        assertThat(dashboard.getApplicationsWithRiskyDependencies()).isEqualTo(1);
+        assertThat(dashboard.getComputedAt()).isNotNull();
+        assertThat(libraries.getLibraries()).singleElement().satisfies(library -> {
+            assertThat(library.getApplicationCount()).isEqualTo(1);
+            assertThat(library.getShare()).isEqualTo(100.0);
         });
     }
 

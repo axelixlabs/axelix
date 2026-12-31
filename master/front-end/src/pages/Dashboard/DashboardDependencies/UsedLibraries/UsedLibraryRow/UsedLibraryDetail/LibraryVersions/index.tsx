@@ -18,14 +18,14 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { IUsedLibrary } from "@/models";
+import type { UsedLibrary } from "@/models";
 import { DEPENDENCY_VERSIONS_SHOWN, DEPENDENCY_VERSION_COLORS } from "@/utils";
 
 import { VersionRow } from "./VersionRow";
 import styles from "./styles.module.css";
 
 interface IProps {
-    usedLibrary: IUsedLibrary;
+    usedLibrary: UsedLibrary;
 }
 
 export const LibraryVersions = ({ usedLibrary }: IProps) => {

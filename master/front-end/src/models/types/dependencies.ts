@@ -15,19 +15,19 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { EDependencyEcosystem, ESupportStatus } from "@/models";
+import type { DependencyEcosystem, DependencySupportStatus } from "@/models";
 
 /**
  * A support status that puts the users of a library at risk, i.e. any status except the active one.
  */
-export type TRiskySupportStatus = Exclude<ESupportStatus, ESupportStatus.ACTIVE>;
+export type TRiskySupportStatus = Exclude<DependencySupportStatus, typeof DependencySupportStatus.Active>;
 
 /**
  * The number of applications or libraries per support status, a status without any is absent.
  */
-export type TSupportStatusCounts = Partial<Record<ESupportStatus, number>>;
+export type TSupportStatusCounts = Partial<Record<DependencySupportStatus, number>>;
 
 /**
  * The support status counts per category, a category without any is absent.
  */
-export type TEcosystemSupportStatusCounts = Partial<Record<EDependencyEcosystem, TSupportStatusCounts>>;
+export type TEcosystemSupportStatusCounts = Partial<Record<DependencyEcosystem, TSupportStatusCounts>>;

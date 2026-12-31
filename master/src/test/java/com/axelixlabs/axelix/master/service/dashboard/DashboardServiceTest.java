@@ -298,9 +298,10 @@ class DashboardServiceTest {
                                     new DependencyApplicationsQuery(
                                             new Library("org.example", "library"), null, null, null, 0, 100),
                                     selection)
-                            .applications()
+                            .getApplications()
                             .stream()
-                            .map(app -> app.applicationId())
+                            .map(app -> app.getApplicationId())
+                            .map(id -> ApplicationId.of(id.getGroupId(), id.getArtifactId()))
                             .collect(Collectors.toSet());
                 default -> throw new AssertionError(data);
             };

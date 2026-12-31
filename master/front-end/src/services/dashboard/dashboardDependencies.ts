@@ -16,16 +16,22 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { apiFetch } from "@/api";
-import type { IDependencyApplicationsRequestParams, IDependencyLibrariesRequestParams } from "@/models";
+import type {
+    DependenciesDashboardResponse,
+    DependencyApplicationsResponse,
+    DependencyLibrariesResponse,
+    IDependencyApplicationsRequestParams,
+    IDependencyLibrariesRequestParams,
+} from "@/models";
 
 export const getDashboardDependencies = () => {
-    return apiFetch.get("/dashboard/dependencies");
+    return apiFetch.get<DependenciesDashboardResponse>("/dashboard/dependencies");
 };
 
 export const getDashboardDependencyLibraries = (params: IDependencyLibrariesRequestParams) => {
-    return apiFetch.get("/dashboard/dependencies/libraries", { params });
+    return apiFetch.get<DependencyLibrariesResponse>("/dashboard/dependencies/libraries", { params });
 };
 
 export const getDashboardDependencyApplications = (params: IDependencyApplicationsRequestParams) => {
-    return apiFetch.get("/dashboard/dependencies/libraries/applications", { params });
+    return apiFetch.get<DependencyApplicationsResponse>("/dashboard/dependencies/libraries/applications", { params });
 };

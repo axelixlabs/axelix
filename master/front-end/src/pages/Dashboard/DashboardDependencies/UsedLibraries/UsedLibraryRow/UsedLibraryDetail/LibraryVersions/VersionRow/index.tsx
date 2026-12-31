@@ -16,12 +16,12 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { percentageOf } from "@/helpers";
-import type { IVersionUsage } from "@/models";
+import type { VersionUsage } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    versionUsage: IVersionUsage;
+    versionUsage: VersionUsage;
 
     /**
      * The number of applications on the most used version of the library, the bar of which spans the whole track.

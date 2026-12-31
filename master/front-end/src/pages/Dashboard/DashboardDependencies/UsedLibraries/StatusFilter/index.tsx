@@ -17,15 +17,15 @@
  */
 import { useTranslation } from "react-i18next";
 
-import type { ESupportStatus, TSupportStatusCounts } from "@/models";
+import type { DependencySupportStatus, TSupportStatusCounts } from "@/models";
 import { RISKY_SUPPORT_STATUS_ORDER, dependencyHealthColor, supportSignalLabelKey } from "@/utils";
 
 import styles from "./styles.module.css";
 
 interface IProps {
     librariesByStatus: TSupportStatusCounts;
-    activeStatuses: ESupportStatus[];
-    onToggle: (status: ESupportStatus) => void;
+    activeStatuses: DependencySupportStatus[];
+    onToggle: (status: DependencySupportStatus) => void;
 }
 
 export const StatusFilter = ({ librariesByStatus, activeStatuses, onToggle }: IProps) => {

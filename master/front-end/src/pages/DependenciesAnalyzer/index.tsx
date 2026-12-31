@@ -21,7 +21,12 @@ import { useParams } from "react-router";
 
 import { EmptyHandler, Loader, PageSearch } from "@/components";
 import { fetchData, filterDependencies, getDependenciesAutocompleteOptions } from "@/helpers";
-import { type EDependencyEcosystem, type ESupportStatus, type IDependenciesAnalysis, StatefulRequest } from "@/models";
+import {
+    type DependencyEcosystem,
+    type DependencySupportStatus,
+    type IDependenciesAnalysis,
+    StatefulRequest,
+} from "@/models";
 import { getDependenciesAnalysis } from "@/services";
 
 import { DependenciesTable } from "./DependenciesTable";
@@ -36,8 +41,8 @@ const DependenciesAnalyzer = () => {
 
     const [analysis, setAnalysis] = useState(StatefulRequest.loading<IDependenciesAnalysis>());
     const [search, setSearch] = useState<string>("");
-    const [ecosystem, setEcosystem] = useState<EDependencyEcosystem | null>(null);
-    const [activeStatuses, setActiveStatuses] = useState<ESupportStatus[]>([]);
+    const [ecosystem, setEcosystem] = useState<DependencyEcosystem | null>(null);
+    const [activeStatuses, setActiveStatuses] = useState<DependencySupportStatus[]>([]);
 
     const { t } = useTranslation();
 
@@ -59,7 +64,7 @@ const DependenciesAnalyzer = () => {
         return <EmptyHandler isEmpty />;
     }
 
-    const toggleStatus = (status: ESupportStatus): void => {
+    const toggleStatus = (status: DependencySupportStatus): void => {
         setActiveStatuses((prev) => {
             if (prev.includes(status)) {
                 return prev.filter((current) => current !== status);

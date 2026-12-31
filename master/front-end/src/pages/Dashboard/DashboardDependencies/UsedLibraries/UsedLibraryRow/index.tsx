@@ -18,7 +18,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { IUsedLibrary } from "@/models";
+import type { UsedLibrary } from "@/models";
 import { dependencyEcosystemLabelKey, dependencyHealthColor, riskyStatusOf, supportSignalLabelKey } from "@/utils";
 
 import { HealthStatusBadge } from "../../HealthStatusBadge";
@@ -29,7 +29,7 @@ import { UsedLibraryDetail } from "./UsedLibraryDetail";
 import styles from "./styles.module.css";
 
 interface IProps {
-    usedLibrary: IUsedLibrary;
+    usedLibrary: UsedLibrary;
 }
 
 export const UsedLibraryRow = ({ usedLibrary }: IProps) => {

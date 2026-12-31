@@ -70,6 +70,18 @@ export * from "./enums/beans";
 export * from "./enums/users";
 
 // Auto-generated OpenAPI models
+export * from "../../dist/generated/dependencies-dashboard/models/application-usage";
+export * from "../../dist/generated/dependencies-dashboard/models/dependencies-dashboard-response";
+export * from "../../dist/generated/dependencies-dashboard/models/dependency-applications-response";
+export * from "../../dist/generated/dependencies-dashboard/models/dependency-coordinates";
+export * from "../../dist/generated/dependencies-dashboard/models/dependency-ecosystem";
+export * from "../../dist/generated/dependencies-dashboard/models/dependency-libraries-response";
+export * from "../../dist/generated/dependencies-dashboard/models/dependency-support-status";
+export * from "../../dist/generated/dependencies-dashboard/models/software-project-reference";
+export * from "../../dist/generated/dependencies-dashboard/models/software-project-succession";
+export * from "../../dist/generated/dependencies-dashboard/models/succession-kind";
+export * from "../../dist/generated/dependencies-dashboard/models/used-library";
+export * from "../../dist/generated/dependencies-dashboard/models/version-usage";
 export * from "../../dist/generated/instance-details/models/instance-details-build";
 export * from "../../dist/generated/instance-details/models/instance-details-git";
 export * from "../../dist/generated/instance-details/models/instance-details-os";

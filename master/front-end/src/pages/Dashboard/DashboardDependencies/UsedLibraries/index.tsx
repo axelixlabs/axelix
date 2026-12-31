@@ -19,7 +19,7 @@ import { useTranslation } from "react-i18next";
 
 import { Loader, PageSearch } from "@/components";
 import { useLibrariesPage } from "@/hooks";
-import type { EDependencyEcosystem, TSupportStatusCounts } from "@/models";
+import type { DependencyEcosystem, TSupportStatusCounts } from "@/models";
 
 import { CategoryFilter } from "./CategoryFilter";
 import { LibrariesFooter } from "./LibrariesFooter";
@@ -31,8 +31,8 @@ import styles from "./styles.module.css";
 interface IProps {
     totalLibraries: number;
     librariesByStatus: TSupportStatusCounts;
-    activeEcosystems: EDependencyEcosystem[];
-    onEcosystemsChange: (ecosystems: EDependencyEcosystem[]) => void;
+    activeEcosystems: DependencyEcosystem[];
+    onEcosystemsChange: (ecosystems: DependencyEcosystem[]) => void;
 }
 
 export const UsedLibraries = ({ totalLibraries, librariesByStatus, activeEcosystems, onEcosystemsChange }: IProps) => {

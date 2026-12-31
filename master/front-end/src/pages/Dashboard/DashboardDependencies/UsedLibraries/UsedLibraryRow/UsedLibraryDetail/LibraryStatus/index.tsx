@@ -18,19 +18,19 @@
 import { useTranslation } from "react-i18next";
 
 import { LinkIcon } from "@/assets";
-import { ESuccessionKind, type IUsedLibrary } from "@/models";
+import { SuccessionKind, type UsedLibrary } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    usedLibrary: IUsedLibrary;
+    usedLibrary: UsedLibrary;
 }
 
 export const LibraryStatus = ({ usedLibrary }: IProps) => {
     const { t } = useTranslation();
 
     const { summary, succession, reference } = usedLibrary;
-    const supersededBy = succession?.kind === ESuccessionKind.SUPERSEDED_BY;
+    const supersededBy = succession?.kind === SuccessionKind.SupersededBy;
 
     return (
         <>

@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next";
 
 import { DashboardNoData, EmptyHandler, Loader, PagesFirstSection } from "@/components";
 import { fetchData, toggleItem } from "@/helpers";
-import { type EDependencyEcosystem, type IDependenciesDashboardResponseBody, StatefulRequest } from "@/models";
+import { type DependenciesDashboardResponse, type DependencyEcosystem, StatefulRequest } from "@/models";
 import { getDashboardDependencies } from "@/services";
 import { DEPENDENCY_DATE_FORMAT } from "@/utils";
 
@@ -34,8 +34,8 @@ import styles from "./styles.module.css";
 const DashboardDependencies = () => {
     const { t } = useTranslation();
 
-    const [dashboard, setDashboard] = useState(StatefulRequest.loading<IDependenciesDashboardResponseBody>());
-    const [activeEcosystems, setActiveEcosystems] = useState<EDependencyEcosystem[]>([]);
+    const [dashboard, setDashboard] = useState(StatefulRequest.loading<DependenciesDashboardResponse>());
+    const [activeEcosystems, setActiveEcosystems] = useState<DependencyEcosystem[]>([]);
 
     useEffect(() => {
         fetchData(setDashboard, () => getDashboardDependencies());
@@ -77,7 +77,7 @@ const DashboardDependencies = () => {
         date: dayjs(computedAt).format(DEPENDENCY_DATE_FORMAT),
     });
 
-    const toggleEcosystem = (ecosystem: EDependencyEcosystem): void => {
+    const toggleEcosystem = (ecosystem: DependencyEcosystem): void => {
         setActiveEcosystems((prev) => toggleItem(prev, ecosystem));
     };
 

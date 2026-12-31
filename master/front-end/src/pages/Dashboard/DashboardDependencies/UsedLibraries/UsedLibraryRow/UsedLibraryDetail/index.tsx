@@ -19,7 +19,7 @@ import { Tabs } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { IUsedLibrary, TRiskySupportStatus } from "@/models";
+import type { TRiskySupportStatus, UsedLibrary } from "@/models";
 
 import { LibraryApplications } from "./LibraryApplications";
 import { LibraryStatus } from "./LibraryStatus";
@@ -29,7 +29,7 @@ import styles from "./styles.module.css";
 type TLibraryDetailTab = "status" | "versions" | "applications";
 
 interface IProps {
-    usedLibrary: IUsedLibrary;
+    usedLibrary: UsedLibrary;
 
     /**
      * The status of the library when it is a risky one. Only those have a Status tab.
