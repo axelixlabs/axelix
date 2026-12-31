@@ -1,0 +1,21 @@
+.MainWrapper {
+    padding: 0 var(--axelix-space-4) var(--axelix-space-4);
+    background-color: var(--axelix-white);
+    border: 1px solid var(--axelix-grey-200);
+    border-radius: var(--axelix-border-radius-large);
+}
+
+.TabBody {
+    font-size: var(--axelix-font-size-caption);
+    line-height: var(--axelix-line-height-normal);
+}
+
+.Sections {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--axelix-space-4) var(--axelix-space-12);
+}
+
+.Sections > :last-child {
+    flex: 1 1 140px;
+}

@@ -1,0 +1,11 @@
+.Badge {
+    padding: 0 6px;
+    border-radius: var(--axelix-border-radius-small);
+    background-color: var(--axelix-grey-100);
+    font-family: var(--axelix-font-family-code);
+    font-size: var(--axelix-font-size-caption);
+    line-height: var(--axelix-line-height-normal);
+    font-weight: var(--axelix-font-weight-semibold);
+    color: var(--axelix-grey-900);
+    white-space: nowrap;
+}

@@ -82,3 +82,20 @@
     background-color: var(--axelix-green-200);
     content: "";
 }
+
+.Value.Value {
+    flex-shrink: 0;
+    max-width: 50%;
+    margin-inline-end: 0;
+    padding: 0 6px;
+    font-size: var(--axelix-font-size-caption);
+    line-height: var(--axelix-line-height-normal);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.ValueChanged.ValueChanged {
+    border-color: var(--axelix-green-200);
+    background: var(--axelix-green-50);
+    color: var(--axelix-green-700);
+}

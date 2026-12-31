@@ -17,6 +17,8 @@
  */
 import { useTranslation } from "react-i18next";
 
+import { EllipsisTooltip } from "../EllipsisTooltip";
+
 import styles from "./styles.module.css";
 
 interface IProps {
@@ -32,11 +34,13 @@ export const ExecutionResult = ({ success, errorType, errorMessage }: IProps) =>
         return <span className={styles.ResultSucceeded}>✓ {t("ExecutionHistory.succeeded")}</span>;
     }
 
+    const failure = errorType ?? t("ExecutionHistory.failed");
+
     return (
         <span className={styles.Result}>
-            <span className={`${styles.Mono} ${styles.ResultFailed}`}>
-                ✕ {errorType ?? t("ExecutionHistory.failed")}
-            </span>
+            <EllipsisTooltip text={failure} className={`${styles.Mono} ${styles.ResultFailed}`}>
+                ✕ {failure}
+            </EllipsisTooltip>
             {errorMessage && <span className={styles.ResultMessage}>{errorMessage}</span>}
         </span>
     );

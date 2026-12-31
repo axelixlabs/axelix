@@ -1,0 +1,33 @@
+.Form {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--axelix-space-3);
+    width: 640px;
+    max-width: calc(100vw - 48px);
+}
+
+.Title {
+    margin: 0;
+    font-size: var(--axelix-font-size-subtitle);
+    font-weight: var(--axelix-font-weight-semibold);
+}
+
+.JobName {
+    font-family: var(--axelix-font-family-code);
+    overflow-wrap: anywhere;
+}
+
+.Description {
+    color: var(--axelix-grey-700);
+}
+
+.Hint {
+    font-size: var(--axelix-font-size-caption);
+    color: var(--axelix-grey-600);
+}
+
+.Footer {
+    display: flex;
+    justify-content: flex-end;
+    column-gap: var(--axelix-space-2);
+}

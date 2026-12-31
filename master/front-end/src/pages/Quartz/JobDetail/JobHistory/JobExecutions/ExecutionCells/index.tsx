@@ -18,8 +18,8 @@
 import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 
-import { ExecutionResult, StyledTag } from "@/components";
-import { formatQuartzExecutionTime, formatTransactionDuration } from "@/helpers";
+import { ExecutionResult, StyledBadge, StyledTag } from "@/components";
+import { formatDateTime, formatTransactionDuration } from "@/helpers";
 import { EQuartzLaunchType, type IQuartzJobExecutionRecord } from "@/models";
 
 import shared from "../../../../shared.module.css";
@@ -45,16 +45,16 @@ export const ExecutionCells = ({ execution }: IProps) => {
     return (
         <>
             <span className={`${styles.Mono} ${styles.Times}`}>
-                <span>{formatQuartzExecutionTime(execution.startedAt, i18n.language)}</span>
-                <span className={styles.Muted}>{formatQuartzExecutionTime(finishedAt, i18n.language)}</span>
+                <span>{formatDateTime(execution.startedAt, i18n.language)}</span>
+                <span className={styles.Muted}>{formatDateTime(finishedAt, i18n.language)}</span>
             </span>
             <span>
-                <span className={shared.Badge}>{formatTransactionDuration(execution.durationMillis)}</span>
+                <StyledBadge>{formatTransactionDuration(execution.durationMillis)}</StyledBadge>
             </span>
             <span>
                 {execution.type ? (
                     <StyledTag color={LAUNCH_TYPE_TAG_COLORS[execution.type]} className={shared.Chip}>
-                        {t(`Quartz.launchType.${execution.type}`)}
+                        {t(`ExecutionHistory.launchTypes.${execution.type}`)}
                     </StyledTag>
                 ) : (
                     <span className={styles.Muted}>—</span>

@@ -17,7 +17,7 @@
  */
 import dayjs from "dayjs";
 
-import { ExecutionResult } from "@/components";
+import { ExecutionResult, StyledBadge } from "@/components";
 import { formatTransactionDuration } from "@/helpers";
 import type { IScheduledTaskExecutionRecord } from "@/models";
 
@@ -37,10 +37,10 @@ export const ExecutionRow = ({ execution }: IProps) => {
     return (
         <div className={`${styles.Row} ${styles.Grid} ${execution.success ? "" : styles.RowFailed}`}>
             <span className={shared.Mono}>{formatStartedAt(execution.startedAt)}</span>
-            <span className={`${shared.Mono} ${styles.Instance}`}>{execution.instanceName}</span>
-            <span className={`${shared.Mono} ${styles.Duration}`}>
-                {formatTransactionDuration(execution.durationMillis)}
+            <span>
+                <StyledBadge>{formatTransactionDuration(execution.durationMillis)}</StyledBadge>
             </span>
+            <span className={`${shared.Mono} ${styles.Instance}`}>{execution.instanceName}</span>
             <ExecutionResult
                 success={execution.success}
                 errorType={execution.errorType}

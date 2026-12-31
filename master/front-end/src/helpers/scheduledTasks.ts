@@ -69,8 +69,8 @@ const RELATIVE_TIME_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
     ["second", 1],
 ];
 
-export const formatRelativeTime = (instant: string, language: string): string => {
-    const elapsedSeconds = Math.max(dayjs().diff(instant, "second"), 0);
+export const formatRelativeTime = (instant: string, language: string, now = dayjs()): string => {
+    const elapsedSeconds = Math.max(now.diff(instant, "second"), 0);
     const [unit, unitSeconds] = RELATIVE_TIME_UNITS.find(([, size]) => elapsedSeconds >= size) ?? ["second", 1];
 
     return new Intl.RelativeTimeFormat(language, { style: "short" }).format(

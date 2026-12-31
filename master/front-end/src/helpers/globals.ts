@@ -125,6 +125,21 @@ export const toFormattedTime = (value: number): string => {
     });
 };
 
+/**
+ * Formats the date and time without the year, e.g. "Dec 18, 03:12:00 AM"
+ *
+ * @param time ISO date-time string
+ * @param language language of the interface
+ */
+export const formatDateTime = (time: string, language: string): string =>
+    new Intl.DateTimeFormat(language, {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+    }).format(new Date(time));
+
 export const platformFullName = (platform: EPlatformName): string => {
     return platform === EPlatformName.SPRING_BOOT ? "Spring Boot" : "Spring Framework";
 };

@@ -27,12 +27,15 @@ import styles from "./styles.module.css";
 interface IProps {
     executions: IExecutionHistoryRecord[];
     durationHint: string;
+    successLabel?: string;
 }
+
+const EDGE_BARS_COUNT = 3;
 
 const getBarHeight = (durationMillis: number, maxDurationMillis: number): number =>
     maxDurationMillis > 0 ? 4 + Math.round(90 * Math.sqrt(durationMillis / maxDurationMillis)) : 4;
 
-export const DurationChart = ({ executions, durationHint }: IProps) => {
+export const DurationChart = ({ executions, durationHint, successLabel }: IProps) => {
     const { t } = useTranslation();
 
     const runs = [...executions].reverse();
@@ -54,7 +57,7 @@ export const DurationChart = ({ executions, durationHint }: IProps) => {
                 <span className={styles.Legend}>
                     <span className={styles.LegendItem}>
                         <span className={`${styles.LegendDot} ${styles.BarOk}`} />
-                        {t("ExecutionHistory.succeeded")}
+                        {successLabel ?? t("ExecutionHistory.succeeded")}
                     </span>
                     <span className={styles.LegendItem}>
                         <span className={`${styles.LegendDot} ${styles.BarBad}`} />
@@ -67,12 +70,19 @@ export const DurationChart = ({ executions, durationHint }: IProps) => {
             </div>
 
             <div className={styles.Bars}>
-                {runs.map((run) => (
+                {runs.map((run, index) => (
                     <HintTooltip
                         key={`${run.startedAt}-${run.instanceId}`}
+                        placement={
+                            runs.length > EDGE_BARS_COUNT && index >= runs.length - EDGE_BARS_COUNT ? "topRight" : "top"
+                        }
                         onDarkSurface
                         content={
-                            <ExecutionBarHint run={run} launchType={run.type && t(`Quartz.launchType.${run.type}`)} />
+                            <ExecutionBarHint
+                                run={run}
+                                launchType={run.type && t(`ExecutionHistory.launchTypes.${run.type}`)}
+                                successLabel={successLabel}
+                            />
                         }
                     >
                         <span
