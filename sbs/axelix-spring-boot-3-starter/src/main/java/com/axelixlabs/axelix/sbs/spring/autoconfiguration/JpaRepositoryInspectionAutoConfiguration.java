@@ -17,6 +17,8 @@
  */
 package com.axelixlabs.axelix.sbs.spring.autoconfiguration;
 
+import org.slf4j.LoggerFactory;
+
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -24,6 +26,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean;
 
 import com.axelixlabs.axelix.sbs.spring.autoconfiguration.annotations.AxelixAutoConfiguration;
+import com.axelixlabs.axelix.sbs.spring.core.log.SLF4JLogger;
+import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryProfileProvider;
 import com.axelixlabs.axelix.sbs.spring.core.persistence.repositories.JpaRepositoryScanner;
 
 /**
@@ -40,5 +44,12 @@ public class JpaRepositoryInspectionAutoConfiguration {
     @ConditionalOnMissingBean
     public static JpaRepositoryScanner jpaRepositoryScanner(ConfigurableListableBeanFactory beanFactory) {
         return new JpaRepositoryScanner(beanFactory);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public JpaRepositoryProfileProvider jpaRepositoryProfileProvider(JpaRepositoryScanner scanner) {
+        return new JpaRepositoryProfileProvider(
+                scanner::scan, new SLF4JLogger(LoggerFactory.getLogger(JpaRepositoryProfileProvider.class)));
     }
 }

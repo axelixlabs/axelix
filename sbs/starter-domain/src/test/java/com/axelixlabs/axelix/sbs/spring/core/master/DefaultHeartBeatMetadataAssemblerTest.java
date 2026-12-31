@@ -350,6 +350,7 @@ class DefaultHeartBeatMetadataAssemblerTest {
                 new NoOpJpaEntitiesProfileProvider(),
                 null,
                 null,
+                null,
                 null);
     }
 
@@ -361,6 +362,7 @@ class DefaultHeartBeatMetadataAssemblerTest {
                 new DefaultTransactionStatsCollector(),
                 new TransactionAttributesRegistry(),
                 new NoOpJpaEntitiesProfileProvider(),
+                null,
                 null,
                 history,
                 null);
