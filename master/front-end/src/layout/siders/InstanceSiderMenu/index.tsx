@@ -53,6 +53,7 @@ export const InstanceSiderMenu = () => {
             <Menu
                 className={styles.Menu}
                 mode="inline"
+                inlineIndent={12}
                 items={items}
                 selectedKeys={[pathname]}
                 openKeys={openCategories}

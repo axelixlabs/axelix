@@ -44,7 +44,7 @@ export const MainLayout = ({ siderContent }: IProps) => {
             <AccessProvider />
             <Layout className={styles.MainWrapper}>
                 {siderContent && (
-                    <Sider width={270} className={styles.Sider}>
+                    <Sider width="var(--axelix-sider-width)" className={styles.Sider}>
                         <div className={styles.SiderScrollContainer}>{siderContent}</div>
                     </Sider>
                 )}

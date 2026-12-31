@@ -1,4 +1,6 @@
 .MainWrapper {
+    --axelix-sider-width: 292px;
+
     min-height: 100vh;
     background-color: var(--axelix-white);
 }
@@ -15,7 +17,7 @@
 .SiderScrollContainer {
     height: 100%;
     overflow-y: auto;
-    padding: 16px 12px;
+    padding: 16px 8px;
     scrollbar-width: thin;
     scrollbar-color: var(--axelix-grey-300) transparent;
 }
@@ -64,8 +66,7 @@
 }
 
 .Content.WithSider {
-    /* Set left margin equal to the width of the Sider component */
-    margin-left: 270px;
+    margin-left: var(--axelix-sider-width);
 }
 
 .ContentLayout {
