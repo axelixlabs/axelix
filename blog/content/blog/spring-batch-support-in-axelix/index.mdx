@@ -1,0 +1,86 @@
+---
+title: "Spring Batch Support Is Coming to Axelix 1.5"
+date: 2026-12-31
+authors: ["Mikhail Polivakha"]
+tags: ["Spring Boot", "Spring Batch", "Quartz"]
+heroImagePath: /posts/spring-batch-support-in-axelix/preview.webp
+description: "Which step is your Spring Batch job stuck on? How long did it take yesterday? In Axelix 1.5, you'll be able to check both and launch jobs manually, all from the same UI."
+---
+
+Hi everyone! Spring Batch support is coming to [Axelix](https://github.com/axelixlabs/axelix) 1.5. We're planning to ship it in mid-January 2027. And let me say this up front. **Everything I'll cover in this post will be available for free** in the open source distribution of Axelix.
+
+I can also tell you that getting Spring Batch to play nicely with Axelix took quite a bit of work. We had a much easier time when we [added Quartz support in 1.4](https://axelix.io/blog/axelix-1-4-0) :)
+
+For those of you who don't know me, I'm Mikhail Polivakha, the tech lead at [Axelix](https://github.com/axelixlabs/axelix). We're building an open core platform for monitoring and managing Spring Boot applications.
+
+## What's so great about Quartz?
+
+Suppose I want to know every time a Quartz job runs in your application. Naturally, I have no idea what those jobs are, how many you have, who registers them or when.
+
+Assuming we already have a `JobListener`, how much code do we need to write?
+
+```java
+scheduler.getListenerManager().addJobListener(this, EverythingMatcher.allJobs());
+```
+
+That's it. By the way, that's [an actual line of code from Axelix](https://github.com/axelixlabs/axelix/blob/1abe092d3942ae802f0a5886213c78ffd820a4be/sbs/axelix-spring-boot-4-starter/src/main/java/com/axelixlabs/axelix/sbs/spring/core/quartz/AxelixQuartzJobExecutionListener.java#L64-L71).
+
+Only interested in jobs in the `billing` group? Just pass in `GroupMatcher.jobGroupEquals("billing")`. Want to know what's running on this particular scheduler instance right now? Call `Scheduler.getCurrentlyExecutingJobs()`.
+
+So when the folks behind Quartz designed it, they [anticipated](https://www.quartz-scheduler.org/api/2.4.x/org/quartz/ListenerManager.html) that somebody might want to build an admin console on top of it. And people did. There's [QuartzDesk](https://www.quartzdesk.com/), a commercial product, and [Quartz Manager](https://github.com/fabioformosa/quartz-manager), available under the Apache 2.0 license. They differ in what they can do, what kind of support you get, and so on.
+
+## What about Spring Batch?
+
+Out of curiosity, I looked up how long people have been asking for a UI like this for Spring Batch.
+
+As far back as [August 2016](https://stackoverflow.com/questions/39128709/spring-batch-admin-manager-alternative), someone on Stack Overflow was already asking what to use instead of Spring Batch Admin. In [May 2017](https://github.com/codecentric/spring-boot-admin/issues/461), someone asked the Spring Boot Admin team if they could show Spring Batch jobs in their UI as well. In [2020](https://stackoverflow.com/questions/65347595/spring-batch-job-monitoring-and-restart), the question was how to monitor and restart jobs if you couldn't bring Spring Cloud Data Flow into your project. By [2021](https://stackoverflow.com/questions/69986929/need-to-create-a-dashboard-to-monitor-the-status-of-spring-batch-job), one developer was getting ready to build their own UI on top of the Spring Batch tables.
+
+At the time of writing, those three Stack Overflow questions have over **11,000 views** between them.
+
+Then, in [April 2026](https://github.com/spring-projects/spring-batch/issues/5378), someone opened an issue in the Spring Batch repository itself. Here's how they'd like to enable the dashboard.
+
+```properties
+spring.batch.dashboard.enabled=true
+```
+
+Just to be clear, folks, that's a feature request. You can hold off on adding that line to your `application.properties` for now :)
+
+Whatever happened to Spring Batch Admin, anyway? Back in 2017, the Spring Batch team [encouraged everyone to move to Spring Cloud Data Flow](https://spring.io/blog/2017/07/26/spring-batch-4-0-0-m3-is-now-available/). By then, they'd already ported just about everything Spring Batch Admin could do. They [archived Spring Batch Admin in March 2019](https://github.com/spring-attic/spring-batch-admin).
+
+OK, so we've all moved over. How's Spring Cloud Data Flow doing?
+
+Well, in April 2025, Broadcom [announced](https://spring.io/blog/2025/04/21/spring-cloud-data-flow-commercial/) that 2.11.x would be the last open source release line of Spring Cloud Data Flow. The older versions are still available, but you'll need a paid Tanzu Spring subscription to get new releases. In May of that same year, [they archived that repository too](https://github.com/spring-cloud/spring-cloud-dataflow).
+
+And here we are, ten years later, back to that very same question on Stack Overflow. What do we replace Spring Batch Admin with? :)
+
+As far as I know, once 1.5 ships, **Axelix will be the only product (yes, the only one!) to offer a full-fledged Spring Batch management console in its open source edition**. From a single UI, you'll be able to see which jobs are running in your Spring Boot applications, dig into the execution history down to an individual step, and launch a job manually with the parameters you need.
+
+How hard can it be to just vibe-code your own Spring Batch console? Well, it turns out there are quite a few pitfalls.
+
+We'll write a separate post about how we're integrating Spring Batch with Axelix and the problems we've already run into. Believe me, there's plenty to write about :)
+
+This one's just the announcement.
+
+## So what's coming in 1.5?
+
+Here's what the Spring Batch console will look like in Axelix 1.5.
+
+![Preview of the Spring Batch console showing the execution history for customerReportJob and the manual launch form with the week parameter](/posts/spring-batch-support-in-axelix/spring-batch-ui.png)
+
+Our test application, for instance, has 11 jobs. Select `customerReportJob` and you'll see that it took 33 seconds to generate the report on December 18, compared with 44 seconds a week earlier. You'll also see which replica generated it. Expand a run and you'll see how long each step took, how many records it read, how many it wrote, how many it filtered out, and so on.
+
+Axelix will keep a history of those runs and [use it to calculate](https://github.com/axelixlabs/axelix/blob/1abe092d3942ae802f0a5886213c78ffd820a4be/master/src/main/java/com/axelixlabs/axelix/master/service/batch/DefaultSpringBatchExecutionHistoryService.java) the median and 95th percentile of the job's execution time, along with its success rate.
+
+Now, how will you launch `customerReportJob` manually? Right in the UI, you'll be able to specify the job parameters, their types and, importantly, which of them identify the `JobInstance`. Take a look at the **Identifying** checkbox next to `week` in the screenshot.
+
+Suppose the report for `2026-W51` was generated successfully and you'd like to send it again, this time to a different email address. If you change only the `email` parameter, leave **Identifying** unchecked for it and click **Launch**, how many more reports will you get?
+
+Zero.
+
+As far as Spring Batch is concerned, [it's still the same `JobInstance`](https://docs.spring.io/spring-batch/reference/domain.html#jobinstance). The job name hasn't changed. Neither has the value of `week`, the only identifying parameter. And that instance has already completed successfully. What if the job had failed while generating the report? If the job was restartable, launching it again for the same week would have given us a new `JobExecution` for the same `JobInstance`.
+
+P.S. Manual launches in 1.5 [will have a few limitations](https://github.com/axelixlabs/axelix/blob/1abe092d3942ae802f0a5886213c78ffd820a4be/sbs/axelix-spring-boot-4-starter/src/main/java/com/axelixlabs/axelix/sbs/spring/core/batch/DefaultAxelixSpringBatchService.java#L90-L104). For example, if a Spring Batch 6 job uses a `ResourcelessJobRepository`, you won't be able to launch it from the UI. And if the job has its own `JobParametersIncrementer`, you won't be able to supply parameters manually.
+
+By the way, how do you monitor Spring Batch in production these days? I'm particularly curious to hear from those of you who used Spring Batch Admin. What did you end up switching to?
+
+All the best!
