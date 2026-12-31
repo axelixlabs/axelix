@@ -25,7 +25,10 @@ import com.github.benmanes.caffeine.cache.Expiry;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
 
-import com.axelixlabs.axelix.master.api.external.response.dashboard.DashboardResponse;
+import com.axelixlabs.axelix.master.api.external.contract.LanguagesProfileResponse;
+import com.axelixlabs.axelix.master.api.external.contract.PersistenceDashboardResponse;
+import com.axelixlabs.axelix.master.api.external.contract.SpringPortfolioResponse;
+import com.axelixlabs.axelix.master.api.external.response.dashboard.DependenciesDashboardResponse;
 
 /**
  * Names and construction of the dashboard {@link CacheManager}.
@@ -55,10 +58,21 @@ public final class DashboardCaches {
         cacheManager.setCaffeine(Caffeine.newBuilder()
                 .maximumSize(MAXIMUM_SIZE)
                 .expireAfter(Expiry.writing(
-                        (key, value) -> value instanceof DashboardResponse dashboard && !dashboard.hasData()
-                                ? Duration.ZERO
-                                : Duration.ofNanos(Long.MAX_VALUE)))
+                        (key, value) -> hasData(value) ? Duration.ofNanos(Long.MAX_VALUE) : Duration.ZERO))
                 .executor(Runnable::run));
         return cacheManager;
+    }
+
+    private static boolean hasData(Object value) {
+        return switch (value) {
+            case PersistenceDashboardResponse dashboard ->
+                !dashboard.getnPlusOne().isEmpty()
+                        || !dashboard.getInMemoryPagination().isEmpty();
+            case DependenciesDashboardResponse dashboard -> dashboard.totalApplications() > 0;
+            case SpringPortfolioResponse dashboard -> dashboard.getApplicationsTotal() > 0;
+            case LanguagesProfileResponse dashboard ->
+                dashboard.getApplicationsOnLts() > 0 || dashboard.getApplicationsOnNonLts() > 0;
+            default -> true;
+        };
     }
 }

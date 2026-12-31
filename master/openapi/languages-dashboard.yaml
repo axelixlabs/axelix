@@ -1,0 +1,204 @@
+openapi: 3.1.0
+info:
+  title: languages-dashboard
+  version: ""
+  description: |
+    Schemas for the languages dashboard endpoints served by Axelix Master.
+components:
+  schemas:
+    LanguagesProfileResponse:
+      type: object
+      description: The JVM languages, Java releases and JDK builds in use across the estate, reported per application.
+      required:
+        - applicationsOnLts
+        - applicationsOnNonLts
+        - javaReleases
+        - jdkVendors
+        - languageMix
+        - kotlinReleases
+        - computedAt
+      properties:
+        applicationsOnLts:
+          type: integer
+          format: int32
+          description: The number of applications whose Java release is an LTS release.
+        applicationsOnNonLts:
+          type: integer
+          format: int32
+          description: The number of applications whose Java release is not an LTS release.
+        javaReleases:
+          type: array
+          description: The Java release distribution, newest release first.
+          items:
+            $ref: '#/components/schemas/JavaReleaseUsage'
+        jdkVendors:
+          type: array
+          description: The JDK vendor distribution, most used first.
+          items:
+            $ref: '#/components/schemas/JdkVendorUsage'
+        languageMix:
+          description: How applications split between Java-only and Java-and-Kotlin, or null when no Kotlin is detected.
+          oneOf:
+            - $ref: '#/components/schemas/LanguageMix'
+            - type: 'null'
+        kotlinReleases:
+          type: array
+          description: The Kotlin release distribution, newest release first. Empty when no Kotlin is detected.
+          items:
+            $ref: '#/components/schemas/KotlinReleaseUsage'
+        computedAt:
+          type: string
+          format: date-time
+          description: When the dashboard was computed.
+    JavaReleaseUsage:
+      type: object
+      description: How many applications run a given Java release.
+      required:
+        - release
+        - applicationCount
+        - applicationPercentage
+        - lts
+      properties:
+        release:
+          type: integer
+          format: int32
+          description: The Java release, e.g. 25.
+        applicationCount:
+          type: integer
+          format: int32
+          description: The number of applications on this release.
+        applicationPercentage:
+          type: integer
+          format: int32
+          description: The share of the fleet's applications on this release.
+        lts:
+          type: boolean
+          description: Whether the release is a long-term-support release.
+    JdkVendorUsage:
+      type: object
+      description: How many applications run a given JDK vendor's build.
+      required:
+        - vendor
+        - applicationCount
+        - applicationPercentage
+        - lines
+      properties:
+        vendor:
+          type: string
+          description: The JDK vendor, e.g. Eclipse Temurin.
+        applicationCount:
+          type: integer
+          format: int32
+          description: The number of applications on this vendor's build.
+        applicationPercentage:
+          type: integer
+          format: int32
+          description: The share of the fleet's applications on this vendor's build.
+        lines:
+          type: array
+          description: The feature releases of this vendor in use, newest first.
+          items:
+            $ref: '#/components/schemas/JdkReleaseLine'
+    JdkReleaseLine:
+      type: object
+      description: A JDK feature release in use. The dates and the support status are null when no support policy is known for it.
+      required:
+        - release
+        - releasedAt
+        - ossSupportEndsAt
+        - ossSupported
+        - applicationCount
+      properties:
+        release:
+          type: integer
+          format: int32
+          description: The Java feature release.
+        releasedAt:
+          type: [string, 'null']
+          format: date
+          description: The date the line was first released.
+        ossSupportEndsAt:
+          type: [string, 'null']
+          format: date
+          description: The date OSS support of the line ended, or ends.
+        ossSupported:
+          type: [boolean, 'null']
+          description: Whether the line is still within its OSS support window.
+        applicationCount:
+          type: integer
+          format: int32
+          description: The number of applications on this line.
+    KotlinReleaseUsage:
+      type: object
+      description: How many applications run a given Kotlin release.
+      required:
+        - release
+        - applicationCount
+        - applicationPercentage
+      properties:
+        release:
+          type: string
+          description: The Kotlin release, e.g. 2.2.
+        applicationCount:
+          type: integer
+          format: int32
+          description: The number of applications on this release.
+        applicationPercentage:
+          type: integer
+          format: int32
+          description: The share of the Kotlin-using applications on this release.
+    LanguageMix:
+      type: object
+      description: How the fleet's applications split between Java-only and Java-and-Kotlin.
+      required:
+        - javaOnlyApplications
+        - javaOnlyPercentage
+        - kotlinApplications
+        - kotlinPercentage
+      properties:
+        javaOnlyApplications:
+          type: integer
+          format: int32
+          description: The number of applications that contain no Kotlin code.
+        javaOnlyPercentage:
+          type: integer
+          format: int32
+          description: The share of the fleet's applications that contain no Kotlin code.
+        kotlinApplications:
+          type: integer
+          format: int32
+          description: The number of applications that contain Kotlin code.
+        kotlinPercentage:
+          type: integer
+          format: int32
+          description: The share of the fleet's applications that contain Kotlin code.
+    LanguageApplication:
+      type: object
+      description: An application and the OSS support status of its JDK release.
+      required:
+        - groupId
+        - artifactId
+        - javaRelease
+        - javaVersion
+        - jdkVendor
+        - ossSupported
+      properties:
+        groupId:
+          type: string
+          description: The group id of the application.
+        artifactId:
+          type: string
+          description: The artifact id of the application.
+        javaRelease:
+          type: integer
+          format: int32
+          description: The Java feature release the application runs on.
+        javaVersion:
+          type: string
+          description: The full Java version the application runs on.
+        jdkVendor:
+          type: string
+          description: The JDK vendor, e.g. Eclipse Temurin.
+        ossSupported:
+          type: [boolean, 'null']
+          description: Whether the JDK release is still OSS supported, or null when no support policy is known for it.

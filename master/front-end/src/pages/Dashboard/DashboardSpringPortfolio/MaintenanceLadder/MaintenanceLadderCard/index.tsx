@@ -18,7 +18,7 @@
 import { Fragment } from "react";
 
 import { parseIsoDate } from "@/helpers";
-import type { IMaintenanceWindowEntry } from "@/models";
+import type { MaintenanceWindowEntry } from "@/models";
 import { PLATFORM_ORDER } from "@/utils";
 
 import { MaintenanceLadderCardHeader } from "./MaintenanceLadderCardHeader";
@@ -27,7 +27,7 @@ import { MaintenanceLadderCardRow } from "./MaintenanceLadderCardRow";
 import styles from "./styles.module.css";
 
 interface IProps {
-    entries: IMaintenanceWindowEntry[];
+    entries: MaintenanceWindowEntry[];
 }
 
 const lineToTuple = (line: string): number[] => {

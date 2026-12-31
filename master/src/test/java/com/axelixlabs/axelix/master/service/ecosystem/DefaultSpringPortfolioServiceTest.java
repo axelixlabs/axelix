@@ -31,8 +31,13 @@ import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 
 import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
 import com.axelixlabs.axelix.common.domain.insights.GarbageCollector;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioApplication;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse;
+import com.axelixlabs.axelix.master.api.external.contract.MaintenanceWindowEntry;
+import com.axelixlabs.axelix.master.api.external.contract.PlatformDistribution;
+import com.axelixlabs.axelix.master.api.external.contract.PlatformLineUsage;
+import com.axelixlabs.axelix.master.api.external.contract.PlatformMajorGroup;
+import com.axelixlabs.axelix.master.api.external.contract.SpringPlatform;
+import com.axelixlabs.axelix.master.api.external.contract.SpringPortfolioApplication;
+import com.axelixlabs.axelix.master.api.external.contract.SpringPortfolioResponse;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot.SnapshotId;
 import com.axelixlabs.axelix.master.domain.Insights;
@@ -45,10 +50,6 @@ import com.axelixlabs.axelix.master.service.ecosystem.platform.PlatformCatalog;
 import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
 import com.axelixlabs.axelix.master.utils.database.DatabaseMatrixTest;
 
-import static com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse.MaintenanceWindowEntry;
-import static com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse.PlatformDistribution;
-import static com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse.PlatformLineUsage;
-import static com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse.PlatformMajorGroup;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -116,62 +117,72 @@ class DefaultSpringPortfolioServiceTest {
         SpringPortfolioResponse response = subject.getSpringPortfolio(snapshotService.getApplications());
 
         // then.
-        assertThat(response.applicationsTotal()).isEqualTo(5);
-        assertThat(response.applicationsFullyOssSupported()).isEqualTo(2);
-        assertThat(response.computedAt()).isNotNull();
+        assertThat(response.getApplicationsTotal()).isEqualTo(5);
+        assertThat(response.getApplicationsFullyOssSupported()).isEqualTo(2);
+        assertThat(response.getComputedAt()).isNotNull();
 
-        PlatformDistribution boot = response.springBoot();
-        assertThat(boot.platform()).isEqualTo(PlatformName.SPRING_BOOT);
-        assertThat(boot.applicationsTotal()).isEqualTo(5);
-        assertThat(boot.applicationsOnOssSupportedLine()).isEqualTo(2);
-        assertThat(boot.majors()).extracting(PlatformMajorGroup::major).containsExactly("3", "2");
+        PlatformDistribution boot = response.getSpringBoot();
+        assertThat(boot.getPlatform()).isEqualTo(SpringPlatform.SPRING_BOOT);
+        assertThat(boot.getApplicationsTotal()).isEqualTo(5);
+        assertThat(boot.getApplicationsOnOssSupportedLine()).isEqualTo(2);
+        assertThat(boot.getMajors()).extracting(PlatformMajorGroup::getMajor).containsExactly("3", "2");
 
-        PlatformMajorGroup bootMajor3 = boot.majors().get(0);
-        assertThat(bootMajor3.applicationPercentage()).isEqualTo(60);
-        assertThat(bootMajor3.lines())
+        PlatformMajorGroup bootMajor3 = boot.getMajors().get(0);
+        assertThat(bootMajor3.getApplicationPercentage()).isEqualTo(60);
+        assertThat(bootMajor3.getLines())
                 .extracting(
-                        PlatformLineUsage::line, PlatformLineUsage::applicationCount, PlatformLineUsage::ossSupported)
+                        PlatformLineUsage::getLine,
+                        PlatformLineUsage::getApplicationCount,
+                        PlatformLineUsage::getOssSupported)
                 .containsExactly(Tuple.tuple("3.5.x", 2, true), Tuple.tuple("3.4.x", 1, false));
 
-        PlatformMajorGroup bootMajor2 = boot.majors().get(1);
-        assertThat(bootMajor2.applicationPercentage()).isEqualTo(20);
-        assertThat(bootMajor2.lines())
+        PlatformMajorGroup bootMajor2 = boot.getMajors().get(1);
+        assertThat(bootMajor2.getApplicationPercentage()).isEqualTo(20);
+        assertThat(bootMajor2.getLines())
                 .extracting(
-                        PlatformLineUsage::line, PlatformLineUsage::applicationCount, PlatformLineUsage::ossSupported)
+                        PlatformLineUsage::getLine,
+                        PlatformLineUsage::getApplicationCount,
+                        PlatformLineUsage::getOssSupported)
                 .containsExactly(Tuple.tuple("2.7.x", 1, false));
 
-        PlatformDistribution framework = response.springFramework();
-        assertThat(framework.platform()).isEqualTo(PlatformName.SPRING_FRAMEWORK);
-        assertThat(framework.applicationsTotal()).isEqualTo(5);
-        assertThat(framework.applicationsOnOssSupportedLine()).isEqualTo(3);
-        assertThat(framework.majors()).extracting(PlatformMajorGroup::major).containsExactly("6", "5");
+        PlatformDistribution framework = response.getSpringFramework();
+        assertThat(framework.getPlatform()).isEqualTo(SpringPlatform.SPRING_FRAMEWORK);
+        assertThat(framework.getApplicationsTotal()).isEqualTo(5);
+        assertThat(framework.getApplicationsOnOssSupportedLine()).isEqualTo(3);
+        assertThat(framework.getMajors())
+                .extracting(PlatformMajorGroup::getMajor)
+                .containsExactly("6", "5");
 
-        PlatformMajorGroup frameworkMajor6 = framework.majors().get(0);
-        assertThat(frameworkMajor6.applicationPercentage()).isEqualTo(80);
-        assertThat(frameworkMajor6.lines())
+        PlatformMajorGroup frameworkMajor6 = framework.getMajors().get(0);
+        assertThat(frameworkMajor6.getApplicationPercentage()).isEqualTo(80);
+        assertThat(frameworkMajor6.getLines())
                 .extracting(
-                        PlatformLineUsage::line, PlatformLineUsage::applicationCount, PlatformLineUsage::ossSupported)
+                        PlatformLineUsage::getLine,
+                        PlatformLineUsage::getApplicationCount,
+                        PlatformLineUsage::getOssSupported)
                 .containsExactly(Tuple.tuple("6.2.x", 3, true), Tuple.tuple("6.1.x", 1, false));
 
-        PlatformMajorGroup frameworkMajor5 = framework.majors().get(1);
-        assertThat(frameworkMajor5.applicationPercentage()).isEqualTo(20);
-        assertThat(frameworkMajor5.lines())
+        PlatformMajorGroup frameworkMajor5 = framework.getMajors().get(1);
+        assertThat(frameworkMajor5.getApplicationPercentage()).isEqualTo(20);
+        assertThat(frameworkMajor5.getLines())
                 .extracting(
-                        PlatformLineUsage::line, PlatformLineUsage::applicationCount, PlatformLineUsage::ossSupported)
+                        PlatformLineUsage::getLine,
+                        PlatformLineUsage::getApplicationCount,
+                        PlatformLineUsage::getOssSupported)
                 .containsExactly(Tuple.tuple("5.3.x", 1, false));
 
-        assertThat(response.linesInUse())
+        assertThat(response.getLinesInUse())
                 .extracting(
-                        MaintenanceWindowEntry::platform,
-                        MaintenanceWindowEntry::line,
-                        MaintenanceWindowEntry::applicationCount)
+                        MaintenanceWindowEntry::getPlatform,
+                        MaintenanceWindowEntry::getLine,
+                        MaintenanceWindowEntry::getApplicationCount)
                 .containsExactlyInAnyOrder(
-                        Tuple.tuple(PlatformName.SPRING_BOOT, "2.7.x", 1),
-                        Tuple.tuple(PlatformName.SPRING_BOOT, "3.4.x", 1),
-                        Tuple.tuple(PlatformName.SPRING_BOOT, "3.5.x", 2),
-                        Tuple.tuple(PlatformName.SPRING_FRAMEWORK, "5.3.x", 1),
-                        Tuple.tuple(PlatformName.SPRING_FRAMEWORK, "6.1.x", 1),
-                        Tuple.tuple(PlatformName.SPRING_FRAMEWORK, "6.2.x", 3));
+                        Tuple.tuple(SpringPlatform.SPRING_BOOT, "2.7.x", 1),
+                        Tuple.tuple(SpringPlatform.SPRING_BOOT, "3.4.x", 1),
+                        Tuple.tuple(SpringPlatform.SPRING_BOOT, "3.5.x", 2),
+                        Tuple.tuple(SpringPlatform.SPRING_FRAMEWORK, "5.3.x", 1),
+                        Tuple.tuple(SpringPlatform.SPRING_FRAMEWORK, "6.1.x", 1),
+                        Tuple.tuple(SpringPlatform.SPRING_FRAMEWORK, "6.2.x", 3));
     }
 
     @Test
@@ -184,15 +195,15 @@ class DefaultSpringPortfolioServiceTest {
         SpringPortfolioResponse response = subject.getSpringPortfolio(snapshotService.getApplications());
 
         // then only the latest snapshot is counted, exactly once.
-        assertThat(response.applicationsTotal()).isEqualTo(1);
-        assertThat(response.computedAt()).isNotNull();
-        assertThat(response.springBoot().majors())
-                .flatExtracting(PlatformMajorGroup::lines)
-                .extracting(PlatformLineUsage::line, PlatformLineUsage::applicationCount)
+        assertThat(response.getApplicationsTotal()).isEqualTo(1);
+        assertThat(response.getComputedAt()).isNotNull();
+        assertThat(response.getSpringBoot().getMajors())
+                .flatExtracting(PlatformMajorGroup::getLines)
+                .extracting(PlatformLineUsage::getLine, PlatformLineUsage::getApplicationCount)
                 .containsExactly(Tuple.tuple("3.5.x", 1));
-        assertThat(response.springFramework().majors())
-                .flatExtracting(PlatformMajorGroup::lines)
-                .extracting(PlatformLineUsage::line, PlatformLineUsage::applicationCount)
+        assertThat(response.getSpringFramework().getMajors())
+                .flatExtracting(PlatformMajorGroup::getLines)
+                .extracting(PlatformLineUsage::getLine, PlatformLineUsage::getApplicationCount)
                 .containsExactly(Tuple.tuple("6.2.x", 1));
     }
 
@@ -211,9 +222,21 @@ class DefaultSpringPortfolioServiceTest {
         // then.
         assertThat(applications)
                 .containsExactly(
-                        new SpringPortfolioApplication(GROUP_ID + ":a", "3.5.x", "6.2.x", true),
-                        new SpringPortfolioApplication(GROUP_ID + ":b", "3.5.x", "6.1.x", false),
-                        new SpringPortfolioApplication(GROUP_ID + ":c", "9.9.x", "6.2.x", false));
+                        new SpringPortfolioApplication()
+                                .name(GROUP_ID + ":a")
+                                .springBootLine("3.5.x")
+                                .springFrameworkLine("6.2.x")
+                                .ossSupported(true),
+                        new SpringPortfolioApplication()
+                                .name(GROUP_ID + ":b")
+                                .springBootLine("3.5.x")
+                                .springFrameworkLine("6.1.x")
+                                .ossSupported(false),
+                        new SpringPortfolioApplication()
+                                .name(GROUP_ID + ":c")
+                                .springBootLine("9.9.x")
+                                .springFrameworkLine("6.2.x")
+                                .ossSupported(false));
     }
 
     @Test

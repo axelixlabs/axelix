@@ -15,8 +15,8 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { EPlatformName } from "@/models";
+import { SpringPlatform } from "@/models";
 
-export const PLATFORM_ORDER: EPlatformName[] = [EPlatformName.SPRING_BOOT, EPlatformName.SPRING_FRAMEWORK];
+export const PLATFORM_ORDER: SpringPlatform[] = [SpringPlatform.SpringBoot, SpringPlatform.SpringFramework];
 
 export const SPRING_PORTFOLIO_APPLICATIONS_PAGE_SIZE = 10;

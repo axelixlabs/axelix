@@ -1,0 +1,44 @@
+openapi: 3.1.0
+info:
+  title: persistence-dashboard
+  version: ""
+  description: |
+    Schemas for the persistence dashboard endpoint served by Axelix Master.
+components:
+  schemas:
+    PersistenceDashboardResponse:
+      type: object
+      description: The persistence problems across the ecosystem, one entry per service.
+      required:
+        - nPlusOne
+        - inMemoryPagination
+        - computedAt
+      properties:
+        nPlusOne:
+          type: array
+          description: The number of N + 1 occasions, per service.
+          items:
+            $ref: '#/components/schemas/TreemapEntry'
+        inMemoryPagination:
+          type: array
+          description: The number of in-memory pagination occasions, per service.
+          items:
+            $ref: '#/components/schemas/TreemapEntry'
+        computedAt:
+          type: string
+          format: date-time
+          description: When the dashboard was computed.
+    TreemapEntry:
+      type: object
+      description: How many distinct occasions of a given problem a single service has.
+      required:
+        - appName
+        - size
+      properties:
+        appName:
+          type: string
+          description: The displayable name of the application, i.e. its artifact id.
+        size:
+          type: integer
+          format: int32
+          description: The number of affected associations or queries. Each counts once, regardless of how many times it occurred.

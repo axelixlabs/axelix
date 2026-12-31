@@ -20,7 +20,7 @@ import { Trans, useTranslation } from "react-i18next";
 
 import { DistributionDonut } from "@/components/DistributionDonut";
 import { countJdkSupport, getJdkVendorShortName } from "@/helpers";
-import type { IJdkVendorUsage } from "@/models";
+import type { JdkVendorUsage } from "@/models";
 import { DONUT_COLORS } from "@/utils";
 
 import { JdkVendorSupport } from "../JdkVendorSupport";
@@ -29,7 +29,7 @@ import styles from "./styles.module.css";
 
 interface IProps {
     applicationsTotal: number;
-    jdkVendors: IJdkVendorUsage[];
+    jdkVendors: JdkVendorUsage[];
     footerLeft: ReactNode;
 }
 

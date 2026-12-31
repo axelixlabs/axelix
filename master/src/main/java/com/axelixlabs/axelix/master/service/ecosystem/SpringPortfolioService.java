@@ -19,8 +19,8 @@ package com.axelixlabs.axelix.master.service.ecosystem;
 
 import java.util.List;
 
-import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioApplication;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse;
+import com.axelixlabs.axelix.master.api.external.contract.SpringPortfolioApplication;
+import com.axelixlabs.axelix.master.api.external.contract.SpringPortfolioResponse;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 
 /**

@@ -16,12 +16,12 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { apiFetch } from "@/api";
-import type { ISpringPortfolioApplication } from "@/models";
+import type { SpringPortfolioApplication, SpringPortfolioResponse } from "@/models";
 
 export const getDashboardSpringPortfolioData = () => {
-    return apiFetch.get("/dashboard/spring-portfolio");
+    return apiFetch.get<SpringPortfolioResponse>("/dashboard/spring-portfolio");
 };
 
 export const getSpringPortfolioApplications = () => {
-    return apiFetch.get<ISpringPortfolioApplication[]>("/dashboard/spring-portfolio/applications");
+    return apiFetch.get<SpringPortfolioApplication[]>("/dashboard/spring-portfolio/applications");
 };

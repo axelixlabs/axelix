@@ -15,38 +15,8 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-// TODO: Maybe we can improve these types
-export interface IDashboardTreemapEntity {
-    /**
-     * Displayable name of the application.
-     */
-    appName: string;
-
-    /**
-     * The size/count of the problem (e.g. count of N + 1).
-     */
-    size: number;
-}
-
 export interface IDashboardPersistenceStatsData {
     label: string;
     value: string;
     color: string;
-}
-
-export interface IDashboardPersistenceResponse {
-    /**
-     * The state of the N + 1 Problem in the ecosystem.
-     */
-    nPlusOne: IDashboardTreemapEntity[];
-
-    /**
-     * The state of the In memory pagination in the ecosystem.
-     */
-    inMemoryPagination: IDashboardTreemapEntity[];
-
-    /**
-     * When the dashboard was computed.
-     */
-    computedAt: string;
 }

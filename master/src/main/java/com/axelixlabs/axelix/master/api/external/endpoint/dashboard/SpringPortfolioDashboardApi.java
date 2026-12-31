@@ -23,8 +23,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 import com.axelixlabs.axelix.master.api.external.ApiPaths;
 import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioApplication;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse;
+import com.axelixlabs.axelix.master.api.external.contract.SpringPortfolioApplication;
+import com.axelixlabs.axelix.master.api.external.contract.SpringPortfolioResponse;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
 
 /**

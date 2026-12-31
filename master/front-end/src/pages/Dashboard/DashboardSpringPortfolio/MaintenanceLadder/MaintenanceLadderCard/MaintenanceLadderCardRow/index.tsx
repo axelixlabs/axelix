@@ -16,14 +16,14 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { formatMonthYear, parseIsoDate, platformFullName } from "@/helpers";
-import type { IMaintenanceWindowEntry } from "@/models";
+import type { MaintenanceWindowEntry } from "@/models";
 
 import sharedStyles from "../shared.module.css";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    entry: IMaintenanceWindowEntry;
+    entry: MaintenanceWindowEntry;
     position: (time: number) => number;
 }
 

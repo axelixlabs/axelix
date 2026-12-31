@@ -30,8 +30,13 @@ import java.util.stream.Stream;
 
 import org.springframework.util.StringUtils;
 
-import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioApplication;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse;
+import com.axelixlabs.axelix.master.api.external.contract.MaintenanceWindowEntry;
+import com.axelixlabs.axelix.master.api.external.contract.PlatformDistribution;
+import com.axelixlabs.axelix.master.api.external.contract.PlatformLineUsage;
+import com.axelixlabs.axelix.master.api.external.contract.PlatformMajorGroup;
+import com.axelixlabs.axelix.master.api.external.contract.SpringPlatform;
+import com.axelixlabs.axelix.master.api.external.contract.SpringPortfolioApplication;
+import com.axelixlabs.axelix.master.api.external.contract.SpringPortfolioResponse;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.Platform;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformName;
@@ -39,11 +44,6 @@ import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformReleaseLin
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.ApplicationPlatformVersions;
 import com.axelixlabs.axelix.master.service.ecosystem.platform.PlatformCatalog;
 import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
-
-import static com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse.MaintenanceWindowEntry;
-import static com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse.PlatformDistribution;
-import static com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse.PlatformLineUsage;
-import static com.axelixlabs.axelix.master.api.external.response.dashboard.SpringPortfolioResponse.PlatformMajorGroup;
 
 /**
  * Default implementation of {@link SpringPortfolioService}.
@@ -86,23 +86,23 @@ public class DefaultSpringPortfolioService implements SpringPortfolioService {
                 .toList();
 
         PlatformDistribution springBootPlatformDistribution =
-                distribution(PlatformName.SPRING_BOOT, bootLines, applicationsTotal, today);
+                distribution(SpringPlatform.SPRING_BOOT, bootLines, applicationsTotal, today);
 
         PlatformDistribution springFrameworkPlatformDistribution =
-                distribution(PlatformName.SPRING_FRAMEWORK, frameworkLines, applicationsTotal, today);
+                distribution(SpringPlatform.SPRING_FRAMEWORK, frameworkLines, applicationsTotal, today);
 
         List<MaintenanceWindowEntry> linesInUse = Stream.concat(
-                        linesInUse(PlatformName.SPRING_BOOT, bootLines, today).stream(),
-                        linesInUse(PlatformName.SPRING_FRAMEWORK, frameworkLines, today).stream())
+                        linesInUse(SpringPlatform.SPRING_BOOT, bootLines, today).stream(),
+                        linesInUse(SpringPlatform.SPRING_FRAMEWORK, frameworkLines, today).stream())
                 .toList();
 
-        return new SpringPortfolioResponse(
-                applicationsTotal,
-                fullyOssSupported,
-                springBootPlatformDistribution,
-                springFrameworkPlatformDistribution,
-                linesInUse,
-                Instant.now());
+        return new SpringPortfolioResponse()
+                .applicationsTotal(applicationsTotal)
+                .applicationsFullyOssSupported(fullyOssSupported)
+                .springBoot(springBootPlatformDistribution)
+                .springFramework(springFrameworkPlatformDistribution)
+                .linesInUse(linesInUse)
+                .computedAt(Instant.now());
     }
 
     @Override
@@ -112,12 +112,12 @@ public class DefaultSpringPortfolioService implements SpringPortfolioService {
         Platform springFramework = platformCatalog.find(PlatformName.SPRING_FRAMEWORK);
 
         return snapshotService.getPlatformVersions(applicationIds).stream()
-                .map(app -> new SpringPortfolioApplication(
-                        assembleAppName(app),
-                        Platform.springReleaseLine(app.springBootVersion()),
-                        Platform.springReleaseLine(app.springFrameworkVersion()),
-                        isFullyOssSupported(app, springBoot, springFramework, today)))
-                .sorted(Comparator.comparing(SpringPortfolioApplication::name))
+                .map(app -> new SpringPortfolioApplication()
+                        .name(assembleAppName(app))
+                        .springBootLine(Platform.springReleaseLine(app.springBootVersion()))
+                        .springFrameworkLine(Platform.springReleaseLine(app.springFrameworkVersion()))
+                        .ossSupported(isFullyOssSupported(app, springBoot, springFramework, today)))
+                .sorted(Comparator.comparing(SpringPortfolioApplication::getName))
                 .toList();
     }
 
@@ -141,10 +141,7 @@ public class DefaultSpringPortfolioService implements SpringPortfolioService {
     }
 
     private PlatformDistribution distribution(
-            PlatformName platformName,
-            List<PlatformReleaseLine> resolvedLines,
-            int applicationsTotal,
-            LocalDate today) {
+            SpringPlatform platform, List<PlatformReleaseLine> resolvedLines, int applicationsTotal, LocalDate today) {
 
         Map<PlatformReleaseLine, Long> applicationsPerLine = countByLine(resolvedLines);
 
@@ -158,24 +155,29 @@ public class DefaultSpringPortfolioService implements SpringPortfolioService {
                 .entrySet()
                 .stream()
                 .map(byMajor -> toMajorGroup(byMajor.getKey(), byMajor.getValue(), applicationsTotal, today))
-                .sorted(Comparator.comparingInt((PlatformMajorGroup group) -> Integer.parseInt(group.major()))
+                .sorted(Comparator.comparingInt((PlatformMajorGroup group) -> Integer.parseInt(group.getMajor()))
                         .reversed())
                 .toList();
 
-        return new PlatformDistribution(platformName, applicationsOnOssSupportedLine, applicationsTotal, majors);
+        return new PlatformDistribution()
+                .platform(platform)
+                .applicationsOnOssSupportedLine(applicationsOnOssSupportedLine)
+                .applicationsTotal(applicationsTotal)
+                .majors(majors);
     }
 
     private List<MaintenanceWindowEntry> linesInUse(
-            PlatformName platformName, List<PlatformReleaseLine> resolvedLines, LocalDate today) {
+            SpringPlatform platform, List<PlatformReleaseLine> resolvedLines, LocalDate today) {
         return countByLine(resolvedLines).entrySet().stream()
-                .map(entry -> new MaintenanceWindowEntry(
-                        platformName,
-                        entry.getKey().line(),
-                        entry.getKey().releasedAt(),
-                        Objects.requireNonNull(entry.getKey().ossSupportEndsAt(), "Spring maintenance deadline"),
-                        entry.getKey().ossSupportedAt(today),
-                        entry.getValue().intValue()))
-                .sorted(Comparator.comparing(MaintenanceWindowEntry::releasedAt))
+                .map(entry -> new MaintenanceWindowEntry()
+                        .platform(platform)
+                        .line(entry.getKey().line())
+                        .releasedAt(entry.getKey().releasedAt())
+                        .ossSupportEndsAt(Objects.requireNonNull(
+                                entry.getKey().ossSupportEndsAt(), "Spring maintenance deadline"))
+                        .ossSupported(entry.getKey().ossSupportedAt(today))
+                        .applicationCount(entry.getValue().intValue()))
+                .sorted(Comparator.comparing(MaintenanceWindowEntry::getReleasedAt))
                 .toList();
     }
 
@@ -187,18 +189,21 @@ public class DefaultSpringPortfolioService implements SpringPortfolioService {
             String major, List<Map.Entry<PlatformReleaseLine, Long>> lines, int applicationsTotal, LocalDate today) {
 
         List<PlatformLineUsage> lineUsages = lines.stream()
-                .map(entry -> new PlatformLineUsage(
-                        entry.getKey().line(),
-                        entry.getValue().intValue(),
-                        percentageOf(entry.getValue(), applicationsTotal),
-                        entry.getKey().ossSupportedAt(today)))
-                .sorted(Comparator.comparing(PlatformLineUsage::line).reversed())
+                .map(entry -> new PlatformLineUsage()
+                        .line(entry.getKey().line())
+                        .applicationCount(entry.getValue().intValue())
+                        .applicationPercentage(percentageOf(entry.getValue(), applicationsTotal))
+                        .ossSupported(entry.getKey().ossSupportedAt(today)))
+                .sorted(Comparator.comparing(PlatformLineUsage::getLine).reversed())
                 .toList();
 
         long applicationsOnMajor = lines.stream().mapToLong(Map.Entry::getValue).sum();
 
-        return new PlatformMajorGroup(
-                major, applicationsOnMajor, percentageOf(applicationsOnMajor, applicationsTotal), lineUsages);
+        return new PlatformMajorGroup()
+                .major(major)
+                .applicationCount(applicationsOnMajor)
+                .applicationPercentage(percentageOf(applicationsOnMajor, applicationsTotal))
+                .lines(lineUsages);
     }
 
     /**

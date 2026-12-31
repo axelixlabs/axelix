@@ -16,7 +16,8 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { apiFetch } from "@/api";
+import type { PersistenceDashboardResponse } from "@/models";
 
 export const getDashboardPersistence = () => {
-    return apiFetch.get("/dashboard/persistence");
+    return apiFetch.get<PersistenceDashboardResponse>("/dashboard/persistence");
 };

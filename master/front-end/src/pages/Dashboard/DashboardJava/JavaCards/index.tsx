@@ -18,7 +18,7 @@
 import type { JSX } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
-import type { IJavaReleaseUsage, IJdkVendorUsage } from "@/models";
+import type { JavaReleaseUsage, JdkVendorUsage } from "@/models";
 import { DONUT_COLORS } from "@/utils";
 
 import { JavaPortfolioCard } from "../JavaPortfolioCard";
@@ -27,8 +27,8 @@ import { JdkVendorsCard } from "../JdkVendorsCard";
 interface IProps {
     applicationsTotal: number;
     applicationsOnLts: number;
-    javaReleases: IJavaReleaseUsage[];
-    jdkVendors: IJdkVendorUsage[];
+    javaReleases: JavaReleaseUsage[];
+    jdkVendors: JdkVendorUsage[];
 }
 
 const percentageOf = (count: number, total: number) => (total === 0 ? 0 : Math.round((count * 100) / total));

@@ -24,8 +24,8 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.PersistenceDashboardResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.PersistenceDashboardResponse.TreemapEntry;
+import com.axelixlabs.axelix.master.api.external.contract.PersistenceDashboardResponse;
+import com.axelixlabs.axelix.master.api.external.contract.TreemapEntry;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.ServicePersistenceInsights;
 import com.axelixlabs.axelix.master.service.state.DatabaseHistoricalApplicationSnapshotService;
@@ -65,16 +65,20 @@ public class PersistenceDashboardService {
 
             int nPlusOneTotal = totalNPlusOneOccasions(insights);
             if (nPlusOneTotal > 0) {
-                nPlusOne.add(new TreemapEntry(service.artifactId(), nPlusOneTotal));
+                nPlusOne.add(new TreemapEntry().appName(service.artifactId()).size(nPlusOneTotal));
             }
 
             int inMemoryPaginationTotal = totalInMemoryPaginationOccasions(insights);
             if (inMemoryPaginationTotal > 0) {
-                inMemoryPagination.add(new TreemapEntry(service.artifactId(), inMemoryPaginationTotal));
+                inMemoryPagination.add(
+                        new TreemapEntry().appName(service.artifactId()).size(inMemoryPaginationTotal));
             }
         }
 
-        return new PersistenceDashboardResponse(nPlusOne, inMemoryPagination, Instant.now());
+        return new PersistenceDashboardResponse()
+                .nPlusOne(nPlusOne)
+                .inMemoryPagination(inMemoryPagination)
+                .computedAt(Instant.now());
     }
 
     /**

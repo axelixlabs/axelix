@@ -19,8 +19,8 @@ package com.axelixlabs.axelix.master.service.ecosystem;
 
 import java.util.List;
 
-import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguageApplication;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse;
+import com.axelixlabs.axelix.master.api.external.contract.LanguageApplication;
+import com.axelixlabs.axelix.master.api.external.contract.LanguagesProfileResponse;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 
 /**

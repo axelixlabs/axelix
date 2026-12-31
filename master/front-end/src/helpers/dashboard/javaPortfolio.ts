@@ -15,14 +15,14 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { IJdkApplication, IJdkMaintenanceWindowLine, IJdkSlice, IJdkVendorSupport } from "@/models";
+import type { IJdkSlice, IJdkVendorSupport, JdkReleaseLine, LanguageApplication } from "@/models";
 import { JDK_VENDOR_SHORT_NAMES } from "@/utils";
 
 export const getJdkVendorShortName = (vendor: string): string => {
     return JDK_VENDOR_SHORT_NAMES[vendor] ?? vendor;
 };
 
-export const countJdkSupport = (lines: IJdkMaintenanceWindowLine[]): IJdkVendorSupport => {
+export const countJdkSupport = (lines: JdkReleaseLine[]): IJdkVendorSupport => {
     const counts = { supported: 0, ended: 0, noData: 0 };
     for (const { ossSupported, applicationCount } of lines) {
         if (ossSupported === null) {
@@ -44,10 +44,10 @@ export const normalizeJdkSlice = (versions: string[], slice: IJdkSlice): IJdkSli
     return slice.status === "ALL" && slice.vendors.length === 0 && isJdkSliceFullRange(versions, slice) ? null : slice;
 };
 
-export const jdkApplicationName = ({ groupId, artifactId }: IJdkApplication): string =>
+export const jdkApplicationName = ({ groupId, artifactId }: LanguageApplication): string =>
     groupId ? `${groupId}:${artifactId}` : artifactId;
 
-export const filterJdkApplications = (applications: IJdkApplication[], search: string, slice: IJdkSlice | null) => {
+export const filterJdkApplications = (applications: LanguageApplication[], search: string, slice: IJdkSlice | null) => {
     const query = search.trim().toLowerCase();
     return applications.filter((application) => {
         if (!jdkApplicationName(application).toLowerCase().includes(query)) {

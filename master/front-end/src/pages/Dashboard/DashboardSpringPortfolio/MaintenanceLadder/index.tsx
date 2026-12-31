@@ -17,13 +17,13 @@
  */
 import { useTranslation } from "react-i18next";
 
-import type { IMaintenanceWindowEntry } from "@/models";
+import type { MaintenanceWindowEntry } from "@/models";
 
 import { MaintenanceLadderCard } from "./MaintenanceLadderCard";
 import styles from "./styles.module.css";
 
 interface IProps {
-    entries: IMaintenanceWindowEntry[];
+    entries: MaintenanceWindowEntry[];
 }
 
 export const MaintenanceLadder = ({ entries }: IProps) => {

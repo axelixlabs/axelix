@@ -16,12 +16,12 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { OssChip } from "@/components";
-import type { ISpringPortfolioApplication } from "@/models";
+import type { SpringPortfolioApplication } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    application: ISpringPortfolioApplication;
+    application: SpringPortfolioApplication;
 }
 
 export const ApplicationRow = ({ application }: IProps) => {

@@ -49,15 +49,6 @@ export enum EIgnoredErrors {
     LICENSE_SIGNATURE_INVALID = "LICENSE_SIGNATURE_INVALID",
 }
 
-/**
- * Mirrors the {@code EPlatformName} enum on the Master backend. Jackson serializes
- * the enum by its constant name, so the wire values are the upper-cased constants.
- */
-export enum EPlatformName {
-    SPRING_BOOT = "SPRING_BOOT",
-    SPRING_FRAMEWORK = "SPRING_FRAMEWORK",
-}
-
 export enum EAuthorities {
     HEAP_DUMP_READ = "heap-dump:read",
     SCHEDULED_TASKS_MODIFY = "scheduled-tasks:write",

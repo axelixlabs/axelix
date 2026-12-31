@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 
 import { DashboardNoData, EmptyHandler, Loader, PagesFirstSection } from "@/components";
 import { fetchData } from "@/helpers";
-import { type IDashboardPersistenceResponse, StatefulRequest } from "@/models";
+import { type PersistenceDashboardResponse, StatefulRequest } from "@/models";
 import { getDashboardPersistence } from "@/services";
 
 import { InMemoryPaginationTreemap } from "./InMemoryPaginationTreemap";
@@ -30,7 +30,7 @@ import styles from "./styles.module.css";
 const DashboardPersistence = () => {
     const { t } = useTranslation();
     const [dashboardPersistenceState, setDashboardPersistenceState] = useState(
-        StatefulRequest.loading<IDashboardPersistenceResponse>(),
+        StatefulRequest.loading<PersistenceDashboardResponse>(),
     );
 
     useEffect(() => {

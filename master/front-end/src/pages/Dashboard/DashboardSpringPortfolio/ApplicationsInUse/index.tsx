@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 
 import { ApplicationsFooter, EmptyHandler, Loader, PageSearch } from "@/components";
 import { fetchData, matchesSpringSlice } from "@/helpers";
-import { type ISpringPortfolioApplication, type ISpringSlice, StatefulRequest } from "@/models";
+import { type ISpringSlice, type SpringPortfolioApplication, StatefulRequest } from "@/models";
 import { getSpringPortfolioApplications } from "@/services";
 import { SPRING_PORTFOLIO_APPLICATIONS_PAGE_SIZE } from "@/utils";
 
@@ -36,7 +36,7 @@ export const ApplicationsInUse = () => {
     const [page, setPage] = useState<number>(1);
     const [slice, setSlice] = useState<ISpringSlice | null>(null);
 
-    const [request, setRequest] = useState(StatefulRequest.loading<ISpringPortfolioApplication[]>());
+    const [request, setRequest] = useState(StatefulRequest.loading<SpringPortfolioApplication[]>());
 
     useEffect(() => {
         fetchData(setRequest, getSpringPortfolioApplications);

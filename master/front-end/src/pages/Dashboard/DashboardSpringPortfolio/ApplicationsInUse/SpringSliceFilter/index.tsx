@@ -25,12 +25,12 @@ import {
     normalizeSpringSlice,
     platformFullName,
 } from "@/helpers";
-import { EFrameworkSupportStatus, type ISpringPortfolioApplication, type ISpringSlice } from "@/models";
+import { EFrameworkSupportStatus, type ISpringSlice, type SpringPortfolioApplication } from "@/models";
 
 import { SpringSliceForm } from "./SpringSliceForm";
 
 interface IProps {
-    applications: ISpringPortfolioApplication[];
+    applications: SpringPortfolioApplication[];
     slice: ISpringSlice | null;
     onChange: (slice: ISpringSlice | null) => void;
 }

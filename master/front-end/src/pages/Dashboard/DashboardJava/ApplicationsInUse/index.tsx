@@ -21,10 +21,10 @@ import { useTranslation } from "react-i18next";
 import { ApplicationsFooter, EmptyHandler, Loader, PageSearch } from "@/components";
 import { fetchData, filterJdkApplications } from "@/helpers";
 import {
-    type IJavaReleaseUsage,
-    type IJdkApplication,
     type IJdkSlice,
-    type IJdkVendorUsage,
+    type JavaReleaseUsage,
+    type JdkVendorUsage,
+    type LanguageApplication,
     StatefulRequest,
 } from "@/models";
 import { getJavaPortfolioApplications } from "@/services";
@@ -35,8 +35,8 @@ import { JdkSliceFilter } from "./JdkSliceFilter";
 import styles from "./styles.module.css";
 
 interface IProps {
-    javaReleases: IJavaReleaseUsage[];
-    jdkVendors: IJdkVendorUsage[];
+    javaReleases: JavaReleaseUsage[];
+    jdkVendors: JdkVendorUsage[];
 }
 
 export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
@@ -52,7 +52,7 @@ export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
         jdkVendors.map((vendor, index) => [vendor.vendor, DONUT_COLORS[index % DONUT_COLORS.length]]),
     );
 
-    const [request, setRequest] = useState(StatefulRequest.loading<IJdkApplication[]>());
+    const [request, setRequest] = useState(StatefulRequest.loading<LanguageApplication[]>());
     useEffect(() => {
         fetchData(setRequest, getJavaPortfolioApplications);
     }, []);

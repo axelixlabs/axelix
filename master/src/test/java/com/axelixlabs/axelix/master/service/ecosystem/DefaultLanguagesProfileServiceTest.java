@@ -31,10 +31,10 @@ import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 
 import com.axelixlabs.axelix.common.contract.metadata.PersistenceInsights;
 import com.axelixlabs.axelix.common.domain.insights.GarbageCollector;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse.JavaReleaseUsage;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse.JdkReleaseLine;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.LanguagesProfileResponse.JdkVendorUsage;
+import com.axelixlabs.axelix.master.api.external.contract.JavaReleaseUsage;
+import com.axelixlabs.axelix.master.api.external.contract.JdkReleaseLine;
+import com.axelixlabs.axelix.master.api.external.contract.JdkVendorUsage;
+import com.axelixlabs.axelix.master.api.external.contract.LanguagesProfileResponse;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot;
 import com.axelixlabs.axelix.master.domain.HistoricalApplicationSnapshot.SnapshotId;
 import com.axelixlabs.axelix.master.domain.Insights;
@@ -92,41 +92,44 @@ class DefaultLanguagesProfileServiceTest {
         LanguagesProfileResponse profile = subject.getLanguagesProfile(snapshotService.getApplications());
 
         // then.
-        assertThat(profile.applicationsOnLts()).isEqualTo(3);
-        assertThat(profile.applicationsOnNonLts()).isZero();
+        assertThat(profile.getApplicationsOnLts()).isEqualTo(3);
+        assertThat(profile.getApplicationsOnNonLts()).isZero();
 
         // Java releases, per application, newest first, all LTS.
-        assertThat(profile.javaReleases()).extracting(JavaReleaseUsage::release).containsExactly(25, 21, 17);
-        assertThat(profile.javaReleases()).allMatch(JavaReleaseUsage::lts);
-        assertThat(profile.javaReleases()).allMatch(release -> release.applicationCount() == 1);
+        assertThat(profile.getJavaReleases())
+                .extracting(JavaReleaseUsage::getRelease)
+                .containsExactly(25, 21, 17);
+        assertThat(profile.getJavaReleases()).allMatch(JavaReleaseUsage::getLts);
+        assertThat(profile.getJavaReleases()).allMatch(release -> release.getApplicationCount() == 1);
 
         // JDK vendors, per application, most used first, reported with their display name.
-        JdkVendorUsage temurin = profile.jdkVendors().get(0);
-        assertThat(temurin.vendor()).isEqualTo(JdkVendor.ADOPTIUM.getDisplayName());
-        assertThat(temurin.applicationCount()).isEqualTo(2);
-        assertThat(temurin.applicationPercentage()).isEqualTo(67);
+        JdkVendorUsage temurin = profile.getJdkVendors().get(0);
+        assertThat(temurin.getVendor()).isEqualTo(JdkVendor.ADOPTIUM.getDisplayName());
+        assertThat(temurin.getApplicationCount()).isEqualTo(2);
+        assertThat(temurin.getApplicationPercentage()).isEqualTo(67);
 
-        assertThat(temurin.lines())
+        assertThat(temurin.getLines())
                 .containsExactly(
                         catalogLine(PlatformName.ECLIPSE_TEMURIN, 21), catalogLine(PlatformName.ECLIPSE_TEMURIN, 17));
 
-        JdkVendorUsage corretto = profile.jdkVendors().get(1);
-        assertThat(corretto.vendor()).isEqualTo(JdkVendor.AMAZON_CORRETTO.getDisplayName());
-        assertThat(corretto.applicationCount()).isEqualTo(1);
-        assertThat(corretto.applicationPercentage()).isEqualTo(33);
-        assertThat(corretto.lines()).containsExactly(catalogLine(PlatformName.AMAZON_CORRETTO, 25));
+        JdkVendorUsage corretto = profile.getJdkVendors().get(1);
+        assertThat(corretto.getVendor()).isEqualTo(JdkVendor.AMAZON_CORRETTO.getDisplayName());
+        assertThat(corretto.getApplicationCount()).isEqualTo(1);
+        assertThat(corretto.getApplicationPercentage()).isEqualTo(33);
+        assertThat(corretto.getLines()).containsExactly(catalogLine(PlatformName.AMAZON_CORRETTO, 25));
 
         // Kotlin: two of three applications contain Kotlin, both on 2.2.
-        assertThat(profile.languageMix()).isNotNull();
-        assertThat(profile.languageMix().kotlinApplications()).isEqualTo(2);
-        assertThat(profile.languageMix().javaOnlyApplications()).isEqualTo(1);
-        assertThat(profile.languageMix().kotlinPercentage()).isEqualTo(67);
-        assertThat(profile.kotlinReleases()).hasSize(1);
-        assertThat(profile.kotlinReleases().getFirst().release()).isEqualTo("2.2");
-        assertThat(profile.kotlinReleases().getFirst().applicationCount()).isEqualTo(2);
-        assertThat(profile.kotlinReleases().getFirst().applicationPercentage()).isEqualTo(100);
+        assertThat(profile.getLanguageMix()).isNotNull();
+        assertThat(profile.getLanguageMix().getKotlinApplications()).isEqualTo(2);
+        assertThat(profile.getLanguageMix().getJavaOnlyApplications()).isEqualTo(1);
+        assertThat(profile.getLanguageMix().getKotlinPercentage()).isEqualTo(67);
+        assertThat(profile.getKotlinReleases()).hasSize(1);
+        assertThat(profile.getKotlinReleases().getFirst().getRelease()).isEqualTo("2.2");
+        assertThat(profile.getKotlinReleases().getFirst().getApplicationCount()).isEqualTo(2);
+        assertThat(profile.getKotlinReleases().getFirst().getApplicationPercentage())
+                .isEqualTo(100);
 
-        assertThat(profile.computedAt()).isBetween(before, Instant.now());
+        assertThat(profile.getComputedAt()).isBetween(before, Instant.now());
     }
 
     @Test
@@ -138,10 +141,15 @@ class DefaultLanguagesProfileServiceTest {
         LanguagesProfileResponse profile = subject.getLanguagesProfile(snapshotService.getApplications());
 
         // then.
-        assertThat(profile.jdkVendors())
+        assertThat(profile.getJdkVendors())
                 .singleElement()
-                .satisfies(vendor ->
-                        assertThat(vendor.lines()).containsExactly(new JdkReleaseLine(99, null, null, null, 1)));
+                .satisfies(vendor -> assertThat(vendor.getLines())
+                        .containsExactly(new JdkReleaseLine()
+                                .release(99)
+                                .releasedAt(null)
+                                .ossSupportEndsAt(null)
+                                .ossSupported(null)
+                                .applicationCount(1)));
     }
 
     @Test
@@ -155,14 +163,14 @@ class DefaultLanguagesProfileServiceTest {
         LanguagesProfileResponse profile = subject.getLanguagesProfile(snapshotService.getApplications());
 
         // then.
-        assertThat(profile.languageMix()).isNull();
-        assertThat(profile.kotlinReleases()).isEmpty();
-        assertThat(profile.applicationsOnLts()).isEqualTo(1);
-        assertThat(profile.applicationsOnNonLts()).isEqualTo(1);
-        assertThat(profile.javaReleases())
-                .filteredOn(release -> release.release() == 24)
+        assertThat(profile.getLanguageMix()).isNull();
+        assertThat(profile.getKotlinReleases()).isEmpty();
+        assertThat(profile.getApplicationsOnLts()).isEqualTo(1);
+        assertThat(profile.getApplicationsOnNonLts()).isEqualTo(1);
+        assertThat(profile.getJavaReleases())
+                .filteredOn(release -> release.getRelease() == 24)
                 .singleElement()
-                .matches(release -> !release.lts());
+                .matches(release -> !release.getLts());
     }
 
     @Test
@@ -176,12 +184,15 @@ class DefaultLanguagesProfileServiceTest {
         LanguagesProfileResponse profile = subject.getLanguagesProfile(snapshotService.getApplications());
 
         // then only the latest snapshot is counted, exactly once.
-        assertThat(profile.applicationsOnLts() + profile.applicationsOnNonLts()).isEqualTo(1);
-        assertThat(profile.javaReleases()).extracting(JavaReleaseUsage::release).containsExactly(25);
-        assertThat(profile.jdkVendors())
-                .extracting(JdkVendorUsage::vendor)
+        assertThat(profile.getApplicationsOnLts() + profile.getApplicationsOnNonLts())
+                .isEqualTo(1);
+        assertThat(profile.getJavaReleases())
+                .extracting(JavaReleaseUsage::getRelease)
+                .containsExactly(25);
+        assertThat(profile.getJdkVendors())
+                .extracting(JdkVendorUsage::getVendor)
                 .containsExactly(JdkVendor.AMAZON_CORRETTO.getDisplayName());
-        assertThat(profile.computedAt()).isNotNull();
+        assertThat(profile.getComputedAt()).isNotNull();
     }
 
     @Test
@@ -190,19 +201,23 @@ class DefaultLanguagesProfileServiceTest {
         LanguagesProfileResponse profile = subject.getLanguagesProfile(snapshotService.getApplications());
 
         // then.
-        assertThat(profile.applicationsOnLts()).isZero();
-        assertThat(profile.applicationsOnNonLts()).isZero();
-        assertThat(profile.javaReleases()).isEmpty();
-        assertThat(profile.jdkVendors()).isEmpty();
-        assertThat(profile.kotlinReleases()).isEmpty();
-        assertThat(profile.computedAt()).isNotNull();
+        assertThat(profile.getApplicationsOnLts()).isZero();
+        assertThat(profile.getApplicationsOnNonLts()).isZero();
+        assertThat(profile.getJavaReleases()).isEmpty();
+        assertThat(profile.getJdkVendors()).isEmpty();
+        assertThat(profile.getKotlinReleases()).isEmpty();
+        assertThat(profile.getComputedAt()).isNotNull();
     }
 
     private JdkReleaseLine catalogLine(PlatformName platform, int release) {
         PlatformReleaseLine line =
                 platformCatalog.find(platform).lineOf(Integer.toString(release)).orElseThrow();
-        return new JdkReleaseLine(
-                release, line.releasedAt(), line.ossSupportEndsAt(), line.ossSupportedAt(LocalDate.now()), 1);
+        return new JdkReleaseLine()
+                .release(release)
+                .releasedAt(line.releasedAt())
+                .ossSupportEndsAt(line.ossSupportEndsAt())
+                .ossSupported(line.ossSupportedAt(LocalDate.now()))
+                .applicationCount(1);
     }
 
     private static HistoricalApplicationSnapshot snapshot(
