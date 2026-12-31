@@ -56,6 +56,7 @@ public class DefaultMcpEndpointAuthorityResolver implements McpEndpointAuthority
         MAPPING.put(McpEndpoints.MODIFY_QUARTZ_TRIGGER_INTERVAL, () -> "quartz:write");
         MAPPING.put(McpEndpoints.EXECUTE_SCHEDULED_TASK, () -> "scheduled-tasks:write");
         MAPPING.put(McpEndpoints.CLEAR_ALL_CACHES, () -> "caches:clear");
+        MAPPING.put(McpEndpoints.EVICT_CACHE_ENTRY, () -> "caches:clear");
         MAPPING.put(McpEndpoints.CLEAR_SPECIFIC_CACHE, () -> "caches:clear");
     }
 
