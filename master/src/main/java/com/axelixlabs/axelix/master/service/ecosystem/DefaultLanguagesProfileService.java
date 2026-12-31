@@ -29,13 +29,13 @@ import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 
+import com.axelixlabs.axelix.master.api.external.contract.JavaPortfolioApplication;
+import com.axelixlabs.axelix.master.api.external.contract.JavaPortfolioResponse;
 import com.axelixlabs.axelix.master.api.external.contract.JavaReleaseUsage;
 import com.axelixlabs.axelix.master.api.external.contract.JdkReleaseLine;
 import com.axelixlabs.axelix.master.api.external.contract.JdkVendorUsage;
 import com.axelixlabs.axelix.master.api.external.contract.KotlinReleaseUsage;
-import com.axelixlabs.axelix.master.api.external.contract.LanguageApplication;
 import com.axelixlabs.axelix.master.api.external.contract.LanguageMix;
-import com.axelixlabs.axelix.master.api.external.contract.LanguagesProfileResponse;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.JdkVendor;
 import com.axelixlabs.axelix.master.domain.ecosystem.platform.PlatformReleaseLine;
@@ -63,7 +63,7 @@ public class DefaultLanguagesProfileService implements LanguagesProfileService {
     }
 
     @Override
-    public LanguagesProfileResponse getLanguagesProfile(List<ApplicationId> applicationIds) {
+    public JavaPortfolioResponse getLanguagesProfile(List<ApplicationId> applicationIds) {
         List<ApplicationLanguages> applications = snapshotService.getLanguages(applicationIds);
 
         int applicationsTotal = applications.size();
@@ -106,7 +106,7 @@ public class DefaultLanguagesProfileService implements LanguagesProfileService {
 
         Instant computedAt = Instant.now();
 
-        return new LanguagesProfileResponse()
+        return new JavaPortfolioResponse()
                 .applicationsOnLts(applicationsOnLts)
                 .applicationsOnNonLts(applicationsTotal - applicationsOnLts)
                 .javaReleases(javaReleases)
@@ -187,12 +187,12 @@ public class DefaultLanguagesProfileService implements LanguagesProfileService {
     }
 
     @Override
-    public List<LanguageApplication> getApplications(List<ApplicationId> applicationIds) {
+    public List<JavaPortfolioApplication> getApplications(List<ApplicationId> applicationIds) {
         LocalDate today = LocalDate.now();
         return snapshotService.getLanguages(applicationIds).stream()
                 .map(app -> {
                     int release = app.javaVersion().feature();
-                    return new LanguageApplication()
+                    return new JavaPortfolioApplication()
                             .groupId(app.groupId())
                             .artifactId(app.artifactId())
                             .javaRelease(release)
@@ -200,8 +200,8 @@ public class DefaultLanguagesProfileService implements LanguagesProfileService {
                             .jdkVendor(app.jdkVendor().getDisplayName())
                             .ossSupported(supportAt(policyFor(app.jdkVendor(), release), today));
                 })
-                .sorted(Comparator.comparing(LanguageApplication::getGroupId)
-                        .thenComparing(LanguageApplication::getArtifactId))
+                .sorted(Comparator.comparing(JavaPortfolioApplication::getGroupId)
+                        .thenComparing(JavaPortfolioApplication::getArtifactId))
                 .toList();
     }
 

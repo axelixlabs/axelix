@@ -23,12 +23,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 import com.axelixlabs.axelix.master.api.external.ApiPaths;
 import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
-import com.axelixlabs.axelix.master.api.external.contract.LanguageApplication;
-import com.axelixlabs.axelix.master.api.external.contract.LanguagesProfileResponse;
+import com.axelixlabs.axelix.master.api.external.contract.JavaPortfolioApplication;
+import com.axelixlabs.axelix.master.api.external.contract.JavaPortfolioResponse;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
 
 /**
- * API for the languages dashboard.
+ * API for the Java Portfolio dashboard.
  *
  * @author Mikhail Polivakha
  * @author Nikita Kirillov
@@ -44,16 +44,16 @@ public class LanguagesDashboardApi {
     }
 
     /**
-     * Retrieve the fleet-wide languages profile: Java releases, JDK builds and Kotlin adoption across the ecosystem.
+     * Retrieve Java releases, JDK builds and Kotlin adoption across the ecosystem.
      */
     @GetMapping(path = ApiPaths.DashboardApi.LANGUAGES)
-    public LanguagesProfileResponse getLanguagesProfile() {
+    public JavaPortfolioResponse getLanguagesProfile() {
         return dashboardService.getLanguagesProfile();
     }
 
     /** Returns the services and the OSS support status of their JDK releases. */
     @GetMapping(path = ApiPaths.DashboardApi.LANGUAGES_APPLICATIONS)
-    public List<LanguageApplication> getLanguageApplications() {
+    public List<JavaPortfolioApplication> getLanguageApplications() {
         return dashboardService.getLanguageApplications();
     }
 }

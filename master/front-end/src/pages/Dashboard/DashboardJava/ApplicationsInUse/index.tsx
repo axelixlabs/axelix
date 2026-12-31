@@ -22,9 +22,9 @@ import { ApplicationsFooter, EmptyHandler, Loader, PageSearch } from "@/componen
 import { fetchData, filterJdkApplications } from "@/helpers";
 import {
     type IJdkSlice,
+    type JavaPortfolioApplication,
     type JavaReleaseUsage,
     type JdkVendorUsage,
-    type LanguageApplication,
     StatefulRequest,
 } from "@/models";
 import { getJavaPortfolioApplications } from "@/services";
@@ -52,7 +52,7 @@ export const ApplicationsInUse = ({ javaReleases, jdkVendors }: IProps) => {
         jdkVendors.map((vendor, index) => [vendor.vendor, DONUT_COLORS[index % DONUT_COLORS.length]]),
     );
 
-    const [request, setRequest] = useState(StatefulRequest.loading<LanguageApplication[]>());
+    const [request, setRequest] = useState(StatefulRequest.loading<JavaPortfolioApplication[]>());
     useEffect(() => {
         fetchData(setRequest, getJavaPortfolioApplications);
     }, []);

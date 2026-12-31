@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
-  title: languages-dashboard
+  title: java-portfolio-dashboard
   version: ""
   description: |
-    Schemas for the languages dashboard endpoints served by Axelix Master.
+    Schemas for the Java portfolio dashboard endpoints served by Axelix Master.
 components:
   schemas:
-    LanguagesProfileResponse:
+    JavaPortfolioResponse:
       type: object
       description: The JVM languages, Java releases and JDK builds in use across the estate, reported per application.
       required:
@@ -172,7 +172,7 @@ components:
           type: integer
           format: int32
           description: The share of the fleet's applications that contain Kotlin code.
-    LanguageApplication:
+    JavaPortfolioApplication:
       type: object
       description: An application and the OSS support status of its JDK release.
       required:

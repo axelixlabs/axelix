@@ -18,10 +18,10 @@
 import { describe, expect, it } from "vitest";
 
 import { filterJdkApplications } from "@/helpers";
-import type { IJdkSlice, LanguageApplication } from "@/models";
+import type { IJdkSlice, JavaPortfolioApplication } from "@/models";
 
 describe("Java Portfolio application filters", () => {
-    const applications: LanguageApplication[] = [
+    const applications: JavaPortfolioApplication[] = [
         {
             groupId: "org.a",
             artifactId: "worker",

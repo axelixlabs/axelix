@@ -19,12 +19,12 @@ import { useTranslation } from "react-i18next";
 
 import { OssChip } from "@/components";
 import { jdkApplicationName } from "@/helpers";
-import type { LanguageApplication } from "@/models";
+import type { JavaPortfolioApplication } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    application: LanguageApplication;
+    application: JavaPortfolioApplication;
     javaReleaseColor: string;
     jdkVendorColor: string;
     rowClassName: string;

@@ -19,12 +19,12 @@ package com.axelixlabs.axelix.master.service.ecosystem;
 
 import java.util.List;
 
-import com.axelixlabs.axelix.master.api.external.contract.LanguageApplication;
-import com.axelixlabs.axelix.master.api.external.contract.LanguagesProfileResponse;
+import com.axelixlabs.axelix.master.api.external.contract.JavaPortfolioApplication;
+import com.axelixlabs.axelix.master.api.external.contract.JavaPortfolioResponse;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 
 /**
- * Aggregates the fleet-wide {@link LanguagesProfileResponse languages profile} across the given applications.
+ * Aggregates the {@link JavaPortfolioResponse Java Portfolio} across the given applications.
  *
  * @author Mikhail Polivakha
  * @author Nikita Kirillov
@@ -32,11 +32,10 @@ import com.axelixlabs.axelix.master.domain.ApplicationId;
 public interface LanguagesProfileService {
 
     /**
-     * @return the fleet-wide languages profile: Java releases per application, JDK builds per application and, when
-     *         present, the Kotlin adoption across the estate.
+     * @return Java releases and JDK builds per application and, when present, Kotlin adoption across the estate.
      */
-    LanguagesProfileResponse getLanguagesProfile(List<ApplicationId> applications);
+    JavaPortfolioResponse getLanguagesProfile(List<ApplicationId> applications);
 
     /** Returns the given services ordered by group and artifact id. */
-    List<LanguageApplication> getApplications(List<ApplicationId> applications);
+    List<JavaPortfolioApplication> getApplications(List<ApplicationId> applications);
 }

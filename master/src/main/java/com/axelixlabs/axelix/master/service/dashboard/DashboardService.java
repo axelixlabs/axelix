@@ -22,8 +22,8 @@ import java.util.List;
 
 import org.springframework.cache.annotation.Cacheable;
 
-import com.axelixlabs.axelix.master.api.external.contract.LanguageApplication;
-import com.axelixlabs.axelix.master.api.external.contract.LanguagesProfileResponse;
+import com.axelixlabs.axelix.master.api.external.contract.JavaPortfolioApplication;
+import com.axelixlabs.axelix.master.api.external.contract.JavaPortfolioResponse;
 import com.axelixlabs.axelix.master.api.external.contract.PersistenceDashboardResponse;
 import com.axelixlabs.axelix.master.api.external.contract.SpringPortfolioApplication;
 import com.axelixlabs.axelix.master.api.external.contract.SpringPortfolioResponse;
@@ -87,11 +87,11 @@ public class DashboardService {
     }
 
     @Cacheable(cacheNames = DashboardCaches.LANGUAGES, sync = true, condition = "#root.target.isUnrestricted()")
-    public LanguagesProfileResponse getLanguagesProfile() {
+    public JavaPortfolioResponse getLanguagesProfile() {
         return languagesProfileService.getLanguagesProfile(applications());
     }
 
-    public List<LanguageApplication> getLanguageApplications() {
+    public List<JavaPortfolioApplication> getLanguageApplications() {
         return languagesProfileService.getApplications(applications());
     }
 

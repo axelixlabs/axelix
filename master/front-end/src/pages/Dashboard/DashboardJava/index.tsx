@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 
 import { DashboardNoData, EmptyHandler, Loader, PagesFirstSection, PortfolioSummary } from "@/components";
 import { countJdkSupport, fetchData } from "@/helpers";
-import { type LanguagesProfileResponse, StatefulRequest } from "@/models";
+import { type JavaPortfolioResponse, StatefulRequest } from "@/models";
 import { getJavaPortfolioData } from "@/services";
 
 import { ApplicationsInUse } from "./ApplicationsInUse";
@@ -30,7 +30,7 @@ import styles from "./styles.module.css";
 
 const DashboardJava = () => {
     const { t } = useTranslation();
-    const [javaPortfolio, setJavaPortfolio] = useState(StatefulRequest.loading<LanguagesProfileResponse>());
+    const [javaPortfolio, setJavaPortfolio] = useState(StatefulRequest.loading<JavaPortfolioResponse>());
 
     useEffect(() => {
         fetchData(setJavaPortfolio, () => getJavaPortfolioData());

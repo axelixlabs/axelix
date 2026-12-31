@@ -25,7 +25,7 @@ import com.github.benmanes.caffeine.cache.Expiry;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
 
-import com.axelixlabs.axelix.master.api.external.contract.LanguagesProfileResponse;
+import com.axelixlabs.axelix.master.api.external.contract.JavaPortfolioResponse;
 import com.axelixlabs.axelix.master.api.external.contract.PersistenceDashboardResponse;
 import com.axelixlabs.axelix.master.api.external.contract.SpringPortfolioResponse;
 import com.axelixlabs.axelix.master.api.external.response.dashboard.DependenciesDashboardResponse;
@@ -70,7 +70,7 @@ public final class DashboardCaches {
                         || !dashboard.getInMemoryPagination().isEmpty();
             case DependenciesDashboardResponse dashboard -> dashboard.totalApplications() > 0;
             case SpringPortfolioResponse dashboard -> dashboard.getApplicationsTotal() > 0;
-            case LanguagesProfileResponse dashboard ->
+            case JavaPortfolioResponse dashboard ->
                 dashboard.getApplicationsOnLts() > 0 || dashboard.getApplicationsOnNonLts() > 0;
             default -> true;
         };
