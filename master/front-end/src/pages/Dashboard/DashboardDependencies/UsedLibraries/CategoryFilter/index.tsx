@@ -18,12 +18,12 @@
 import { useTranslation } from "react-i18next";
 
 import { MultiSelectFilter } from "@/components";
-import type { EDependencyEcosystem } from "@/models";
+import type { DependencyEcosystem } from "@/models";
 import { DEPENDENCY_ECOSYSTEM_ORDER, dependencyEcosystemLabelKey } from "@/utils";
 
 interface IProps {
-    activeEcosystems: EDependencyEcosystem[];
-    onChange: (ecosystems: EDependencyEcosystem[]) => void;
+    activeEcosystems: DependencyEcosystem[];
+    onChange: (ecosystems: DependencyEcosystem[]) => void;
 }
 
 export const CategoryFilter = ({ activeEcosystems, onChange }: IProps) => {

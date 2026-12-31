@@ -21,8 +21,8 @@ import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 
-import com.axelixlabs.axelix.master.domain.ecosystem.projects.Ecosystem;
-import com.axelixlabs.axelix.master.domain.ecosystem.projects.SupportStatus;
+import com.axelixlabs.axelix.master.api.external.contract.DependencyEcosystem;
+import com.axelixlabs.axelix.master.api.external.contract.DependencySupportStatus;
 
 /**
  * Which page of the used libraries to return, and how to filter them. Libraries Axelix does not curate have neither
@@ -37,4 +37,8 @@ import com.axelixlabs.axelix.master.domain.ecosystem.projects.SupportStatus;
  * @author Mikhail Polivakha
  */
 public record DependencyLibrariesQuery(
-        @Nullable String search, Set<SupportStatus> statuses, Set<Ecosystem> ecosystems, int page, int size) {}
+        @Nullable String search,
+        Set<DependencySupportStatus> statuses,
+        Set<DependencyEcosystem> ecosystems,
+        int page,
+        int size) {}

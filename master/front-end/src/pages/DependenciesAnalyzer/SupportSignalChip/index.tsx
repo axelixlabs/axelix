@@ -18,7 +18,7 @@
 import { useTranslation } from "react-i18next";
 
 import { HintTooltip } from "@/components";
-import { ESupportStatus, type ISoftwareProject } from "@/models";
+import { DependencySupportStatus, type ISoftwareProject } from "@/models";
 import { supportSignalColor, supportSignalLabelKey } from "@/utils";
 
 import styles from "./styles.module.css";
@@ -33,7 +33,7 @@ interface IProps {
 export const SupportSignalChip = ({ signal }: IProps) => {
     const { t } = useTranslation();
 
-    if (signal.status === ESupportStatus.ACTIVE) {
+    if (signal.status === DependencySupportStatus.Active) {
         return null;
     }
 

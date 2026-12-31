@@ -26,12 +26,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import com.axelixlabs.axelix.master.api.external.ApiPaths;
 import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.DependenciesDashboardResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyApplicationsResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyLibrariesResponse;
+import com.axelixlabs.axelix.master.api.external.contract.DependenciesDashboardResponse;
+import com.axelixlabs.axelix.master.api.external.contract.DependencyApplicationsResponse;
+import com.axelixlabs.axelix.master.api.external.contract.DependencyEcosystem;
+import com.axelixlabs.axelix.master.api.external.contract.DependencyLibrariesResponse;
+import com.axelixlabs.axelix.master.api.external.contract.DependencySupportStatus;
 import com.axelixlabs.axelix.master.domain.ecosystem.libraries.Library;
-import com.axelixlabs.axelix.master.domain.ecosystem.projects.Ecosystem;
-import com.axelixlabs.axelix.master.domain.ecosystem.projects.SupportStatus;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyApplicationsQuery;
 import com.axelixlabs.axelix.master.service.ecosystem.DependencyLibrariesQuery;
@@ -72,8 +72,8 @@ public class DependenciesDashboardApi {
     @GetMapping(path = ApiPaths.DashboardApi.DEPENDENCIES_LIBRARIES)
     public DependencyLibrariesResponse getDependencyLibraries(
             @RequestParam(value = "search", required = false) @Nullable String search,
-            @RequestParam(value = "status", required = false) @Nullable Set<SupportStatus> statuses,
-            @RequestParam(value = "ecosystem", required = false) @Nullable Set<Ecosystem> ecosystems,
+            @RequestParam(value = "status", required = false) @Nullable Set<DependencySupportStatus> statuses,
+            @RequestParam(value = "ecosystem", required = false) @Nullable Set<DependencyEcosystem> ecosystems,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "10") int size) {
         return dashboardService.getDependencyLibraries(new DependencyLibrariesQuery(

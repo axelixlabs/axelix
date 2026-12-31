@@ -21,14 +21,14 @@ import { useTranslation } from "react-i18next";
 
 import { ApplicationsFooter, PageSearch } from "@/components";
 import { fetchData } from "@/helpers";
-import { type IDependencyApplicationsResponseBody, type IUsedLibrary, StatefulRequest } from "@/models";
+import { type DependencyApplicationsResponse, StatefulRequest, type UsedLibrary } from "@/models";
 import { getDashboardDependencyApplications } from "@/services";
 import { DEPENDENCY_HEALTH_PAGE_SIZE } from "@/utils";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    usedLibrary: IUsedLibrary;
+    usedLibrary: UsedLibrary;
 }
 
 export const LibraryApplications = ({ usedLibrary }: IProps) => {
@@ -37,13 +37,13 @@ export const LibraryApplications = ({ usedLibrary }: IProps) => {
     const [fromVersion, setFromVersion] = useState<string>();
     const [toVersion, setToVersion] = useState<string>();
     const [page, setPage] = useState(1);
-    const [request, setRequest] = useState(StatefulRequest.loading<IDependencyApplicationsResponseBody>());
+    const [request, setRequest] = useState(StatefulRequest.loading<DependencyApplicationsResponse>());
     const { groupId, artifactId } = usedLibrary.library;
 
     useEffect(() => {
         let stale = false;
         setRequest((previous) => new StatefulRequest(true, "", previous.response));
-        fetchData<IDependencyApplicationsResponseBody>(
+        fetchData<DependencyApplicationsResponse>(
             (update) => !stale && setRequest(update),
             () =>
                 getDashboardDependencyApplications({

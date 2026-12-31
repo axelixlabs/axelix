@@ -18,7 +18,7 @@
 import { useTranslation } from "react-i18next";
 
 import { matchesDependencyFilters } from "@/helpers";
-import type { EDependencyEcosystem, ESupportStatus, IResolvedDependency } from "@/models";
+import type { DependencyEcosystem, DependencySupportStatus, IResolvedDependency } from "@/models";
 import { DEPENDENCY_ECOSYSTEM_ORDER, dependencyEcosystemLabelKey } from "@/utils";
 
 import styles from "./styles.module.css";
@@ -34,17 +34,17 @@ interface IProps {
      */
     search: string;
 
-    activeStatuses: ESupportStatus[];
+    activeStatuses: DependencySupportStatus[];
 
     /**
      * The selected ecosystem, or null for the leading "All" tab.
      */
-    activeEcosystem: EDependencyEcosystem | null;
+    activeEcosystem: DependencyEcosystem | null;
 
     /**
      * Selects an ecosystem, null meaning the leading "All" tab.
      */
-    onPick: (ecosystem: EDependencyEcosystem | null) => void;
+    onPick: (ecosystem: DependencyEcosystem | null) => void;
 }
 
 /* TODO: Consider using antd tabs in the future */

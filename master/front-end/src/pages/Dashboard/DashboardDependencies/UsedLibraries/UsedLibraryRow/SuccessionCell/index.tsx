@@ -17,18 +17,18 @@
  */
 import { useTranslation } from "react-i18next";
 
-import { ESuccessionKind, type ISoftwareProjectSuccession } from "@/models";
+import { type SoftwareProjectSuccession, SuccessionKind } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    succession: ISoftwareProjectSuccession | null;
+    succession: SoftwareProjectSuccession | null;
 }
 
 export const SuccessionCell = ({ succession }: IProps) => {
     const { t } = useTranslation();
 
-    if (succession?.kind === ESuccessionKind.SUPERSEDED_BY) {
+    if (succession?.kind === SuccessionKind.SupersededBy) {
         return <span className={styles.Successor}>{t("Dashboard.Dependencies.successor")}</span>;
     }
 

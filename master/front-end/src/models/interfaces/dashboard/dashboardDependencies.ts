@@ -15,64 +15,12 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type {
-    EDependencyEcosystem,
-    ESupportStatus,
-    IDependencyLibrary,
-    ISoftwareProjectReference,
-    ISoftwareProjectSuccession,
-    TEcosystemSupportStatusCounts,
-    TSupportStatusCounts,
-} from "@/models";
-
-/**
- * Response body of {@code GET /api/external/dashboard/dependencies}.
- */
-export interface IDependenciesDashboardResponseBody {
-    totalApplications: number;
-    applicationsWithRiskyDependencies: number;
-    applicationsByStatus: TSupportStatusCounts;
-    totalLibraries: number;
-    librariesByStatus: TSupportStatusCounts;
-    riskyLibrariesByEcosystem: TEcosystemSupportStatusCounts;
-    computedAt: string;
-}
-
-export interface IVersionUsage {
-    version: string;
-    applicationCount: number;
-}
-
-/**
- * A library used by at least one application. The curation fields are {@code null} for the libraries Axelix does
- * not curate, e.g. an organization's internal ones.
- */
-export interface IUsedLibrary {
-    library: IDependencyLibrary;
-    applicationCount: number;
-    share: number;
-    versions: IVersionUsage[];
-    status: ESupportStatus | null;
-    ecosystem: EDependencyEcosystem | null;
-    summary: string | null;
-    succession: ISoftwareProjectSuccession | null;
-    reference: ISoftwareProjectReference | null;
-}
+import type { DependencyEcosystem, DependencySupportStatus, TSupportStatusCounts } from "@/models";
 
 export interface IDependencyLibrariesRequestParams {
     search?: string;
-    status: ESupportStatus[];
-    ecosystem: EDependencyEcosystem[];
-    page: number;
-    size: number;
-}
-
-/**
- * Response body of {@code GET /api/external/dashboard/dependencies/libraries}.
- */
-export interface IDependencyLibrariesResponseBody {
-    libraries: IUsedLibrary[];
-    matchingLibraries: number;
+    status: DependencySupportStatus[];
+    ecosystem: DependencyEcosystem[];
     page: number;
     size: number;
 }
@@ -83,16 +31,6 @@ export interface IDependencyApplicationsRequestParams {
     search?: string;
     fromVersion?: string;
     toVersion?: string;
-    page: number;
-    size: number;
-}
-
-export interface IDependencyApplicationsResponseBody {
-    applications: {
-        applicationId: { groupId: string; artifactId: string };
-        resolvedVersions: string[];
-    }[];
-    matchingApplications: number;
     page: number;
     size: number;
 }
@@ -113,7 +51,7 @@ export interface IApplicationsRing {
  * A category with the counts of its risky libraries, as ranked on the categories card.
  */
 export interface IRankedEcosystem {
-    ecosystem: EDependencyEcosystem;
+    ecosystem: DependencyEcosystem;
     byStatus: TSupportStatusCounts;
     total: number;
 }

@@ -18,9 +18,9 @@
 import dayjs from "dayjs";
 
 import {
-    type EDependencyEcosystem,
+    type DependencyEcosystem,
+    type DependencySupportStatus,
     EFrameworkSupportStatus,
-    type ESupportStatus,
     type IFrameworkSupportWindow,
     type IResolvedDependency,
 } from "@/models";
@@ -89,8 +89,8 @@ export const isDirectDependency = (dependency: IResolvedDependency): boolean => 
 export const matchesDependencyFilters = (
     dependency: IResolvedDependency,
     search: string,
-    ecosystem: EDependencyEcosystem | null,
-    signals: ESupportStatus[],
+    ecosystem: DependencyEcosystem | null,
+    signals: DependencySupportStatus[],
 ): boolean => {
     const formattedSearch = search.trim();
 
@@ -117,8 +117,8 @@ export const matchesDependencyFilters = (
 export const filterDependencies = (
     dependencies: IResolvedDependency[],
     search: string,
-    ecosystem: EDependencyEcosystem | null,
-    signals: ESupportStatus[],
+    ecosystem: DependencyEcosystem | null,
+    signals: DependencySupportStatus[],
 ): IResolvedDependency[] => {
     return dependencies.filter((dependency) => matchesDependencyFilters(dependency, search, ecosystem, signals));
 };

@@ -1,0 +1,253 @@
+openapi: 3.1.0
+info:
+  title: dependencies-dashboard
+  version: ""
+  description: |
+    Schemas for the dependencies dashboard endpoints served by Axelix Master.
+components:
+  schemas:
+    DependenciesDashboardResponse:
+      type: object
+      description: Dependency health across applications that reported a usable SBOM.
+      required:
+        - totalApplications
+        - applicationsWithRiskyDependencies
+        - applicationsByStatus
+        - totalLibraries
+        - librariesByStatus
+        - riskyLibrariesByEcosystem
+        - computedAt
+      properties:
+        totalApplications:
+          type: integer
+          format: int64
+          description: The number of applications included in the dashboard.
+        applicationsWithRiskyDependencies:
+          type: integer
+          format: int64
+          description: The number of applications using at least one curated library with a status other than ACTIVE.
+        applicationsByStatus:
+          description: Application counts by support status. Each application counts once per matching status.
+          type: object
+          propertyNames:
+            $ref: '#/components/schemas/DependencySupportStatus'
+          additionalProperties:
+            type: integer
+            format: int64
+        totalLibraries:
+          type: integer
+          format: int64
+          description: The number of distinct libraries, including those outside the catalog.
+        librariesByStatus:
+          description: Distinct curated library counts by support status. Statuses with no matches are absent.
+          type: object
+          propertyNames:
+            $ref: '#/components/schemas/DependencySupportStatus'
+          additionalProperties:
+            type: integer
+            format: int64
+        riskyLibrariesByEcosystem:
+          type: object
+          description: Counts of non-ACTIVE libraries by ecosystem. Ecosystems with no risky libraries are absent.
+          propertyNames:
+            $ref: '#/components/schemas/DependencyEcosystem'
+          additionalProperties:
+            type: object
+            propertyNames:
+              $ref: '#/components/schemas/DependencySupportStatus'
+              not:
+                const: ACTIVE
+            additionalProperties:
+              type: integer
+              format: int64
+        computedAt:
+          type: string
+          format: date-time
+          description: When the dashboard was computed.
+    DependencyLibrariesResponse:
+      type: object
+      description: A page of libraries in use, with risky libraries first.
+      required:
+        - libraries
+        - matchingLibraries
+        - page
+        - size
+      properties:
+        libraries:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsedLibrary'
+        matchingLibraries:
+          type: integer
+          format: int64
+          description: The number of matching libraries across all pages.
+        page:
+          type: integer
+          format: int32
+          description: The zero-based page number.
+        size:
+          type: integer
+          format: int32
+          description: The maximum number of libraries on a page.
+    UsedLibrary:
+      type: object
+      description: A library in use. The catalog fields are null for libraries Axelix does not curate.
+      required:
+        - library
+        - applicationCount
+        - share
+        - versions
+        - status
+        - ecosystem
+        - summary
+        - succession
+        - reference
+      properties:
+        library:
+          $ref: '#/components/schemas/DependencyCoordinates'
+        applicationCount:
+          type: integer
+          format: int64
+          description: The number of distinct applications using the library.
+        share:
+          type: number
+          format: double
+          description: The percentage of applications using the library.
+        versions:
+          type: array
+          description: Resolved versions in Maven version order, newest first.
+          items:
+            $ref: '#/components/schemas/VersionUsage'
+        status:
+          oneOf:
+            - $ref: '#/components/schemas/DependencySupportStatus'
+            - type: 'null'
+        ecosystem:
+          oneOf:
+            - $ref: '#/components/schemas/DependencyEcosystem'
+            - type: 'null'
+        summary:
+          type: [string, 'null']
+          description: The catalog's explanation of the project's support status.
+        succession:
+          oneOf:
+            - $ref: '#/components/schemas/SoftwareProjectSuccession'
+            - type: 'null'
+        reference:
+          oneOf:
+            - $ref: '#/components/schemas/SoftwareProjectReference'
+            - type: 'null'
+    DependencyCoordinates:
+      type: object
+      description: The group and artifact identifying a library or application.
+      required:
+        - groupId
+        - artifactId
+      properties:
+        groupId:
+          type: string
+          description: The group id, which may be empty for an application.
+        artifactId:
+          type: string
+    VersionUsage:
+      type: object
+      description: The number of applications resolving a specific library version.
+      required:
+        - version
+        - applicationCount
+      properties:
+        version:
+          type: string
+        applicationCount:
+          type: integer
+          format: int64
+    DependencySupportStatus:
+      type: string
+      description: The support status of the project behind a library.
+      enum:
+        - ACTIVE
+        - MAINTENANCE
+        - DORMANT
+        - SUNSET
+    DependencyEcosystem:
+      type: string
+      description: The area of the application the library belongs to.
+      enum:
+        - PERSISTENCE
+        - SERIALIZATION
+        - LOGGING
+        - OBSERVABILITY
+        - RESILIENCE
+        - SECURITY
+        - MESSAGING
+        - WEB
+        - TESTING
+        - OTHER
+    SoftwareProjectSuccession:
+      type: object
+      description: The project's successor or an explanation of why there is no direct replacement.
+      required:
+        - kind
+        - value
+      properties:
+        kind:
+          $ref: '#/components/schemas/SuccessionKind'
+        value:
+          type: string
+    SuccessionKind:
+      type: string
+      enum:
+        - SUPERSEDED_BY
+        - NO_DIRECT_REPLACEMENT
+    SoftwareProjectReference:
+      type: object
+      description: The upstream source for the project's support status.
+      required:
+        - label
+        - url
+      properties:
+        label:
+          type: string
+        url:
+          type: string
+          format: uri
+    DependencyApplicationsResponse:
+      type: object
+      description: A page of distinct applications resolving the selected library.
+      required:
+        - applications
+        - matchingApplications
+        - page
+        - size
+      properties:
+        applications:
+          type: array
+          description: Matching applications ordered by group and artifact id.
+          items:
+            $ref: '#/components/schemas/ApplicationUsage'
+        matchingApplications:
+          type: integer
+          format: int64
+          description: The number of matching applications across all pages.
+        page:
+          type: integer
+          format: int32
+          description: The zero-based page number.
+        size:
+          type: integer
+          format: int32
+          description: The maximum number of applications on a page.
+    ApplicationUsage:
+      type: object
+      description: An application and the versions it resolves that match the version filter.
+      required:
+        - applicationId
+        - resolvedVersions
+      properties:
+        applicationId:
+          $ref: '#/components/schemas/DependencyCoordinates'
+        resolvedVersions:
+          type: array
+          description: Distinct resolved versions in Maven version order, newest first.
+          items:
+            type: string

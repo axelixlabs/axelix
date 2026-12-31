@@ -19,7 +19,7 @@ import { useTranslation } from "react-i18next";
 
 import { Accordion } from "@/components";
 import { getDependencyCoordinates, isDirectDependency } from "@/helpers";
-import { ESupportStatus, type IResolvedDependency } from "@/models";
+import { DependencySupportStatus, type IResolvedDependency } from "@/models";
 
 import { SupportSignalChip } from "../../SupportSignalChip";
 
@@ -45,7 +45,7 @@ export const DependencyRow = ({ dependency, rootCoordinates }: IProps) => {
     const direct = isDirectDependency(dependency);
 
     const softwareProject =
-        dependency.softwareProject && dependency.softwareProject.status !== ESupportStatus.ACTIVE
+        dependency.softwareProject && dependency.softwareProject.status !== DependencySupportStatus.Active
             ? dependency.softwareProject
             : null;
 

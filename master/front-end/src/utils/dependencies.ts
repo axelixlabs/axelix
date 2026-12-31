@@ -15,51 +15,56 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { EDependencyEcosystem, EFrameworkSupportStatus, ESupportStatus, type TRiskySupportStatus } from "@/models";
+import {
+    DependencyEcosystem,
+    DependencySupportStatus,
+    EFrameworkSupportStatus,
+    type TRiskySupportStatus,
+} from "@/models";
 
 export const RISKY_SUPPORT_STATUS_ORDER: TRiskySupportStatus[] = [
-    ESupportStatus.SUNSET,
-    ESupportStatus.MAINTENANCE,
-    ESupportStatus.DORMANT,
+    DependencySupportStatus.Sunset,
+    DependencySupportStatus.Maintenance,
+    DependencySupportStatus.Dormant,
 ];
 
-export const DEPENDENCY_ECOSYSTEM_ORDER: EDependencyEcosystem[] = [
-    EDependencyEcosystem.PERSISTENCE,
-    EDependencyEcosystem.SERIALIZATION,
-    EDependencyEcosystem.LOGGING,
-    EDependencyEcosystem.OBSERVABILITY,
-    EDependencyEcosystem.RESILIENCE,
-    EDependencyEcosystem.SECURITY,
-    EDependencyEcosystem.MESSAGING,
-    EDependencyEcosystem.WEB,
-    EDependencyEcosystem.TESTING,
-    EDependencyEcosystem.OTHER,
+export const DEPENDENCY_ECOSYSTEM_ORDER: DependencyEcosystem[] = [
+    DependencyEcosystem.Persistence,
+    DependencyEcosystem.Serialization,
+    DependencyEcosystem.Logging,
+    DependencyEcosystem.Observability,
+    DependencyEcosystem.Resilience,
+    DependencyEcosystem.Security,
+    DependencyEcosystem.Messaging,
+    DependencyEcosystem.Web,
+    DependencyEcosystem.Testing,
+    DependencyEcosystem.Other,
 ];
 
-export const supportSignalLabelKey: Record<ESupportStatus, string> = {
-    [ESupportStatus.SUNSET]: "DependenciesAnalyzer.statuses.SUNSET",
-    [ESupportStatus.MAINTENANCE]: "DependenciesAnalyzer.statuses.MAINTENANCE",
-    [ESupportStatus.DORMANT]: "DependenciesAnalyzer.statuses.DORMANT",
-    [ESupportStatus.ACTIVE]: "DependenciesAnalyzer.statuses.ACTIVE",
+export const supportSignalLabelKey: Record<DependencySupportStatus, string> = {
+    [DependencySupportStatus.Sunset]: "DependenciesAnalyzer.statuses.SUNSET",
+    [DependencySupportStatus.Maintenance]: "DependenciesAnalyzer.statuses.MAINTENANCE",
+    [DependencySupportStatus.Dormant]: "DependenciesAnalyzer.statuses.DORMANT",
+    [DependencySupportStatus.Active]: "DependenciesAnalyzer.statuses.ACTIVE",
 };
 
 export const supportSignalColor: Record<TRiskySupportStatus, string> = {
-    [ESupportStatus.SUNSET]: "#b42318",
-    [ESupportStatus.MAINTENANCE]: "#b54708",
-    [ESupportStatus.DORMANT]: "#faad14",
+    [DependencySupportStatus.Sunset]: "#b42318",
+    [DependencySupportStatus.Maintenance]: "#b54708",
+    [DependencySupportStatus.Dormant]: "#faad14",
 };
 
-export const dependencyEcosystemLabelKey: Record<EDependencyEcosystem, string> = {
-    [EDependencyEcosystem.PERSISTENCE]: "DependenciesAnalyzer.ecosystems.PERSISTENCE",
-    [EDependencyEcosystem.SERIALIZATION]: "DependenciesAnalyzer.ecosystems.SERIALIZATION",
-    [EDependencyEcosystem.LOGGING]: "DependenciesAnalyzer.ecosystems.LOGGING",
-    [EDependencyEcosystem.OBSERVABILITY]: "DependenciesAnalyzer.ecosystems.OBSERVABILITY",
-    [EDependencyEcosystem.RESILIENCE]: "DependenciesAnalyzer.ecosystems.RESILIENCE",
-    [EDependencyEcosystem.SECURITY]: "DependenciesAnalyzer.ecosystems.SECURITY",
-    [EDependencyEcosystem.MESSAGING]: "DependenciesAnalyzer.ecosystems.MESSAGING",
-    [EDependencyEcosystem.WEB]: "DependenciesAnalyzer.ecosystems.WEB",
-    [EDependencyEcosystem.TESTING]: "DependenciesAnalyzer.ecosystems.TESTING",
-    [EDependencyEcosystem.OTHER]: "DependenciesAnalyzer.ecosystems.OTHER",
+export const dependencyEcosystemLabelKey: Record<DependencyEcosystem, string> = {
+    [DependencyEcosystem.Persistence]: "DependenciesAnalyzer.ecosystems.PERSISTENCE",
+    [DependencyEcosystem.Serialization]: "DependenciesAnalyzer.ecosystems.SERIALIZATION",
+    [DependencyEcosystem.Logging]: "DependenciesAnalyzer.ecosystems.LOGGING",
+    [DependencyEcosystem.Observability]: "DependenciesAnalyzer.ecosystems.OBSERVABILITY",
+    [DependencyEcosystem.Resilience]: "DependenciesAnalyzer.ecosystems.RESILIENCE",
+    [DependencyEcosystem.Security]: "DependenciesAnalyzer.ecosystems.SECURITY",
+    [DependencyEcosystem.Messaging]: "DependenciesAnalyzer.ecosystems.MESSAGING",
+    [DependencyEcosystem.Web]: "DependenciesAnalyzer.ecosystems.WEB",
+    [DependencyEcosystem.Testing]: "DependenciesAnalyzer.ecosystems.TESTING",
+    [DependencyEcosystem.Other]: "DependenciesAnalyzer.ecosystems.OTHER",
 };
 
 export const frameworkSupportStatusLabelKey: Record<EFrameworkSupportStatus, string> = {

@@ -19,9 +19,9 @@ package com.axelixlabs.axelix.master.service.ecosystem;
 
 import java.util.List;
 
-import com.axelixlabs.axelix.master.api.external.response.dashboard.DependenciesDashboardResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyApplicationsResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.DependencyLibrariesResponse;
+import com.axelixlabs.axelix.master.api.external.contract.DependenciesDashboardResponse;
+import com.axelixlabs.axelix.master.api.external.contract.DependencyApplicationsResponse;
+import com.axelixlabs.axelix.master.api.external.contract.DependencyLibrariesResponse;
 import com.axelixlabs.axelix.master.api.external.response.dependencies.DependencyAnalysisResponse;
 import com.axelixlabs.axelix.master.domain.ApplicationId;
 import com.axelixlabs.axelix.master.domain.ecosystem.projects.SupportStatus;

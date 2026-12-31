@@ -15,7 +15,14 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { EDependencyEcosystem, ESuccessionKind, ESupportStatus, SpringPlatform } from "@/models";
+import type {
+    DependencyCoordinates,
+    DependencyEcosystem,
+    DependencySupportStatus,
+    SoftwareProjectReference,
+    SoftwareProjectSuccession,
+    SpringPlatform,
+} from "@/models";
 
 export interface ILineWindow {
     line: string;
@@ -32,13 +39,8 @@ export interface IFrameworkSupportWindow {
     oldestSupportedLine: ILineWindow;
 }
 
-export interface IDependencyLibrary {
-    groupId: string;
-    artifactId: string;
-}
-
 export interface IResolvedDependencyRef {
-    library: IDependencyLibrary;
+    library: DependencyCoordinates;
     version: string;
 }
 
@@ -46,25 +48,15 @@ export interface ISoftwareProjectId {
     value: string;
 }
 
-export interface ISoftwareProjectReference {
-    label: string;
-    url: string;
-}
-
-export interface ISoftwareProjectSuccession {
-    kind: ESuccessionKind;
-    value: string;
-}
-
 export interface ISoftwareProject {
     id: ISoftwareProjectId;
     displayName: string;
-    ecosystem: EDependencyEcosystem;
-    status: ESupportStatus;
+    ecosystem: DependencyEcosystem;
+    status: DependencySupportStatus;
     summary: string;
-    libraries: IDependencyLibrary[];
-    succession: ISoftwareProjectSuccession | null;
-    reference: ISoftwareProjectReference;
+    libraries: DependencyCoordinates[];
+    succession: SoftwareProjectSuccession | null;
+    reference: SoftwareProjectReference;
 }
 
 export interface IResolvedDependency {

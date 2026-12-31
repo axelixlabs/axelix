@@ -17,41 +17,6 @@
  */
 
 /**
- * What a curated project registry states about the project behind a resolved dependency. A dependency without a
- * signal is simply a project nothing is flagged about, it is not a statement that the project is healthy.
- */
-export enum ESupportStatus {
-    ACTIVE = "ACTIVE",
-    MAINTENANCE = "MAINTENANCE",
-    SUNSET = "SUNSET",
-    DORMANT = "DORMANT",
-}
-
-/**
- * Where a curated project points its users once it stops being actively developed.
- */
-export enum ESuccessionKind {
-    SUPERSEDED_BY = "SUPERSEDED_BY",
-    NO_DIRECT_REPLACEMENT = "NO_DIRECT_REPLACEMENT",
-}
-
-/**
- * The area of the runtime a resolved dependency belongs to. Used to group the dependency feed into tabs.
- */
-export enum EDependencyEcosystem {
-    PERSISTENCE = "PERSISTENCE",
-    SERIALIZATION = "SERIALIZATION",
-    LOGGING = "LOGGING",
-    OBSERVABILITY = "OBSERVABILITY",
-    RESILIENCE = "RESILIENCE",
-    SECURITY = "SECURITY",
-    MESSAGING = "MESSAGING",
-    WEB = "WEB",
-    TESTING = "TESTING",
-    OTHER = "OTHER",
-}
-
-/**
  * Where the platform version an instance runs sits on the upstream OSS maintenance window.
  */
 export enum EFrameworkSupportStatus {

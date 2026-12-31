@@ -244,8 +244,14 @@ public class DependenciesDashboardApiTest extends AbstractDashboardApiTest {
                       "status": "DORMANT",
                       "ecosystem": "OBSERVABILITY",
                       "summary": "${json-unit.any-string}",
-                      "succession": "${json-unit.ignore}",
-                      "reference": "${json-unit.ignore}"
+                      "succession": {
+                        "kind": "NO_DIRECT_REPLACEMENT",
+                        "value": "${json-unit.any-string}"
+                      },
+                      "reference": {
+                        "label": "HdrHistogram",
+                        "url": "https://github.com/HdrHistogram/HdrHistogram"
+                      }
                     },
                     {
                       "library": {
@@ -303,7 +309,7 @@ public class DependenciesDashboardApiTest extends AbstractDashboardApiTest {
         EntityExchangeResult<String> bySearch = restClient
                 .asViewer()
                 .get()
-                .uri("/api/external/dashboard/dependencies/libraries?search=LOGBACK")
+                .uri("/api/external/dashboard/dependencies/libraries?search=LOGBACK:LOGBACK")
                 .exchange()
                 .returnResult(String.class);
 

@@ -25,10 +25,10 @@ import com.github.benmanes.caffeine.cache.Expiry;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
 
+import com.axelixlabs.axelix.master.api.external.contract.DependenciesDashboardResponse;
 import com.axelixlabs.axelix.master.api.external.contract.JavaPortfolioResponse;
 import com.axelixlabs.axelix.master.api.external.contract.PersistenceDashboardResponse;
 import com.axelixlabs.axelix.master.api.external.contract.SpringPortfolioResponse;
-import com.axelixlabs.axelix.master.api.external.response.dashboard.DependenciesDashboardResponse;
 
 /**
  * Names and construction of the dashboard {@link CacheManager}.
@@ -68,7 +68,7 @@ public final class DashboardCaches {
             case PersistenceDashboardResponse dashboard ->
                 !dashboard.getnPlusOne().isEmpty()
                         || !dashboard.getInMemoryPagination().isEmpty();
-            case DependenciesDashboardResponse dashboard -> dashboard.totalApplications() > 0;
+            case DependenciesDashboardResponse dashboard -> dashboard.getTotalApplications() > 0;
             case SpringPortfolioResponse dashboard -> dashboard.getApplicationsTotal() > 0;
             case JavaPortfolioResponse dashboard ->
                 dashboard.getApplicationsOnLts() > 0 || dashboard.getApplicationsOnNonLts() > 0;

@@ -19,9 +19,9 @@ import { type SetStateAction, useEffect, useState } from "react";
 
 import { fetchData, toggleItem } from "@/helpers";
 import {
-    type EDependencyEcosystem,
-    type ESupportStatus,
-    type IDependencyLibrariesResponseBody,
+    type DependencyEcosystem,
+    type DependencyLibrariesResponse,
+    type DependencySupportStatus,
     StatefulRequest,
 } from "@/models";
 import { getDashboardDependencyLibraries } from "@/services";
@@ -32,13 +32,13 @@ import { DEPENDENCY_HEALTH_PAGE_SIZE } from "@/utils";
  *
  * @param activeEcosystems the categories to filter by, they are also toggled outside the table
  */
-export const useLibrariesPage = (activeEcosystems: EDependencyEcosystem[]) => {
+export const useLibrariesPage = (activeEcosystems: DependencyEcosystem[]) => {
     const [search, setSearch] = useState<string>("");
-    const [activeStatuses, setActiveStatuses] = useState<ESupportStatus[]>([]);
+    const [activeStatuses, setActiveStatuses] = useState<DependencySupportStatus[]>([]);
     const [page, setPage] = useState<number>(1);
-    const [libraries, setLibraries] = useState(StatefulRequest.loading<IDependencyLibrariesResponseBody>());
+    const [libraries, setLibraries] = useState(StatefulRequest.loading<DependencyLibrariesResponse>());
 
-    const [filteredEcosystems, setFilteredEcosystems] = useState<EDependencyEcosystem[]>(activeEcosystems);
+    const [filteredEcosystems, setFilteredEcosystems] = useState<DependencyEcosystem[]>(activeEcosystems);
     if (filteredEcosystems !== activeEcosystems) {
         setFilteredEcosystems(activeEcosystems);
         setPage(1);
@@ -48,7 +48,7 @@ export const useLibrariesPage = (activeEcosystems: EDependencyEcosystem[]) => {
         // The previous page stays on screen until the requested one arrives, and a stale response is dropped
         let stale = false;
 
-        fetchData<IDependencyLibrariesResponseBody>(
+        fetchData<DependencyLibrariesResponse>(
             (update) => !stale && setLibraries(update),
             () =>
                 getDashboardDependencyLibraries({
@@ -70,7 +70,7 @@ export const useLibrariesPage = (activeEcosystems: EDependencyEcosystem[]) => {
         setSearch(value);
     };
 
-    const toggleStatus = (status: ESupportStatus): void => {
+    const toggleStatus = (status: DependencySupportStatus): void => {
         setPage(1);
         setActiveStatuses((prev) => toggleItem(prev, status));
     };
