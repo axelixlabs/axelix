@@ -7,6 +7,6 @@
             http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
 
   <changeSet id="1.5-002-mysql-widen-persistence-insights" author="Axelix Team">
-    <modifyDataType tableName="historical_application_snapshots" columnName="persistence_insights" newDataType="MEDIUMTEXT"/>
+    <modifyDataType tableName="historical_application_snapshots" columnName="persistence_insights" newDataType="LONGTEXT"/>
   </changeSet>
 </databaseChangeLog>
