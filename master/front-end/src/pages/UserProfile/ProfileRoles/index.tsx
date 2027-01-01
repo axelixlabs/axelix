@@ -19,7 +19,6 @@ import { Button } from "antd";
 import { useTranslation } from "react-i18next";
 
 import { StyledTag } from "@/components";
-import { roleOptions } from "@/helpers";
 import type { IRoleProfile, IUser } from "@/models";
 
 import { ProfileCard } from "../ProfileCard";
@@ -33,9 +32,9 @@ interface IProps {
     user: IUser;
 
     /**
-     * Roles from the roles feed. Null until the feed has loaded.
+     * Available roles from the user profile.
      */
-    roles: IRoleProfile[] | null;
+    roles: IRoleProfile[];
 
     /**
      * Opens the change-roles dialog
@@ -46,13 +45,13 @@ interface IProps {
 export const ProfileRoles = ({ user, roles, onChangeRoles }: IProps) => {
     const { t } = useTranslation();
     const held = new Set(user.roles.map((role) => role.id));
-    const heldRoles = roleOptions(roles ?? [], user.roles).filter((role) => held.has(role.id));
+    const heldRoles = roles.filter((role) => held.has(role.id));
 
     return (
         <ProfileCard
             title={t("Users.roles")}
             extra={
-                <Button type="link" className={styles.ChangeRoles} disabled={roles === null} onClick={onChangeRoles}>
+                <Button type="link" className={styles.ChangeRoles} onClick={onChangeRoles}>
                     {t("Users.Profile.changeRoles")}
                 </Button>
             }

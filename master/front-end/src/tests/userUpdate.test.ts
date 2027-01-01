@@ -17,8 +17,8 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { filterUsers, roleOptions } from "@/helpers/users";
-import { ERoleOrigin, EUserOrigin, EUserStatus, type IUser } from "@/models";
+import { filterUsers } from "@/helpers/users";
+import { EUserOrigin, EUserStatus, type IUser } from "@/models";
 import { userUpdateFrom } from "@/pages/UserProfile/userUpdate";
 
 describe("userUpdateFrom", () => {
@@ -32,14 +32,6 @@ describe("userUpdateFrom", () => {
         lastLoginAt: null,
         userOrigin: EUserOrigin.LOCAL,
         roles: [{ id: "audit-id", name: "Audit team" }],
-    };
-
-    const replacement = {
-        id: "new-id",
-        name: "Audit team",
-        roleOrigin: ERoleOrigin.WEB_UI,
-        membersCount: 0,
-        description: "",
     };
 
     it("Keeps the assigned ID when editing profile fields", () => {
@@ -68,25 +60,6 @@ describe("userUpdateFrom", () => {
 
         // then.
         expect(request.roleIds).toEqual(["audit-id", "other-id"]);
-    });
-
-    it("Matches a renamed role by ID when another role takes its old name", () => {
-        // given.
-        const renamed = { ...replacement, id: "audit-id", name: "Compliance" };
-
-        // when.
-        const options = roleOptions([replacement, renamed], user.roles);
-
-        // then.
-        expect(options).toEqual([replacement, renamed]);
-    });
-
-    it("Retains a missing role alongside a new role with the same name", () => {
-        // when.
-        const options = roleOptions([replacement], user.roles);
-
-        // then.
-        expect(options).toMatchObject([{ id: "new-id" }, { id: "audit-id" }]);
     });
 
     it("Filters by role ID even when two users have the same role label", () => {

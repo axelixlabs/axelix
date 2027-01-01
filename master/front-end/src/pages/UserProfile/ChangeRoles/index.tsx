@@ -20,7 +20,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { InfoIcon } from "@/assets";
-import { extractErrorCode, roleOptions, showErrorNotification } from "@/helpers";
+import { extractErrorCode, showErrorNotification } from "@/helpers";
 import { type IRoleProfile, type IUser, StatelessRequest } from "@/models";
 import { editUser } from "@/services";
 
@@ -71,7 +71,6 @@ export const ChangeRoles = ({ user, roles, displayName, givenName, open, onClose
     const { message } = App.useApp();
     const [selected, setSelected] = useState(() => user.roles.map((role) => role.id));
     const [requestData, setRequestData] = useState(StatelessRequest.inactive());
-    const options = roleOptions(roles, user.roles);
     const held = new Set(user.roles.map((role) => role.id));
 
     useEffect(() => {
@@ -142,7 +141,7 @@ export const ChangeRoles = ({ user, roles, displayName, givenName, open, onClose
             }
         >
             <div className={styles.Roles}>
-                {options.map((role) => (
+                {roles.map((role) => (
                     <RoleOption
                         key={role.id}
                         role={role.name}
