@@ -36,6 +36,7 @@ import com.axelixlabs.axelix.master.exception.auth.UserNotFoundException;
 import com.axelixlabs.axelix.master.exception.auth.UserRoleNotFoundException;
 import com.axelixlabs.axelix.master.exception.auth.UserStatusChangeNotAllowedException;
 import com.axelixlabs.axelix.master.exception.auth.UsernameAlreadyExistsException;
+import com.axelixlabs.axelix.master.repository.UserRepository;
 
 /**
  * Service that manages the lifecycle of users persisted by the Users Management API.
@@ -140,20 +141,20 @@ public interface UserService {
     Optional<UserEntity> findUserById(String id);
 
     /**
-     * Returns the names of the roles granted to the given user.
+     * Returns the roles granted to the given user.
      *
      * @param userId Unique identifier of the user.
-     * @return Names of the granted roles, empty if the user has none or does not exist.
+     * @return Granted roles, empty if the user has none or does not exist.
      */
-    Set<String> findRoleNamesByUserId(String userId);
+    Set<UserRepository.UserRole> findRolesByUserId(String userId);
 
     /**
-     * Returns the role names of every user, keyed by user id. Intended for listing users without issuing a query
+     * Returns the roles of every user, keyed by user id. Intended for listing users without issuing a query
      * per user.
      *
-     * @return Role names per user id. Users without roles are absent from the map.
+     * @return Roles per user id. Users without roles are absent from the map.
      */
-    Map<String, Set<String>> findAllRoleNamesByUserId();
+    Map<String, Set<UserRepository.UserRole>> findAllRolesByUserId();
 
     /**
      * Sets the user's {@code lastLoginAt} timestamp to {@link Instant#now()}.

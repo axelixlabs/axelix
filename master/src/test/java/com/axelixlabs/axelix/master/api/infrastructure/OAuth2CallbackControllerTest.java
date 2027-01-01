@@ -239,7 +239,8 @@ class OAuth2CallbackControllerTest extends AbstractProtectedEndpointTest {
         assertThat(userEntity.email()).isEqualTo(email);
         assertThat(userEntity.password()).isNull();
         assertThat(userEntity.oidcSubject()).isEqualTo(expectedOidcSubject(SUBJECT));
-        assertThat(userService.findRoleNamesByUserId(userEntity.id()))
+        assertThat(userService.findRolesByUserId(userEntity.id()))
+                .extracting(UserRepository.UserRole::roleName)
                 .hasSize(1)
                 .containsOnly("EDITOR");
         assertThat(userEntity.userOrigin()).isEqualTo(UserOrigin.OIDC);
@@ -284,7 +285,9 @@ class OAuth2CallbackControllerTest extends AbstractProtectedEndpointTest {
         assertThat(updated.firstName()).isEqualTo("Original");
         assertThat(updated.lastName()).isEqualTo("Name");
         assertThat(updated.email()).isEqualTo(updatedEmail);
-        assertThat(userService.findRoleNamesByUserId(updated.id())).containsOnly(TestRoles.EDITOR.name());
+        assertThat(userService.findRolesByUserId(updated.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsOnly(TestRoles.EDITOR.name());
         assertThat(updated.userOrigin()).isEqualTo(UserOrigin.OIDC);
         assertThat(updated.lastLoginAt()).isNotNull().isBetween(beforeLogin, afterLogin);
         assertSuccessfulCallback(MasterWebEndpoints.OIDC_AUTH_COMPLETE, UserUtils.passwordless(username, Set.of()));
@@ -360,7 +363,9 @@ class OAuth2CallbackControllerTest extends AbstractProtectedEndpointTest {
         assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(userInDb).isPresent().hasValueSatisfying(userEntity -> {
             assertThat(userEntity.userOrigin()).isEqualTo(UserOrigin.LOCAL);
-            assertThat(userService.findRoleNamesByUserId(userEntity.id())).containsOnly("ADMIN");
+            assertThat(userService.findRolesByUserId(userEntity.id()))
+                    .extracting(UserRepository.UserRole::roleName)
+                    .containsOnly("ADMIN");
         });
     }
 

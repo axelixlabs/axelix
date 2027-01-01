@@ -123,7 +123,9 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
         assertThat(saved.firstName()).isEqualTo("New");
         assertThat(saved.lastName()).isEqualTo("User");
         assertThat(saved.email()).isEqualTo("newUser@example.com");
-        assertThat(userService.findRoleNamesByUserId(saved.id())).containsExactlyInAnyOrder("EDITOR", "VIEWER");
+        assertThat(userService.findRolesByUserId(saved.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactlyInAnyOrder("EDITOR", "VIEWER");
         assertThat(saved.userOrigin()).isEqualTo(UserOrigin.LOCAL);
         assertThat(saved.status()).isEqualTo(UserStatus.ACTIVE);
         assertThat(saved.lastLoginAt()).isNull();
@@ -530,7 +532,9 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
         assertThat(updated.firstName()).isEqualTo("New");
         assertThat(updated.lastName()).isEqualTo("Name");
         assertThat(updated.email()).isEqualTo("new@example.com");
-        assertThat(userService.findRoleNamesByUserId(user.id())).containsExactlyInAnyOrder("ADMIN", "EDITOR");
+        assertThat(userService.findRolesByUserId(user.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactlyInAnyOrder("ADMIN", "EDITOR");
         assertThat(passwordEncoder.matches("newPass", updated.password())).isTrue();
         assertSuccessfulCallback(MasterWebEndpoints.USER_UPDATE, superAdmin.getActor());
     }
@@ -570,7 +574,9 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
         UserEntity updated = userRepository.findById(user.id()).orElseThrow();
         assertThat(updated.username()).isEqualTo(newUsername);
         assertThat(updated.email()).isEqualTo(null);
-        assertThat(userService.findRoleNamesByUserId(user.id())).containsExactly("VIEWER");
+        assertThat(userService.findRolesByUserId(user.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactly("VIEWER");
         assertThat(passwordEncoder.matches(oldPassword, updated.password())).isTrue();
         assertSuccessfulCallback(MasterWebEndpoints.USER_UPDATE, superAdmin.getActor());
     }
@@ -670,7 +676,9 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
 
         // then.
         assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(userService.findRoleNamesByUserId(user.id())).containsExactly("VIEWER");
+        assertThat(userService.findRolesByUserId(user.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactly("VIEWER");
     }
 
     @Test
@@ -724,7 +732,9 @@ public class UserManagementApiTest extends AbstractProtectedEndpointTest {
 
         // then.
         assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(userService.findRoleNamesByUserId(user.id())).containsExactly("VIEWER");
+        assertThat(userService.findRolesByUserId(user.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactly("VIEWER");
     }
 
     @Test

@@ -19,10 +19,12 @@ package com.axelixlabs.axelix.master.api.external.response;
 
 import java.time.Instant;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 
 import com.axelixlabs.axelix.master.domain.iam.UserEntity;
+import com.axelixlabs.axelix.master.repository.UserRepository.UserRole;
 
 /**
  * Public view of a managed user.
@@ -32,7 +34,7 @@ import com.axelixlabs.axelix.master.domain.iam.UserEntity;
  * @param firstName   First name of the user, which may be {@code null}.
  * @param lastName    Last name of the user, which may be {@code null}.
  * @param email       Email address of the user, which may be {@code null}.
- * @param roles       The names of roles granted to this user.
+ * @param roles       The roles granted to this user.
  * @param userOrigin  Origin of the user account.
  * @param status      Status that controls whether the user can log in.
  * @param lastLoginAt Timestamp of the most recent successful login. {@code null} if the user has never logged in.
@@ -46,23 +48,23 @@ public record UserResponse(
         @Nullable String firstName,
         @Nullable String lastName,
         @Nullable String email,
-        Set<String> roles,
+        Set<AssignedRole> roles,
         String userOrigin,
         String status,
         @Nullable Instant lastLoginAt) {
 
-    /**
-     * @param user      The user to expose.
-     * @param roleNames Names of the roles granted to the user.
-     */
-    public static UserResponse from(UserEntity user, Set<String> roleNames) {
+    public record AssignedRole(String id, String name) {}
+
+    public static UserResponse from(UserEntity user, Set<UserRole> roles) {
         return new UserResponse(
                 user.id(),
                 user.username(),
                 user.firstName(),
                 user.lastName(),
                 user.email(),
-                roleNames,
+                roles.stream()
+                        .map(role -> new AssignedRole(role.roleId(), role.roleName()))
+                        .collect(Collectors.toSet()),
                 user.userOrigin().name(),
                 user.status().name(),
                 user.lastLoginAt());

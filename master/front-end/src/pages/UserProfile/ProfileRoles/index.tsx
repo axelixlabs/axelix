@@ -19,6 +19,7 @@ import { Button } from "antd";
 import { useTranslation } from "react-i18next";
 
 import { StyledTag } from "@/components";
+import { roleOptions } from "@/helpers";
 import type { IRoleProfile, IUser } from "@/models";
 
 import { ProfileCard } from "../ProfileCard";
@@ -42,18 +43,10 @@ interface IProps {
     onChangeRoles: () => void;
 }
 
-const heldInFeedOrder = (held: readonly string[], roles: readonly IRoleProfile[]): string[] => {
-    const order = new Map(roles.map((role, index) => [role.name, index]));
-
-    return [...held].sort(
-        (left, right) => (order.get(left) ?? Number.MAX_SAFE_INTEGER) - (order.get(right) ?? Number.MAX_SAFE_INTEGER),
-    );
-};
-
 export const ProfileRoles = ({ user, roles, onChangeRoles }: IProps) => {
     const { t } = useTranslation();
-    const descriptions = new Map(roles?.map((role) => [role.name, role.description]));
-    const heldRoles = roles ? heldInFeedOrder(user.roles, roles) : user.roles;
+    const held = new Set(user.roles.map((role) => role.id));
+    const heldRoles = roleOptions(roles ?? [], user.roles).filter((role) => held.has(role.id));
 
     return (
         <ProfileCard
@@ -64,16 +57,12 @@ export const ProfileRoles = ({ user, roles, onChangeRoles }: IProps) => {
                 </Button>
             }
         >
-            {heldRoles.map((role) => {
-                const description = descriptions.get(role);
-
-                return (
-                    <div key={role} className={styles.Role}>
-                        <StyledTag>{role}</StyledTag>
-                        {description && <p>{description}</p>}
-                    </div>
-                );
-            })}
+            {heldRoles.map((role) => (
+                <div key={role.id} className={styles.Role}>
+                    <StyledTag>{role.name}</StyledTag>
+                    {role.description && <p>{role.description}</p>}
+                </div>
+            ))}
         </ProfileCard>
     );
 };

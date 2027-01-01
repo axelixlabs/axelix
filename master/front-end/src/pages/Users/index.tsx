@@ -38,7 +38,7 @@ const Users = () => {
 
     const [filters, setFilters] = useState<IUsersFilters>({
         statuses: [],
-        roles: [],
+        roleIds: [],
         userOrigins: [],
     });
 

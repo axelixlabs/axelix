@@ -17,7 +17,14 @@
  */
 import dayjs from "dayjs";
 
-import { EUserDisplayStatus, EUserStatus, type IUser, type IUsersFilters } from "@/models";
+import {
+    EUserDisplayStatus,
+    EUserStatus,
+    type IAssignedRole,
+    type IRoleProfile,
+    type IUser,
+    type IUsersFilters,
+} from "@/models";
 
 const DORMANT_AFTER_DAYS = 90;
 
@@ -63,12 +70,20 @@ const matchesSearch = (user: IUser, search: string): boolean => {
     return searchable.some((value) => value?.toLowerCase().includes(search));
 };
 
-const matchesFilters = (user: IUser, { statuses, roles, userOrigins }: IUsersFilters): boolean => {
+/** Keep assigned roles visible even when the catalog is missing an entry. */
+export const roleOptions = (roles: readonly IRoleProfile[], held: readonly IAssignedRole[]) => {
+    const known = new Set(roles.map((role) => role.id));
+    const missing = held.filter((role) => !known.has(role.id)).map((role) => ({ ...role, description: "" }));
+
+    return [...roles, ...missing];
+};
+
+const matchesFilters = (user: IUser, { statuses, roleIds, userOrigins }: IUsersFilters): boolean => {
     if (statuses.length > 0 && !statuses.includes(getUserDisplayStatus(user))) {
         return false;
     }
 
-    if (roles.length > 0 && !user.roles.some((role) => roles.includes(role))) {
+    if (roleIds.length > 0 && !user.roles.some((role) => roleIds.includes(role.id))) {
         return false;
     }
 

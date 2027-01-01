@@ -17,6 +17,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { filterUsers, roleOptions } from "@/helpers/users";
 import { ERoleOrigin, EUserOrigin, EUserStatus, type IUser } from "@/models";
 import { userUpdateFrom } from "@/pages/UserProfile/userUpdate";
 
@@ -30,35 +31,72 @@ describe("userUpdateFrom", () => {
         status: EUserStatus.ACTIVE,
         lastLoginAt: null,
         userOrigin: EUserOrigin.LOCAL,
-        roles: ["Audit team"],
+        roles: [{ id: "audit-id", name: "Audit team" }],
     };
-    const roles = [
-        { id: "audit-id", name: "Audit team", roleOrigin: ERoleOrigin.WEB_UI, membersCount: 1, description: "" },
-        { id: "release-id", name: "Release managers", roleOrigin: ERoleOrigin.YAML, membersCount: 0, description: "" },
-    ];
 
-    it("Keeps the current role by ID when editing profile fields", () => {
+    const replacement = {
+        id: "new-id",
+        name: "Audit team",
+        roleOrigin: ERoleOrigin.WEB_UI,
+        membersCount: 0,
+        description: "",
+    };
+
+    it("Keeps the assigned ID when editing profile fields", () => {
         // when.
-        const request = userUpdateFrom(user, roles, { firstName: "Alice" });
+        const request = userUpdateFrom(user, { firstName: "Alice" });
 
         // then.
         expect(request).toMatchObject({ firstName: "Alice", roleIds: ["audit-id"] });
         expect(request).not.toHaveProperty("roles");
     });
 
-    it("Sends the selected role ID when replacing roles", () => {
+    it("Replaces the current roles with the selected IDs", () => {
         // when.
-        const request = userUpdateFrom(user, roles, { roles: ["Release managers"] });
+        const request = userUpdateFrom(user, { roleIds: ["release-id"] });
 
         // then.
-        expect(request?.roleIds).toEqual(["release-id"]);
+        expect(request.roleIds).toEqual(["release-id"]);
     });
 
-    it("Rejects a partial assignment when a role is missing from the feed", () => {
+    it("Preserves all assignments on unrelated edits without a role feed", () => {
+        // given.
+        const multiple = { ...user, roles: [...user.roles, { id: "other-id", name: "Other" }] };
+
         // when.
-        const request = userUpdateFrom(user, roles, { roles: ["Release managers", "MISSING"] });
+        const request = userUpdateFrom(multiple, { email: "alice@example.com" });
 
         // then.
-        expect(request).toBeNull();
+        expect(request.roleIds).toEqual(["audit-id", "other-id"]);
+    });
+
+    it("Matches a renamed role by ID when another role takes its old name", () => {
+        // given.
+        const renamed = { ...replacement, id: "audit-id", name: "Compliance" };
+
+        // when.
+        const options = roleOptions([replacement, renamed], user.roles);
+
+        // then.
+        expect(options).toEqual([replacement, renamed]);
+    });
+
+    it("Retains a missing role alongside a new role with the same name", () => {
+        // when.
+        const options = roleOptions([replacement], user.roles);
+
+        // then.
+        expect(options).toMatchObject([{ id: "new-id" }, { id: "audit-id" }]);
+    });
+
+    it("Filters by role ID even when two users have the same role label", () => {
+        // given.
+        const other = { ...user, id: "bob-id", roles: [{ id: "new-id", name: "Audit team" }] };
+
+        // when.
+        const result = filterUsers([user, other], "", { roleIds: ["audit-id"], statuses: [], userOrigins: [] });
+
+        // then.
+        expect(result).toEqual([user]);
     });
 });
