@@ -52,6 +52,7 @@ details[open] > .GroupTitle::after {
     }
 
     .GroupItems {
+        min-width: 0;
         min-height: 0;
     }
 
