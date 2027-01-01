@@ -57,8 +57,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class UpgradesApiTest extends AbstractProtectedEndpointTest {
 
-    private static final String IMPACT_URL = "/api/external/upgrades/impact?targetVersion=1.6";
-
     @Autowired
     private RestTestClientBuilder restClient;
 
@@ -161,61 +159,9 @@ class UpgradesApiTest extends AbstractProtectedEndpointTest {
         assertSuccessfulCallback(MasterWebEndpoints.UPGRADES_READ, viewer.getActor());
     }
 
-    @Test
-    void shouldReturnUpgradeImpact() {
-        // given. 1.2 falls out of the compatibility window of 1.6, 1.5 does not.
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
-        jdbcAggregateTemplate.insertAll(List.of(snapshot("app-a", today, "1.2.1"), snapshot("app-b", today, "1.5.0")));
-
-        // when.
-        IdentityAwareRestTestClient viewer = restClient.asViewer();
-        EntityExchangeResult<String> response =
-                viewer.get().uri(IMPACT_URL).exchange().returnResult(String.class);
-
-        // then.
-        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getResponseBody())
-                .node("targetVersion")
-                .isString()
-                .isEqualTo("1.6");
-        assertThatJson(response.getResponseBody()).node("lostApplications").isEqualTo(1);
-        assertSuccessfulCallback(MasterWebEndpoints.UPGRADES_READ_IMPACT, viewer.getActor());
-    }
-
-    @Test
-    void shouldReturnBadRequestForInvalidTargetVersion() {
-        // when.
-        EntityExchangeResult<String> response = restClient
-                .asViewer()
-                .get()
-                .uri("/api/external/upgrades/impact?targetVersion=not-a-version")
-                .exchange()
-                .returnResult(String.class);
-
-        // then.
-        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
-    }
-
-    @Test
-    void shouldReturnBadRequestForTargetVersionWithPatchSegment() {
-        // when.
-        EntityExchangeResult<String> response = restClient
-                .asViewer()
-                .get()
-                .uri("/api/external/upgrades/impact?targetVersion=1.6.0")
-                .exchange()
-                .returnResult(String.class);
-
-        // then.
-        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
-    }
-
     @Override
     protected Set<TestableMasterWebEndpoint> endpointsUnderTest() {
-        return Set.of(
-                new TestableMasterWebEndpoint(MasterWebEndpoints.UPGRADES_READ, "/api/external/upgrades"),
-                new TestableMasterWebEndpoint(MasterWebEndpoints.UPGRADES_READ_IMPACT, IMPACT_URL));
+        return Set.of(new TestableMasterWebEndpoint(MasterWebEndpoints.UPGRADES_READ, "/api/external/upgrades"));
     }
 
     private static HistoricalApplicationSnapshot snapshot(String artifactId, LocalDate date, String starterVersion) {

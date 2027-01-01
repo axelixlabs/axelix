@@ -17,9 +17,7 @@
  */
 package com.axelixlabs.axelix.master.service.upgrades;
 
-import com.axelixlabs.axelix.master.api.external.contract.UpgradeImpactResponse;
 import com.axelixlabs.axelix.master.api.external.contract.UpgradesResponse;
-import com.axelixlabs.axelix.master.service.transport.BadRequestException;
 
 /**
  * Computes how far Axelix Master can be safely upgraded, given the starter versions currently in use across the
@@ -34,11 +32,4 @@ public interface UpgradesService {
      *         the fleet.
      */
     UpgradesResponse getUpgrades();
-
-    /**
-     * @param targetVersion the {@code major.minor} version Axelix Master is going to be upgraded to.
-     * @return how many applications would lose compatibility with Axelix Master after the upgrade.
-     * @throws BadRequestException if the {@code targetVersion} is not a valid {@code major.minor} version.
-     */
-    UpgradeImpactResponse getUpgradeImpact(String targetVersion);
 }

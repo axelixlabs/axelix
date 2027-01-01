@@ -31,12 +31,9 @@ import org.springframework.stereotype.Service;
 import com.axelixlabs.axelix.common.domain.version.AxelixVersionDiscoverer;
 import com.axelixlabs.axelix.master.api.external.contract.ObservedService;
 import com.axelixlabs.axelix.master.api.external.contract.StarterVersionUsage;
-import com.axelixlabs.axelix.master.api.external.contract.UpgradeImpactResponse;
 import com.axelixlabs.axelix.master.api.external.contract.UpgradesResponse;
 import com.axelixlabs.axelix.master.repository.HistoricalApplicationSnapshotRepository.LatestStarterVersion;
 import com.axelixlabs.axelix.master.service.dashboard.DashboardService;
-import com.axelixlabs.axelix.master.service.discovery.WindowCompatibilityDetectionStrategy;
-import com.axelixlabs.axelix.master.service.transport.BadRequestException;
 import com.axelixlabs.axelix.master.utils.SemanticVersion;
 
 import static com.axelixlabs.axelix.master.service.discovery.WindowCompatibilityDetectionStrategy.WINDOW_SIZE;
@@ -98,27 +95,6 @@ public class DefaultUpgradesService implements UpgradesService {
                 .compatibilityWindow(WINDOW_SIZE)
                 .starterVersions(buildStarterVersions(serviceCountByVersion))
                 .services(services);
-    }
-
-    @Override
-    public UpgradeImpactResponse getUpgradeImpact(String targetVersion) {
-        SemanticVersion target = SemanticVersion.tryParseMajorMinor(targetVersion)
-                .orElseThrow(() -> new BadRequestException("Not a valid major.minor version: " + targetVersion));
-
-        LocalDate since = LocalDate.now(ZoneOffset.UTC).minusDays(OBSERVATION_WINDOW_DAYS);
-
-        int lostApplications = 0;
-        for (LatestStarterVersion snapshot : dashboardService.getStarterVersionsSince(since)) {
-            Optional<SemanticVersion> parsed = SemanticVersion.tryParse(snapshot.starterVersion());
-            if (parsed.isEmpty()) {
-                continue;
-            }
-            if (!WindowCompatibilityDetectionStrategy.isCompatible(target, parsed.get())) {
-                lostApplications++;
-            }
-        }
-
-        return new UpgradeImpactResponse().targetVersion(targetVersion).lostApplications(lostApplications);
     }
 
     private static List<StarterVersionUsage> buildStarterVersions(Map<String, Integer> serviceCountByVersion) {

@@ -3,7 +3,7 @@ info:
   title: upgrades
   version: ""
   description: |
-    Schemas for the Upgrades endpoints served by Axelix Master.
+    Schemas for the Upgrades endpoint served by Axelix Master.
 components:
   schemas:
     UpgradesResponse:
@@ -70,19 +70,3 @@ components:
           type: string
           format: date
           description: The date the service was last seen on.
-    UpgradeImpactResponse:
-      type: object
-      description: The impact of upgrading Axelix Master to a given version on the fleet.
-      required:
-        - targetVersion
-        - lostApplications
-      properties:
-        targetVersion:
-          type: string
-          description: The version Axelix Master is going to be upgraded to.
-        lostApplications:
-          type: integer
-          format: int32
-          description: |
-            The number of applications whose starter version falls out of the compatibility window of the target
-            version, i.e. that Axelix Master would no longer serve.
