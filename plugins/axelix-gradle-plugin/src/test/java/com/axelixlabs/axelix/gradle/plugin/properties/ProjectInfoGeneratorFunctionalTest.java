@@ -34,7 +34,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import com.axelixlabs.axelix.gradle.plugin.AbstractAxelixPluginFunctionalTest;
 import com.axelixlabs.axelix.gradle.plugin.GradleProjectFixtures;
 
-import static com.axelixlabs.axelix.gradle.plugin.SpringTestProfilerDetector.PROFILER_DETECTED_PROPERTY;
 import static com.axelixlabs.axelix.gradle.plugin.properties.ProjectInfoGenerator.GENERATE_TASK_NAME;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -97,10 +96,8 @@ class ProjectInfoGeneratorFunctionalTest extends AbstractAxelixPluginFunctionalT
 
     @ParameterizedTest
     @MethodSource("gradleVersionsUnderTest")
-    void packagesProjectInfoIntoBootJarEvenWithoutTheProfiler(String gradleVersion)
-            throws IOException, InterruptedException {
-        // given. the fixture declares no profiler dependency at all, to prove build/git info
-        // collection is unconditional and independent of it.
+    void packagesProjectInfoIntoBootJar(String gradleVersion) throws IOException, InterruptedException {
+        // given.
         setupProject("properties/build-info.gradle.kts");
         initGitRepository();
 
@@ -318,7 +315,6 @@ class ProjectInfoGeneratorFunctionalTest extends AbstractAxelixPluginFunctionalT
         assertThat(properties.getProperty("build.name")).isEqualTo("axelix-plugin-test");
         assertThat(properties.getProperty("build.version")).isEqualTo("1.2.3");
         assertThat(properties.getProperty("build.time")).isNotBlank();
-        assertThat(properties.getProperty(PROFILER_DETECTED_PROPERTY)).isEqualTo("false");
 
         if (hasGitInfo) {
             assertThat(properties.getProperty("git.commit.id")).hasSize(40);

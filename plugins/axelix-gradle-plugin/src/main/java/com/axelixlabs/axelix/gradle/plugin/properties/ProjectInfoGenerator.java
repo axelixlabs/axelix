@@ -25,8 +25,6 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Properties;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Supplier;
 
 import org.eclipse.jgit.lib.AbbreviatedObjectId;
 import org.eclipse.jgit.lib.ObjectId;
@@ -42,9 +40,6 @@ import org.gradle.api.Task;
 
 import com.axelixlabs.axelix.gradle.plugin.ConfigurationCacheSupport;
 import com.axelixlabs.axelix.gradle.plugin.GeneratedResourcesPackager;
-import com.axelixlabs.axelix.gradle.plugin.SpringTestProfilerDetector;
-
-import static com.axelixlabs.axelix.gradle.plugin.SpringTestProfilerDetector.PROFILER_DETECTED_PROPERTY;
 
 /**
  * Generates {@code META-INF/axelix-info.properties} — build coordinates plus git commit metadata
@@ -77,25 +72,11 @@ public final class ProjectInfoGenerator {
         generateTask.setDescription(
                 "Generates META-INF/axelix-info.properties describing this build and its git commit.");
         ConfigurationCacheSupport.markNotCompatible(
-                generateTask, "Project information generation inspects all projects during task execution.");
+                generateTask, "Project information generation reads project metadata during task execution.");
 
         generateTask.getInputs().property("projectGroup", String.valueOf(project.getGroup()));
         generateTask.getInputs().property("projectName", project.getName());
         generateTask.getInputs().property("projectVersion", String.valueOf(project.getVersion()));
-
-        // Computed lazily (resolving configurations is only safe once Gradle holds the task's
-        // execution lock, see SpringTestProfilerDetector) and cached: Gradle's up-to-date check
-        // reads this provider first, then doLast reads it again - without caching, that's the
-        // same build-wide profiler scan run twice per task execution.
-        AtomicReference<Boolean> profilerDetectedCache = new AtomicReference<>();
-        Supplier<Boolean> profilerDetected =
-                () -> profilerDetectedCache.updateAndGet(cachedBoolean -> cachedBoolean != null
-                        ? cachedBoolean
-                        : SpringTestProfilerDetector.isProfilerPresentAnywhereInBuild(project));
-
-        // Tracked as an input so a flip in profiler detection invalidates this task's up-to-date
-        // state - otherwise Gradle could see unchanged inputs/outputs and skip doLast.
-        generateTask.getInputs().property("profilerDetected", project.provider(profilerDetected::get));
 
         File gitDir =
                 new FileRepositoryBuilder().findGitDir(project.getProjectDir()).getGitDir();
@@ -117,19 +98,13 @@ public final class ProjectInfoGenerator {
         }
 
         generateTask.getOutputs().dir(generatedDir);
-        generateTask.doLast(task -> writeProjectInfo(project, generatedDir, profilerDetected.get()));
+        generateTask.doLast(task -> writeProjectInfo(project, generatedDir));
 
         GeneratedResourcesPackager.packageIntoArchives(project, generateTask, generatedDir);
     }
 
-    private static void writeProjectInfo(Project project, File generatedDir, boolean profilerDetected) {
-        if (profilerDetected) {
-            project.getLogger().info("Spring Test Profiler detected in this build");
-        } else {
-            project.getLogger().info("Spring Test Profiler was not detected in this build");
-        }
-
-        Properties properties = collectBuildInfo(project, profilerDetected);
+    private static void writeProjectInfo(Project project, File generatedDir) {
+        Properties properties = collectBuildInfo(project);
         collectGitInfo(project, properties);
 
         File target = new File(new File(generatedDir, "META-INF"), "axelix-info.properties");
@@ -145,7 +120,7 @@ public final class ProjectInfoGenerator {
         }
     }
 
-    private static Properties collectBuildInfo(Project project, boolean profilerDetected) {
+    private static Properties collectBuildInfo(Project project) {
         validateCoordinates(project);
 
         Properties properties = new Properties();
@@ -153,7 +128,6 @@ public final class ProjectInfoGenerator {
         properties.setProperty("build.name", project.getName());
         properties.setProperty("build.version", String.valueOf(project.getVersion()));
         properties.setProperty("build.time", Instant.now().toString());
-        properties.setProperty(PROFILER_DETECTED_PROPERTY, String.valueOf(profilerDetected));
         return properties;
     }
 

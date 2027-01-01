@@ -38,8 +38,6 @@ public class AxelixGradlePlugin implements Plugin<Project> {
 
     @Override
     public void apply(final Project project) {
-        // Detection is deferred to afterEvaluate: the build script's dependencies {} block runs after
-        // the java plugin is applied, so inspecting the configurations any earlier would always see them empty.
         project.getPluginManager()
                 .withPlugin(
                         "java",
