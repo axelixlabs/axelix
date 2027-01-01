@@ -8,7 +8,7 @@ runs:
   using: composite
   steps:
     - name: Set up JDK 27 for Master
-      uses: actions/setup-java@v5
+      uses: actions/setup-java@v6
       with:
         distribution: 'temurin'
         java-version: '27'
@@ -33,7 +33,7 @@ runs:
       shell: bash
 
     - name: Upload test report in case of build failure
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       if: failure()
       with:
         name: gradle-test-reports
@@ -41,7 +41,7 @@ runs:
         retention-days: 3
 
     - name: Upload spring-test-profiler reports
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       if: always()
       with:
         name: spring-test-profiler-reports
