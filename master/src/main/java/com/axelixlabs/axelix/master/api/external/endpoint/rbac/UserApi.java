@@ -17,8 +17,6 @@
  */
 package com.axelixlabs.axelix.master.api.external.endpoint.rbac;
 
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import org.slf4j.Logger;
@@ -32,6 +30,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.axelixlabs.axelix.master.api.external.ApiPaths;
 import com.axelixlabs.axelix.master.api.external.ApiPaths.UsersApi;
@@ -42,11 +41,11 @@ import com.axelixlabs.axelix.master.api.external.response.RoleProfileResponse;
 import com.axelixlabs.axelix.master.api.external.response.UserAuthoritiesResponse;
 import com.axelixlabs.axelix.master.api.external.response.UserProfileResponse;
 import com.axelixlabs.axelix.master.api.external.response.UserResponse;
+import com.axelixlabs.axelix.master.api.external.response.UsersFeedResponse;
 import com.axelixlabs.axelix.master.domain.auth.Role;
 import com.axelixlabs.axelix.master.domain.auth.SecurityContextExecutor;
 import com.axelixlabs.axelix.master.domain.auth.User;
 import com.axelixlabs.axelix.master.exception.auth.InvalidCredentialsException;
-import com.axelixlabs.axelix.master.repository.UserRepository.UserRole;
 import com.axelixlabs.axelix.master.service.auth.CookieService;
 import com.axelixlabs.axelix.master.service.auth.UserAuthoritiesService;
 import com.axelixlabs.axelix.master.service.auth.basic.UserAuthenticator;
@@ -94,18 +93,14 @@ public class UserApi {
     }
 
     @GetMapping(path = ApiPaths.UsersApi.USERS_FEED)
-    public ResponseEntity<List<UserResponse>> getUsersFeed() {
-        // TODO:
-        //  Okay, I know what you're thinking. But the assumption is that the amount of users will not be that high, and
-        // it is
-        //  okay to load them in this way.
-        Map<String, Set<UserRole>> rolesByUserId = userService.findAllRolesByUserId();
-
-        List<UserResponse> users = userService.findAll().stream()
-                .map(user -> UserResponse.from(user, rolesByUserId.getOrDefault(user.id(), Set.of())))
-                .toList();
-
-        return ResponseEntity.ok(users);
+    public UsersFeedResponse getUsersFeed(
+            @RequestParam(value = "search", defaultValue = "") String search,
+            @RequestParam(value = "status", defaultValue = "") Set<String> statuses,
+            @RequestParam(value = "role", defaultValue = "") Set<String> roleIds,
+            @RequestParam(value = "origin", defaultValue = "") Set<String> origins,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "10") int size) {
+        return userService.getUsersFeed(search, statuses, roleIds, origins, page, size);
     }
 
     /**

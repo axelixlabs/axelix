@@ -26,7 +26,7 @@ import {
     EUserDisplayStatus,
     EUserOrigin,
     type IRoleProfile,
-    type IUser,
+    type IUsersFeed,
     type IUsersFilters,
     StatefulRequest,
 } from "@/models";
@@ -38,15 +38,7 @@ import { UsersMetrics } from "./UsersMetrics";
 import styles from "./styles.module.css";
 
 interface IProps {
-    /**
-     * All users, regardless of the applied search and filters
-     */
-    users: IUser[];
-
-    /**
-     * Range of the currently shown users, e.g. "1–10 of 42"
-     */
-    rangeLabel: string;
+    metrics: IUsersFeed["metrics"];
 
     /**
      * Setter to update the search
@@ -64,12 +56,12 @@ interface IProps {
     setFilters: Dispatch<SetStateAction<IUsersFilters>>;
 
     /**
-     * Function to fetch all users
+     * Refresh the current page after creating a user
      */
     fetchUsers: () => void;
 }
 
-export const UsersFirstSection = ({ users, rangeLabel, setSearch, filters, setFilters, fetchUsers }: IProps) => {
+export const UsersFirstSection = ({ metrics, setSearch, filters, setFilters, fetchUsers }: IProps) => {
     const { t } = useTranslation();
     const settings = useAppSelector((state) => state.settings);
 
@@ -111,12 +103,12 @@ export const UsersFirstSection = ({ users, rangeLabel, setSearch, filters, setFi
                 <CreateUser
                     localAuthEnabled={isLocalAuthEnabled}
                     roles={roles}
-                    usersCount={users.length}
+                    usersCount={metrics.total}
                     fetchUsers={fetchUsers}
                 />
             </div>
 
-            <UsersMetrics users={users} />
+            <UsersMetrics metrics={metrics} />
 
             <div className={styles.Toolbar}>
                 <PageSearch setSearch={setSearch} placeholder={t("Users.searchPlaceholder")} removeBottomGutter />
@@ -154,7 +146,6 @@ export const UsersFirstSection = ({ users, rangeLabel, setSearch, filters, setFi
                         className={styles.Filter}
                     />
                 </div>
-                <span className={`TextSmall ${styles.Range}`}>{rangeLabel}</span>
             </div>
         </>
     );

@@ -48,7 +48,7 @@ interface IProps {
     usersCount: number;
 
     /**
-     * Function to fetch all users
+     * Refresh the current page after creating a user
      */
     fetchUsers: () => void;
 }

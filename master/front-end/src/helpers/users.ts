@@ -17,7 +17,7 @@
  */
 import dayjs from "dayjs";
 
-import { EUserDisplayStatus, EUserStatus, type IUser, type IUsersFilters } from "@/models";
+import { EUserDisplayStatus, EUserStatus, type IUser } from "@/models";
 
 const DORMANT_AFTER_DAYS = 90;
 
@@ -51,34 +51,6 @@ export const getUserInitials = (firstName: string | null, lastName: string | nul
     const [last] = lastName?.trim() ?? "";
     const [fallback] = username.trim();
     return (first && last ? first + last : (fallback ?? "")).toUpperCase();
-};
-
-const matchesSearch = (user: IUser, search: string): boolean => {
-    if (!search) {
-        return true;
-    }
-
-    const searchable = [user.username, user.email, getUserFullName(user.firstName, user.lastName)];
-
-    return searchable.some((value) => value?.toLowerCase().includes(search));
-};
-
-const matchesFilters = (user: IUser, { statuses, roleIds, userOrigins }: IUsersFilters): boolean => {
-    if (statuses.length > 0 && !statuses.includes(getUserDisplayStatus(user))) {
-        return false;
-    }
-
-    if (roleIds.length > 0 && !user.roles.some((role) => roleIds.includes(role.id))) {
-        return false;
-    }
-
-    return userOrigins.length === 0 || userOrigins.includes(user.userOrigin);
-};
-
-export const filterUsers = (users: IUser[], search: string, filters: IUsersFilters): IUser[] => {
-    const formattedSearch = search.toLowerCase().trim();
-
-    return users.filter((user) => matchesFilters(user, filters) && matchesSearch(user, formattedSearch));
 };
 
 export const emptyStringToNull = (value: string): string | null => {

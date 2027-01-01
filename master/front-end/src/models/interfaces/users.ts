@@ -69,6 +69,19 @@ export interface IUser {
     username: string;
 }
 
+export interface IUsersFeed {
+    users: IUser[];
+    page: number;
+    size: number;
+    matchingUsers: number;
+    metrics: {
+        total: number;
+        local: number;
+        suspended: number;
+        dormant: number;
+    };
+}
+
 export interface ICurrentUserResponseBody {
     username: string;
     firstName: string | null;

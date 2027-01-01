@@ -19,14 +19,13 @@ package com.axelixlabs.axelix.master.service.state.auth;
 
 import java.time.Instant;
 import java.util.Collection;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+import com.axelixlabs.axelix.master.api.external.response.UsersFeedResponse;
 import com.axelixlabs.axelix.master.domain.iam.UserEntity;
 import com.axelixlabs.axelix.master.domain.iam.UserOrigin;
 import com.axelixlabs.axelix.master.domain.iam.UserStatus;
@@ -118,11 +117,14 @@ public interface UserService {
     void deleteByIds(Collection<String> ids) throws UserInvalidValueException, UserNotFoundException;
 
     /**
-     * Returns all managed users.
+     * Returns users ordered by username, with all their roles. Search matches username, email or full name.
+     * Each non-empty filter matches any of its values. Active users last seen at least 90 days ago are dormant.
      *
-     * @return All persisted {@link UserEntity} records, or an empty list if none exist.
+     * @param page zero-based page number
+     * @param size number of users per page, from 1 to 100
      */
-    List<UserEntity> findAll();
+    UsersFeedResponse getUsersFeed(
+            String search, Set<String> statuses, Set<String> roleIds, Set<String> origins, int page, int size);
 
     /**
      * Looks up a user by login username.
@@ -147,14 +149,6 @@ public interface UserService {
      * @return Granted roles, empty if the user has none or does not exist.
      */
     Set<UserRepository.UserRole> findRolesByUserId(String userId);
-
-    /**
-     * Returns the roles of every user, keyed by user id. Intended for listing users without issuing a query
-     * per user.
-     *
-     * @return Roles per user id. Users without roles are absent from the map.
-     */
-    Map<String, Set<UserRepository.UserRole>> findAllRolesByUserId();
 
     /**
      * Sets the user's {@code lastLoginAt} timestamp to {@link Instant#now()}.

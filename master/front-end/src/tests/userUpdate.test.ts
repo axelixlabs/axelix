@@ -15,11 +15,14 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { filterUsers } from "@/helpers/users";
+import { apiFetch } from "@/api";
 import { EUserOrigin, EUserStatus, type IUser } from "@/models";
 import { userUpdateFrom } from "@/pages/UserProfile/userUpdate";
+import { getUsers } from "@/services/users";
+
+vi.mock("@/api", () => ({ apiFetch: { get: vi.fn() } }));
 
 describe("userUpdateFrom", () => {
     const user: IUser = {
@@ -61,15 +64,17 @@ describe("userUpdateFrom", () => {
         // then.
         expect(request.roleIds).toEqual(["audit-id", "other-id"]);
     });
+});
 
-    it("Filters by role ID even when two users have the same role label", () => {
-        // given.
-        const other = { ...user, id: "bob-id", roles: [{ id: "new-id", name: "Audit team" }] };
-
+describe("getUsers", () => {
+    it("Sends the selected role IDs to the users feed", () => {
         // when.
-        const result = filterUsers([user, other], "", { roleIds: ["audit-id"], statuses: [], userOrigins: [] });
+        getUsers(0, "", { roleIds: ["audit-id"], statuses: [], userOrigins: [] });
 
         // then.
-        expect(result).toEqual([user]);
+        expect(apiFetch.get).toHaveBeenCalledWith(
+            "users/feed",
+            expect.objectContaining({ params: expect.objectContaining({ role: ["audit-id"] }) }),
+        );
     });
 });

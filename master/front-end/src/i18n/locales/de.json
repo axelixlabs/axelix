@@ -1029,7 +1029,6 @@
         "originLocal": "Lokal",
         "originSplit": "{{oidc}} OIDC · {{local}} lokal",
         "rangeOf": "{{from}}–{{to}} von {{total}}",
-        "rowsPerPage": "Zeilen pro Seite {{count}}",
         "selectAll": "Alle Benutzer auf dieser Seite auswählen",
         "selectUser": "{{username}} auswählen",
         "Statuses": {
