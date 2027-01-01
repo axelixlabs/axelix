@@ -15,7 +15,7 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { IExecutionHistoryRecord, IExecutionHistorySummary } from "@/models";
+import type { IExecutionHistorySummary, TExecutionHistoryRecord } from "@/models";
 
 import { DurationChart } from "./DurationChart";
 import { ExecutionStats } from "./ExecutionStats";
@@ -23,7 +23,7 @@ import styles from "./styles.module.css";
 
 interface IProps {
     summary: IExecutionHistorySummary | null;
-    executions: IExecutionHistoryRecord[];
+    executions: TExecutionHistoryRecord[];
     enabled: boolean;
     durationHint: string;
 }

@@ -20,12 +20,12 @@ import { useTranslation } from "react-i18next";
 
 import { ExecutionBarHint, HintTooltip } from "@/components";
 import { formatTransactionDuration } from "@/helpers";
-import type { IExecutionHistoryRecord } from "@/models";
+import type { TExecutionHistoryRecord } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    executions: IExecutionHistoryRecord[];
+    executions: TExecutionHistoryRecord[];
     durationHint: string;
 }
 
@@ -71,9 +71,7 @@ export const DurationChart = ({ executions, durationHint }: IProps) => {
                     <HintTooltip
                         key={`${run.startedAt}-${run.instanceId}`}
                         onDarkSurface
-                        content={
-                            <ExecutionBarHint run={run} launchType={run.type && t(`Quartz.launchType.${run.type}`)} />
-                        }
+                        content={<ExecutionBarHint run={run} />}
                     >
                         <span
                             className={`${styles.Bar} ${run.success ? styles.BarOk : styles.BarBad}`}

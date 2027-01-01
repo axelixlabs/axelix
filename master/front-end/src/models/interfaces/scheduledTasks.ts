@@ -97,7 +97,7 @@ export interface IScheduledTaskFailuresByErrorType {
  */
 export interface IScheduledTaskExecutionRecord extends IExecutionHistoryRecord {
     /** How the execution was launched. */
-    launchType: string;
+    launchType: "SCHEDULED" | "MANUAL";
 }
 
 /**
