@@ -16,9 +16,9 @@
     "lint:css:fix": "stylelint \"src/**/*.css\" --fix"
   },
   "dependencies": {
-    "next": "16.4.5",
-    "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
@@ -27,25 +27,25 @@
     "@tony.ganchev/eslint-plugin-header": "^3.4.4",
     "@trivago/prettier-plugin-sort-imports": "^6.0.2",
     "@types/node": "24.13.3",
-    "@types/react": "19.2.17",
-    "@types/react-dom": "19.2.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "babel-plugin-react-compiler": "^1.0.0",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^16.4.3",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint-config-next": "^16.5.3",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-jsdoc": "^63.3.2",
-    "eslint-plugin-prettier": "^5.5.6",
-    "globals": "^17.8.0",
-    "prettier": "^3.9.6",
+    "eslint-plugin-prettier": "^5.5.7",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
     "stylelint": "^17.14.1",
     "stylelint-config-standard": "^40.0.0",
     "typescript": "5.9.3",
-    "typescript-eslint": "^8.65.0"
+    "typescript-eslint": "^8.79.0"
   },
   "overrides": {
     "css-what@6": "8.1.0",
     "css-select@5": {
-      "domutils": "4.1.0"
+      "domutils": "4.1.2"
     }
   }
 }
