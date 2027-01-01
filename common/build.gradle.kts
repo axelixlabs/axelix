@@ -6,13 +6,13 @@ plugins {
     id("java-test-fixtures")
 }
 
-val jacksonVersion = "2.13.5"
+val jacksonVersion = "2.23.1"
 val springBootTestPlatformVersion = "2.7.18"
 val jsonUnitAssertJVersion = "2.40.1"
 
 dependencies {
-    testFixturesImplementation("com.github.erosb:json-sKema:0.25.0")
-    testFixturesImplementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.18.3")
+    testFixturesImplementation("com.github.erosb:json-sKema:0.33.0")
+    testFixturesImplementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.23.1")
 
     // Keep the JWT serializer compatible with Jackson 2.13 on Spring Boot 2.7.
     compileOnly("com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}")

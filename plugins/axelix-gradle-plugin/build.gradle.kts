@@ -35,7 +35,7 @@ val jgitVersion = "6.10.1.202505221210-r"
 val junitBomVersion = "5.14.4"
 val assertjVersion = "3.27.7"
 val jsonUnitVersion = "4.1.1"
-val jacksonVersion = "2.18.2"
+val jacksonVersion = "2.23.1"
 val cyclonedxVersion = "13.5.0"
 dependencies {
     implementation("org.eclipse.jgit:org.eclipse.jgit:${jgitVersion}")

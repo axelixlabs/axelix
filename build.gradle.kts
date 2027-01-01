@@ -69,8 +69,8 @@ subprojects {
     apply(plugin = "nullability-window")
 
     dependencies {
-        errorprone("com.google.errorprone:error_prone_core:2.50.0")
-        errorprone("com.uber.nullaway:nullaway:0.13.8")
+        errorprone("com.google.errorprone:error_prone_core:2.54.0")
+        errorprone("com.uber.nullaway:nullaway:0.14.4")
     }
 
     val customLicenseHeader = projectDir.resolve("../LICENSE_HEADER").toPath()
@@ -133,7 +133,7 @@ subprojects {
     pmd {
         isIgnoreFailures = false
         isConsoleOutput = true
-        toolVersion = "7.29.0"
+        toolVersion = "7.31.0"
         ruleSetFiles = files("${rootDir}/pmd.ruleset.xml")
     }
 
