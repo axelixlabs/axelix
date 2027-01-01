@@ -55,11 +55,6 @@ public final class ApiPaths {
          * Endpoint to retrieve a managed user's profile, authorities and available roles.
          */
         public static final String USER_PROFILE = "/users/{userId}/profile";
-
-        /**
-         * Endpoint to retrieve how many users hold each persisted role.
-         */
-        public static final String ROLE_USER_COUNTS = "/users/role-counts";
     }
 
     public static final class RolesApi {

@@ -88,7 +88,6 @@ class UserApiTest extends AbstractProtectedEndpointTest {
     private static final String USERS_FEED_PATH = "/api/external/users/feed";
     private static final String CURRENT_USER_PATH = "/api/external/users/me";
     private static final String USER_PROFILE_PATH = "/api/external/users/{userId}/profile";
-    private static final String ROLE_USER_COUNTS_PATH = "/api/external/users/role-counts";
 
     private RestTestClient restClient;
 
@@ -518,39 +517,6 @@ class UserApiTest extends AbstractProtectedEndpointTest {
     }
 
     @Test
-    void shouldReturnUserCountsByRole() {
-        // given.
-        userService.createLocal(
-                "alice",
-                "Alice",
-                "Smith",
-                "alice@example.com",
-                "aliceSecret",
-                Set.of(roleId(TestRoles.ADMIN), roleId(TestRoles.EDITOR)));
-        userService.createFromOidc("bob", "Bob", null, "bob@example.com", "hash-bob", "VIEWER");
-
-        // language=json
-        String expectedCounts = """
-                [
-                  { "role": "ADMIN", "usersCount": 1 },
-                  { "role": "EDITOR", "usersCount": 1 },
-                  { "role": "VIEWER", "usersCount": 1 }
-                ]
-                """;
-
-        // when.
-        IdentityAwareRestTestClient viewer = restClientBuilder.asUsersFeedViewer();
-        EntityExchangeResult<String> response =
-                viewer.get().uri(ROLE_USER_COUNTS_PATH).exchange().returnResult(String.class);
-
-        // then.
-        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getResponseBody()).isEqualTo(expectedCounts);
-        assertSuccessfulCallback(MasterWebEndpoints.USERS_READ_ROLE_COUNTS, viewer.getActor());
-    }
-
-    @Test
     void shouldReturnUserAuthorityPartition() {
         // given.
         String username = "authority-feed-" + UUID.randomUUID();
@@ -595,8 +561,7 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         return Set.of(
                 new TestableMasterWebEndpoint(MasterWebEndpoints.CURRENT_USER, CURRENT_USER_PATH),
                 new TestableMasterWebEndpoint(MasterWebEndpoints.USERS_READ, USERS_FEED_PATH),
-                new TestableMasterWebEndpoint(MasterWebEndpoints.USER_PROFILE, "/api/external/users/missing/profile"),
-                new TestableMasterWebEndpoint(MasterWebEndpoints.USERS_READ_ROLE_COUNTS, ROLE_USER_COUNTS_PATH));
+                new TestableMasterWebEndpoint(MasterWebEndpoints.USER_PROFILE, "/api/external/users/missing/profile"));
     }
 
     private String roleId(Role role) {

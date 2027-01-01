@@ -39,7 +39,6 @@ import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
 import com.axelixlabs.axelix.master.api.external.request.LoginRequest;
 import com.axelixlabs.axelix.master.api.external.response.CurrentUserResponse;
 import com.axelixlabs.axelix.master.api.external.response.RoleProfileResponse;
-import com.axelixlabs.axelix.master.api.external.response.RoleUsersCountResponse;
 import com.axelixlabs.axelix.master.api.external.response.UserAuthoritiesResponse;
 import com.axelixlabs.axelix.master.api.external.response.UserProfileResponse;
 import com.axelixlabs.axelix.master.api.external.response.UserResponse;
@@ -106,15 +105,6 @@ public class UserApi {
                 .toList();
 
         return ResponseEntity.ok(users);
-    }
-
-    @GetMapping(path = ApiPaths.UsersApi.ROLE_USER_COUNTS)
-    public ResponseEntity<List<RoleUsersCountResponse>> getRoleUserCounts() {
-        List<RoleUsersCountResponse> counts = userService.countUsersByRole().stream()
-                .map(count -> new RoleUsersCountResponse(count.role(), count.usersCount()))
-                .toList();
-
-        return ResponseEntity.ok(counts);
     }
 
     /**
