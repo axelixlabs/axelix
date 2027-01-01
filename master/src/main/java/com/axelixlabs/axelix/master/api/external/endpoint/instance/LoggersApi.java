@@ -76,24 +76,6 @@ public class LoggersApi {
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(body);
     }
 
-    @GetMapping(path = ApiPaths.LoggersApi.GROUP_NAME)
-    public ResponseEntity<byte[]> getGroupByName(
-            @PathVariable("instanceId") String instanceId, @PathVariable("groupName") String groupName) {
-        HttpPayload payload = new DefaultHttpPayload(Map.of("name", groupName));
-        byte[] body = endpointInvoker.invoke(InstanceId.of(instanceId), ActuatorEndpoints.GET_LOGGER_GROUP, payload);
-
-        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(body);
-    }
-
-    @GetMapping(path = ApiPaths.LoggersApi.LOGGER_NAME)
-    public ResponseEntity<byte[]> getLoggerByName(
-            @PathVariable("instanceId") String instanceId, @PathVariable("loggerName") String loggerName) {
-        HttpPayload payload = new DefaultHttpPayload(Map.of("name", loggerName));
-        byte[] body = endpointInvoker.invoke(InstanceId.of(instanceId), ActuatorEndpoints.GET_ONE_LOGGER, payload);
-
-        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(body);
-    }
-
     @PostMapping(path = ApiPaths.LoggersApi.LOGGER_BULK_CHANGE)
     public ResponseEntity<?> setLoggingLevelByLoggerName(@RequestBody LogLevelLoggerBulkChangeRequest request) {
 

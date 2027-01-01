@@ -86,10 +86,6 @@ public final class MasterWebEndpoints {
     // Loggers
     public static final MasterWebEndpoint LOGGERS_READ =
             register("loggers:read", HttpMethod.GET, ApiPaths.LoggersApi.INSTANCE_ID, null);
-    public static final MasterWebEndpoint LOGGER_READ_ONE =
-            register("logger:read-one", HttpMethod.GET, ApiPaths.LoggersApi.LOGGER_NAME, null);
-    public static final MasterWebEndpoint LOGGER_GROUP_READ =
-            register("logger-group:read", HttpMethod.GET, ApiPaths.LoggersApi.GROUP_NAME, null);
     public static final MasterWebEndpoint LOGGERS_BULK_CHANGE =
             register("loggers:change-level", HttpMethod.POST, ApiPaths.LoggersApi.LOGGER_BULK_CHANGE, null);
     public static final MasterWebEndpoint LOGGER_GROUP_CHANGE =

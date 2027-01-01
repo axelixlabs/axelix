@@ -76,7 +76,7 @@ class MasterWebEndpointResolverTest {
 
                 // Multiple template variables.
                 Arguments.of("/metrics/42/jvm.memory.used", HttpMethod.GET, MasterWebEndpoints.METRIC_READ_ONE),
-                Arguments.of("/loggers/42/logger/com.foo.Bar", HttpMethod.GET, MasterWebEndpoints.LOGGER_READ_ONE));
+                Arguments.of("/caches/42/cache/orders", HttpMethod.GET, MasterWebEndpoints.CACHE_READ_ONE));
     }
 
     private static Stream<Arguments> unresolvableRequests() {
