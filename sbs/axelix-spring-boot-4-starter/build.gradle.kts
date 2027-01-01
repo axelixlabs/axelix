@@ -3,7 +3,7 @@ plugins {
     id("com.axelixlabs.axelix-internal")
 }
 
-val springBootVersion = "4.2.1"
+val springBootVersion = "4.0.6"
 val springCloudVersion = "2025.1.0"
 
 val jsonUnitAssertJVersion = "2.40.1"
