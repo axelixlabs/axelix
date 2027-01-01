@@ -99,6 +99,7 @@ export const TaskExecutions = ({ executions }: IProps) => {
 
             <div className={`${styles.ColumnHeader} ${styles.Grid}`}>
                 <span>{t("ExecutionHistory.started")}</span>
+                <span>{t("ExecutionHistory.type")}</span>
                 <span>{t("ExecutionHistory.instance")}</span>
                 <span className={styles.Duration}>{t("ExecutionHistory.duration")}</span>
                 <span>{t("ExecutionHistory.result")}</span>

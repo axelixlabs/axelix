@@ -356,6 +356,14 @@
         "executions": "Executions",
         "all": "All",
         "failed": "Failed",
+        "type": "Type",
+        "launchType": {
+            "UNKNOWN": "Unknown",
+            "SCHEDULED": "Scheduled",
+            "MANUAL": "Manual",
+            "RECOVERY": "Recovery",
+            "RETRY": "Retry"
+        },
         "started": "Started",
         "instance": "Instance",
         "duration": "Duration",
@@ -472,13 +480,6 @@
             }
         },
         "durationHint": "Duration of each execution over the period. Bar color: succeeded or failed. Hover a bar to see the run type.",
-        "launchType": {
-            "UNKNOWN": "Unknown",
-            "SCHEDULED": "Scheduled",
-            "MANUAL": "Manual",
-            "RECOVERY": "Recovery",
-            "RETRY": "Retry"
-        },
         "noHistoryTitle": "No execution data for this job",
         "noHistoryDescription": "Axelix has no recorded executions of this Quartz job. Runs, durations and failures appear here once executions are reported.",
         "allTriggers": "All triggers",

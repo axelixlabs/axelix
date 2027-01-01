@@ -93,11 +93,11 @@ export const JobExecutions = ({ executions }: IProps) => {
                             hideSelectedTags
                         />
                         <MultiSelectFilter
-                            label={t("Quartz.type")}
+                            label={t("ExecutionHistory.type")}
                             allLabel={t("Quartz.allLaunchTypes")}
                             options={Object.values(EQuartzLaunchType).map((launchType) => ({
                                 value: launchType,
-                                label: t(`Quartz.launchType.${launchType}`),
+                                label: t(`ExecutionHistory.launchType.${launchType}`),
                             }))}
                             selected={launchTypes}
                             onChange={(next) => {
@@ -112,7 +112,7 @@ export const JobExecutions = ({ executions }: IProps) => {
             <div className={`${styles.ColumnHeader} ${styles.Grid}`}>
                 <span>{t("Quartz.startedFinished")}</span>
                 <span>{t("ExecutionHistory.duration")}</span>
-                <span>{t("Quartz.type")}</span>
+                <span>{t("ExecutionHistory.type")}</span>
                 <span>{t("Quartz.trigger")}</span>
                 <span>{t("ExecutionHistory.instance")}</span>
                 <span>{t("ExecutionHistory.result")}</span>

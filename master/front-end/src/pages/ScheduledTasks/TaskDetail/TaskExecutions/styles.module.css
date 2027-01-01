@@ -1,6 +1,18 @@
 .MainWrapper {
     display: flex;
     flex-direction: column;
+    overflow-x: auto;
+}
+
+.MainWrapper > :first-child,
+.Footer {
+    position: sticky;
+    left: 0;
+}
+
+.ColumnHeader,
+.Rows {
+    min-width: 600px;
 }
 
 .ColumnHeader,
@@ -90,7 +102,15 @@
 }
 
 .Grid {
-    grid-template-columns: 120px minmax(0, 1fr) 110px minmax(0, 1.5fr);
+    grid-template-columns: 110px 110px minmax(0, 1fr) 110px minmax(0, 1.5fr);
+}
+
+.LaunchType {
+    justify-self: start;
+    margin-inline-end: 0;
+    padding: 0 6px;
+    font-size: var(--axelix-font-size-caption);
+    line-height: var(--axelix-line-height-normal);
 }
 
 .Instance {

@@ -16,8 +16,9 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import dayjs from "dayjs";
+import { useTranslation } from "react-i18next";
 
-import { ExecutionResult } from "@/components";
+import { ExecutionResult, StyledTag } from "@/components";
 import { formatTransactionDuration } from "@/helpers";
 import type { IScheduledTaskExecutionRecord } from "@/models";
 
@@ -33,10 +34,16 @@ const formatStartedAt = (startedAt: string): string => {
 
     return started.format(started.isSame(dayjs(), "day") ? "HH:mm:ss" : "DD.MM HH:mm:ss");
 };
+
 export const ExecutionRow = ({ execution }: IProps) => {
+    const { t } = useTranslation();
+
     return (
         <div className={`${styles.Row} ${styles.Grid} ${execution.success ? "" : styles.RowFailed}`}>
             <span className={shared.Mono}>{formatStartedAt(execution.startedAt)}</span>
+            <StyledTag className={styles.LaunchType} color={execution.launchType === "MANUAL" ? "blue" : "default"}>
+                {t(`ExecutionHistory.launchType.${execution.launchType}`)}
+            </StyledTag>
             <span className={`${shared.Mono} ${styles.Instance}`}>{execution.instanceName}</span>
             <span className={`${shared.Mono} ${styles.Duration}`}>
                 {formatTransactionDuration(execution.durationMillis)}

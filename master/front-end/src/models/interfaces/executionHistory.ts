@@ -15,7 +15,10 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { EQuartzLaunchType } from "../enums/quartz";
+import type { IQuartzJobExecutionRecord } from "./quartz";
+import type { IScheduledTaskExecutionRecord } from "./scheduledTasks";
+
+export type TExecutionHistoryRecord = IScheduledTaskExecutionRecord | IQuartzJobExecutionRecord;
 
 export interface IExecutionHistorySummary {
     /**
@@ -82,11 +85,6 @@ export interface IExecutionHistoryRecord {
      * Whether the execution succeeded
      */
     success: boolean;
-
-    /**
-     * How Quartz launched the execution, when applicable
-     */
-    type?: EQuartzLaunchType;
 
     /**
      * The simple name of the class of the exception, null when the execution succeeded

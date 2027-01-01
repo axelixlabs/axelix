@@ -19,17 +19,17 @@ import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
 
 import { formatTransactionDuration } from "@/helpers";
-import type { IExecutionHistoryRecord } from "@/models";
+import type { TExecutionHistoryRecord } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    run: IExecutionHistoryRecord;
-    launchType?: string;
+    run: TExecutionHistoryRecord;
 }
 
-export const ExecutionBarHint = ({ run, launchType }: IProps) => {
+export const ExecutionBarHint = ({ run }: IProps) => {
     const { t } = useTranslation();
+    const launchType = "launchType" in run ? run.launchType : run.type;
 
     return (
         <dl className={styles.Details}>
@@ -37,8 +37,8 @@ export const ExecutionBarHint = ({ run, launchType }: IProps) => {
             <dd>{dayjs(run.startedAt).format("DD.MM HH:mm:ss")}</dd>
             {launchType && (
                 <>
-                    <dt>{t("Quartz.type")}</dt>
-                    <dd>{launchType}</dd>
+                    <dt>{t("ExecutionHistory.type")}</dt>
+                    <dd>{t(`ExecutionHistory.launchType.${launchType}`)}</dd>
                 </>
             )}
             <dt>{t("ExecutionHistory.howLong")}</dt>
