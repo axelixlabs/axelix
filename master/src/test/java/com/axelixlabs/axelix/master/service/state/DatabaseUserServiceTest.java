@@ -99,7 +99,9 @@ class DatabaseUserServiceTest {
         assertThat(saved.firstName()).isEqualTo("Alice");
         assertThat(saved.lastName()).isEqualTo("Smith");
         assertThat(saved.email()).isEqualTo("alice@example.com");
-        assertThat(userService.findRoleNamesByUserId(saved.id())).containsExactly("ADMIN");
+        assertThat(userService.findRolesByUserId(saved.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactly("ADMIN");
         assertThat(saved.userOrigin()).isEqualTo(UserOrigin.LOCAL);
         assertThat(saved.status()).isEqualTo(UserStatus.ACTIVE);
         assertThat(saved.password()).isNotEqualTo("plainPass"); // Hash password
@@ -166,7 +168,9 @@ class DatabaseUserServiceTest {
 
         // then.
         UserEntity saved = userRepository.findByUsername("alice").orElseThrow();
-        assertThat(userService.findRoleNamesByUserId(saved.id())).containsExactlyInAnyOrder("VIEWER", "EDITOR");
+        assertThat(userService.findRolesByUserId(saved.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactlyInAnyOrder("VIEWER", "EDITOR");
     }
 
     @Test
@@ -311,8 +315,12 @@ class DatabaseUserServiceTest {
 
         assertThat(userRepository.findById(alice.id())).isPresent();
         assertThat(userRepository.findById(bob.id())).isPresent();
-        assertThat(userService.findRoleNamesByUserId(alice.id())).containsExactly("VIEWER");
-        assertThat(userService.findRoleNamesByUserId(bob.id())).containsExactly("VIEWER");
+        assertThat(userService.findRolesByUserId(alice.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactly("VIEWER");
+        assertThat(userService.findRolesByUserId(bob.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactly("VIEWER");
     }
 
     @Test
@@ -322,7 +330,7 @@ class DatabaseUserServiceTest {
         UserEntity existing = userRepository.findByUsername("alice").orElseThrow();
 
         userRepository.deleteUserRolesMappings(existing.id());
-        assertThat(userService.findRoleNamesByUserId(existing.id())).isEmpty();
+        assertThat(userService.findRolesByUserId(existing.id())).isEmpty();
 
         // when.
         userService.deleteByIds(List.of(existing.id()));
@@ -546,7 +554,9 @@ class DatabaseUserServiceTest {
         assertThat(updated.firstName()).isEqualTo("First");
         assertThat(updated.lastName()).isEqualTo("Last");
         assertThat(updated.email()).isEqualTo("new@example.com");
-        assertThat(userService.findRoleNamesByUserId(updated.id())).containsExactlyInAnyOrder("ADMIN", "EDITOR");
+        assertThat(userService.findRolesByUserId(updated.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactlyInAnyOrder("ADMIN", "EDITOR");
         assertThat(passwordEncoder.matches("newPass", updated.password())).isTrue();
     }
 
@@ -572,7 +582,9 @@ class DatabaseUserServiceTest {
         UserEntity updated = userRepository.findById(existing.id()).orElseThrow();
         assertThat(updated.username()).isEqualTo("newName");
         assertThat(updated.email()).isEqualTo("new@example.com");
-        assertThat(userService.findRoleNamesByUserId(updated.id())).containsExactlyInAnyOrder("ADMIN", "EDITOR");
+        assertThat(userService.findRolesByUserId(updated.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactlyInAnyOrder("ADMIN", "EDITOR");
         assertThat(passwordEncoder.matches(oldPassword, updated.password())).isTrue();
     }
 
@@ -603,7 +615,9 @@ class DatabaseUserServiceTest {
 
         UserEntity untouched = userRepository.findById(existing.id()).orElseThrow();
         assertThat(untouched.username()).isEqualTo(existing.username());
-        assertThat(userService.findRoleNamesByUserId(untouched.id())).containsExactly("VIEWER");
+        assertThat(userService.findRolesByUserId(untouched.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactly("VIEWER");
     }
 
     @Test
@@ -659,7 +673,9 @@ class DatabaseUserServiceTest {
                 .isInstanceOf(UserInvalidValueException.class);
 
         UserEntity untouched = userRepository.findById(existing.id()).orElseThrow();
-        assertThat(userService.findRoleNamesByUserId(untouched.id())).containsExactly("VIEWER");
+        assertThat(userService.findRolesByUserId(untouched.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactly("VIEWER");
     }
 
     @Test
@@ -680,7 +696,9 @@ class DatabaseUserServiceTest {
                 .isInstanceOf(UserInvalidValueException.class);
 
         UserEntity untouched = userRepository.findById(existing.id()).orElseThrow();
-        assertThat(userService.findRoleNamesByUserId(untouched.id())).containsExactly("VIEWER");
+        assertThat(userService.findRolesByUserId(untouched.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactly("VIEWER");
     }
 
     @Test
@@ -754,7 +772,9 @@ class DatabaseUserServiceTest {
         UserEntity updated = userRepository.findById(alice.id()).orElseThrow();
         assertThat(updated.username()).isEqualTo("alice");
         assertThat(updated.email()).isEqualTo("alice@example.com");
-        assertThat(userService.findRoleNamesByUserId(updated.id())).containsExactly("ADMIN");
+        assertThat(userService.findRolesByUserId(updated.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactly("ADMIN");
     }
 
     @Test
@@ -775,7 +795,9 @@ class DatabaseUserServiceTest {
 
         // then.
         UserEntity updated = userRepository.findById(existing.id()).orElseThrow();
-        assertThat(userService.findRoleNamesByUserId(updated.id())).containsExactly("ADMIN");
+        assertThat(userService.findRolesByUserId(updated.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactly("ADMIN");
         assertThat(passwordEncoder.matches("newPass", updated.password())).isTrue();
     }
 
@@ -786,7 +808,9 @@ class DatabaseUserServiceTest {
 
         // then.
         UserEntity saved = userRepository.findByUsername("alice").orElseThrow();
-        assertThat(userService.findRoleNamesByUserId(saved.id())).containsExactly("ADMIN");
+        assertThat(userService.findRolesByUserId(saved.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactly("ADMIN");
     }
 
     @Test
@@ -796,7 +820,9 @@ class DatabaseUserServiceTest {
 
         // then.
         UserEntity saved = userRepository.findByUsername("bob").orElseThrow();
-        assertThat(userService.findRoleNamesByUserId(saved.id())).containsExactly("VIEWER");
+        assertThat(userService.findRolesByUserId(saved.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactly("VIEWER");
     }
 
     @Test
@@ -817,7 +843,9 @@ class DatabaseUserServiceTest {
                 null);
 
         // then.
-        assertThat(userService.findRoleNamesByUserId(existing.id())).containsExactlyInAnyOrder("ADMIN", "EDITOR");
+        assertThat(userService.findRolesByUserId(existing.id()))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactlyInAnyOrder("ADMIN", "EDITOR");
     }
 
     @Test
@@ -830,11 +858,11 @@ class DatabaseUserServiceTest {
         userService.deleteByIds(List.of(existing.id()));
 
         // then.
-        assertThat(userService.findRoleNamesByUserId(existing.id())).isEmpty();
+        assertThat(userService.findRolesByUserId(existing.id())).isEmpty();
     }
 
     @Test
-    void findAllRoleNamesByUserId_shouldReturnAssignmentsOfEveryUser() {
+    void findAllRolesByUserId_shouldReturnAssignmentsOfEveryUser() {
         // given.
         userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleId("ADMIN")));
         userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of(roleId("VIEWER")));
@@ -843,12 +871,16 @@ class DatabaseUserServiceTest {
         String bobId = userRepository.findByUsername("bob").orElseThrow().id();
 
         // when.
-        Map<String, Set<String>> roleNamesByUserId = userService.findAllRoleNamesByUserId();
+        Map<String, Set<UserRepository.UserRole>> rolesByUserId = userService.findAllRolesByUserId();
 
         // then.
-        assertThat(roleNamesByUserId).containsOnlyKeys(aliceId, bobId);
-        assertThat(roleNamesByUserId.get(aliceId)).containsExactly("ADMIN");
-        assertThat(roleNamesByUserId.get(bobId)).containsExactly("VIEWER");
+        assertThat(rolesByUserId).containsOnlyKeys(aliceId, bobId);
+        assertThat(rolesByUserId.get(aliceId))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactly("ADMIN");
+        assertThat(rolesByUserId.get(bobId))
+                .extracting(UserRepository.UserRole::roleName)
+                .containsExactly("VIEWER");
     }
 
     private String roleId(String name) {

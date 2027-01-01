@@ -62,7 +62,7 @@ interface IProps {
     /**
      * Toggles the role in the pending selection
      */
-    onToggle: (role: string) => void;
+    onToggle: () => void;
 }
 
 export const RoleOption = ({ role, description, held, checked, onToggle }: IProps) => {
@@ -74,10 +74,10 @@ export const RoleOption = ({ role, description, held, checked, onToggle }: IProp
             className={`${styles.Role} ${state === "adding" ? styles.Adding : ""} ${
                 state === "revoking" ? styles.Revoking : ""
             }`}
-            onClick={() => onToggle(role)}
+            onClick={onToggle}
         >
             <span onClick={(event) => event.stopPropagation()}>
-                <Checkbox checked={checked} onChange={() => onToggle(role)} />
+                <Checkbox checked={checked} onChange={onToggle} />
             </span>
             <span className={styles.RoleText}>
                 <span className={styles.RoleHeader}>

@@ -46,6 +46,7 @@ import com.axelixlabs.axelix.master.domain.auth.Role;
 import com.axelixlabs.axelix.master.domain.auth.SecurityContextExecutor;
 import com.axelixlabs.axelix.master.domain.auth.User;
 import com.axelixlabs.axelix.master.exception.auth.InvalidCredentialsException;
+import com.axelixlabs.axelix.master.repository.UserRepository.UserRole;
 import com.axelixlabs.axelix.master.service.auth.CookieService;
 import com.axelixlabs.axelix.master.service.auth.UserAuthoritiesService;
 import com.axelixlabs.axelix.master.service.auth.basic.UserAuthenticator;
@@ -98,10 +99,10 @@ public class UserApi {
         //  Okay, I know what you're thinking. But the assumption is that the amount of users will not be that high, and
         // it is
         //  okay to load them in this way.
-        Map<String, Set<String>> roleNamesByUserId = userService.findAllRoleNamesByUserId();
+        Map<String, Set<UserRole>> rolesByUserId = userService.findAllRolesByUserId();
 
         List<UserResponse> users = userService.findAll().stream()
-                .map(user -> UserResponse.from(user, roleNamesByUserId.getOrDefault(user.id(), Set.of())))
+                .map(user -> UserResponse.from(user, rolesByUserId.getOrDefault(user.id(), Set.of())))
                 .toList();
 
         return ResponseEntity.ok(users);
@@ -128,7 +129,7 @@ public class UserApi {
         return userService
                 .findUserById(userId)
                 .map(user -> new UserProfileResponse(
-                        UserResponse.from(user, userService.findRoleNamesByUserId(user.id())),
+                        UserResponse.from(user, userService.findRolesByUserId(user.id())),
                         UserAuthoritiesResponse.from(userAuthoritiesService.getAuthorities(user.id())),
                         roleService.getRolesFeed().stream()
                                 .map(RoleProfileResponse::from)

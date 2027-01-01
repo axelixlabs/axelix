@@ -32,9 +32,9 @@ interface IProps {
     user: IUser;
 
     /**
-     * Roles from the roles feed. Null until the feed has loaded.
+     * Available roles from the user profile.
      */
-    roles: IRoleProfile[] | null;
+    roles: IRoleProfile[];
 
     /**
      * Opens the change-roles dialog
@@ -42,38 +42,26 @@ interface IProps {
     onChangeRoles: () => void;
 }
 
-const heldInFeedOrder = (held: readonly string[], roles: readonly IRoleProfile[]): string[] => {
-    const order = new Map(roles.map((role, index) => [role.name, index]));
-
-    return [...held].sort(
-        (left, right) => (order.get(left) ?? Number.MAX_SAFE_INTEGER) - (order.get(right) ?? Number.MAX_SAFE_INTEGER),
-    );
-};
-
 export const ProfileRoles = ({ user, roles, onChangeRoles }: IProps) => {
     const { t } = useTranslation();
-    const descriptions = new Map(roles?.map((role) => [role.name, role.description]));
-    const heldRoles = roles ? heldInFeedOrder(user.roles, roles) : user.roles;
+    const held = new Set(user.roles.map((role) => role.id));
+    const heldRoles = roles.filter((role) => held.has(role.id));
 
     return (
         <ProfileCard
             title={t("Users.roles")}
             extra={
-                <Button type="link" className={styles.ChangeRoles} disabled={roles === null} onClick={onChangeRoles}>
+                <Button type="link" className={styles.ChangeRoles} onClick={onChangeRoles}>
                     {t("Users.Profile.changeRoles")}
                 </Button>
             }
         >
-            {heldRoles.map((role) => {
-                const description = descriptions.get(role);
-
-                return (
-                    <div key={role} className={styles.Role}>
-                        <StyledTag>{role}</StyledTag>
-                        {description && <p>{description}</p>}
-                    </div>
-                );
-            })}
+            {heldRoles.map((role) => (
+                <div key={role.id} className={styles.Role}>
+                    <StyledTag>{role.name}</StyledTag>
+                    {role.description && <p>{role.description}</p>}
+                </div>
+            ))}
         </ProfileCard>
     );
 };

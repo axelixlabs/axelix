@@ -15,7 +15,7 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { IEditUserRequestData, IRoleProfile, IUser } from "@/models";
+import type { IEditUserRequestData, IUser } from "@/models";
 
 /**
  * Builds an update that keeps every field the caller does not override. The update replaces names, so omitting them
@@ -23,24 +23,15 @@ import type { IEditUserRequestData, IRoleProfile, IUser } from "@/models";
  */
 export const userUpdateFrom = (
     user: IUser,
-    roles: readonly IRoleProfile[],
     overrides: {
         username?: string;
         firstName?: string | null;
         lastName?: string | null;
         email?: string | null;
         password?: string | null;
-        roles?: string[];
+        roleIds?: string[];
     } = {},
-): IEditUserRequestData | null => {
-    const names = new Set<string>(overrides.roles ?? user.roles);
-    const roleIds = roles.filter((role) => names.has(role.name)).map((role) => role.id);
-
-    // A partial mapping would silently revoke any roles missing from the feed.
-    if (roleIds.length !== names.size) {
-        return null;
-    }
-
+): IEditUserRequestData => {
     return {
         id: user.id,
         username: overrides.username ?? user.username,
@@ -48,6 +39,6 @@ export const userUpdateFrom = (
         lastName: overrides.lastName !== undefined ? overrides.lastName : user.lastName,
         email: overrides.email !== undefined ? overrides.email : user.email,
         password: overrides.password ?? null,
-        roleIds,
+        roleIds: overrides.roleIds ?? user.roles.map((role) => role.id),
     };
 };

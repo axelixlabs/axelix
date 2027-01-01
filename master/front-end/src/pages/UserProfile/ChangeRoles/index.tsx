@@ -23,7 +23,6 @@ import { InfoIcon } from "@/assets";
 import { extractErrorCode, showErrorNotification } from "@/helpers";
 import { type IRoleProfile, type IUser, StatelessRequest } from "@/models";
 import { editUser } from "@/services";
-import { UNKNOWN_ERROR } from "@/utils";
 
 import { userUpdateFrom } from "../userUpdate";
 
@@ -67,35 +66,23 @@ interface IProps {
     onSaved: () => void;
 }
 
-const roleOptions = (roles: readonly IRoleProfile[], held: readonly string[]) => {
-    const known = new Set(roles.map((role) => role.name));
-    const missing = held.filter((name) => !known.has(name)).map((name) => ({ id: name, name, description: "" }));
-
-    return [...roles, ...missing];
-};
-
 export const ChangeRoles = ({ user, roles, displayName, givenName, open, onClose, onSaved }: IProps) => {
     const { t } = useTranslation();
     const { message } = App.useApp();
-    const [selected, setSelected] = useState<string[]>(user.roles);
+    const [selected, setSelected] = useState(() => user.roles.map((role) => role.id));
     const [requestData, setRequestData] = useState(StatelessRequest.inactive());
-    const options = roleOptions(roles, user.roles);
-    const held = new Set<string>(user.roles);
+    const held = new Set(user.roles.map((role) => role.id));
 
     useEffect(() => {
         if (open) {
-            setSelected(user.roles);
+            setSelected(user.roles.map((role) => role.id));
         }
     }, [open, user]);
 
-    const added = options.filter((role) => selected.includes(role.name) && !held.has(role.name));
-    const removed = options.filter((role) => !selected.includes(role.name) && held.has(role.name));
-    const unchanged = added.length === 0 && removed.length === 0;
+    const unchanged = selected.length === held.size && selected.every((id) => held.has(id));
 
-    const toggle = (role: string): void => {
-        setSelected((current) =>
-            current.includes(role) ? current.filter((item) => item !== role) : [...current, role],
-        );
+    const toggle = (id: string): void => {
+        setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
     };
 
     const save = (): void => {
@@ -103,11 +90,7 @@ export const ChangeRoles = ({ user, roles, displayName, givenName, open, onClose
             return;
         }
 
-        const request = userUpdateFrom(user, roles, { roles: selected });
-        if (!request) {
-            showErrorNotification(UNKNOWN_ERROR);
-            return;
-        }
+        const request = userUpdateFrom(user, { roleIds: selected });
 
         setRequestData(StatelessRequest.loading());
         editUser(request)
@@ -158,14 +141,14 @@ export const ChangeRoles = ({ user, roles, displayName, givenName, open, onClose
             }
         >
             <div className={styles.Roles}>
-                {options.map((role) => (
+                {roles.map((role) => (
                     <RoleOption
                         key={role.id}
                         role={role.name}
                         description={role.description}
-                        held={held.has(role.name)}
-                        checked={selected.includes(role.name)}
-                        onToggle={toggle}
+                        held={held.has(role.id)}
+                        checked={selected.includes(role.id)}
+                        onToggle={() => toggle(role.id)}
                     />
                 ))}
             </div>

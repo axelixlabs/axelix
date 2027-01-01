@@ -373,7 +373,7 @@ class UserApiTest extends AbstractProtectedEndpointTest {
                     "firstName": "Alice",
                     "lastName": "Smith",
                     "email": "alice@example.com",
-                    "roles": ["ADMIN"],
+                    "roles": [{ "id": "%s", "name": "ADMIN" }],
                     "userOrigin": "LOCAL",
                     "status": "ACTIVE",
                     "lastLoginAt": null
@@ -384,13 +384,13 @@ class UserApiTest extends AbstractProtectedEndpointTest {
                     "firstName": "Bob",
                     "lastName": null,
                     "email": "bob@example.com",
-                    "roles": ["VIEWER"],
+                    "roles": [{ "id": "%s", "name": "VIEWER" }],
                     "userOrigin": "OIDC",
                     "status": "ACTIVE",
                     "lastLoginAt": "${json-unit.any-string}"
                   }
                 ]
-                """.formatted(alice.id(), bob.id());
+                """.formatted(alice.id(), roleId(TestRoles.ADMIN), bob.id(), roleId(TestRoles.VIEWER));
 
         // when.
         IdentityAwareRestTestClient superAdmin = restClientBuilder.asUsersFeedViewer();
@@ -456,12 +456,12 @@ class UserApiTest extends AbstractProtectedEndpointTest {
                   "firstName": "Alice",
                   "lastName": "Smith",
                   "email": "alice@example.com",
-                  "roles": ["ADMIN"],
+                  "roles": [{ "id": "%s", "name": "ADMIN" }],
                   "userOrigin": "LOCAL",
                   "status": "SUSPENDED",
                   "lastLoginAt": null
                 }
-                """.formatted(alice.id());
+                """.formatted(alice.id(), roleId(TestRoles.ADMIN));
 
         // when.
         IdentityAwareRestTestClient superAdmin = restClientBuilder.asUsersFeedViewer();

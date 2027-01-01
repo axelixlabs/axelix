@@ -63,12 +63,12 @@ const matchesSearch = (user: IUser, search: string): boolean => {
     return searchable.some((value) => value?.toLowerCase().includes(search));
 };
 
-const matchesFilters = (user: IUser, { statuses, roles, userOrigins }: IUsersFilters): boolean => {
+const matchesFilters = (user: IUser, { statuses, roleIds, userOrigins }: IUsersFilters): boolean => {
     if (statuses.length > 0 && !statuses.includes(getUserDisplayStatus(user))) {
         return false;
     }
 
-    if (roles.length > 0 && !user.roles.some((role) => roles.includes(role))) {
+    if (roleIds.length > 0 && !user.roles.some((role) => roleIds.includes(role.id))) {
         return false;
     }
 

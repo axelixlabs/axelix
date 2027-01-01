@@ -181,16 +181,14 @@ public class DatabaseUserService implements UserService {
     }
 
     @Override
-    public Set<String> findRoleNamesByUserId(String userId) {
-        return Set.copyOf(userRepository.findRoleNamesByUserId(userId));
+    public Set<UserRepository.UserRole> findRolesByUserId(String userId) {
+        return Set.copyOf(userRepository.findRolesByUserId(userId));
     }
 
     @Override
-    public Map<String, Set<String>> findAllRoleNamesByUserId() {
-        return userRepository.findAllUserRoleNames().stream()
-                .collect(Collectors.groupingBy(
-                        UserRepository.UserRoleName::userId,
-                        Collectors.mapping(UserRepository.UserRoleName::roleName, Collectors.toSet())));
+    public Map<String, Set<UserRepository.UserRole>> findAllRolesByUserId() {
+        return userRepository.findAllUserRoles().stream()
+                .collect(Collectors.groupingBy(UserRepository.UserRole::userId, Collectors.toSet()));
     }
 
     @Override

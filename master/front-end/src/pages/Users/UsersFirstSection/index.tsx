@@ -136,11 +136,11 @@ export const UsersFirstSection = ({ users, rangeLabel, setSearch, filters, setFi
                         showSearch={false}
                         placeholder={t("Users.roles")}
                         maxTagCount={1}
-                        value={filters.roles}
-                        onChange={(value: string[]) => updateFilter("roles", value)}
+                        value={filters.roleIds}
+                        onChange={(value: string[]) => updateFilter("roleIds", value)}
                         loading={rolesData.loading}
                         disabled={roles.length === 0}
-                        options={roles.map((role) => ({ value: role.name }))}
+                        options={roles.map((role) => ({ value: role.id, label: role.name }))}
                         className={styles.Filter}
                     />
                     <Select

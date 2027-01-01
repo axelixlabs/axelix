@@ -15,6 +15,8 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
+import type { IAssignedRole } from "@/models";
+
 import { StyledTag } from "../StyledTag";
 
 import styles from "./styles.module.css";
@@ -23,7 +25,7 @@ interface IProps {
     /**
      * The roles granted to this user
      */
-    roles: string[];
+    roles: IAssignedRole[];
 }
 
 export const UserRoleTags = ({ roles }: IProps) => {
@@ -31,7 +33,7 @@ export const UserRoleTags = ({ roles }: IProps) => {
         <>
             <div className={styles.MainWrapper}>
                 {roles.map((role) => (
-                    <StyledTag key={role}>{role}</StyledTag>
+                    <StyledTag key={role.id}>{role.name}</StyledTag>
                 ))}
             </div>
         </>

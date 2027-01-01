@@ -17,6 +17,11 @@
  */
 import type { ERoleOrigin, EUserDisplayStatus, EUserOrigin, EUserStatus } from "@/models";
 
+export interface IAssignedRole {
+    id: string;
+    name: string;
+}
+
 export interface IUser {
     /**
      * Unique identifier of the user
@@ -56,7 +61,7 @@ export interface IUser {
     /**
      * The roles granted to this user
      */
-    roles: string[];
+    roles: IAssignedRole[];
 
     /**
      * Login name of the user
@@ -211,9 +216,9 @@ export interface IUsersFilters {
     statuses: EUserDisplayStatus[];
 
     /**
-     * The roles granted to this user.
+     * IDs of roles to filter by.
      */
-    roles: string[];
+    roleIds: string[];
 
     /**
      * Origins of users account

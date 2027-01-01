@@ -47,11 +47,18 @@ public interface UserRepository extends ListCrudRepository<UserEntity, String> {
 
     Optional<UserEntity> findByOidcSubject(@Param("oidcSubject") String oidcSubject);
 
-    @Query("SELECT r.name FROM users_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = :userId")
-    List<String> findRoleNamesByUserId(@Param("userId") String userId);
+    @Query("""
+        SELECT ur.user_id, ur.role_id, r.name AS role_name
+        FROM users_roles ur JOIN roles r ON r.id = ur.role_id
+        WHERE ur.user_id = :userId
+        """)
+    List<UserRole> findRolesByUserId(@Param("userId") String userId);
 
-    @Query("SELECT ur.user_id AS user_id, r.name AS role_name FROM users_roles ur JOIN roles r ON r.id = ur.role_id")
-    List<UserRoleName> findAllUserRoleNames();
+    @Query("""
+        SELECT ur.user_id, ur.role_id, r.name AS role_name
+        FROM users_roles ur JOIN roles r ON r.id = ur.role_id
+        """)
+    List<UserRole> findAllUserRoles();
 
     /**
      * @return the amount of rows affected
@@ -122,9 +129,10 @@ public interface UserRepository extends ListCrudRepository<UserEntity, String> {
      * Single role assignment, used to read the assignments of many users at once without a query per user.
      *
      * @param userId   Identifier of the user the role is granted to.
+     * @param roleId   Identifier of the granted role.
      * @param roleName Name of the granted role.
      *
      * @author Sergey Cherkasov
      */
-    record UserRoleName(String userId, String roleName) {}
+    record UserRole(String userId, String roleId, String roleName) {}
 }

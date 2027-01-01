@@ -20,9 +20,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { emptyStringToNull, extractErrorCode, showErrorNotification } from "@/helpers";
-import { type IRoleProfile, type IUser, StatelessRequest } from "@/models";
+import { type IUser, StatelessRequest } from "@/models";
 import { editUser } from "@/services";
-import { UNKNOWN_ERROR } from "@/utils";
 
 import { userUpdateFrom } from "../userUpdate";
 
@@ -33,7 +32,6 @@ interface IProps {
      * Local user being edited
      */
     user: IUser;
-    roles: IRoleProfile[];
 
     /**
      * Whether the dialog is open
@@ -53,7 +51,7 @@ interface IProps {
 
 const toNullable = (value: string | undefined): string | null => emptyStringToNull(value?.trim() ?? "");
 
-export const EditUser = ({ user, roles, open, onClose, onSaved }: IProps) => {
+export const EditUser = ({ user, open, onClose, onSaved }: IProps) => {
     const { t } = useTranslation();
     const { message } = App.useApp();
     const [form] = Form.useForm<IEditUserFields>();
@@ -86,17 +84,13 @@ export const EditUser = ({ user, roles, open, onClose, onSaved }: IProps) => {
             return;
         }
 
-        const request = userUpdateFrom(user, roles, {
+        const request = userUpdateFrom(user, {
             username: data.username.trim(),
             firstName: toNullable(data.firstName),
             lastName: toNullable(data.lastName),
             email: toNullable(data.email),
             password: data.password?.trim() ? data.password : null,
         });
-        if (!request) {
-            showErrorNotification(UNKNOWN_ERROR);
-            return;
-        }
 
         setRequestData(StatelessRequest.loading());
         editUser(request)
