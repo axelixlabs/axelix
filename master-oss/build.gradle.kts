@@ -1,7 +1,7 @@
 plugins {
     id("master-runtime")
     id("com.axelixlabs.axelix-nodejs")
-    id("org.springframework.boot") version "4.2.0"
+    id("org.springframework.boot") version "4.2.1"
     id("com.axelixlabs.axelix-internal")
 }
 

@@ -7,8 +7,8 @@ val springBootVersion = "4.0.6"
 val springCloudVersion = "2025.1.0"
 
 val jsonUnitAssertJVersion = "2.40.1"
-val archUnitVersion = "1.4.2"
-val shedLockVersion = "7.10.1"
+val archUnitVersion = "1.5.1"
+val shedLockVersion = "7.13.0"
 val lombokVersion = "1.18.48"
 
 dependencies {
