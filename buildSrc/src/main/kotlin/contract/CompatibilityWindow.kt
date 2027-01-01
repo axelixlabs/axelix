@@ -44,7 +44,7 @@ object CompatibilityWindow {
     private val SINCE_FORMAT = Regex("""(\d+)\.(\d+)(?:\.(\d+))?""")
 
     /**
-     * Understands a version a source-level marker (`@Deprecated(since = ...)`, `@RequiredSince(...)`) is
+     * Understands a version a marker (`@Deprecated(since = ...)`, `x-axelix-required-since`) is
      * spelled with: `major.minor` and `major.minor.patch` are both accepted, nothing else is.
      */
     fun parseSince(since: String): Version? {

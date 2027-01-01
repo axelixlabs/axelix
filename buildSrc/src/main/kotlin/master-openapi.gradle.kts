@@ -15,6 +15,7 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
+import nullability.NullabilityWindowCheckTask
 import org.gradle.api.plugins.quality.Pmd
 import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
 
@@ -39,6 +40,19 @@ val specDocuments = openApiDir.listFiles()
     ?.filter { it.extension == "yaml" || it.extension == "yml" }
     ?.sortedBy { it.absolutePath }
     .orEmpty()
+
+val checkNullabilityWindow = tasks.register<NullabilityWindowCheckTask>("checkNullabilityWindow") {
+    group = "verification"
+    description = "Fails when a nullable property of the external API outlived the backward-compatibility window"
+
+    axelixVersion.set(project.version.toString())
+    rootDirectory.set(rootProject.layout.projectDirectory)
+    documents.from(specDocuments)
+}
+
+tasks.named("check") {
+    dependsOn(checkNullabilityWindow)
+}
 
 specDocuments.forEach { document ->
     val bundle = document.nameWithoutExtension
