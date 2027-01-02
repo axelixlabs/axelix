@@ -1,3 +1,4 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import net.ltgt.gradle.errorprone.CheckSeverity
 import net.ltgt.gradle.errorprone.errorprone
 import org.gradle.api.publish.maven.tasks.PublishToMavenRepository
@@ -20,6 +21,7 @@ plugins {
     id("signing")
     id("net.ltgt.errorprone") version "4.4.0"
     id("test-report-aggregation")
+    id("com.gradleup.shadow") version "9.6.1" apply false
 }
 
 val projectNamespace = "com.axelixlabs"
@@ -56,6 +58,7 @@ tasks {
     check {
         dependsOn(testAggregateTestReport)
         dependsOn(aggregateTestProfilerReports)
+        dependsOn(":common:repackagedTest")
     }
 }
 
@@ -193,6 +196,40 @@ val shadedModules = listOf(
     project(":common")
 )
 
+// Only the JWT implementation uses this private Jackson. Spring integrations and contract
+// annotations outside the JWT model must continue to refer to the application's Jackson.
+val embeddedStarterJwt = configurations.create("embeddedStarterJwt") {
+    isCanBeConsumed = false
+}
+dependencies {
+    add(embeddedStarterJwt.name, "com.fasterxml.jackson.core:jackson-databind:${Dependencies.embeddedJwtJacksonDatabindVersion}")
+    add(embeddedStarterJwt.name, "io.jsonwebtoken:jjwt-api:${Dependencies.jsonwebtokenVersion}")
+    add(embeddedStarterJwt.name, "io.jsonwebtoken:jjwt-impl:${Dependencies.jsonwebtokenVersion}")
+    add(embeddedStarterJwt.name, "io.jsonwebtoken:jjwt-jackson:${Dependencies.jsonwebtokenVersion}")
+}
+
+val embeddedJwtPaths = listOf(
+    "com/axelixlabs/axelix/common/auth/**",
+    "com/axelixlabs/axelix/common/contract/jwt/TechUserJwtToken.class"
+)
+val embeddedStarterJwtJar by tasks.registering(ShadowJar::class) {
+    archiveClassifier.set("embedded-dependencies")
+    configurations = listOf(embeddedStarterJwt)
+    shadedModules.forEach { module ->
+        from(module.sourceSets.main.get().output) {
+            include(embeddedJwtPaths)
+        }
+    }
+    relocate("io.jsonwebtoken", "com.axelixlabs.axelix.internal.shaded.jjwt")
+    relocate("com.fasterxml.jackson", "com.axelixlabs.axelix.internal.shaded.jackson")
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    mergeServiceFiles()
+    append("META-INF/LICENSE")
+    append("META-INF/NOTICE")
+    exclude("META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA")
+    exclude("module-info.class", "META-INF/versions/**/module-info.class")
+}
+
 val publishableModules = starterModules + pluginModules
 
 if (starterTestJavaVersion != null) {
@@ -228,7 +265,15 @@ configure(publishableModules) {
         tasks {
             jar {
                 duplicatesStrategy = DuplicatesStrategy.WARN
-                shadedModules.forEach { from(it.sourceSets.main.get().output) }
+                shadedModules.forEach {
+                    from(it.sourceSets.main.get().output) {
+                        exclude(embeddedJwtPaths)
+                    }
+                }
+                from(embeddedStarterJwtJar.map { zipTree(it.archiveFile) }) {
+                    exclude("META-INF/MANIFEST.MF")
+                }
+                manifest.attributes["Multi-Release"] = "true"
             }
             named<Jar>("sourcesJar") {
                 duplicatesStrategy = DuplicatesStrategy.WARN

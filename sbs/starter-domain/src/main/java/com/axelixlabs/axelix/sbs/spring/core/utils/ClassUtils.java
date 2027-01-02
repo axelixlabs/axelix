@@ -17,7 +17,7 @@
  */
 package com.axelixlabs.axelix.sbs.spring.core.utils;
 
-import io.jsonwebtoken.lang.Assert;
+import com.axelixlabs.axelix.common.utils.Assert;
 
 /**
  * Utilities needed to work with {@link Class} objects.
