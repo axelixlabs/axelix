@@ -11,7 +11,8 @@ plugins {
 
 val springBootVersion = "4.2.1"
 val springCloudVersion = "2026.0.1"
-val springAiVersion = "2.1.1"
+// Spring AI 2.1.1 repeats the MCP error message instead of reporting the failing method.
+val springAiVersion = "2.0.0"
 
 // Not Managed by Spring BOM
 val sqliteVersion = "3.55.0.0"

@@ -758,7 +758,7 @@ class DependencySbomGeneratorFunctionalTest extends AbstractAxelixPluginFunction
         // when. a dependency version is bumped.
         writeFile(
                 "build.gradle.kts",
-                GradleProjectFixtures.loadContent("sbom/sbom.gradle.kts").replace("2.0.9", "2.0.13"));
+                GradleProjectFixtures.loadContent("sbom/sbom.gradle.kts").replace("{version}", "2.0.13"));
         BuildResult bumped =
                 createRunner(gradleVersion, GENERATE_TASK_NAME, "--stacktrace").build();
 
@@ -806,7 +806,9 @@ class DependencySbomGeneratorFunctionalTest extends AbstractAxelixPluginFunction
 
     private void setupProject() throws IOException {
         writeFile("settings.gradle", "rootProject.name = 'axelix-plugin-test'\n");
-        writeFile("build.gradle.kts", GradleProjectFixtures.loadContent("sbom/sbom.gradle.kts"));
+        writeFile(
+                "build.gradle.kts",
+                GradleProjectFixtures.loadContent("sbom/sbom.gradle.kts").replace("{version}", "2.0.9"));
     }
 
     /**

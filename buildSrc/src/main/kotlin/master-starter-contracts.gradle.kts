@@ -55,11 +55,8 @@ val contractSources = fileTree("$rootDir/common/src/main/resources/contract") { 
             modelPackage.set(contracts.modelBasePackage.map { basePackage -> "$basePackage.$featurePackage" })
 
             if (featurePackage == "jwt") {
-                schemaMappings.set(mapOf(
-                    "JwtClaims" to "AxelixJwtToken",
-                    "MasterJwtToken" to "AxelixJwtToken",
-                ))
-                forcedGenerateSchemas.set(listOf("JwtClaims"))
+                modelNameMappings.set(mapOf("JwtClaims" to "AxelixJwtToken"))
+                schemaMappings.set(mapOf("MasterJwtToken" to "AxelixJwtToken"))
             }
 
             // These documents textually duplicate (parts of) metadata-feed.yaml's BasicRegistrationMetadata subtree

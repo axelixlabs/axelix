@@ -15,13 +15,14 @@ dependencies {
     testFixturesImplementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.23.1")
 
     // Keep the JWT serializer compatible with Jackson 2.13 on Spring Boot 2.7.
-    compileOnly("com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}")
+    compileOnly(platform("com.fasterxml.jackson:jackson-bom:${jacksonVersion}"))
+    compileOnly("com.fasterxml.jackson.core:jackson-databind")
 
     // Compile: the generated contract classes carry Jackson annotations, which is the only piece
     // of Jackson we allow for these models: the annotations are honored by both Jackson 2 (Spring
     // Boot 2/3 starters) and Jackson 3 (Spring Boot 4 starter), and the compileOnly scope leaks
     // nothing onto the user's classpath.
-    compileOnly("com.fasterxml.jackson.core:jackson-annotations:${jacksonVersion}")
+    compileOnly("com.fasterxml.jackson.core:jackson-annotations")
 
     // Test
     testImplementation(platform("org.springframework.boot:spring-boot-dependencies:$springBootTestPlatformVersion"))
