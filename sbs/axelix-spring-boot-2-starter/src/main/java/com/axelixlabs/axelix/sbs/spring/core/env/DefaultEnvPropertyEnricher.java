@@ -100,7 +100,7 @@ public class DefaultEnvPropertyEnricher implements EnvPropertyEnricher {
 
                     String configPropsBeanName = configPropsMapping.getOrDefault(normalizedName, null);
 
-                    PropertyMetadata metadata = metadataExtractor.getMetadata(normalizedName);
+                    PropertyMetadata metadata = metadataExtractor.getMetadata(propertyName);
 
                     List<InjectionPoint> injectionPoints =
                             valueInjectionTracker.getInjectionPointsForProperty(normalizedName);

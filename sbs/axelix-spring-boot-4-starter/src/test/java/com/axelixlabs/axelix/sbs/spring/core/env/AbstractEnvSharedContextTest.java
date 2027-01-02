@@ -52,6 +52,7 @@ import com.axelixlabs.axelix.sbs.spring.core.auth.JwtAuthTestConfiguration;
             "prop.test.logging.level.root=test",
             "custom.test.without.reason.property=test",
             "custom.test.without.replacement.property=test",
+            "spring.jpa.properties.hibernate.default_batch_fetch_size=10",
             // ValueInjectionTrackerBeanPostProcessorTest
             "test.server.port=9090",
             "test.spring.application.name=TimeoutTestApp",
