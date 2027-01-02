@@ -1,1 +1,2 @@
 org.springframework.boot.EnvironmentPostProcessor=com.axelixlabs.axelix.sbs.spring.core.env.AxelixEndpointsEnvironmentPostProcessor
+org.springframework.context.ApplicationContextInitializer=com.axelixlabs.axelix.sbs.spring.core.beans.BeanDefinitionReplacementInitializer
