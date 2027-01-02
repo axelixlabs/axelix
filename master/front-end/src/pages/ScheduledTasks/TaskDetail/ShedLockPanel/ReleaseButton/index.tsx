@@ -23,14 +23,14 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
 import { useAuthority } from "@/hooks";
-import { EAuthorities, type IShedLockState } from "@/models";
+import { EAuthorities, type ShedLockState } from "@/models";
 import { releaseShedLock } from "@/services";
 
 import shared from "../../../shared.module.css";
 import styles from "../styles.module.css";
 
 interface IProps {
-    lock: IShedLockState;
+    lock: ShedLockState;
     onChange: () => Promise<void>;
 }
 

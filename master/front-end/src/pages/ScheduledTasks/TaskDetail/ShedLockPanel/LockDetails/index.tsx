@@ -17,12 +17,12 @@
  */
 import { useTranslation } from "react-i18next";
 
-import type { IShedLockState } from "@/models";
+import type { ShedLockState } from "@/models";
 
 import styles from "../styles.module.css";
 
 interface IProps {
-    lock: IShedLockState;
+    lock: ShedLockState;
 }
 
 const LockTime = ({ value }: { value?: string | null }) => {

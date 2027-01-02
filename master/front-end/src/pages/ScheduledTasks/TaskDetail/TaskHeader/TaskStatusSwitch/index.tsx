@@ -24,11 +24,11 @@ import { useParams } from "react-router";
 import { NoRequiredAuthorityTooltip } from "@/components";
 import { extractErrorCode } from "@/helpers";
 import { useAuthority, useConfirmableAction } from "@/hooks";
-import { EAuthorities, type IErrorResponse, type IScheduledTask, StatelessRequest } from "@/models";
+import { EAuthorities, type IErrorResponse, StatelessRequest, type TScheduledTask } from "@/models";
 import { updateScheduledTasksStatus } from "@/services";
 
 interface IProps {
-    task: IScheduledTask;
+    task: TScheduledTask;
     onChange: () => Promise<void>;
 }
 

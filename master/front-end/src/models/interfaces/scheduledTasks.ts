@@ -19,54 +19,6 @@ import type { TScheduledTaskStatus } from "../types/scheduledTasks";
 
 import type { IExecutionHistoryRecord, IExecutionHistorySummary } from "./executionHistory";
 
-export interface IScheduledTask {
-    taskId: string;
-    className: string;
-    methodName: string;
-
-    /** Absent for unguarded tasks and older starters. */
-    shedLock?: IShedLockState | null;
-
-    /**
-     * Whether the given runnable is enabled or not
-     */
-    enabled: boolean;
-
-    /** Next scheduled execution in epoch milliseconds, when available. */
-    nextExecutionTime?: number | null;
-
-    /**
-     * Share of the succeeded executions in percent (0-100), null when the task has no recorded executions
-     */
-    successRate: number | null;
-}
-
-/**
- * Body chunk of cron task type
- */
-export interface ICron extends IScheduledTask {
-    expression: string;
-    timeZone?: string | null;
-    timeZoneExplicit?: boolean | null;
-}
-
-/**
- * Body chunk of fixedDelay or fixedRate tasks types
- */
-export interface IFixedTasks extends IScheduledTask {
-    interval: number;
-    initialDelay: number;
-}
-
-/**
- * Initial scheduled tasks response data
- */
-export interface IScheduledTasksResponseBody {
-    cron: ICron[];
-    fixedDelay: IFixedTasks[];
-    fixedRate: IFixedTasks[];
-}
-
 /**
  * Failures of a scheduled task grouped by the error type
  */
@@ -133,17 +85,6 @@ export interface IScheduledTaskHistoryResponse {
      * The maximum number of executions on a page
      */
     size: number;
-}
-
-export interface IShedLockState {
-    name: string;
-    releaseSupported: boolean;
-
-    /** Unknown when the provider or store cannot be inspected. */
-    held?: boolean | null;
-    lockedBy?: string | null;
-    lockedAt?: string | null;
-    lockUntil?: string | null;
 }
 
 export interface IUpdateScheduledTasksStatusRequestData {

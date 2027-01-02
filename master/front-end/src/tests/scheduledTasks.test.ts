@@ -79,16 +79,18 @@ describe("filterScheduledTasks", () => {
             className: "com.example.Scheduler",
             methodName: "heartbeat",
             enabled: true,
+            nextExecutionTime: null,
             successRate: null,
+            shedLock: null,
         };
-        const cron = { ...task, expression: "*/3 * * * * *" };
+        const cron = { ...task, expression: "*/3 * * * * *", timeZone: null, timeZoneExplicit: null };
         const fixed = { ...task, interval: 1000, initialDelay: 0 };
-        const tasks = { cron: [cron], fixedDelay: [fixed], fixedRate: [fixed] };
+        const tasks = { cron: [cron], fixedDelay: [fixed], fixedRate: [fixed], custom: [] };
 
         // when.
         const result = filterScheduledTasks(tasks, search);
 
         // then.
-        expect(result).toEqual(matches ? tasks : { cron: [], fixedDelay: [], fixedRate: [] });
+        expect(result).toEqual(matches ? tasks : { cron: [], fixedDelay: [], fixedRate: [], custom: [] });
     });
 });

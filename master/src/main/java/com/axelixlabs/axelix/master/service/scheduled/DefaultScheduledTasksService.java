@@ -23,14 +23,20 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.stereotype.Service;
 
 import com.axelixlabs.axelix.common.contract.scheduledtask.ScheduledTaskRunnable;
 import com.axelixlabs.axelix.common.contract.scheduledtask.ServiceScheduledTasks;
+import com.axelixlabs.axelix.master.api.external.contract.CronTask;
+import com.axelixlabs.axelix.master.api.external.contract.CustomTask;
+import com.axelixlabs.axelix.master.api.external.contract.FixedDelayTask;
+import com.axelixlabs.axelix.master.api.external.contract.FixedRateTask;
+import com.axelixlabs.axelix.master.api.external.contract.ScheduledTasksResponse;
+import com.axelixlabs.axelix.master.api.external.contract.ShedLockState;
 import com.axelixlabs.axelix.master.api.external.response.scheduled.ScheduledTaskExecutionHistoryResponse;
-import com.axelixlabs.axelix.master.api.external.response.scheduled.ScheduledTasksResponse;
 import com.axelixlabs.axelix.master.domain.ActuatorEndpoints;
 import com.axelixlabs.axelix.master.domain.http.NoHttpPayload;
 import com.axelixlabs.axelix.master.domain.instance.Instance;
@@ -101,55 +107,69 @@ public class DefaultScheduledTasksService implements ScheduledTasksService {
         Map<String, Double> successRates =
                 scheduledTaskExecutionHistoryService.findSuccessRates(instance.applicationId(), taskIds);
 
-        return new ScheduledTasksResponse(
-                tasks.getCron().stream()
-                        .map(task -> new ScheduledTasksResponse.CronTask(
-                                task.getRunnable().getTarget(),
-                                className(task.getRunnable()),
-                                methodName(task.getRunnable()),
-                                task.getExpression(),
-                                task.getTimeZone(),
-                                task.getTimeZoneExplicit(),
-                                task.getEnabled(),
-                                task.getNextExecutionTime(),
-                                successRates.get(task.getRunnable().getTarget()),
-                                task.getShedLock()))
-                        .toList(),
-                tasks.getFixedDelay().stream()
-                        .map(task -> new ScheduledTasksResponse.FixedDelayTask(
-                                task.getRunnable().getTarget(),
-                                className(task.getRunnable()),
-                                methodName(task.getRunnable()),
-                                task.getInterval(),
-                                task.getInitialDelay(),
-                                task.getEnabled(),
-                                task.getNextExecutionTime(),
-                                successRates.get(task.getRunnable().getTarget()),
-                                task.getShedLock()))
-                        .toList(),
-                tasks.getFixedRate().stream()
-                        .map(task -> new ScheduledTasksResponse.FixedRateTask(
-                                task.getRunnable().getTarget(),
-                                className(task.getRunnable()),
-                                methodName(task.getRunnable()),
-                                task.getInterval(),
-                                task.getInitialDelay(),
-                                task.getEnabled(),
-                                task.getNextExecutionTime(),
-                                successRates.get(task.getRunnable().getTarget()),
-                                task.getShedLock()))
-                        .toList(),
-                tasks.getCustom().stream()
-                        .map(task -> new ScheduledTasksResponse.CustomTask(
-                                task.getRunnable().getTarget(),
-                                className(task.getRunnable()),
-                                methodName(task.getRunnable()),
-                                task.getTrigger(),
-                                task.getEnabled(),
-                                task.getNextExecutionTime(),
-                                successRates.get(task.getRunnable().getTarget()),
-                                task.getShedLock()))
+        return new ScheduledTasksResponse()
+                .cron(tasks.getCron().stream()
+                        .map(task -> new CronTask()
+                                .taskId(task.getRunnable().getTarget())
+                                .className(className(task.getRunnable()))
+                                .methodName(methodName(task.getRunnable()))
+                                .expression(task.getExpression())
+                                .timeZone(task.getTimeZone())
+                                .timeZoneExplicit(task.getTimeZoneExplicit())
+                                .enabled(task.getEnabled())
+                                .nextExecutionTime(task.getNextExecutionTime())
+                                .successRate(successRates.get(task.getRunnable().getTarget()))
+                                .shedLock(shedLock(task.getShedLock())))
+                        .toList())
+                .fixedDelay(tasks.getFixedDelay().stream()
+                        .map(task -> new FixedDelayTask()
+                                .taskId(task.getRunnable().getTarget())
+                                .className(className(task.getRunnable()))
+                                .methodName(methodName(task.getRunnable()))
+                                .interval(task.getInterval())
+                                .initialDelay(task.getInitialDelay())
+                                .enabled(task.getEnabled())
+                                .nextExecutionTime(task.getNextExecutionTime())
+                                .successRate(successRates.get(task.getRunnable().getTarget()))
+                                .shedLock(shedLock(task.getShedLock())))
+                        .toList())
+                .fixedRate(tasks.getFixedRate().stream()
+                        .map(task -> new FixedRateTask()
+                                .taskId(task.getRunnable().getTarget())
+                                .className(className(task.getRunnable()))
+                                .methodName(methodName(task.getRunnable()))
+                                .interval(task.getInterval())
+                                .initialDelay(task.getInitialDelay())
+                                .enabled(task.getEnabled())
+                                .nextExecutionTime(task.getNextExecutionTime())
+                                .successRate(successRates.get(task.getRunnable().getTarget()))
+                                .shedLock(shedLock(task.getShedLock())))
+                        .toList())
+                .custom(tasks.getCustom().stream()
+                        .map(task -> new CustomTask()
+                                .taskId(task.getRunnable().getTarget())
+                                .className(className(task.getRunnable()))
+                                .methodName(methodName(task.getRunnable()))
+                                .trigger(task.getTrigger())
+                                .enabled(task.getEnabled())
+                                .nextExecutionTime(task.getNextExecutionTime())
+                                .successRate(successRates.get(task.getRunnable().getTarget()))
+                                .shedLock(shedLock(task.getShedLock())))
                         .toList());
+    }
+
+    private static @Nullable ShedLockState shedLock(
+            com.axelixlabs.axelix.common.contract.scheduledtask.@Nullable ShedLockState shedLock) {
+        if (shedLock == null) {
+            return null;
+        }
+        return new ShedLockState()
+                .name(shedLock.getName())
+                .releaseSupported(shedLock.getReleaseSupported())
+                .held(shedLock.getHeld())
+                .lockedBy(shedLock.getLockedBy())
+                .lockedAt(shedLock.getLockedAt())
+                .lockUntil(shedLock.getLockUntil());
     }
 
     private static String className(ScheduledTaskRunnable runnable) {

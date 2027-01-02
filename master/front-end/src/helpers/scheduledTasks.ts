@@ -24,7 +24,7 @@ import "cronstrue/locales/ru";
 import dayjs from "dayjs";
 import type { TFunction } from "i18next";
 
-import type { IScheduledTask, IScheduledTasksResponseBody, TScheduledTaskItem, TScheduledTaskType } from "@/models";
+import type { ScheduledTasksResponse, TScheduledTaskItem, TScheduledTaskType } from "@/models";
 
 export const SCHEDULED_TASK_TYPE_LABEL_KEYS: Record<TScheduledTaskType, string> = {
     cron: "ScheduledTasks.cron",
@@ -33,22 +33,23 @@ export const SCHEDULED_TASK_TYPE_LABEL_KEYS: Record<TScheduledTaskType, string> 
 };
 
 export const filterScheduledTasks = (
-    scheduledTasksResponse: IScheduledTasksResponseBody,
+    scheduledTasksResponse: ScheduledTasksResponse,
     search: string,
-): IScheduledTasksResponseBody => {
+): ScheduledTasksResponse => {
     const formattedSearch = search.toLowerCase().trim();
 
-    const matchesSearch = ({ className, methodName }: IScheduledTask): boolean =>
+    const matchesSearch = ({ className, methodName }: { className: string; methodName: string }): boolean =>
         `${className}.${methodName}`.toLowerCase().includes(formattedSearch);
 
     return {
         cron: scheduledTasksResponse.cron.filter(matchesSearch),
         fixedDelay: scheduledTasksResponse.fixedDelay.filter(matchesSearch),
         fixedRate: scheduledTasksResponse.fixedRate.filter(matchesSearch),
+        custom: scheduledTasksResponse.custom.filter(matchesSearch),
     };
 };
 
-export function isEmpty(resp: IScheduledTasksResponseBody): boolean {
+export function isEmpty(resp: ScheduledTasksResponse): boolean {
     return resp.cron.length === 0 && resp.fixedDelay.length === 0 && resp.fixedRate.length === 0;
 }
 
@@ -56,7 +57,7 @@ export const getScheduledTaskItems = ({
     cron,
     fixedDelay,
     fixedRate,
-}: IScheduledTasksResponseBody): TScheduledTaskItem[] => [
+}: ScheduledTasksResponse): TScheduledTaskItem[] => [
     ...cron.map((task) => ({ type: "cron" as const, task })),
     ...fixedDelay.map((task) => ({ type: "fixedDelay" as const, task })),
     ...fixedRate.map((task) => ({ type: "fixedRate" as const, task })),

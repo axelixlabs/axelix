@@ -15,7 +15,9 @@
  * along with this program; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
-import type { ICron, IFixedTasks } from "../interfaces/scheduledTasks";
+import type { CronTask } from "../../../dist/generated/scheduled-tasks/models/cron-task";
+import type { FixedDelayTask } from "../../../dist/generated/scheduled-tasks/models/fixed-delay-task";
+import type { FixedRateTask } from "../../../dist/generated/scheduled-tasks/models/fixed-rate-task";
 
 /**
  * The trigger type, named after the response group it comes from.
@@ -30,6 +32,12 @@ export type TFixedScheduledTaskType = Exclude<TScheduledTaskType, "cron">;
 /**
  * A scheduled task together with its trigger type.
  */
-export type TScheduledTaskItem = { type: "cron"; task: ICron } | { type: TFixedScheduledTaskType; task: IFixedTasks };
+export type TScheduledTaskItem =
+    { type: "cron"; task: CronTask } | { type: TFixedScheduledTaskType; task: FixedDelayTask | FixedRateTask };
+
+/**
+ * A scheduled task of any trigger type.
+ */
+export type TScheduledTask = CronTask | FixedDelayTask | FixedRateTask;
 
 export type TScheduledTaskStatus = "enable" | "disable";

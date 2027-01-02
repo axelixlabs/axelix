@@ -101,6 +101,12 @@ export * from "../../dist/generated/mcp-tools-feed/models/mcp-tool-feed-response
 export * from "../../dist/generated/mcp-tools-feed/models/mcp-tool-status";
 export * from "../../dist/generated/persistence-dashboard/models/persistence-dashboard-response";
 export * from "../../dist/generated/persistence-dashboard/models/treemap-entry";
+export * from "../../dist/generated/scheduled-tasks/models/cron-task";
+export * from "../../dist/generated/scheduled-tasks/models/custom-task";
+export * from "../../dist/generated/scheduled-tasks/models/fixed-delay-task";
+export * from "../../dist/generated/scheduled-tasks/models/fixed-rate-task";
+export * from "../../dist/generated/scheduled-tasks/models/scheduled-tasks-response";
+export * from "../../dist/generated/scheduled-tasks/models/shed-lock-state";
 export * from "../../dist/generated/spring-portfolio-dashboard/models/maintenance-window-entry";
 export * from "../../dist/generated/spring-portfolio-dashboard/models/platform-distribution";
 export * from "../../dist/generated/spring-portfolio-dashboard/models/platform-line-usage";

@@ -20,14 +20,14 @@ import { DownOutlined, LockOutlined, UnlockOutlined } from "@ant-design/icons";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { IShedLockState } from "@/models";
+import type { ShedLockState } from "@/models";
 
 import { LockDetails } from "./LockDetails";
 import { ReleaseButton } from "./ReleaseButton";
 import styles from "./styles.module.css";
 
 interface IProps {
-    lock: IShedLockState;
+    lock: ShedLockState;
     onChange: () => Promise<void>;
 }
 

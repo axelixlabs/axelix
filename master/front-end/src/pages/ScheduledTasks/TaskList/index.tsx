@@ -26,14 +26,14 @@ import {
     getSuccessRateClass,
 } from "@/components";
 import { SCHEDULED_TASK_TYPE_LABEL_KEYS, isEmpty } from "@/helpers";
-import type { IScheduledTask, IScheduledTasksResponseBody, TScheduledTaskType } from "@/models";
+import type { ScheduledTasksResponse, TScheduledTask, TScheduledTaskType } from "@/models";
 
 import shared from "../shared.module.css";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    scheduledTasks: IScheduledTasksResponseBody;
+    scheduledTasks: ScheduledTasksResponse;
     selectedTaskId?: string;
     onSelect: (taskId: string) => void;
     search: string;
@@ -42,10 +42,10 @@ interface IProps {
 
 const TASK_TYPES = Object.keys(SCHEDULED_TASK_TYPE_LABEL_KEYS) as TScheduledTaskType[];
 
-const getRoundedSuccessRate = ({ successRate }: IScheduledTask): number | null =>
+const getRoundedSuccessRate = ({ successRate }: TScheduledTask): number | null =>
     successRate === null ? null : Math.floor(successRate);
 
-const getDotStatus = (task: IScheduledTask): TSelectableListItemStatus => {
+const getDotStatus = (task: TScheduledTask): TSelectableListItemStatus => {
     const successRate = getRoundedSuccessRate(task);
 
     if (!task.enabled) {
@@ -62,7 +62,7 @@ const getDotStatus = (task: IScheduledTask): TSelectableListItemStatus => {
 export const TaskList = ({ scheduledTasks, selectedTaskId, onSelect, search, onSearchChange }: IProps) => {
     const { t } = useTranslation();
 
-    const getRateLabel = (task: IScheduledTask): string => {
+    const getRateLabel = (task: TScheduledTask): string => {
         const successRate = getRoundedSuccessRate(task);
 
         if (!task.enabled) {
