@@ -130,7 +130,7 @@ public class AxelixMasterApiClient {
                     return Optional.of((String) user.get("id"));
                 }
             }
-        } while (page * size < feed.getLong("matchingUsers"));
+        } while (page * size < feed.getLong("totalMatchingCount"));
         return Optional.empty();
     }
 

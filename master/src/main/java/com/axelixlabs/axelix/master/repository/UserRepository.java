@@ -80,7 +80,7 @@ public interface UserRepository extends ListCrudRepository<UserEntity, String> {
                    COUNT(CASE WHEN user_origin = 'LOCAL' THEN 1 END) AS local_count,
                    COUNT(CASE WHEN display_status = 'SUSPENDED' THEN 1 END) AS suspended,
                    COUNT(CASE WHEN display_status = 'DORMANT' THEN 1 END) AS dormant,
-                   (SELECT COUNT(*) FROM matching) AS matching_users
+                   (SELECT COUNT(*) FROM matching) AS total_matching_count
             FROM accounts
         )
         SELECT totals.*, u.*, ur.role_id, r.name AS role_name
@@ -181,7 +181,7 @@ public interface UserRepository extends ListCrudRepository<UserEntity, String> {
             long localCount,
             long suspended,
             long dormant,
-            long matchingUsers,
+            long totalMatchingCount,
             @Embedded.Nullable UserEntity user,
             @Nullable String roleId,
             @Nullable String roleName) {}

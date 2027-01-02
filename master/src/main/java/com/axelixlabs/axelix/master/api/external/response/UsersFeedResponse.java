@@ -22,7 +22,8 @@ import java.util.List;
 /**
  * One zero-based page of matching users and the account totals before filtering.
  */
-public record UsersFeedResponse(List<UserResponse> users, int page, int size, long matchingUsers, Metrics metrics) {
+public record UsersFeedResponse(
+        List<UserResponse> users, int page, int size, long totalMatchingCount, Metrics metrics) {
 
     public record Metrics(long total, long local, long suspended, long dormant) {}
 }

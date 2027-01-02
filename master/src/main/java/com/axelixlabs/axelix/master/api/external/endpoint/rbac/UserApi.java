@@ -17,8 +17,6 @@
  */
 package com.axelixlabs.axelix.master.api.external.endpoint.rbac;
 
-import java.util.Set;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,15 +25,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
 
 import com.axelixlabs.axelix.master.api.external.ApiPaths;
 import com.axelixlabs.axelix.master.api.external.ApiPaths.UsersApi;
 import com.axelixlabs.axelix.master.api.external.ExternalApiRestController;
 import com.axelixlabs.axelix.master.api.external.request.LoginRequest;
+import com.axelixlabs.axelix.master.api.external.request.user.UserFilters;
 import com.axelixlabs.axelix.master.api.external.response.CurrentUserResponse;
 import com.axelixlabs.axelix.master.api.external.response.RoleProfileResponse;
 import com.axelixlabs.axelix.master.api.external.response.UserAuthoritiesResponse;
@@ -93,14 +92,8 @@ public class UserApi {
     }
 
     @GetMapping(path = ApiPaths.UsersApi.USERS_FEED)
-    public UsersFeedResponse getUsersFeed(
-            @RequestParam(value = "search", defaultValue = "") String search,
-            @RequestParam(value = "status", defaultValue = "") Set<String> statuses,
-            @RequestParam(value = "role", defaultValue = "") Set<String> roleIds,
-            @RequestParam(value = "origin", defaultValue = "") Set<String> origins,
-            @RequestParam(value = "page", defaultValue = "0") int page,
-            @RequestParam(value = "size", defaultValue = "10") int size) {
-        return userService.getUsersFeed(search, statuses, roleIds, origins, page, size);
+    public UsersFeedResponse getUsersFeed(@ModelAttribute UserFilters filters) {
+        return userService.getUsersFeed(filters);
     }
 
     /**

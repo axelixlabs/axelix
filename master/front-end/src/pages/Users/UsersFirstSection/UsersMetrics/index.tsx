@@ -17,12 +17,12 @@
  */
 import { useTranslation } from "react-i18next";
 
-import type { IUsersFeed } from "@/models";
+import type { UserMetrics } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    metrics: IUsersFeed["metrics"];
+    metrics: UserMetrics;
 }
 
 export const UsersMetrics = ({ metrics: { total, local, suspended, dormant } }: IProps) => {

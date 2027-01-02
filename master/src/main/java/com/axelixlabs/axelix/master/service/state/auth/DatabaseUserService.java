@@ -41,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
+import com.axelixlabs.axelix.master.api.external.request.user.UserFilters;
 import com.axelixlabs.axelix.master.api.external.response.UserResponse;
 import com.axelixlabs.axelix.master.api.external.response.UsersFeedResponse;
 import com.axelixlabs.axelix.master.autoconfiguration.auth.properties.SuperAdminConfigurationProperties;
@@ -173,17 +174,22 @@ public class DatabaseUserService implements UserService {
     }
 
     @Override
-    public UsersFeedResponse getUsersFeed(
-            String search, Set<String> statuses, Set<String> roleIds, Set<String> origins, int page, int size) {
+    public UsersFeedResponse getUsersFeed(UserFilters filters) {
+        int page = filters.page();
+        int size = filters.size();
         if (page < 0 || size < 1 || size > 100) {
             throw new BadRequestException("Page must be non-negative and size must be between 1 and 100");
         }
 
-        String term = search.trim()
+        String term = filters.search()
+                .trim()
                 .toLowerCase(Locale.ROOT)
                 .replace("!", "!!")
                 .replace("%", "!%")
                 .replace("_", "!_");
+        Set<String> statuses = filters.statuses();
+        Set<String> origins = filters.origins();
+        Set<String> roleIds = filters.roleIds();
         List<UserFeedRow> rows = userRepository.findUsersFeed(
                 "%" + term + "%",
                 statuses.isEmpty() ? Set.of("ACTIVE", "DORMANT", "SUSPENDED") : statuses,
@@ -213,7 +219,7 @@ public class DatabaseUserService implements UserService {
                         .toList(),
                 page,
                 size,
-                totals.matchingUsers(),
+                totals.totalMatchingCount(),
                 new UsersFeedResponse.Metrics(
                         totals.total(), totals.localCount(), totals.suspended(), totals.dormant()));
     }

@@ -55,7 +55,7 @@ const Users = () => {
         return <EmptyHandler isEmpty />;
     }
 
-    const { users, metrics, matchingUsers, page: currentPage, size } = usersData.response!;
+    const { users, metrics, totalMatchingCount, page: currentPage, size } = usersData.response!;
 
     return (
         <>
@@ -74,7 +74,7 @@ const Users = () => {
             />
             <UsersTable
                 users={users}
-                total={matchingUsers}
+                total={totalMatchingCount}
                 page={currentPage + 1}
                 pageSize={size}
                 onPageChange={setPage}

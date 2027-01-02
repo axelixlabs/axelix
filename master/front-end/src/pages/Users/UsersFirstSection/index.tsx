@@ -26,9 +26,9 @@ import {
     EUserDisplayStatus,
     EUserOrigin,
     type IRoleProfile,
-    type IUsersFeed,
     type IUsersFilters,
     StatefulRequest,
+    type UserMetrics,
 } from "@/models";
 import { getRolesFeed } from "@/services";
 import { LOCAL_AUTH_OPTION_TYPE_NAME } from "@/utils";
@@ -38,7 +38,7 @@ import { UsersMetrics } from "./UsersMetrics";
 import styles from "./styles.module.css";
 
 interface IProps {
-    metrics: IUsersFeed["metrics"];
+    metrics: UserMetrics;
 
     /**
      * Setter to update the search

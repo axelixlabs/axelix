@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.axelixlabs.axelix.master.api.external.request.user.UserFilters;
 import com.axelixlabs.axelix.master.api.external.response.UserResponse;
 import com.axelixlabs.axelix.master.api.external.response.UsersFeedResponse;
 import com.axelixlabs.axelix.master.autoconfiguration.auth.properties.SuperAdminConfigurationProperties;
@@ -350,10 +351,10 @@ class DatabaseUserServiceTest {
         userService.createFromOidc("alice", null, null, null, "alice", "VIEWER");
 
         // when.
-        UsersFeedResponse feed = userService.getUsersFeed("", Set.of(), Set.of(), Set.of(), 1, 1);
+        UsersFeedResponse feed = userService.getUsersFeed(new UserFilters("", Set.of(), Set.of(), Set.of(), 1, 1));
 
         // then.
-        assertThat(feed.matchingUsers()).isEqualTo(3);
+        assertThat(feed.totalMatchingCount()).isEqualTo(3);
         assertThat(feed.users()).extracting(UserResponse::username).containsExactly("bob");
         assertThat(feed.users().getFirst().roles())
                 .extracting(UserResponse.AssignedRole::name)
@@ -366,11 +367,11 @@ class DatabaseUserServiceTest {
         userService.createFromOidc("alice", null, null, null, "alice", "VIEWER");
 
         // when.
-        UsersFeedResponse feed = userService.getUsersFeed("", Set.of(), Set.of(), Set.of(), 1, 1);
+        UsersFeedResponse feed = userService.getUsersFeed(new UserFilters("", Set.of(), Set.of(), Set.of(), 1, 1));
 
         // then.
         assertThat(feed.users()).isEmpty();
-        assertThat(feed.matchingUsers()).isEqualTo(1);
+        assertThat(feed.totalMatchingCount()).isEqualTo(1);
         assertThat(feed.metrics()).isEqualTo(new UsersFeedResponse.Metrics(1, 0, 0, 0));
     }
 
@@ -381,7 +382,7 @@ class DatabaseUserServiceTest {
         userRepository.deleteUserRolesMappings(id);
 
         // when.
-        UsersFeedResponse feed = userService.getUsersFeed("", Set.of(), Set.of(), Set.of(), 0, 10);
+        UsersFeedResponse feed = userService.getUsersFeed(new UserFilters("", Set.of(), Set.of(), Set.of(), 0, 10));
 
         // then.
         assertThat(feed.users()).extracting(UserResponse::id).containsExactly(id);
@@ -401,11 +402,12 @@ class DatabaseUserServiceTest {
                 List.of(userRepository.findByUsername("alice").orElseThrow().id()), UserStatus.SUSPENDED);
 
         // when.
-        UsersFeedResponse feed = userService.getUsersFeed("", Set.of("DORMANT"), Set.of(), Set.of(), 0, 10);
+        UsersFeedResponse feed =
+                userService.getUsersFeed(new UserFilters("", Set.of("DORMANT"), Set.of(), Set.of(), 0, 10));
 
         // then.
         assertThat(feed.users()).extracting(UserResponse::username).containsExactly("charlie");
-        assertThat(feed.matchingUsers()).isEqualTo(1);
+        assertThat(feed.totalMatchingCount()).isEqualTo(1);
         assertThat(feed.metrics()).isEqualTo(new UsersFeedResponse.Metrics(3, 2, 1, 1));
     }
 
@@ -415,12 +417,12 @@ class DatabaseUserServiceTest {
         userService.createFromOidc("alice", null, null, null, "alice", "VIEWER");
 
         // when.
-        UsersFeedResponse feed =
-                userService.getUsersFeed("", Set.of(), Set.of(roleId("ADMIN"), roleId("EDITOR")), Set.of(), 0, 10);
+        UsersFeedResponse feed = userService.getUsersFeed(
+                new UserFilters("", Set.of(), Set.of(roleId("ADMIN"), roleId("EDITOR")), Set.of(), 0, 10));
 
         // then.
         assertThat(feed.users()).isEmpty();
-        assertThat(feed.matchingUsers()).isZero();
+        assertThat(feed.totalMatchingCount()).isZero();
         assertThat(feed.metrics()).isEqualTo(new UsersFeedResponse.Metrics(1, 0, 0, 0));
     }
 
@@ -431,7 +433,7 @@ class DatabaseUserServiceTest {
         userService.createFromOidc("bob", null, null, "aab@example.com", "bob", "VIEWER");
 
         // when.
-        UsersFeedResponse feed = userService.getUsersFeed("A_B@", Set.of(), Set.of(), Set.of(), 0, 10);
+        UsersFeedResponse feed = userService.getUsersFeed(new UserFilters("A_B@", Set.of(), Set.of(), Set.of(), 0, 10));
 
         // then.
         assertThat(feed.users()).extracting(UserResponse::username).containsExactly("alice");

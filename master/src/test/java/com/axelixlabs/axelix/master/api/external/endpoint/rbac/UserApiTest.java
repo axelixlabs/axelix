@@ -405,7 +405,7 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         assertThatJson(response.getResponseBody()).node("users").isEqualTo(expectedFeed);
         assertThatJson(response.getResponseBody()).node("page").isEqualTo(0);
         assertThatJson(response.getResponseBody()).node("size").isEqualTo(10);
-        assertThatJson(response.getResponseBody()).node("matchingUsers").isEqualTo(2);
+        assertThatJson(response.getResponseBody()).node("totalMatchingCount").isEqualTo(2);
         assertThat(response.getResponseBody()).doesNotContain("password");
         assertSuccessfulCallback(MasterWebEndpoints.USERS_READ, superAdmin.getActor());
     }
@@ -430,7 +430,7 @@ class UserApiTest extends AbstractProtectedEndpointTest {
 
         // then.
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
-        assertThatJson(response.getResponseBody()).node("matchingUsers").isEqualTo(1);
+        assertThatJson(response.getResponseBody()).node("totalMatchingCount").isEqualTo(1);
         assertThatJson(response.getResponseBody()).node("metrics.total").isEqualTo(4);
         assertThatJson(response.getResponseBody()).node("users[0].username").isEqualTo("carol");
         assertThatJson(response.getResponseBody())
@@ -439,6 +439,28 @@ class UserApiTest extends AbstractProtectedEndpointTest {
                 .isEqualTo("""
                         [{"id": "%s", "name": "ADMIN"}, {"id": "%s", "name": "EDITOR"}]
                         """.formatted(roleId(TestRoles.ADMIN), roleId(TestRoles.EDITOR)));
+    }
+
+    @Test
+    void shouldMatchAnyRequestedRoleBeforePaging() {
+        // given.
+        userService.createLocal("alice", null, null, null, "p", Set.of(roleId(TestRoles.VIEWER)));
+        userService.createLocal("bob", null, null, null, "p", Set.of(roleId(TestRoles.EDITOR)));
+        userService.createLocal("carol", null, null, null, "p", Set.of(roleId(TestRoles.ADMIN)));
+
+        // when.
+        var response = restClientBuilder
+                .asUsersFeedViewer()
+                .get()
+                .uri(USERS_FEED_PATH + "?role=" + roleId(TestRoles.VIEWER) + "&role=" + roleId(TestRoles.ADMIN)
+                        + "&page=1&size=1")
+                .exchange()
+                .returnResult(String.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThatJson(response.getResponseBody()).node("totalMatchingCount").isEqualTo(2);
+        assertThatJson(response.getResponseBody()).node("users[0].username").isEqualTo("carol");
     }
 
     @ParameterizedTest
@@ -563,7 +585,7 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
         assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
         assertThatJson(response.getResponseBody()).isEqualTo("""
-                {"users": [], "page": 0, "size": 10, "matchingUsers": 0,
+                {"users": [], "page": 0, "size": 10, "totalMatchingCount": 0,
                  "metrics": {"total": 0, "local": 0, "suspended": 0, "dormant": 0}}
                 """);
         assertSuccessfulCallback(MasterWebEndpoints.USERS_READ, superAdmin.getActor());

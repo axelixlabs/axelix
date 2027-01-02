@@ -23,8 +23,8 @@ describe("Users pagination", () => {
         cy.intercept("GET", "**/roles/feed", []);
         cy.intercept("GET", "**/users/feed?*", (req) => {
             const page = Number(req.query.page);
-            const matchingUsers = req.query.status ? 0 : req.query.search ? 1 : 11;
-            const users = Array.from({ length: Math.min(10, matchingUsers - page * 10) }, (_, index) => {
+            const totalMatchingCount = req.query.status ? 0 : req.query.search ? 1 : 11;
+            const users = Array.from({ length: Math.min(10, totalMatchingCount - page * 10) }, (_, index) => {
                 const username = "user" + (req.query.search ? 11 : page * 10 + index + 1);
                 return { id: username, username, roles: [], userOrigin: "LOCAL", status: "ACTIVE" };
             });
@@ -32,7 +32,7 @@ describe("Users pagination", () => {
                 users,
                 page,
                 size: 10,
-                matchingUsers,
+                totalMatchingCount,
                 metrics: { total: 11, local: 11, dormant: 0, suspended: 0 },
             });
         }).as("feed");

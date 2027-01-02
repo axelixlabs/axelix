@@ -25,6 +25,7 @@ import java.util.Set;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+import com.axelixlabs.axelix.master.api.external.request.user.UserFilters;
 import com.axelixlabs.axelix.master.api.external.response.UsersFeedResponse;
 import com.axelixlabs.axelix.master.domain.iam.UserEntity;
 import com.axelixlabs.axelix.master.domain.iam.UserOrigin;
@@ -119,12 +120,8 @@ public interface UserService {
     /**
      * Returns users ordered by username, with all their roles. Search matches username, email or full name.
      * Each non-empty filter matches any of its values. Active users last seen at least 90 days ago are dormant.
-     *
-     * @param page zero-based page number
-     * @param size number of users per page, from 1 to 100
      */
-    UsersFeedResponse getUsersFeed(
-            String search, Set<String> statuses, Set<String> roleIds, Set<String> origins, int page, int size);
+    UsersFeedResponse getUsersFeed(UserFilters filters);
 
     /**
      * Looks up a user by login username.

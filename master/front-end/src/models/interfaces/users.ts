@@ -69,17 +69,21 @@ export interface IUser {
     username: string;
 }
 
+interface IUserMetrics {
+    total: number;
+    local: number;
+    suspended: number;
+    dormant: number;
+}
+
+export type { IUserMetrics as UserMetrics };
+
 export interface IUsersFeed {
     users: IUser[];
     page: number;
     size: number;
-    matchingUsers: number;
-    metrics: {
-        total: number;
-        local: number;
-        suspended: number;
-        dormant: number;
-    };
+    totalMatchingCount: number;
+    metrics: IUserMetrics;
 }
 
 export interface ICurrentUserResponseBody {
