@@ -1,4 +1,5 @@
 name: "Bitwarden Credentials Integration"
+description: "Load repository secrets from Bitwarden Secrets Manager"
 inputs:
   bw-access-token:
     description: BitWarden Access Token

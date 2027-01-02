@@ -1,12 +1,14 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Grouped pull requests for npm, Gradle, GitHub Actions, and product Dockerfiles. Majors are ignored for npm and Gradle. The Renovate workflow decides when a run happens. Submodules stay uninitialized because axelix-enterprise has no URL in .gitmodules.",
+  "description": "The workflow runs grouped minor and patch updates on the 1st and 15th of each month and individual major updates on the 1st. Submodules stay uninitialized because axelix-enterprise has no URL in .gitmodules.",
   "cloneSubmodules": false,
   "labels": ["dependencies"],
   "minimumReleaseAge": "3 days",
   "constraints": {
     "npm": ">=11.18.0 <12"
   },
+  "updateNotScheduled": false,
+  "separateMultipleMajor": true,
   "prCreation": "immediate",
   "internalChecksFilter": "strict",
   "prHourlyLimit": 0,
@@ -21,10 +23,16 @@
   ],
   "packageRules": [
     {
-      "description": "npm and Gradle ignore major updates",
-      "matchManagers": ["npm", "gradle"],
-      "matchUpdateTypes": ["major"],
+      "description": "Only propose major, minor and patch version updates",
+      "matchUpdateTypes": ["!major", "!minor", "!patch", "!bump"],
       "enabled": false
+    },
+    {
+      "description": "Keep each dependency and target major version in its own PR",
+      "matchUpdateTypes": ["major"],
+      "schedule": ["* * 1 * *"],
+      "additionalBranchPrefix": "{{{datasource}}}-{{{depName}}}-",
+      "branchTopic": "{{{newMajor}}}.x"
     },
     {
       "description": "Bump npm ranges the way Dependabot did",
@@ -41,66 +49,66 @@
     {
       "matchManagers": ["npm"],
       "matchFileNames": ["website/**"],
-      "groupName": "npm dependencies in /website",
-      "separateMajorMinor": false
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm dependencies in /website"
     },
     {
       "matchManagers": ["npm"],
       "matchFileNames": ["master/front-end/**"],
-      "groupName": "npm dependencies in /master/front-end",
-      "separateMajorMinor": false
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm dependencies in /master/front-end"
     },
     {
       "matchManagers": ["npm"],
       "matchFileNames": ["docs/**"],
-      "groupName": "npm dependencies in /docs",
-      "separateMajorMinor": false
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm dependencies in /docs"
     },
     {
       "matchManagers": ["npm"],
       "matchFileNames": ["blog/**"],
-      "groupName": "npm dependencies in /blog",
-      "separateMajorMinor": false
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm dependencies in /blog"
     },
     {
       "matchManagers": ["gradle"],
-      "groupName": "gradle dependencies",
-      "separateMajorMinor": false
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "gradle dependencies"
     },
     {
       "matchManagers": ["github-actions"],
-      "groupName": "github actions dependencies",
-      "separateMajorMinor": false
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "github actions dependencies"
     },
     {
       "matchManagers": ["dockerfile", "docker-compose"],
       "matchFileNames": ["infra/swarm/stack.yml", "Dockerfile"],
-      "groupName": "docker dependencies in /",
-      "separateMajorMinor": false
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "docker dependencies in /"
     },
     {
       "matchManagers": ["dockerfile", "docker-compose"],
       "matchFileNames": ["website/**"],
-      "groupName": "docker dependencies in /website",
-      "separateMajorMinor": false
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "docker dependencies in /website"
     },
     {
       "matchManagers": ["dockerfile", "docker-compose"],
       "matchFileNames": ["docs/**"],
-      "groupName": "docker dependencies in /docs",
-      "separateMajorMinor": false
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "docker dependencies in /docs"
     },
     {
       "matchManagers": ["dockerfile", "docker-compose"],
       "matchFileNames": ["blog/**"],
-      "groupName": "docker dependencies in /blog",
-      "separateMajorMinor": false
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "docker dependencies in /blog"
     },
     {
       "matchManagers": ["dockerfile"],
       "matchFileNames": ["master-oss/**"],
-      "groupName": "docker dependencies in /master-oss",
-      "separateMajorMinor": false
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "docker dependencies in /master-oss"
     }
   ]
 }
