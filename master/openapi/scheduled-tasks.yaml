@@ -1,0 +1,252 @@
+openapi: 3.1.0
+info:
+  title: scheduled-tasks
+  version: ""
+  description: |
+    Schemas for the scheduled tasks endpoint served by Axelix Master.
+components:
+  schemas:
+    ScheduledTasksResponse:
+      type: object
+      description: The scheduled tasks of a given instance, grouped by the trigger type.
+      required:
+        - cron
+        - fixedDelay
+        - fixedRate
+        - custom
+      properties:
+        cron:
+          type: array
+          description: The tasks triggered by a cron expression.
+          items:
+            $ref: '#/components/schemas/CronTask'
+        fixedDelay:
+          type: array
+          description: The tasks triggered with a fixed delay.
+          items:
+            $ref: '#/components/schemas/FixedDelayTask'
+        fixedRate:
+          type: array
+          description: The tasks triggered at a fixed rate.
+          items:
+            $ref: '#/components/schemas/FixedRateTask'
+        custom:
+          type: array
+          description: The tasks triggered by a custom trigger.
+          items:
+            $ref: '#/components/schemas/CustomTask'
+    CronTask:
+      type: object
+      description: A task triggered by a cron expression.
+      required:
+        - taskId
+        - className
+        - methodName
+        - expression
+        - timeZone
+        - timeZoneExplicit
+        - enabled
+        - nextExecutionTime
+        - successRate
+        - shedLock
+      properties:
+        taskId:
+          type: string
+          description: The id of the task.
+        className:
+          type: string
+          description: The name of the class that declares the task.
+        methodName:
+          type: string
+          description: The name of the method that runs the task.
+        expression:
+          type: string
+          description: The cron expression.
+        timeZone:
+          type: [string, 'null']
+          description: The resolved annotation zone or the application JVM default zone, or null for older starters.
+          x-axelix-required-since: 1.5.0
+        timeZoneExplicit:
+          type: [boolean, 'null']
+          description: Whether the cron annotation specifies a time zone, or null for older starters.
+          x-axelix-required-since: 1.5.0
+        enabled:
+          type: boolean
+          description: Whether the task is enabled.
+        nextExecutionTime:
+          type: [integer, 'null']
+          format: int64
+          description: The next scheduled execution in epoch milliseconds, or null when not available.
+        successRate:
+          type: [number, 'null']
+          format: double
+          description: The share of the succeeded executions in percent, or null when the task has no recorded executions.
+        shedLock:
+          description: The ShedLock lock of the task, or null for unguarded tasks and older starters.
+          oneOf:
+            - $ref: '#/components/schemas/ShedLockState'
+            - type: 'null'
+    FixedDelayTask:
+      type: object
+      description: A task triggered with a fixed delay.
+      required:
+        - taskId
+        - className
+        - methodName
+        - interval
+        - initialDelay
+        - enabled
+        - nextExecutionTime
+        - successRate
+        - shedLock
+      properties:
+        taskId:
+          type: string
+          description: The id of the task.
+        className:
+          type: string
+          description: The name of the class that declares the task.
+        methodName:
+          type: string
+          description: The name of the method that runs the task.
+        interval:
+          type: integer
+          format: int64
+          description: The delay between the end of an execution and the start of the next one, in milliseconds.
+        initialDelay:
+          type: integer
+          format: int64
+          description: The delay before the first execution, in milliseconds.
+        enabled:
+          type: boolean
+          description: Whether the task is enabled.
+        nextExecutionTime:
+          type: [integer, 'null']
+          format: int64
+          description: The next scheduled execution in epoch milliseconds, or null when not available.
+        successRate:
+          type: [number, 'null']
+          format: double
+          description: The share of the succeeded executions in percent, or null when the task has no recorded executions.
+        shedLock:
+          description: The ShedLock lock of the task, or null for unguarded tasks and older starters.
+          oneOf:
+            - $ref: '#/components/schemas/ShedLockState'
+            - type: 'null'
+    FixedRateTask:
+      type: object
+      description: A task triggered at a fixed rate.
+      required:
+        - taskId
+        - className
+        - methodName
+        - interval
+        - initialDelay
+        - enabled
+        - nextExecutionTime
+        - successRate
+        - shedLock
+      properties:
+        taskId:
+          type: string
+          description: The id of the task.
+        className:
+          type: string
+          description: The name of the class that declares the task.
+        methodName:
+          type: string
+          description: The name of the method that runs the task.
+        interval:
+          type: integer
+          format: int64
+          description: The interval between the starts of the consecutive executions, in milliseconds.
+        initialDelay:
+          type: integer
+          format: int64
+          description: The delay before the first execution, in milliseconds.
+        enabled:
+          type: boolean
+          description: Whether the task is enabled.
+        nextExecutionTime:
+          type: [integer, 'null']
+          format: int64
+          description: The next scheduled execution in epoch milliseconds, or null when not available.
+        successRate:
+          type: [number, 'null']
+          format: double
+          description: The share of the succeeded executions in percent, or null when the task has no recorded executions.
+        shedLock:
+          description: The ShedLock lock of the task, or null for unguarded tasks and older starters.
+          oneOf:
+            - $ref: '#/components/schemas/ShedLockState'
+            - type: 'null'
+    CustomTask:
+      type: object
+      description: A task triggered by a custom trigger.
+      required:
+        - taskId
+        - className
+        - methodName
+        - trigger
+        - enabled
+        - nextExecutionTime
+        - successRate
+        - shedLock
+      properties:
+        taskId:
+          type: string
+          description: The id of the task.
+        className:
+          type: string
+          description: The name of the class that declares the task.
+        methodName:
+          type: string
+          description: The name of the method that runs the task.
+        trigger:
+          type: string
+          description: The description of the trigger.
+        enabled:
+          type: boolean
+          description: Whether the task is enabled.
+        nextExecutionTime:
+          type: [integer, 'null']
+          format: int64
+          description: The next scheduled execution in epoch milliseconds, or null when not available.
+        successRate:
+          type: [number, 'null']
+          format: double
+          description: The share of the succeeded executions in percent, or null when the task has no recorded executions.
+        shedLock:
+          description: The ShedLock lock of the task, or null for unguarded tasks and older starters.
+          oneOf:
+            - $ref: '#/components/schemas/ShedLockState'
+            - type: 'null'
+    ShedLockState:
+      type: object
+      description: The ShedLock lock of a task and its current or last lease.
+      required:
+        - name
+        - releaseSupported
+        - held
+        - lockedBy
+        - lockedAt
+        - lockUntil
+      properties:
+        name:
+          type: string
+          description: The resolved name of the lock.
+        releaseSupported:
+          type: boolean
+          description: Whether Axelix can release the lock with the configured provider.
+        held:
+          type: [boolean, 'null']
+          description: Whether the lock is held, or null when the provider or the store cannot be inspected.
+        lockedBy:
+          type: [string, 'null']
+          description: The current or last owner, or null when not known.
+        lockedAt:
+          type: [string, 'null']
+          description: The time of the acquisition as an ISO-8601 UTC instant, or null when not known.
+        lockUntil:
+          type: [string, 'null']
+          description: The expiry as an ISO-8601 UTC instant, or null when not known.

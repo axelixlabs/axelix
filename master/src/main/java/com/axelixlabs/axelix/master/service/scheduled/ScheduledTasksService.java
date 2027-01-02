@@ -17,8 +17,8 @@
  */
 package com.axelixlabs.axelix.master.service.scheduled;
 
+import com.axelixlabs.axelix.master.api.external.contract.ScheduledTasksResponse;
 import com.axelixlabs.axelix.master.api.external.response.scheduled.ScheduledTaskExecutionHistoryResponse;
-import com.axelixlabs.axelix.master.api.external.response.scheduled.ScheduledTasksResponse;
 import com.axelixlabs.axelix.master.domain.instance.InstanceId;
 import com.axelixlabs.axelix.master.exception.InstanceNotFoundException;
 import com.axelixlabs.axelix.master.service.transport.BadRequestException;

@@ -20,7 +20,7 @@ import { useParams } from "react-router";
 
 import { EmptyHandler, Loader } from "@/components";
 import { fetchData, filterScheduledTasks, getScheduledTaskItems } from "@/helpers";
-import { type IScheduledTasksResponseBody, StatefulRequest } from "@/models";
+import { type ScheduledTasksResponse, StatefulRequest } from "@/models";
 import { getScheduledTasksData } from "@/services";
 
 import { TaskDetail } from "./TaskDetail";
@@ -30,7 +30,7 @@ import styles from "./styles.module.css";
 const ScheduledTasks = () => {
     const { instanceId } = useParams();
 
-    const [scheduledTasks, setScheduledTasks] = useState(StatefulRequest.loading<IScheduledTasksResponseBody>());
+    const [scheduledTasks, setScheduledTasks] = useState(StatefulRequest.loading<ScheduledTasksResponse>());
     const [search, setSearch] = useState("");
     const [selectedTaskId, setSelectedTaskId] = useState<string>();
 

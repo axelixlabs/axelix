@@ -21,10 +21,11 @@ import type {
     IForceRunRequestData,
     IUpdateCronExpressionDataRequestData,
     IUpdateScheduledTasksStatusRequestData,
+    ScheduledTasksResponse,
 } from "@/models";
 
 export const getScheduledTasksData = (instanceId: string) => {
-    return apiFetch.get(`scheduled-tasks/${instanceId}`);
+    return apiFetch.get<ScheduledTasksResponse>(`scheduled-tasks/${instanceId}`);
 };
 
 export const getScheduledTaskHistory = (instanceId: string, taskId: string) => {
