@@ -66,7 +66,6 @@ subprojects {
     apply(plugin = "pmd")
     apply(plugin = "net.ltgt.errorprone")
     apply(plugin = "deprecation-window")
-    apply(plugin = "nullability-window")
 
     dependencies {
         errorprone("com.google.errorprone:error_prone_core:2.54.0")

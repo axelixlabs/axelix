@@ -31,7 +31,7 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
 /**
- * Fails the build when a `@Nullable` of the external Axelix Master API outlived the backward-compatibility
+ * Fails the build when a nullable property of the external Axelix Master API outlived the backward-compatibility
  * window, see [NullabilityWindowCheck].
  *
  * @author Chandra Sekhar Reddy
@@ -40,7 +40,7 @@ abstract class NullabilityWindowCheckTask : DefaultTask() {
 
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val sources: ConfigurableFileCollection
+    abstract val documents: ConfigurableFileCollection
 
     @get:Input
     abstract val axelixVersion: Property<String>
@@ -55,11 +55,7 @@ abstract class NullabilityWindowCheckTask : DefaultTask() {
                 "The project version '${axelixVersion.get()}' is not of the expected x.y.z[-QUALIFIER] form")
         val root = rootDirectory.get().asFile.toPath()
 
-        val files = sources.files
-            .filter { file -> file.isFile && file.name.endsWith(".java") }
-            .sortedBy { file -> file.path }
-            .map { it.toPath() }
-        val problems = NullabilityWindowCheck.check(files, root, currentVersion)
+        val problems = NullabilityWindowCheck.check(documents.files.map { it.toPath() }, root, currentVersion)
 
         if (problems.isNotEmpty()) {
             throw GradleException(
