@@ -68,6 +68,7 @@ public class DefaultPropertyMetadataExtractor implements PropertyMetadataExtract
     private final PropertyNameNormalizer propertyNameNormalizer;
     private final Map<String, PropertyMetadata> metadataMap;
     private final ObjectMapper objectMapper;
+    private final HibernatePropertyMetadataResolver hibernatePropertyMetadataResolver;
 
     public DefaultPropertyMetadataExtractor(
             ConfigurableEnvironment configurableEnvironment, PropertyNameNormalizer propertyNameNormalizer) {
@@ -75,13 +76,18 @@ public class DefaultPropertyMetadataExtractor implements PropertyMetadataExtract
         this.propertyNameNormalizer = propertyNameNormalizer;
         this.metadataMap = new ConcurrentHashMap<>();
         this.objectMapper = new ObjectMapper();
+        this.hibernatePropertyMetadataResolver = new HibernatePropertyMetadataResolver(propertyNameNormalizer);
     }
 
     @Override
     @Nullable
     public PropertyMetadata getMetadata(String propertyName) {
         String normalizedName = propertyNameNormalizer.normalize(propertyName);
-        return metadataMap.get(normalizedName);
+        PropertyMetadata metadata = metadataMap.get(normalizedName);
+        if (metadata != null) {
+            return metadata;
+        }
+        return hibernatePropertyMetadataResolver.getMetadata(propertyName);
     }
 
     @EventListener(ApplicationReadyEvent.class)

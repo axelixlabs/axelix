@@ -44,7 +44,8 @@ import static org.assertj.core.api.Assertions.assertThat;
             "prop.test.server.port=test",
             "prop.test.logging.level.root=test",
             "custom.test.without.reason.property=test",
-            "custom.test.without.replacement.property=test"
+            "custom.test.without.replacement.property=test",
+            "spring.jpa.properties.hibernate.default_batch_fetch_size=10"
         })
 @SpringBootTest
 @Import(DefaultPropertyMetadataExtractorTest.DefaultPropertyMetadataExtractorTestConfiguration.class)
@@ -106,6 +107,82 @@ class DefaultPropertyMetadataExtractorTest {
     void shouldNotExtractPropertyMetadataWithoutDeprecated() {
         PropertyMetadata nonExistentMetadata = extractor.getMetadata("non.existent.property");
         assertThat(nonExistentMetadata).isNull();
+    }
+
+    @Test
+    void shouldExtractMetadataForDeprecatedHibernateProperty() {
+        // given.
+        String propertyName = "spring.jpa.properties.hibernate.jdbc.wrap_result_sets";
+
+        // when.
+        PropertyMetadata metadata = extractor.getMetadata(propertyName);
+
+        // then.
+        assertThat(metadata).isNotNull();
+        assertThat(metadata.getDescription()).isNull();
+        assertThat(metadata.getDeprecation()).isNotNull();
+        assertThat(metadata.getDeprecation().getLevel()).isEqualTo(DeprecationLevel.WARNING);
+        assertThat(metadata.getDeprecation().getReplacedBy()).isNull();
+    }
+
+    @Test
+    void shouldReportUnsupportedHibernateProperty() {
+        // given.
+        String propertyName = "spring.jpa.properties.hibernate.not_a_real_setting";
+
+        // when.
+        PropertyMetadata metadata = extractor.getMetadata(propertyName);
+
+        // then.
+        assertThat(metadata).isNotNull();
+        assertThat(metadata.getDeprecation()).isNotNull();
+        assertThat(metadata.getDeprecation().getLevel()).isEqualTo(DeprecationLevel.ERROR);
+    }
+
+    @Test
+    void shouldNotReportSupportedHibernateProperty() {
+        // when.
+        PropertyMetadata metadata = extractor.getMetadata("spring.jpa.properties.hibernate.show_sql");
+
+        // then.
+        assertThat(metadata).isNull();
+    }
+
+    @Test
+    void shouldNotReportNonHibernatePropertyUnderJpaProperties() {
+        // when.
+        PropertyMetadata metadata =
+                extractor.getMetadata("spring.jpa.properties.javax.persistence.schema-generation.action");
+
+        // then.
+        assertThat(metadata).isNull();
+    }
+
+    @Test
+    void shouldNotReportPropertyOutsideHibernateNamespace() {
+        // when.
+        PropertyMetadata metadata = extractor.getMetadata("spring.jpa.properties.hibernatefoo.setting");
+
+        // then.
+        assertThat(metadata).isNull();
+    }
+
+    @Test
+    void shouldPreferSpringConfigurationMetadataOverHibernateMetadata() {
+        // given.
+        String propertyName = "spring.jpa.properties.hibernate.default_batch_fetch_size";
+
+        // when.
+        PropertyMetadata metadata = extractor.getMetadata(propertyName);
+
+        // then.
+        assertThat(metadata).isNotNull();
+        assertThat(metadata.getDescription()).isEqualTo("Spring metadata takes precedence.");
+        assertThat(metadata.getDeprecation()).isNotNull();
+        assertThat(metadata.getDeprecation().getMessage())
+                .isEqualTo("Spring metadata reason. Deprecated in favor of replacement.property property.");
+        assertThat(metadata.getDeprecation().getLevel()).isEqualTo(DeprecationLevel.WARNING);
+        assertThat(metadata.getDeprecation().getReplacedBy()).isEqualTo("replacement.property");
     }
 
     @TestConfiguration

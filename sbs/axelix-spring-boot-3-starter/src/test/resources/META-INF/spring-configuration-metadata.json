@@ -33,6 +33,15 @@
       "name": "prop.test.logging.level.root",
       "description": "Logging level for root logger.",
       "defaultValue": "INFO"
+    },
+    {
+      "name": "spring.jpa.properties.hibernate.default_batch_fetch_size",
+      "description": "Spring metadata takes precedence.",
+      "deprecation": {
+        "reason": "Spring metadata reason.",
+        "replacement": "replacement.property",
+        "level": "warning"
+      }
     }
   ]
 }
