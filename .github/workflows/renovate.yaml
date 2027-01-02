@@ -2,14 +2,8 @@ name: Renovate
 
 on:
   workflow_dispatch:
-    inputs:
-      major:
-        description: Run major updates only
-        type: boolean
-        default: false
   schedule:
-    - cron: '0 6 1 * *'      # Major updates on the 1st
-    - cron: '30 6 1,15 * *'  # Minor and patch updates on the 1st and 15th
+    - cron: '0 6 1,15 * *'
 
 permissions:
   contents: read
@@ -20,19 +14,6 @@ jobs:
     if: github.event_name != 'schedule' || github.repository == 'axelixlabs/axelix'
     runs-on: ubuntu-latest
     steps:
-      - name: Select updates
-        id: updates
-        env:
-          MAJOR: ${{ github.event.schedule == '0 6 1 * *' || inputs.major == true }}
-        run: |
-          # Separate prefixes keep each run from pruning the other run's open PRs.
-          # An in-range npm update can also match "bump", so filter by its version change only.
-          if [[ "$MAJOR" == true ]]; then
-            echo 'config={"branchPrefix":"renovate-major/","branchPrefixOld":"renovate-major/","packageRules":[{"matchUpdateTypes":["!major","!bump"],"enabled":false}]}' >> "$GITHUB_OUTPUT"
-          else
-            echo 'config={"packageRules":[{"matchUpdateTypes":["!minor","!patch","!bump"],"enabled":false}]}' >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Checkout repository
         uses: actions/checkout@v7
 
@@ -46,7 +27,6 @@ jobs:
         with:
           token: ${{ env.GITHUB_MASTER_ACCESS_TOKEN }}
         env:
-          RENOVATE_CONFIG: ${{ steps.updates.outputs.config }}
           RENOVATE_PLATFORM: github
           RENOVATE_REPOSITORIES: ${{ github.repository }}
           RENOVATE_ONBOARDING: false

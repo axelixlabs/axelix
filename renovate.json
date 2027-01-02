@@ -7,6 +7,8 @@
   "constraints": {
     "npm": ">=11.18.0 <12"
   },
+  "schedule": ["* * 1,15 * *"],
+  "updateNotScheduled": false,
   "separateMultipleMajor": true,
   "prCreation": "immediate",
   "internalChecksFilter": "strict",
@@ -22,8 +24,14 @@
   ],
   "packageRules": [
     {
+      "description": "Only propose major, minor and patch version updates",
+      "matchUpdateTypes": ["!major", "!minor", "!patch", "!bump"],
+      "enabled": false
+    },
+    {
       "description": "Keep each dependency and target major version in its own PR",
       "matchUpdateTypes": ["major"],
+      "schedule": ["* * 1 * *"],
       "additionalBranchPrefix": "{{{datasource}}}-{{{depName}}}-",
       "branchTopic": "{{{newMajor}}}.x"
     },
