@@ -27,6 +27,7 @@ import org.jspecify.annotations.Nullable;
 
 import org.springframework.data.jdbc.repository.query.Modifying;
 import org.springframework.data.jdbc.repository.query.Query;
+import org.springframework.data.relational.core.mapping.Embedded;
 import org.springframework.data.repository.ListCrudRepository;
 import org.springframework.data.repository.query.Param;
 
@@ -54,11 +55,50 @@ public interface UserRepository extends ListCrudRepository<UserEntity, String> {
         """)
     List<UserRole> findRolesByUserId(@Param("userId") String userId);
 
+    /**
+     * Page users before joining their roles. Starting from the totals preserves counts even for an empty page.
+     */
     @Query("""
-        SELECT ur.user_id, ur.role_id, r.name AS role_name
-        FROM users_roles ur JOIN roles r ON r.id = ur.role_id
+        WITH accounts AS (
+            SELECT id, username, first_name, last_name, email, user_origin, status, last_login_at,
+                   CASE WHEN status = 'SUSPENDED' THEN 'SUSPENDED'
+                        WHEN last_login_at <= :dormantBefore THEN 'DORMANT'
+                        ELSE 'ACTIVE' END AS display_status
+            FROM users
+        ), matching AS (
+            SELECT * FROM accounts u
+            WHERE display_status IN (:statuses) AND user_origin IN (:origins)
+              AND (:search = '%%' OR LOWER(username) LIKE :search ESCAPE '!'
+                   OR LOWER(email) LIKE :search ESCAPE '!'
+                   OR LOWER(CONCAT(COALESCE(first_name, ''), ' ', COALESCE(last_name, ''))) LIKE :search ESCAPE '!')
+              AND (:allRoles OR EXISTS (
+                  SELECT 1 FROM users_roles ur
+                  WHERE ur.user_id = u.id AND ur.role_id IN (:roleIds)
+              ))
+        ), totals AS (
+            SELECT COUNT(*) AS total,
+                   COUNT(CASE WHEN user_origin = 'LOCAL' THEN 1 END) AS local_count,
+                   COUNT(CASE WHEN display_status = 'SUSPENDED' THEN 1 END) AS suspended,
+                   COUNT(CASE WHEN display_status = 'DORMANT' THEN 1 END) AS dormant,
+                   (SELECT COUNT(*) FROM matching) AS total_matching_count
+            FROM accounts
+        )
+        SELECT totals.*, u.*, ur.role_id, r.name AS role_name
+        FROM totals
+        LEFT JOIN (SELECT * FROM matching ORDER BY username, id LIMIT :size OFFSET :offset) u ON 1 = 1
+        LEFT JOIN users_roles ur ON ur.user_id = u.id
+        LEFT JOIN roles r ON r.id = ur.role_id
+        ORDER BY u.username, u.id, r.name
         """)
-    List<UserRole> findAllUserRoles();
+    List<UserFeedRow> findUsersFeed(
+            @Param("search") String search,
+            @Param("statuses") Set<String> statuses,
+            @Param("origins") Set<String> origins,
+            @Param("allRoles") boolean allRoles,
+            @Param("roleIds") Set<String> roleIds,
+            @Param("dormantBefore") Instant dormantBefore,
+            @Param("size") int size,
+            @Param("offset") long offset);
 
     /**
      * @return the amount of rows affected
@@ -135,4 +175,14 @@ public interface UserRepository extends ListCrudRepository<UserEntity, String> {
      * @author Sergey Cherkasov
      */
     record UserRole(String userId, String roleId, String roleName) {}
+
+    record UserFeedRow(
+            long total,
+            long localCount,
+            long suspended,
+            long dormant,
+            long totalMatchingCount,
+            @Embedded.Nullable UserEntity user,
+            @Nullable String roleId,
+            @Nullable String roleName) {}
 }

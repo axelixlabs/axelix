@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -113,6 +114,7 @@ class UserApiTest extends AbstractProtectedEndpointTest {
     private UserService userService;
 
     @BeforeEach
+    @AfterEach
     void cleanUsersTable() {
         List<String> ids = userRepository.findAll().stream().map(UserEntity::id).toList();
 
@@ -355,7 +357,7 @@ class UserApiTest extends AbstractProtectedEndpointTest {
     }
 
     @Test
-    void shouldReturnAllManagedUsers() {
+    void shouldReturnFirstPageOfManagedUsers() {
         // given.
         userService.createLocal(
                 "alice", "Alice", "Smith", "alice@example.com", "aliceSecret", Set.of(roleId(TestRoles.ADMIN)));
@@ -400,9 +402,79 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         // then.
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
         assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getResponseBody()).when(IGNORING_ARRAY_ORDER).isEqualTo(expectedFeed);
+        assertThatJson(response.getResponseBody()).node("users").isEqualTo(expectedFeed);
+        assertThatJson(response.getResponseBody()).node("page").isEqualTo(0);
+        assertThatJson(response.getResponseBody()).node("size").isEqualTo(10);
+        assertThatJson(response.getResponseBody()).node("totalMatchingCount").isEqualTo(2);
         assertThat(response.getResponseBody()).doesNotContain("password");
         assertSuccessfulCallback(MasterWebEndpoints.USERS_READ, superAdmin.getActor());
+    }
+
+    @Test
+    void shouldFilterBeforePagingAndKeepAllAssignedRoles() {
+        // given.
+        userService.createLocal("alice", "Alice", "Smith", null, "p", Set.of(roleId(TestRoles.VIEWER)));
+        userService.createLocal("bob", "Bob", "Smith", null, "p", Set.of(roleId(TestRoles.EDITOR)));
+        userService.createLocal(
+                "carol", "Alice", "Smith", null, "p", Set.of(roleId(TestRoles.EDITOR), roleId(TestRoles.ADMIN)));
+        userService.createFromOidc("dave", "Alice", "Smith", null, "dave", "EDITOR");
+
+        // when.
+        var response = restClientBuilder
+                .asUsersFeedViewer()
+                .get()
+                .uri(USERS_FEED_PATH + "?search=ICE SM&role=" + roleId(TestRoles.EDITOR)
+                        + "&origin=LOCAL&status=ACTIVE&page=0&size=1")
+                .exchange()
+                .returnResult(String.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThatJson(response.getResponseBody()).node("totalMatchingCount").isEqualTo(1);
+        assertThatJson(response.getResponseBody()).node("metrics.total").isEqualTo(4);
+        assertThatJson(response.getResponseBody()).node("users[0].username").isEqualTo("carol");
+        assertThatJson(response.getResponseBody())
+                .when(IGNORING_ARRAY_ORDER)
+                .node("users[0].roles")
+                .isEqualTo("""
+                        [{"id": "%s", "name": "ADMIN"}, {"id": "%s", "name": "EDITOR"}]
+                        """.formatted(roleId(TestRoles.ADMIN), roleId(TestRoles.EDITOR)));
+    }
+
+    @Test
+    void shouldMatchAnyRequestedRoleBeforePaging() {
+        // given.
+        userService.createLocal("alice", null, null, null, "p", Set.of(roleId(TestRoles.VIEWER)));
+        userService.createLocal("bob", null, null, null, "p", Set.of(roleId(TestRoles.EDITOR)));
+        userService.createLocal("carol", null, null, null, "p", Set.of(roleId(TestRoles.ADMIN)));
+
+        // when.
+        var response = restClientBuilder
+                .asUsersFeedViewer()
+                .get()
+                .uri(USERS_FEED_PATH + "?role=" + roleId(TestRoles.VIEWER) + "&role=" + roleId(TestRoles.ADMIN)
+                        + "&page=1&size=1")
+                .exchange()
+                .returnResult(String.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThatJson(response.getResponseBody()).node("totalMatchingCount").isEqualTo(2);
+        assertThatJson(response.getResponseBody()).node("users[0].username").isEqualTo("carol");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"page=-1", "size=0", "size=101"})
+    void shouldRejectInvalidPagination(String query) {
+        // given.
+        var viewer = restClientBuilder.asUsersFeedViewer();
+
+        // when.
+        var response =
+                viewer.get().uri(USERS_FEED_PATH + "?" + query).exchange().returnResult(String.class);
+
+        // then.
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -512,7 +584,10 @@ class UserApiTest extends AbstractProtectedEndpointTest {
         // then.
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
         assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
-        assertThatJson(response.getResponseBody()).isEqualTo("[]");
+        assertThatJson(response.getResponseBody()).isEqualTo("""
+                {"users": [], "page": 0, "size": 10, "totalMatchingCount": 0,
+                 "metrics": {"total": 0, "local": 0, "suspended": 0, "dormant": 0}}
+                """);
         assertSuccessfulCallback(MasterWebEndpoints.USERS_READ, superAdmin.getActor());
     }
 

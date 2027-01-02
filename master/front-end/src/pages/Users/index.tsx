@@ -16,26 +16,20 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
 
 import { EmptyHandler, Loader } from "@/components";
-import { fetchData, filterUsers } from "@/helpers";
-import { type IUser, type IUsersFilters, StatefulRequest } from "@/models";
+import { fetchData } from "@/helpers";
+import { type IUsersFeed, type IUsersFilters, StatefulRequest } from "@/models";
 import { getUsers } from "@/services";
 
 import { UsersFirstSection } from "./UsersFirstSection";
 import { UsersTable } from "./UsersTable";
 
-const PAGE_SIZE = 10;
-
 const Users = () => {
-    const { t } = useTranslation();
-
-    const [usersData, setUsersData] = useState(StatefulRequest.loading<IUser[]>());
-    const [search, setSearch] = useState<string>("");
-    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-    const [page, setPage] = useState<number>(1);
-
+    const [usersData, setUsersData] = useState(StatefulRequest.loading<IUsersFeed>());
+    const [search, setSearch] = useState("");
+    const [page, setPage] = useState(1);
+    const [revision, setRevision] = useState(0);
     const [filters, setFilters] = useState<IUsersFilters>({
         statuses: [],
         roleIds: [],
@@ -43,17 +37,15 @@ const Users = () => {
     });
 
     useEffect(() => {
-        setPage(1);
-    }, [search, filters]);
-
-    const fetchUsers = (): void => {
-        setUsersData(StatefulRequest.loading<IUser[]>());
-        fetchData(setUsersData, () => getUsers());
-    };
-
-    useEffect(() => {
-        fetchUsers();
-    }, []);
+        let stale = false;
+        fetchData<IUsersFeed>(
+            (update) => !stale && setUsersData(update),
+            () => getUsers(page - 1, search, filters),
+        );
+        return () => {
+            stale = true;
+        };
+    }, [page, search, filters, revision]);
 
     if (usersData.loading) {
         return <Loader />;
@@ -63,36 +55,29 @@ const Users = () => {
         return <EmptyHandler isEmpty />;
     }
 
-    const usersFeed = usersData.response!;
-    const effectiveUsers = filterUsers(usersFeed, search, filters);
-    const pageStart = (page - 1) * PAGE_SIZE;
-    const pageUsers = effectiveUsers.slice(pageStart, pageStart + PAGE_SIZE);
-    const selectedUsers = usersFeed.filter((user) => selectedIds.has(user.id));
-
-    const rangeLabel = t("Users.rangeOf", {
-        from: pageUsers.length > 0 ? pageStart + 1 : 0,
-        to: pageStart + pageUsers.length,
-        total: effectiveUsers.length,
-    });
+    const { users, metrics, totalMatchingCount, page: currentPage, size } = usersData.response!;
 
     return (
         <>
             <UsersFirstSection
-                users={usersFeed}
-                rangeLabel={rangeLabel}
+                metrics={metrics}
                 filters={filters}
-                setFilters={setFilters}
-                setSearch={setSearch}
-                fetchUsers={fetchUsers}
+                setFilters={(value) => {
+                    setPage(1);
+                    setFilters(value);
+                }}
+                setSearch={(value) => {
+                    setPage(1);
+                    setSearch(value);
+                }}
+                fetchUsers={() => setRevision((value) => value + 1)}
             />
             <UsersTable
-                users={pageUsers}
-                total={effectiveUsers.length}
-                page={page}
-                pageSize={PAGE_SIZE}
+                users={users}
+                total={totalMatchingCount}
+                page={currentPage + 1}
+                pageSize={size}
                 onPageChange={setPage}
-                selectedUsers={selectedUsers}
-                setSelectedIds={setSelectedIds}
             />
         </>
     );

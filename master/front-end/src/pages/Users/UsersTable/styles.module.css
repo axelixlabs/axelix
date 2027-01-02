@@ -21,9 +21,10 @@
 
 .Footer {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    padding: var(--axelix-space-2) var(--axelix-space-4);
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--axelix-space-3);
+    padding: var(--axelix-space-3) var(--axelix-space-4);
     color: var(--axelix-grey-500);
 }
-

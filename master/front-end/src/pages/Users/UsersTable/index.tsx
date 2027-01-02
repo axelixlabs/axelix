@@ -16,6 +16,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 import { Checkbox, Pagination } from "antd";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EmptyHandler } from "@/components";
@@ -52,16 +53,6 @@ interface IProps {
     onPageChange: (page: number) => void;
 
     /**
-     * Currently selected users, possibly from other pages
-     */
-    selectedUsers: IUser[];
-
-    /**
-     * Replaces the selection with the given user ids
-     */
-    setSelectedIds: (ids: Set<string>) => void;
-
-    /**
      * Called when the selected users should be suspended
      */
     onSuspend?: (users: IUser[]) => void;
@@ -72,48 +63,29 @@ interface IProps {
     onDelete?: (users: IUser[]) => void;
 }
 
-export const UsersTable = ({
-    users,
-    total,
-    page,
-    pageSize,
-    onPageChange,
-    selectedUsers,
-    setSelectedIds,
-    onSuspend,
-    onDelete,
-}: IProps) => {
+export const UsersTable = ({ users, total, page, pageSize, onPageChange, onSuspend, onDelete }: IProps) => {
     const { t } = useTranslation();
 
-    const selectedIds = new Set(selectedUsers.map((user) => user.id));
-    const selectedOnPage = users.filter((user) => selectedIds.has(user.id)).length;
+    const [selected, setSelected] = useState(new Map<string, IUser>());
+    const selectedOnPage = users.filter((user) => selected.has(user.id)).length;
     const allOnPageSelected = users.length > 0 && selectedOnPage === users.length;
+    const pageStart = (page - 1) * pageSize;
 
-    const toggleUser = (userId: string): void => {
-        const next = new Set(selectedIds);
-
-        if (!next.delete(userId)) {
-            next.add(userId);
-        }
-
-        setSelectedIds(next);
-    };
-
-    const togglePage = (): void => {
-        const next = new Set(selectedIds);
-        users.forEach((user) => (allOnPageSelected ? next.delete(user.id) : next.add(user.id)));
-        setSelectedIds(next);
+    const toggleUsers = (rows: IUser[], remove: boolean): void => {
+        const next = new Map(selected);
+        rows.forEach((user) => (remove ? next.delete(user.id) : next.set(user.id, user)));
+        setSelected(next);
     };
 
     return (
         <>
             <div className={styles.Table}>
-                {selectedUsers.length > 0 && (
+                {selected.size > 0 && (
                     <SelectionBar
-                        selectedUsers={selectedUsers}
+                        selectedUsers={Array.from(selected.values())}
                         onSuspend={onSuspend}
                         onDelete={onDelete}
-                        onClear={() => setSelectedIds(new Set())}
+                        onClear={() => setSelected(new Map())}
                     />
                 )}
 
@@ -121,7 +93,7 @@ export const UsersTable = ({
                     <Checkbox
                         checked={allOnPageSelected}
                         indeterminate={selectedOnPage > 0 && !allOnPageSelected}
-                        onChange={togglePage}
+                        onChange={() => toggleUsers(users, allOnPageSelected)}
                         aria-label={t("Users.selectAll")}
                     />
                     <div>{t("Users.user")}</div>
@@ -134,12 +106,23 @@ export const UsersTable = ({
 
                 <EmptyHandler isEmpty={users.length === 0}>
                     {users.map((user) => (
-                        <UserRow key={user.id} user={user} selected={selectedIds.has(user.id)} onToggle={toggleUser} />
+                        <UserRow
+                            key={user.id}
+                            user={user}
+                            selected={selected.has(user.id)}
+                            onToggle={() => toggleUsers([user], selected.has(user.id))}
+                        />
                     ))}
                 </EmptyHandler>
 
-                <div className={`TextSmall ${styles.Footer}`}>
-                    <span>{t("Users.rowsPerPage", { count: pageSize })}</span>
+                <div className={`TextUltraSmall ${styles.Footer}`}>
+                    <span>
+                        {t("Users.rangeOf", {
+                            from: users.length ? pageStart + 1 : 0,
+                            to: users.length ? pageStart + users.length : 0,
+                            total,
+                        })}
+                    </span>
                     <Pagination
                         size="small"
                         current={page}

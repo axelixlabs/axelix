@@ -17,41 +17,32 @@
  */
 import { useTranslation } from "react-i18next";
 
-import { getUserDisplayStatus } from "@/helpers";
-import { EUserDisplayStatus, EUserOrigin, type IUser } from "@/models";
+import type { UserMetrics } from "@/models";
 
 import styles from "./styles.module.css";
 
 interface IProps {
-    /**
-     * All users, regardless of the applied search and filters
-     */
-    users: IUser[];
+    metrics: UserMetrics;
 }
 
-export const UsersMetrics = ({ users }: IProps) => {
+export const UsersMetrics = ({ metrics: { total, local, suspended, dormant } }: IProps) => {
     const { t } = useTranslation();
 
-    const localCount = users.filter((user) => user.userOrigin === EUserOrigin.LOCAL).length;
-    const countByStatus = (status: EUserDisplayStatus): number => {
-        return users.filter((user) => getUserDisplayStatus(user) === status).length;
-    };
-
-    const metrics = [
+    const cards = [
         {
             label: t("Users.Metrics.totalUsers"),
-            value: users.length,
-            hint: t("Users.originSplit", { oidc: users.length - localCount, local: localCount }),
+            value: total,
+            hint: t("Users.originSplit", { oidc: total - local, local }),
         },
         {
             label: t("Users.Metrics.suspended"),
-            value: countByStatus(EUserDisplayStatus.SUSPENDED),
+            value: suspended,
             hint: t("Users.Metrics.suspendedHint"),
             valueClassName: styles.Suspended,
         },
         {
             label: t("Users.Metrics.dormant"),
-            value: countByStatus(EUserDisplayStatus.DORMANT),
+            value: dormant,
             hint: t("Users.Metrics.dormantHint"),
             valueClassName: styles.Dormant,
         },
@@ -60,7 +51,7 @@ export const UsersMetrics = ({ users }: IProps) => {
     return (
         <>
             <div className={styles.MainWrapper}>
-                {metrics.map(({ label, value, hint, valueClassName }) => (
+                {cards.map(({ label, value, hint, valueClassName }) => (
                     <div key={label} className={styles.Metric}>
                         <div className={`TextCaps ${styles.Label}`}>{label}</div>
                         <div className={`TextLarge ${valueClassName ?? ""}`}>{value}</div>

@@ -50,7 +50,7 @@ interface IProps {
     /**
      * Toggles the selection of the row
      */
-    onToggle: (userId: string) => void;
+    onToggle: () => void;
 }
 
 export const UserRow = ({ user, selected, onToggle }: IProps) => {
@@ -70,11 +70,7 @@ export const UserRow = ({ user, selected, onToggle }: IProps) => {
                 onClick={() => navigate(profilePath, { state: { user } })}
             >
                 <div onClick={(e) => e.stopPropagation()}>
-                    <Checkbox
-                        checked={selected}
-                        onChange={() => onToggle(id)}
-                        aria-label={t("Users.selectUser", { username })}
-                    />
+                    <Checkbox checked={selected} onChange={onToggle} aria-label={t("Users.selectUser", { username })} />
                 </div>
 
                 <div className={styles.Person}>

@@ -111,18 +111,27 @@ public class AxelixMasterApiClient {
     }
 
     public Optional<String> findUserId(String username) {
-        List<Map<String, Object>> users = requestSpec()
-                .get(EXTERNAL_API_BASE_PATH + "/users/feed")
-                .then()
-                .statusCode(200)
-                .extract()
-                .jsonPath()
-                .getList("$");
-
-        return users.stream()
-                .filter(user -> username.equals(user.get("username")))
-                .map(user -> (String) user.get("id"))
-                .findFirst();
+        int page = 0;
+        int size = 100;
+        JsonPath feed;
+        do {
+            feed = requestSpec()
+                    .queryParam("search", username)
+                    .queryParam("page", page++)
+                    .queryParam("size", size)
+                    .get(EXTERNAL_API_BASE_PATH + "/users/feed")
+                    .then()
+                    .statusCode(200)
+                    .extract()
+                    .jsonPath();
+            List<Map<String, Object>> users = feed.getList("users");
+            for (Map<String, Object> user : users) {
+                if (username.equals(user.get("username"))) {
+                    return Optional.of((String) user.get("id"));
+                }
+            }
+        } while (page * size < feed.getLong("totalMatchingCount"));
+        return Optional.empty();
     }
 
     public void updateUsersStatus(List<String> userIds, String status) {

@@ -26,10 +26,3 @@
 .Filter {
     min-width: 140px;
 }
-
-.Range {
-    margin-left: auto;
-    color: var(--axelix-grey-500);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}

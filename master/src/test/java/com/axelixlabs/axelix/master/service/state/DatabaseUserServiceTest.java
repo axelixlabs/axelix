@@ -17,8 +17,9 @@
  */
 package com.axelixlabs.axelix.master.service.state;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -29,6 +30,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.axelixlabs.axelix.master.api.external.request.user.UserFilters;
+import com.axelixlabs.axelix.master.api.external.response.UserResponse;
+import com.axelixlabs.axelix.master.api.external.response.UsersFeedResponse;
 import com.axelixlabs.axelix.master.autoconfiguration.auth.properties.SuperAdminConfigurationProperties;
 import com.axelixlabs.axelix.master.domain.iam.UserEntity;
 import com.axelixlabs.axelix.master.domain.iam.UserOrigin;
@@ -340,21 +344,99 @@ class DatabaseUserServiceTest {
     }
 
     @Test
-    void findAll_shouldReturnAllUsers() {
-        userService.createLocal("alice", null, null, "a@example.com", "p", Set.of(roleId("VIEWER")));
-        userService.createFromOidc("bob", null, null, "b@example.com", "hash-bob", "ADMIN");
+    void pagesUsersBeforeJoiningRoles() {
+        // given.
+        userService.createFromOidc("charlie", null, null, null, "charlie", "ADMIN");
+        userService.createLocal("bob", null, null, null, "p", Set.of(roleId("ADMIN"), roleId("EDITOR")));
+        userService.createFromOidc("alice", null, null, null, "alice", "VIEWER");
 
         // when.
-        List<UserEntity> all = userService.findAll();
+        UsersFeedResponse feed = userService.getUsersFeed(new UserFilters("", Set.of(), Set.of(), Set.of(), 1, 1));
 
         // then.
-        assertThat(all).extracting(UserEntity::username).containsExactlyInAnyOrder("alice", "bob");
+        assertThat(feed.totalMatchingCount()).isEqualTo(3);
+        assertThat(feed.users()).extracting(UserResponse::username).containsExactly("bob");
+        assertThat(feed.users().getFirst().roles())
+                .extracting(UserResponse.AssignedRole::name)
+                .containsExactlyInAnyOrder("ADMIN", "EDITOR");
     }
 
     @Test
-    void findAll_shouldReturnEmptyListWhenNoUsers() {
-        // when. / then.
-        assertThat(userService.findAll()).isEmpty();
+    void returnsTotalsEvenWhenPageIsOutOfRange() {
+        // given.
+        userService.createFromOidc("alice", null, null, null, "alice", "VIEWER");
+
+        // when.
+        UsersFeedResponse feed = userService.getUsersFeed(new UserFilters("", Set.of(), Set.of(), Set.of(), 1, 1));
+
+        // then.
+        assertThat(feed.users()).isEmpty();
+        assertThat(feed.totalMatchingCount()).isEqualTo(1);
+        assertThat(feed.metrics()).isEqualTo(new UsersFeedResponse.Metrics(1, 0, 0, 0));
+    }
+
+    @Test
+    void returnsUsersWithoutRoles() {
+        // given.
+        String id = userService.createFromOidc("alice", null, null, null, "alice", "VIEWER");
+        userRepository.deleteUserRolesMappings(id);
+
+        // when.
+        UsersFeedResponse feed = userService.getUsersFeed(new UserFilters("", Set.of(), Set.of(), Set.of(), 0, 10));
+
+        // then.
+        assertThat(feed.users()).extracting(UserResponse::id).containsExactly(id);
+        assertThat(feed.users().getFirst().roles()).isEmpty();
+    }
+
+    @Test
+    void filtersDormantUsersWithoutChangingAccountTotals() {
+        // given.
+        userService.createLocal("alice", null, null, null, "p", Set.of(roleId("ADMIN")));
+        userService.createLocal("bob", null, null, null, "p", Set.of(roleId("EDITOR")));
+        userService.createFromOidc("charlie", null, null, null, "charlie", "VIEWER");
+        Instant oldLogin = Instant.now().minus(91, ChronoUnit.DAYS);
+        userRepository.updateLastLoginAt("alice", oldLogin);
+        userRepository.updateLastLoginAt("charlie", oldLogin);
+        userService.updateStatusByIds(
+                List.of(userRepository.findByUsername("alice").orElseThrow().id()), UserStatus.SUSPENDED);
+
+        // when.
+        UsersFeedResponse feed =
+                userService.getUsersFeed(new UserFilters("", Set.of("DORMANT"), Set.of(), Set.of(), 0, 10));
+
+        // then.
+        assertThat(feed.users()).extracting(UserResponse::username).containsExactly("charlie");
+        assertThat(feed.totalMatchingCount()).isEqualTo(1);
+        assertThat(feed.metrics()).isEqualTo(new UsersFeedResponse.Metrics(3, 2, 1, 1));
+    }
+
+    @Test
+    void returnsGlobalMetricsWhenNothingMatches() {
+        // given.
+        userService.createFromOidc("alice", null, null, null, "alice", "VIEWER");
+
+        // when.
+        UsersFeedResponse feed = userService.getUsersFeed(
+                new UserFilters("", Set.of(), Set.of(roleId("ADMIN"), roleId("EDITOR")), Set.of(), 0, 10));
+
+        // then.
+        assertThat(feed.users()).isEmpty();
+        assertThat(feed.totalMatchingCount()).isZero();
+        assertThat(feed.metrics()).isEqualTo(new UsersFeedResponse.Metrics(1, 0, 0, 0));
+    }
+
+    @Test
+    void searchesLiteralWildcardsInEmail() {
+        // given.
+        userService.createFromOidc("alice", null, null, "a_b@example.com", "alice", "VIEWER");
+        userService.createFromOidc("bob", null, null, "aab@example.com", "bob", "VIEWER");
+
+        // when.
+        UsersFeedResponse feed = userService.getUsersFeed(new UserFilters("A_B@", Set.of(), Set.of(), Set.of(), 0, 10));
+
+        // then.
+        assertThat(feed.users()).extracting(UserResponse::username).containsExactly("alice");
     }
 
     @Test
@@ -859,28 +941,6 @@ class DatabaseUserServiceTest {
 
         // then.
         assertThat(userService.findRolesByUserId(existing.id())).isEmpty();
-    }
-
-    @Test
-    void findAllRolesByUserId_shouldReturnAssignmentsOfEveryUser() {
-        // given.
-        userService.createLocal("alice", null, null, "alice@example.com", "p", Set.of(roleId("ADMIN")));
-        userService.createLocal("bob", null, null, "bob@example.com", "p", Set.of(roleId("VIEWER")));
-
-        String aliceId = userRepository.findByUsername("alice").orElseThrow().id();
-        String bobId = userRepository.findByUsername("bob").orElseThrow().id();
-
-        // when.
-        Map<String, Set<UserRepository.UserRole>> rolesByUserId = userService.findAllRolesByUserId();
-
-        // then.
-        assertThat(rolesByUserId).containsOnlyKeys(aliceId, bobId);
-        assertThat(rolesByUserId.get(aliceId))
-                .extracting(UserRepository.UserRole::roleName)
-                .containsExactly("ADMIN");
-        assertThat(rolesByUserId.get(bobId))
-                .extracting(UserRepository.UserRole::roleName)
-                .containsExactly("VIEWER");
     }
 
     private String roleId(String name) {

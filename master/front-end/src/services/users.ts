@@ -22,10 +22,21 @@ import type {
     ICurrentUserResponseBody,
     IEditUserRequestData,
     IUserProfile,
+    IUsersFeed,
+    IUsersFilters,
 } from "@/models";
 
-export const getUsers = () => {
-    return apiFetch.get("users/feed");
+export const getUsers = (page: number, search: string, filters: IUsersFilters) => {
+    return apiFetch.get<IUsersFeed>("users/feed", {
+        params: {
+            page,
+            size: 10,
+            search: search.trim() || undefined,
+            status: filters.statuses,
+            role: filters.roleIds,
+            origin: filters.userOrigins,
+        },
+    });
 };
 
 export const getCurrentUser = () => apiFetch.get<ICurrentUserResponseBody>("users/me");

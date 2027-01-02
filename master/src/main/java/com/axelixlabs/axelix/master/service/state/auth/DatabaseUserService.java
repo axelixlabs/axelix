@@ -18,7 +18,10 @@
 package com.axelixlabs.axelix.master.service.state.auth;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -38,6 +41,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
+import com.axelixlabs.axelix.master.api.external.request.user.UserFilters;
+import com.axelixlabs.axelix.master.api.external.response.UserResponse;
+import com.axelixlabs.axelix.master.api.external.response.UsersFeedResponse;
 import com.axelixlabs.axelix.master.autoconfiguration.auth.properties.SuperAdminConfigurationProperties;
 import com.axelixlabs.axelix.master.domain.iam.UserEntity;
 import com.axelixlabs.axelix.master.domain.iam.UserOrigin;
@@ -49,6 +55,8 @@ import com.axelixlabs.axelix.master.exception.auth.UserRoleNotFoundException;
 import com.axelixlabs.axelix.master.exception.auth.UserStatusChangeNotAllowedException;
 import com.axelixlabs.axelix.master.exception.auth.UsernameAlreadyExistsException;
 import com.axelixlabs.axelix.master.repository.UserRepository;
+import com.axelixlabs.axelix.master.repository.UserRepository.UserFeedRow;
+import com.axelixlabs.axelix.master.service.transport.BadRequestException;
 
 /**
  * JDBC-based implementation of {@link UserService} that persists users in a relational database.
@@ -166,8 +174,54 @@ public class DatabaseUserService implements UserService {
     }
 
     @Override
-    public List<UserEntity> findAll() {
-        return userRepository.findAll();
+    public UsersFeedResponse getUsersFeed(UserFilters filters) {
+        int page = filters.page();
+        int size = filters.size();
+        if (page < 0 || size < 1 || size > 100) {
+            throw new BadRequestException("Page must be non-negative and size must be between 1 and 100");
+        }
+
+        String term = filters.search()
+                .trim()
+                .toLowerCase(Locale.ROOT)
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
+        Set<String> statuses = filters.statuses();
+        Set<String> origins = filters.origins();
+        Set<String> roleIds = filters.roleIds();
+        List<UserFeedRow> rows = userRepository.findUsersFeed(
+                "%" + term + "%",
+                statuses.isEmpty() ? Set.of("ACTIVE", "DORMANT", "SUSPENDED") : statuses,
+                origins.isEmpty() ? Set.of("LOCAL", "OIDC") : origins,
+                roleIds.isEmpty(),
+                roleIds.isEmpty() ? Set.of("") : roleIds, // Keep IN (:roleIds) valid even when the filter is off.
+                Instant.now().minus(90, ChronoUnit.DAYS),
+                size,
+                (long) page * size);
+
+        Map<UserEntity, Set<UserRepository.UserRole>> users = new LinkedHashMap<>();
+        for (UserFeedRow row : rows) {
+            UserEntity account = row.user();
+            if (account == null) {
+                continue;
+            }
+            Set<UserRepository.UserRole> roles = users.computeIfAbsent(account, key -> new LinkedHashSet<>());
+            if (row.roleId() != null && row.roleName() != null) {
+                roles.add(new UserRepository.UserRole(account.id(), row.roleId(), row.roleName()));
+            }
+        }
+
+        UserFeedRow totals = rows.getFirst();
+        return new UsersFeedResponse(
+                users.entrySet().stream()
+                        .map(entry -> UserResponse.from(entry.getKey(), entry.getValue()))
+                        .toList(),
+                page,
+                size,
+                totals.totalMatchingCount(),
+                new UsersFeedResponse.Metrics(
+                        totals.total(), totals.localCount(), totals.suspended(), totals.dormant()));
     }
 
     @Override
@@ -183,12 +237,6 @@ public class DatabaseUserService implements UserService {
     @Override
     public Set<UserRepository.UserRole> findRolesByUserId(String userId) {
         return Set.copyOf(userRepository.findRolesByUserId(userId));
-    }
-
-    @Override
-    public Map<String, Set<UserRepository.UserRole>> findAllRolesByUserId() {
-        return userRepository.findAllUserRoles().stream()
-                .collect(Collectors.groupingBy(UserRepository.UserRole::userId, Collectors.toSet()));
     }
 
     @Override
