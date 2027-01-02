@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "The workflow runs grouped minor and patch updates every two weeks and individual major updates monthly. Submodules stay uninitialized because axelix-enterprise has no URL in .gitmodules.",
+  "description": "The workflow runs grouped minor and patch updates on the 1st and 15th of each month and individual major updates on the 1st. Submodules stay uninitialized because axelix-enterprise has no URL in .gitmodules.",
   "cloneSubmodules": false,
   "labels": ["dependencies"],
   "minimumReleaseAge": "3 days",

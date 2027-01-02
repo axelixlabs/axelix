@@ -8,10 +8,8 @@ on:
         type: boolean
         default: false
   schedule:
-    # Major updates on the first of each month. Minor and patch updates on alternate Fridays.
-    # First cron is for major updates, second one for minor/patch updates
-    - cron: '0 6 1 * *'
-    - cron: '30 6 * * 5'
+    - cron: '0 6 1 * *'      # Major updates on the 1st
+    - cron: '30 6 1,15 * *'  # Minor and patch updates on the 1st and 15th
 
 permissions:
   contents: read
@@ -32,26 +30,18 @@ jobs:
           if [[ "$MAJOR" == true ]]; then
             echo 'config={"branchPrefix":"renovate-major/","branchPrefixOld":"renovate-major/","packageRules":[{"matchUpdateTypes":["!major","!bump"],"enabled":false}]}' >> "$GITHUB_OUTPUT"
           else
-            # Anchor to the last monthly run so the 14-day cycle survives year boundaries.
-            days=$(( ($(date -u +%s) - $(date -u -d 2027-01-01 +%s)) / 86400 ))
-            if [[ "$GITHUB_EVENT_NAME" == schedule ]] && (( days % 14 != 0 )); then
-              exit 0
-            fi
             echo 'config={"packageRules":[{"matchUpdateTypes":["!minor","!patch","!bump"],"enabled":false}]}' >> "$GITHUB_OUTPUT"
           fi
 
       - name: Checkout repository
-        if: steps.updates.outputs.config
         uses: actions/checkout@v7
 
       - name: Loading Secrets
-        if: steps.updates.outputs.config
         uses: ./.github/actions/bitwarden
         with:
           bw-access-token: ${{ secrets.BW_ACCESS_TOKEN }}
 
       - name: Run Renovate
-        if: steps.updates.outputs.config
         uses: renovatebot/github-action@v48.0.4
         with:
           token: ${{ env.GITHUB_MASTER_ACCESS_TOKEN }}
